@@ -13,7 +13,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - Waves never end. Each wave is timed: mobs spawn over 16 s, then the next wave starts once the field is clear or 10 s have passed.
 - **Spiral Boss every 10 waves.** It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Bounty reward is `50 × (wave ÷ 10)`, times the full Bounty multiplier. That Bounty is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Diamonds and Research Cores. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
-- Speed button: 1x / 2x / 3x / 5x. The simulation always uses fixed 1/60 s steps, and higher speeds just run more steps per frame.
+- Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x).
 - **5 Stages** (24 planned for a later update), chosen on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Bounty multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
 
 **Mobs: simple shapes, difficulty comes from behaviour**
@@ -60,7 +60,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 4. **Enhancement.** One global multiplier that applies on top of every other window. It opens at wave 30, is capped at **level 1,000**, and is very expensive. See the formula and cost curve below.
 5. **Research Bay.** (Separate from the endgame [Research tab](#research-tab-mastery).) Its own currency (Research Cores) plus Bounty. Timers run on the real wall clock and keep going while the app is closed. Projects are gated by best wave, and 2 run at once (Bay Expansion research raises this to 4).
    - **Light Speed Shots** is the flagship project: a single level costing 3,000,000 Bounty + 50 cores and 20 hours, unlocked at best wave 10. Shots hit instantly as a hitscan beam, and Projectile Velocity research turns into pure fire rate (+3% per level).
-   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Bounty Ledger (Bounty bonus), Core Siphon (core yield) and Bay Expansion.
+   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Bounty Ledger (Bounty bonus), Core Siphon (core yield), Bay Expansion, and **Game Speed 2x through 15x** (a sequential chain; 1x is always free). See the table under [Research Bay](#research-bay).
 6. **Bounty multipliers.** Owned packs, a 1.5x rewarded-ad boost, Bounty Ledger research, the Enhancement multiplier, the selected Stage's Bounty multiplier and your permanent Stage milestone Bounty bonuses all multiply together and apply to every Bounty source: kills, wave bonuses and boss rewards. A rewarded ad adds 20 minutes of 1.5x, stacking up to 2 hours on the wall clock and saved across restarts. Starting Cash research raises your opening run cash.
 
 **Store (Google Play Billing: five one-time non-consumables + three consumable Stone packs)**
@@ -206,7 +206,7 @@ A hidden developer/admin menu for testing progression without grinding.
 - **Main menu:** press and hold the gear icon (top right) for **at least 2 seconds** and release. Then, within 10 seconds, tap the **EMBERWATCH** title **5 times within 3 seconds**.
 - **In a run:** hold the **II** (pause) button for 2 seconds and release. Then tap the **WAVE** label at top left 5 times within 3 seconds.
 
-**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research or unlock only Light Speed Shots; max all Diamond Perks; complete running research timers now; set Bounty, Diamonds, Research Cores and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase).
+**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research, unlock all game speeds, or unlock only Light Speed Shots; max all Diamond Perks; complete running research timers now; set Bounty, Diamonds, Research Cores and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase).
 
 **Ultimates override (main menu):** set Stones; unlock / lock each of the nine UWs (free, no Stones spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
 
@@ -288,6 +288,32 @@ The Workshop is split into three tabs, the same way in the main menu and in the 
 
 Saves from 1.1.0 (save v2) are migrated to save v3: Attack → Damage, Attack Speed, Crit Chance, Crit Factor keep their names, Health → Hull Integrity, Defense → Barrier.
 Save v4 renames the Shield keys (HEALTH → HULL_INTEGRITY, HEALTH_REGEN → CORE_REPAIR, DEFENSE_PCT → BARRIER, DEFENSE_ABS → PLATING, THORNS → COUNTERFIRE, LIFESTEAL → DRAIN, KNOCKBACK → REPULSE, ORBS → SATELLITES, SHOCKWAVE → PULSE, DEATH_DEFY → LAST_STAND, WALL_HEALTH → FORTIFICATION, WALL_REBUILD → RECONSTRUCTION, LAND_MINES → CHARGES). On every load, workshop levels are clamped to the current max levels (e.g. Crit Factor 500 → 175) and unknown keys are dropped.
+
+## Research Bay
+
+Timers run on the real wall clock (they keep going while the app is closed). Costs are Bounty + Research Cores. Two projects run at once (Bay Expansion raises this to 4). Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Bounty Ledger, Core Siphon, Bay Expansion) are unchanged.
+
+**Game Speed 2x–15x.** 1x is always available and needs no research. Each higher speed is a single-level project that requires the previous speed to be finished first. Costs escalate along the chain (5x is 3,000,000 Bounty + 60 cores, matching Light Speed Shots' Bounty cost). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exactly as specified; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
+
+| Speed | Duration | Bounty | Cores | Requires |
+|---|---|---|---|---|
+| 1x | — | — | — | always free |
+| 2x | 1 day | 250,000 | 15 | — |
+| 3x | 3 days | 750,000 | 25 | Game Speed 2x |
+| 4x | 5 days | 1,500,000 | 40 | Game Speed 3x |
+| 5x | 7 days | 3,000,000 | 60 | Game Speed 4x |
+| 6x | 8 days | 6,000,000 | 90 | Game Speed 5x |
+| 7x | 9 days | 12,000,000 | 130 | Game Speed 6x |
+| 8x | 10.5 days | 25,000,000 | 180 | Game Speed 7x |
+| 9x | 11 days | 50,000,000 | 250 | Game Speed 8x |
+| 10x | 12 days | 100,000,000 | 350 | Game Speed 9x |
+| 11x | 14 days | 200,000,000 | 500 | Game Speed 10x |
+| 12x | 16 days | 400,000,000 | 700 | Game Speed 11x |
+| 13x | 20 days | 800,000,000 | 1,000 | Game Speed 12x |
+| 14x | 30 days | 1,500,000,000 | 1,400 | Game Speed 13x |
+| 15x | 50 days | 3,000,000,000 | 2,000 | Game Speed 14x |
+
+**Save migration (v6 → v7).** Existing players previously had 2x, 3x and 5x for free. Those speeds are **not** granted in the new save version — they must be researched, starting at 2x. The new research keys start at level 0 (absent). If a saved speed index points at a speed that isn't unlocked, it is reset to 1x.
 
 ## Research tab (Mastery)
 
@@ -453,6 +479,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the B
 - Bounty-multiplier stacking (all packs = 360x, plus boost × research × enhancement) and rewarded-boost stacking up to 2 h
 - research timers on a fake clock, plus gates, slots and bypass
 - Light Speed conversion into fire rate and instant hits
+- Game speeds: 14 Research Bay projects (2x–15x) with exact durations (including 8x = 10.5 days), a non-decreasing chain, escalating costs, sequential unlock order, the speed button cycling only researched speeds and wrapping to 1x, an invalid saved index falling back to 1x, 15x running 15 steps per 60 fps frame (and 90 steps on a 0.1 s hitch), and v6 → v7 migration not granting the old free 2x/3x/5x
 - the debug gate: closed when `!DEBUG`, and the secret-gesture timing
 - Ultimates: nine UWs with three stats, unlock costs 5 … 3000 summing to 9,705 and priced by slot order, no upgrade before unlock, stat costs escalating and capped, damage ranges (Death Wave 3 → 12,000x, Chain Lightning 4 → 6,000x, Missiles / Mines / Swamp 8 → 8,000x, Lighthouse 1.5 → 100x, angle 30 → 360°, 1 → 4 beams), Plus locked until all nine then any order with escalating prices
 - Lighthouse stacking: additive when not maxed (4 × 100 = 400), multiplicative with four beams at 360° (1e8), in the pure function and in the engine, with no overflow / NaN

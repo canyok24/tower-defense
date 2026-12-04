@@ -67,6 +67,7 @@ class SaveStore(context: Context) {
             put("soundOn", d.soundOn)
             put("debugGodMode", d.debugGodMode); put("debugBypassGates", d.debugBypassGates)
             put("debugStartWave", d.debugStartWave)
+            put("speedIndex", d.speedIndex)
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -124,6 +125,7 @@ class SaveStore(context: Context) {
             soundOn = j.optBoolean("soundOn", true)
             debugGodMode = j.optBoolean("debugGodMode"); debugBypassGates = j.optBoolean("debugBypassGates")
             debugStartWave = j.optInt("debugStartWave", 1)
+            speedIndex = j.optInt("speedIndex", 0)
         }
     }
 }

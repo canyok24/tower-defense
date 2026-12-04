@@ -2,6 +2,7 @@ package com.toasteralley.emberwatch.debug
 
 import com.toasteralley.emberwatch.core.DiamondPerk
 import com.toasteralley.emberwatch.core.ResearchBay
+import com.toasteralley.emberwatch.core.GameSpeeds
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.Products
 import com.toasteralley.emberwatch.core.EnemyPool
@@ -61,6 +62,9 @@ class DebugMenuActivity : ListScreenActivity() {
         }
         addRow("Unlock Light Speed Shots only", "Level 1 of the flagship research", "Unlock") {
             save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
+        }
+        addRow("Unlock all game speeds", "Game Speed 2x–15x researched (1x is always free). Covered by Max all research too.", "Unlock") {
+            GameSpeeds.PROJECTS.forEach { save.research[it.name] = it.maxLevel }
         }
         section(UltimateNames.TAB.uppercase() + " (STONES)")
         addRow("Stones", "${save.stones}", "Set") { DebugTools.askNumber(this, "Stones") { save.stones = it.toLong().coerceAtLeast(0); app.persist(); build() } }

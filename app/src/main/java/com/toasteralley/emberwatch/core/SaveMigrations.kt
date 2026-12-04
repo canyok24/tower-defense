@@ -48,7 +48,13 @@ object SaveMigrations {
     }
 
     /** Everything that must hold for any loaded save, whatever its version. */
-    fun normalize(save: SaveData): SaveData = clampStages(clampWorkshop(save))
+    fun normalize(save: SaveData): SaveData = clampSpeed(clampStages(clampWorkshop(save)))
+
+    /** If the saved speed index points at an unresearched (or unknown) speed, fall back to 1x. */
+    fun clampSpeed(save: SaveData): SaveData {
+        save.speedIndex = GameSpeeds.clampIndex(save, save.speedIndex)
+        return save
+    }
 
     val OLD_DIAMOND_UWS = setOf("EMBER_NOVA", "FROST_LATTICE", "CHAIN_ARC", "GRAVITY_WELL")
 
@@ -110,6 +116,14 @@ object SaveMigrations {
             // Refund every Diamond spent on them.
             save.diamonds += legacy.oldUltimates.filterKeys { it in OLD_DIAMOND_UWS }.values.sumOf { oldUwDiamondsSpent(it) }
             v = 6
+        }
+        if (v < 7) {
+            // v6 -> v7: game speeds 2x..15x become Research Bay projects (sequential chain).
+            // Existing players previously had 2x/3x/5x free; those are NOT granted here —
+            // they must be researched. New keys default to level 0 (absent from the map).
+            // A saved speedIndex that points at an unresearched speed falls back to 1x (also in normalize).
+            save.speedIndex = GameSpeeds.clampIndex(save, save.speedIndex)
+            v = 7
         }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION

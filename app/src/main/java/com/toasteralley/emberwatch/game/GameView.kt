@@ -466,7 +466,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 if (heldMs >= SecretGesture.LONG_PRESS_MS && listener?.debugAvailable() == true) gesture.onSettingsHeld(heldMs)
                 else e.paused = true
             }
-            speedBtn.contains(x, y) -> e.speedIndex = (e.speedIndex + 1) % GameEngine.SPEEDS.size
+            speedBtn.contains(x, y) -> e.cycleSpeed()
             waveLabel.contains(x, y) -> if (listener?.debugAvailable() == true && gesture.onTitleTap()) {
                 e.paused = true; post { listener?.onDebugGesture() }
             }

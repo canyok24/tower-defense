@@ -94,7 +94,9 @@ class GameEngine(
          * both keep their old balance relative to enemy HP and tower HP.
          */
         const val ENEMY_DAMAGE_SCALE = 0.12
-        val SPEEDS = intArrayOf(1, 2, 3, 5)
+        val SPEEDS = GameSpeeds.SPEEDS
+        /** Ceiling so a 0.1 s hitch at 15x (90 steps) still catches up. Fixed dt stays 1/60 s. */
+        const val MAX_STEPS_PER_FRAME = 120
         const val MAX_MOBS = 220
         const val MAX_FX = 120
         const val MAX_MINES = 6
@@ -199,14 +201,21 @@ class GameEngine(
     var kills = 0; private set
     var gameOver = false; private set
     var paused = false
-    var speedIndex = 0
+    var speedIndex = GameSpeeds.clampIndex(save, save.speedIndex)
     var time = 0f; private set
     private var accumulator = 0f
 
-    val speed get() = SPEEDS[speedIndex]
+    val speed get() = SPEEDS[GameSpeeds.clampIndex(save, speedIndex)]
+
+    /** Cycle the speed button through researched speeds only (1x plus unlocks), wrapping to 1x. */
+    fun cycleSpeed() {
+        speedIndex = GameSpeeds.cycleIndex(save, speedIndex)
+        save.speedIndex = speedIndex
+    }
     val rapidActive get() = rapidTimer > 0f
 
     init {
+        save.speedIndex = speedIndex
         for (uw in ultimates.unlocked) cooldownOf(uw)?.let { uwCooldown[uw] = it * 0.5f }
         shockTimer = stats.shockPeriod.toFloat()
         mineTimer = stats.mineInterval.toFloat()
@@ -218,8 +227,8 @@ class GameEngine(
         if (paused || gameOver) { accumulator = 0f; return }
         accumulator += frameDt.coerceAtMost(0.1f) * speed
         var n = 0
-        while (accumulator >= STEP && n < 60) { step(); accumulator -= STEP; n++ }
-        if (n == 60) accumulator = 0f
+        while (accumulator >= STEP && n < MAX_STEPS_PER_FRAME) { step(); accumulator -= STEP; n++ }
+        if (n == MAX_STEPS_PER_FRAME) accumulator = 0f
     }
 
     fun step() {

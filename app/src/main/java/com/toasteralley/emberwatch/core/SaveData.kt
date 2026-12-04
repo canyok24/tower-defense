@@ -46,6 +46,8 @@ class SaveData {
     var boostUntilMs: Long = 0
     var runsSinceInterstitial: Int = 0
     var soundOn: Boolean = true
+    /** Index into [GameSpeeds.SPEEDS] of the last chosen run speed; clamped to a researched speed on load. */
+    var speedIndex: Int = 0
 
     // Management override (honoured only when BuildConfig.DEBUG — see DebugGate).
     var debugGodMode: Boolean = false
@@ -63,6 +65,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 6  // v4: Shield renames; v5: coins -> Bounty; v6: Stone Ultimates (old Diamond UWs refunded)
+        const val CURRENT_VERSION = 7  // v7: game-speed researches 2x..15x (existing free 2x/3x/5x are NOT granted)
     }
 }
