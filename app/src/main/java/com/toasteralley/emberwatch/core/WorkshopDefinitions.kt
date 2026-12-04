@@ -179,39 +179,103 @@ enum class Upgrade(
         else -> 0.0
     }
 
-    fun format(l: Int): String {
+    fun format(l: Int): String = format(l, value(l), secondary(l))
+
+    /**
+     * Workshop / LEDGER row text after Enhancement. Unscaled (count / geometry) lines
+     * stay as [format]; scaled lines are "base ×N.NN = total", or just the total when
+     * [showBase] is false (the compact in-run upgrade bar).
+     */
+    fun formatEnhanced(l: Int, enh: Double, showBase: Boolean = true): String {
+        val base = format(l)
+        if (enh == 1.0 || !enhancementScales) return base
+        val total = format(l, enhancedPrimary(l, enh), enhancedSecondary(l, enh))
+        return if (showBase) "$base ×${"%.2f".format(enh)} = $total" else total
+    }
+
+    /** True when Enhancement changes this upgrade's displayed magnitude, chance or factor. */
+    val enhancementScales: Boolean get() = when (this) {
+        ATTACK_SPEED, RANGE, CHAIN_BARRAGE, FIRESTORM, RICOCHET, ECHO_REACH,
+        SATELLITE_SPIN, PULSE_REACH, CHARGE_BLAST, CHARGE_YIELD, IMPACT,
+        SATELLITES, PULSE, FORTIFICATION, RECONSTRUCTION, CHARGES, BURN -> false
+        else -> true
+    }
+
+    private fun enhancedPrimary(l: Int, enh: Double): Double {
+        val v = value(l)
+        return when (this) {
+            DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
+            WAVE_STIPEND, WAVE_BOUNTY, INTEREST_CAP, COUNTERFIRE,
+            CRIT_CHANCE -> v * enh
+            CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE, CRIT_SURGE -> 1.0 + (v - 1.0) * enh
+            BARRIER -> (v * enh).coerceAtMost(EnhancementCaps.BARRIER)
+            DRAIN -> (v * enh).coerceAtMost(EnhancementCaps.LIFESTEAL)
+            LAST_STAND -> (v * enh).coerceAtMost(EnhancementCaps.DEATH_DEFY)
+            REPULSE -> (v * enh).coerceAtMost(EnhancementCaps.KNOCKBACK_CHANCE)
+            INTEREST -> (v * enh).coerceAtMost(EnhancementCaps.INTEREST)
+            FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (v * enh).coerceAtMost(EnhancementCaps.FREE_CHANCE)
+            ENEMY_DEGRADE -> (v * enh).coerceAtMost(EnhancementCaps.DEGRADE_CHANCE)
+            RECOVERY_AMOUNT -> (v * enh).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT)
+            MAX_RECOVERY -> (v * enh).coerceAtMost(EnhancementCaps.MAX_RECOVERY)
+            MULTISHOT -> (v * enh).coerceAtMost(EnhancementCaps.MULTISHOT_CHANCE)
+            RAPID_FIRE -> (v * enh).coerceAtMost(EnhancementCaps.RAPID_CHANCE)
+            BOUNCE_SHOT -> (v * enh).coerceAtMost(EnhancementCaps.BOUNCE_CHANCE)
+            SUPER_CRIT -> (v * enh).coerceAtMost(EnhancementCaps.SUPER_CRIT_CHANCE)
+            REND_ARMOR -> (v * enh).coerceAtMost(EnhancementCaps.REND_PER_HIT)
+            SHRED_ARMOR -> (v * enh).coerceAtMost(EnhancementCaps.REND_MAX)
+            SPLASH -> (v * enh).coerceAtMost(EnhancementCaps.SPLASH_CHANCE)
+            TRUE_DAMAGE -> (v * enh).coerceAtMost(EnhancementCaps.TRUE_DAMAGE)
+            CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL -> (v * enh).coerceAtMost(EnhancementCaps.PARCEL)
+            ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> (v * enh).coerceAtMost(EnhancementCaps.SKIP)
+            else -> v
+        }
+    }
+
+    private fun enhancedSecondary(l: Int, enh: Double): Double {
+        val s = secondary(l)
+        return when (this) {
+            RAPID_FIRE -> 1.0 + (s - 1.0) * enh
+            SPLASH -> (s * enh).coerceAtMost(EnhancementCaps.SPLASH_PORTION)
+            REND_ARMOR -> (s * enh).coerceAtMost(EnhancementCaps.REND_MAX)
+            SUPER_CRIT -> 1.0 + (s - 1.0) * enh
+            ENEMY_DEGRADE -> s
+            else -> s
+        }
+    }
+
+    private fun format(l: Int, primary: Double, secondary: Double): String {
         fun pct(v: Double) = "%.1f%%".format(v * 100)
         return when (this) {
-            DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(value(l))
-            PLATING -> "-" + NumberFormat.compact(value(l))
-            ATTACK_SPEED -> "%.2f/s".format(value(l))
-            CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(value(l))
-            RANGE -> "%.2f".format(value(l))
-            MULTISHOT -> pct(value(l))
-            RAPID_FIRE -> pct(value(l)) + " x" + "%.2f".format(secondary(l))
-            BOUNCE_SHOT -> pct(value(l))
-            SUPER_CRIT -> pct(value(l))
-            REND_ARMOR -> "${pct(value(l))}/hit"
-            FIRESTRIKE -> "+${pct(value(l))} at range 1"
-            CHAIN_BARRAGE, RICOCHET -> "+${value(l).toInt()}"
-            FIRESTORM -> "%.2fs".format(value(l))
-            ECHO_REACH, PULSE_REACH, CHARGE_BLAST -> "%.2f".format(value(l))
-            CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(value(l))
-            SHRED_ARMOR -> "max ${pct(value(l))}"
-            SPLASH -> "${pct(value(l))} for ${pct(secondary(l))}"
-            TRUE_DAMAGE, CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL, ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> pct(value(l))
-            BURN -> "${pct(value(l))}/s ${"%.1f".format(secondary(l))}s"
-            IMPACT -> "%.3f".format(value(l))
-            WAVE_STIPEND, WAVE_BOUNTY -> NumberFormat.compact(value(l))
-            CORE_REPAIR -> NumberFormat.compact(value(l)) + "/s (max 2.8%/s)"
-            REPULSE -> pct(value(l))
-            SATELLITES -> "${value(l).toInt()} satellites x%.2f".format(secondary(l))
-            PULSE -> if (l == 0) "off" else "every %.1fs x%.1f".format(value(l), secondary(l))
-            FORTIFICATION -> if (l == 0) "none" else "${pct(value(l))} HP"
-            RECONSTRUCTION -> "%.0fs".format(value(l)) + ", +" + pct(secondary(l)) + "/s"
-            CHARGES -> if (l == 0) "off" else "every %.1fs x%.1f".format(value(l), secondary(l))
-            ENEMY_DEGRADE -> "${pct(value(l))} (1-${secondary(l).toInt()} waves)"
-            else -> pct(value(l))
+            DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
+            PLATING -> "-" + NumberFormat.compact(primary)
+            ATTACK_SPEED -> "%.2f/s".format(primary)
+            CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
+            RANGE -> "%.2f".format(primary)
+            MULTISHOT -> pct(primary)
+            RAPID_FIRE -> pct(primary) + " x" + "%.2f".format(secondary)
+            BOUNCE_SHOT -> pct(primary)
+            SUPER_CRIT -> pct(primary)
+            REND_ARMOR -> "${pct(primary)}/hit"
+            FIRESTRIKE -> "+${pct(primary)} at range 1"
+            CHAIN_BARRAGE, RICOCHET -> "+${primary.toInt()}"
+            FIRESTORM -> "%.2fs".format(primary)
+            ECHO_REACH, PULSE_REACH, CHARGE_BLAST -> "%.2f".format(primary)
+            CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(primary)
+            SHRED_ARMOR -> "max ${pct(primary)}"
+            SPLASH -> "${pct(primary)} for ${pct(secondary)}"
+            TRUE_DAMAGE, CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL, ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> pct(primary)
+            BURN -> "${pct(primary)}/s ${"%.1f".format(secondary)}s"
+            IMPACT -> "%.3f".format(primary)
+            WAVE_STIPEND, WAVE_BOUNTY -> NumberFormat.compact(primary)
+            CORE_REPAIR -> NumberFormat.compact(primary) + "/s (max 2.8%/s)"
+            REPULSE -> pct(primary)
+            SATELLITES -> "${primary.toInt()} satellites x%.2f".format(secondary)
+            PULSE -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)
+            FORTIFICATION -> if (l == 0) "none" else "${pct(primary)} HP"
+            RECONSTRUCTION -> "%.0fs".format(primary) + ", +" + pct(secondary) + "/s"
+            CHARGES -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)
+            ENEMY_DEGRADE -> "${pct(primary)} (1-${secondary.toInt()} waves)"
+            else -> pct(primary)
         }
     }
 

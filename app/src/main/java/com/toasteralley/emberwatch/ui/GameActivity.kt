@@ -120,6 +120,9 @@ class GameActivity : AppCompatActivity(), GameView.Listener {
 
     override fun onResume() {
         super.onResume(); view.resume(); handler.postDelayed(banker, 5000)
+        // Mid-run Enhancement / perk / research / workshop buys happen in screens
+        // opened from the pause menu; re-resolve so the live run picks them up.
+        synchronized(engine) { engine.refreshFromSave(app.emberMultiplier()) }
         syncPausePanel()
     }
     override fun onPause() { super.onPause(); view.pause(); handler.removeCallbacks(banker); bank() }

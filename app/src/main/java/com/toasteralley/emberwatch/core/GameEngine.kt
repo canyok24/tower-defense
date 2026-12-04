@@ -78,10 +78,10 @@ class GameEngine(
     /** Ultimate Weapons (Mithril): unlocked set, stat values and Plus abilities. */
     val ultimates: UltimateLoadout = UltimateLoadout.from(save),
     /** Packs x research x enhancement x stage x Ember Siphon (Ember Gain is applied separately). */
-    val emberMultiplier: Double = 1.0,
+    var emberMultiplier: Double = 1.0,
     val stage: Int = 1,
     /** Enhancement level: decides the normal-mob pool (see EnemyPool). */
-    val enhancementLevel: Int = save.enhancement,
+    var enhancementLevel: Int = save.enhancement,
     startWave: Int = 1,
     seed: Long = System.nanoTime(),
     var godMode: Boolean = false,
@@ -288,7 +288,12 @@ class GameEngine(
     private fun completeWave() {
         earnEmber(WaveRules.bountyScale(wave) * 4)
         earnCash(WaveRules.cashScale(wave) * 3)
-        if (stats.waveEmber > 0) earnEmber(stats.waveEmber)
+        // waveEmber is already enhancement-scaled; the income pipeline also includes
+        // Enhancement, so divide it out once and keep a single application.
+        if (stats.waveEmber > 0) {
+            val enh = stats.enhancement
+            earnEmber(if (enh > 0.0) stats.waveEmber / enh else stats.waveEmber)
+        }
         if (stats.waveStipend > 0) earnCash(stats.waveStipend)
         // Interest Per Wave: on held cash, capped at a multiple of the wave's base cash.
         if (stats.interest > 0) cash += minOf(cash * stats.interest, WaveRules.cashScale(wave) * stats.interestCapWaveCash)
@@ -890,6 +895,17 @@ class GameEngine(
         runLevels[u.ordinal]++
         refreshStats()
         return if (free) BuyResult.FREE else BuyResult.BOUGHT
+    }
+
+    /**
+     * Re-resolve tower stats from [save] after a mid-run progression buy (Enhancement,
+     * workshop, perks, research). [emberMultiplier] is the income pipeline (packs ×
+     * research × enhancement × stage × siphon).
+     */
+    fun refreshFromSave(emberMultiplier: Double = this.emberMultiplier) {
+        this.emberMultiplier = emberMultiplier
+        this.enhancementLevel = save.enhancement
+        refreshStats()
     }
 
     private fun refreshStats() {

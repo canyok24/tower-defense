@@ -57,7 +57,8 @@ open class WorkshopActivity : ListScreenActivity() {
             if (!Workshop.gateOpen(u, save, app.bypassGates)) { addRow(u.label, "Locked: reach wave ${u.gateWave}", null); continue }
             val maxed = lvl >= u.maxLevel
             val cost = u.emberCost(lvl)
-            addRow("${u.label}  Lv $lvl/${u.maxLevel}", "${u.description}\n${u.format(lvl)} → ${if (maxed) "max" else u.format(lvl + 1)}",
+            val enh = s.enhancement
+            addRow("${u.label}  Lv $lvl/${u.maxLevel}", "${u.description}\n${u.formatEnhanced(lvl, enh)} → ${if (maxed) "max" else u.formatEnhanced(lvl + 1, enh)}",
                 if (maxed) "MAX" else "${c(cost)} Ember", Workshop.canBuy(u, save, app.bypassGates)) {
                 Workshop.buy(u, save, app.bypassGates)
             }
@@ -121,8 +122,8 @@ class EnhancementActivity : ListScreenActivity() {
     override fun buildRows() {
         if (!Gates.open(Gates.ENHANCEMENT_WAVE, save, app.bypassGates)) { note("Locked: reach wave ${Gates.ENHANCEMENT_WAVE}."); return }
         val lvl = save.enhancement
-        note("Multiplies health, damage, crit bonuses, ultimate damage and all Ember income. " +
-            "Milestone bonus (+5%, compounding) every ${Enhancement.MILESTONE_EVERY} levels. Current cap: ${Enhancement.ENHANCEMENT_CAP}.")
+        note("A global multiplier over Workshop, LEDGER and defense stats, crit bonuses, ultimate damage and all Ember income. " +
+            "Chances and percents still respect their caps. Milestone bonus (+5%, compounding) every ${Enhancement.MILESTONE_EVERY} levels. Current cap: ${Enhancement.ENHANCEMENT_CAP}.")
         val maxed = lvl >= Enhancement.ENHANCEMENT_CAP
         val cost = Enhancement.cost(lvl)
         val pool = EnemyPool.allowedTiers(lvl)
@@ -164,9 +165,11 @@ class ResearchActivity : ListScreenActivity() {
                 val extra = com.toasteralley.emberwatch.core.WorkshopLabs.extrasPerLevel(u)
                 " Base cap ${u.maxLevel}; each level +$extra (now ${com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(u, save)})."
             } ?: ""
+            val enh = Enhancement.multiplier(save.enhancement)
+            val shown = p.formatEnhanced(lvl, enh)
             val desc = if (p == com.toasteralley.emberwatch.core.ResearchProject.GAME_SPEED)
                 com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
-            else p.description + cap + if (maxed) "\nComplete" else
+            else p.description + cap + (if (shown.isNotEmpty()) "\n$shown" else "") + if (maxed) "\nComplete" else
                 "\n${c(p.emberCost(lvl))} Ember · ${NumberFormat.duration(p.durationMs(lvl))}"
             addRow("${p.label}  Lv $lvl/${p.maxLevel}", desc,
                 when { maxed -> "DONE"; check is ResearchBay.StartResult.Blocked -> check.reason; else -> "Research" },

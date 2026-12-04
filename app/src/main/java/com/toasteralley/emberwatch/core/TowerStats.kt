@@ -59,9 +59,20 @@ data class TowerStats(
 
         /**
          * Resolution: workshop level = permanent + [runLevels] (in-run, indexed by
-         * Upgrade.ordinal). Then perks -> research -> enhancement. Enhancement scales
-         * health, damage (and everything derived from damage: orbs, shockwave, mines,
-         * ultimates), the crit / super-crit bonus parts. Percent stats keep their caps.
+         * Upgrade.ordinal). Then perks -> research -> enhancement.
+         *
+         * Enhancement is a global multiplier:
+         *  - magnitude stats (flat HP, damage, regen, plating, thorns, cash/Ember
+         *    amounts, interest cap, …) are multiplied by [enh]
+         *  - percent / chance bonuses are multiplied by [enh] then clamped to their
+         *    existing caps
+         *  - factors that start at 1 (Ember Gain, Tribute, Rapid Fire multiplier,
+         *    crit / super-crit factors) scale the bonus part: 1 + (v − 1) × enh
+         *  - counts and geometry (orb/bounce/target counts, radii, range, periods,
+         *    projectile speed, fire-rate cap, knockback distance) stay unscaled
+         *
+         * Damage-derived values (orb / shock / mine / wall HP, ultimate damage) inherit
+         * enhancement from [damage] / [maxHealth] and are not multiplied again.
          */
         fun resolve(save: SaveData, runLevels: IntArray? = null): TowerStats {
             fun lv(u: Upgrade) = (save.level(u) + (runLevels?.get(u.ordinal) ?: 0)).coerceAtMost(WorkshopLabs.effectiveMax(u, save))
@@ -71,6 +82,12 @@ data class TowerStats(
             val m = { ms: Mastery -> ms.effect(save.level(ms)) }   // Research tab (Mastery)
             /** "Increases how much each level adds": base value + (value(l) - value(0)) x (1 + mastery). */
             fun mastered(u: Upgrade, l: Int, mastery: Mastery) = u.value(0) + (WorkshopLabs.extendedValue(u, l) - u.value(0)) * (1 + m(mastery))
+            /** Flat / magnitude: full multiplier. */
+            fun mag(x: Double) = x * enh
+            /** 0-based percent or chance, then clamp to the existing cap. */
+            fun chance(x: Double, cap: Double) = (x * enh).coerceAtMost(cap)
+            /** Multiplier that starts at 1: scale the bonus part only. */
+            fun factor(x: Double) = 1.0 + (x - 1.0) * enh
 
             // Same multipliers for Hull Integrity and Core Repair (research, perk, enhancement).
             val healthMult = 1.08.pow(p(DiamondPerk.MULT_HEALTH)) *
@@ -79,20 +96,20 @@ data class TowerStats(
             val dmg = mastered(Upgrade.DAMAGE, lv(Upgrade.DAMAGE), Mastery.DAMAGE_MASTERY) *
                 1.08.pow(p(DiamondPerk.MULT_DAMAGE)) *
                 ResearchProject.LAB_DAMAGE.effect(r(ResearchProject.LAB_DAMAGE)) * enh
-            val critChance = Upgrade.CRIT_CHANCE.value(lv(Upgrade.CRIT_CHANCE)) *
+            val rawCritChance = Upgrade.CRIT_CHANCE.value(lv(Upgrade.CRIT_CHANCE)) *
                 (1 + 0.04 * p(DiamondPerk.MULT_CRIT_RATE)) + 0.005 * p(DiamondPerk.ADV_CRIT_RATE) +
                 m(Mastery.CRIT_CHANCE_MASTERY)
             val rawCritFactor = (Upgrade.CRIT_FACTOR.value(lv(Upgrade.CRIT_FACTOR)) +
                 0.15 * p(DiamondPerk.CRIT_FACTOR)) * 1.05.pow(p(DiamondPerk.ADV_CRIT_FACTOR)) *
                 (1 + m(Mastery.CRIT_FACTOR_MASTERY))
             val sc = p(DiamondPerk.SUPER_CRITS)
-            val perkSuperChance = (0.01 * sc).coerceAtMost(0.5)
+            val perkSuperChance = chance((0.01 * sc).coerceAtMost(EnhancementCaps.SUPER_CRIT_PERK_CHANCE), EnhancementCaps.SUPER_CRIT_PERK_CHANCE)
             val perkSuperFactor = if (sc > 0) 1 + (1.0 + 0.25 * sc) * enh else 1.0
             fun v(u: Upgrade) = WorkshopLabs.extendedValue(u, lv(u))
             fun s2(u: Upgrade) = WorkshopLabs.extendedSecondary(u, lv(u))
             fun mx(a: Double, b: Double) = kotlin.math.max(a, b)
             val wsl = lv(Upgrade.SUPER_CRIT)
-            val wsSuperChance = WorkshopLabs.extendedValue(Upgrade.SUPER_CRIT, wsl)
+            val wsSuperChance = chance(WorkshopLabs.extendedValue(Upgrade.SUPER_CRIT, wsl), EnhancementCaps.SUPER_CRIT_CHANCE)
             val legacySurge = if (wsl > 0) WorkshopLabs.extendedSecondary(Upgrade.SUPER_CRIT, wsl) else 1.0
             val critSurge = WorkshopLabs.extendedValue(Upgrade.CRIT_SURGE, lv(Upgrade.CRIT_SURGE))
             val wsSuperFactor = 1 + (mx(legacySurge, critSurge) - 1) * enh
@@ -105,60 +122,93 @@ data class TowerStats(
             return TowerStats(
                 maxHealth = health,
                 damage = dmg,
-                defense = (v(Upgrade.BARRIER) + m(Mastery.BARRIER_MASTERY)).coerceAtMost(0.9),
-                defenseAbs = v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY)),
+                defense = chance(v(Upgrade.BARRIER) + m(Mastery.BARRIER_MASTERY), EnhancementCaps.BARRIER),
+                defenseAbs = mag(v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY))),
                 fireRate = fireRate.coerceAtMost(MAX_FIRE_RATE),
-                critChance = critChance,
+                critChance = mag(rawCritChance),
                 critFactor = 1 + (rawCritFactor - 1) * enh,
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance),
                 superCritFactor = 1 + (perkSuperFactor * wsSuperFactor - 1) * (1 + m(Mastery.SUPER_CRIT_MASTERY)),
                 projectileSpeed = if (lightSpeed) Double.POSITIVE_INFINITY
                     else BASE_PROJECTILE_SPEED * ResearchProject.PROJECTILE_VELOCITY.effect(velocityLvl),
                 lightSpeed = lightSpeed,
-                startingCash = ResearchProject.STARTING_CASH.effect(r(ResearchProject.STARTING_CASH)),
+                startingCash = mag(ResearchProject.STARTING_CASH.effect(r(ResearchProject.STARTING_CASH))),
                 enhancement = enh,
                 range = v(Upgrade.RANGE),
-                damagePerMeter = v(Upgrade.FIRESTRIKE),
-                multishotChance = v(Upgrade.MULTISHOT),
+                damagePerMeter = mag(v(Upgrade.FIRESTRIKE)),
+                multishotChance = chance(v(Upgrade.MULTISHOT), EnhancementCaps.MULTISHOT_CHANCE),
                 multishotTargets = mx(s2(Upgrade.MULTISHOT), v(Upgrade.CHAIN_BARRAGE)).toInt(),
-                rapidChance = v(Upgrade.RAPID_FIRE), rapidMult = s2(Upgrade.RAPID_FIRE),
+                rapidChance = chance(v(Upgrade.RAPID_FIRE), EnhancementCaps.RAPID_CHANCE),
+                rapidMult = factor(s2(Upgrade.RAPID_FIRE)),
                 rapidDuration = v(Upgrade.FIRESTORM).toFloat(),
-                bounceChance = v(Upgrade.BOUNCE_SHOT),
+                bounceChance = chance(v(Upgrade.BOUNCE_SHOT), EnhancementCaps.BOUNCE_CHANCE),
                 bounces = mx(s2(Upgrade.BOUNCE_SHOT), v(Upgrade.RICOCHET)).toInt(),
                 bounceRange = v(Upgrade.ECHO_REACH).toFloat(),
-                rendPerHit = v(Upgrade.REND_ARMOR),
-                rendMax = mx(s2(Upgrade.REND_ARMOR), v(Upgrade.SHRED_ARMOR)),
-                splashChance = v(Upgrade.SPLASH), splashPortion = s2(Upgrade.SPLASH),
+                rendPerHit = chance(v(Upgrade.REND_ARMOR), EnhancementCaps.REND_PER_HIT),
+                rendMax = chance(mx(s2(Upgrade.REND_ARMOR), v(Upgrade.SHRED_ARMOR)), EnhancementCaps.REND_MAX),
+                splashChance = chance(v(Upgrade.SPLASH), EnhancementCaps.SPLASH_CHANCE),
+                splashPortion = chance(s2(Upgrade.SPLASH), EnhancementCaps.SPLASH_PORTION),
                 splashRadius = (0.12 + 0.002 * lv(Upgrade.SPLASH)).toFloat(),
-                trueDamage = v(Upgrade.TRUE_DAMAGE),
+                trueDamage = chance(v(Upgrade.TRUE_DAMAGE), EnhancementCaps.TRUE_DAMAGE),
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
                 regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)),
-                thorns = v(Upgrade.COUNTERFIRE),
-                lifesteal = v(Upgrade.DRAIN),
-                knockbackChance = v(Upgrade.REPULSE), knockbackForce = mx(s2(Upgrade.REPULSE), v(Upgrade.IMPACT)),
+                thorns = mag(v(Upgrade.COUNTERFIRE)),
+                lifesteal = chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL),
+                knockbackChance = chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE),
+                knockbackForce = mx(s2(Upgrade.REPULSE), v(Upgrade.IMPACT)),
                 orbs = v(Upgrade.SATELLITES).toInt(), orbDamage = dmg * s2(Upgrade.SATELLITES),
                 orbSpeed = v(Upgrade.SATELLITE_SPIN).toFloat(),
                 shockPeriod = v(Upgrade.PULSE), shockDamage = dmg * s2(Upgrade.PULSE),
                 shockRadius = v(Upgrade.PULSE_REACH).toFloat(),
-                deathDefy = v(Upgrade.LAST_STAND),
+                deathDefy = chance(v(Upgrade.LAST_STAND), EnhancementCaps.DEATH_DEFY),
                 wallMaxHp = health * v(Upgrade.FORTIFICATION),
                 wallRebuildSec = v(Upgrade.RECONSTRUCTION), wallRegenPerSec = s2(Upgrade.RECONSTRUCTION),
                 mineInterval = v(Upgrade.CHARGES),
                 mineDamage = dmg * mx(s2(Upgrade.CHARGES), v(Upgrade.CHARGE_YIELD)),
                 mineRadius = v(Upgrade.CHARGE_BLAST).toFloat(),
-                chargeDropChance = v(Upgrade.CHARGE_DROP),
-                emberGain = v(Upgrade.BOUNTY_GAIN) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY)),
-                tribute = v(Upgrade.TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY)),
-                interest = v(Upgrade.INTEREST) + m(Mastery.INTEREST_MASTERY),
-                waveStipend = v(Upgrade.WAVE_STIPEND),
-                waveEmber = v(Upgrade.WAVE_BOUNTY),
-                interestCapWaveCash = v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY)),
-                freeChance = WorkshopTab.entries.associateWith { v(Upgrade.freeUpgradeFor(it)) },
-                degradeChance = v(Upgrade.ENEMY_DEGRADE), degradeMaxWaves = s2(Upgrade.ENEMY_DEGRADE).toInt() + m(Mastery.ENEMY_DEGRADE_MASTERY).toInt(),
-                forceSkip = v(Upgrade.ENEMY_FORCE_SKIP), bulkSkip = v(Upgrade.ENEMY_BULK_SKIP),
-                recoveryAmount = v(Upgrade.RECOVERY_AMOUNT), maxRecovery = v(Upgrade.MAX_RECOVERY),
-                parcelChance = v(Upgrade.PARCEL_CHANCE), bossParcelChance = v(Upgrade.BOSS_PARCEL),
+                chargeDropChance = chance(v(Upgrade.CHARGE_DROP), EnhancementCaps.PARCEL),
+                emberGain = factor(v(Upgrade.BOUNTY_GAIN) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))),
+                tribute = factor(v(Upgrade.TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))),
+                interest = chance(v(Upgrade.INTEREST), EnhancementCaps.INTEREST) + m(Mastery.INTEREST_MASTERY),
+                waveStipend = mag(v(Upgrade.WAVE_STIPEND)),
+                waveEmber = mag(v(Upgrade.WAVE_BOUNTY)),
+                interestCapWaveCash = mag(v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY))),
+                freeChance = WorkshopTab.entries.associateWith { chance(v(Upgrade.freeUpgradeFor(it)), EnhancementCaps.FREE_CHANCE) },
+                degradeChance = chance(v(Upgrade.ENEMY_DEGRADE), EnhancementCaps.DEGRADE_CHANCE),
+                degradeMaxWaves = s2(Upgrade.ENEMY_DEGRADE).toInt() + m(Mastery.ENEMY_DEGRADE_MASTERY).toInt(),
+                forceSkip = chance(v(Upgrade.ENEMY_FORCE_SKIP), EnhancementCaps.SKIP),
+                bulkSkip = chance(v(Upgrade.ENEMY_BULK_SKIP), EnhancementCaps.SKIP),
+                recoveryAmount = chance(v(Upgrade.RECOVERY_AMOUNT), EnhancementCaps.RECOVERY_AMOUNT),
+                maxRecovery = chance(v(Upgrade.MAX_RECOVERY), EnhancementCaps.MAX_RECOVERY),
+                parcelChance = chance(v(Upgrade.PARCEL_CHANCE), EnhancementCaps.PARCEL),
+                bossParcelChance = chance(v(Upgrade.BOSS_PARCEL), EnhancementCaps.PARCEL),
             )
         }
     }
+}
+
+/** Existing hard caps applied after Enhancement scales a percent or chance bonus. */
+object EnhancementCaps {
+    const val BARRIER = 0.9
+    const val LIFESTEAL = 0.05
+    const val DEATH_DEFY = 0.3
+    const val KNOCKBACK_CHANCE = 0.5
+    const val INTEREST = 0.10
+    const val FREE_CHANCE = 0.25
+    const val DEGRADE_CHANCE = 0.5
+    const val RECOVERY_AMOUNT = 0.5
+    const val MAX_RECOVERY = 1.0
+    const val MULTISHOT_CHANCE = 0.5
+    const val RAPID_CHANCE = 0.25
+    const val BOUNCE_CHANCE = 0.5
+    const val SPLASH_CHANCE = 1.0
+    const val SPLASH_PORTION = 1.0
+    const val TRUE_DAMAGE = 1.0
+    const val REND_PER_HIT = 0.2
+    const val REND_MAX = 2.0
+    const val SKIP = 1.0
+    const val PARCEL = 1.0
+    const val SUPER_CRIT_CHANCE = 0.4
+    const val SUPER_CRIT_PERK_CHANCE = 0.5
+    const val CRIT_CHANCE = 0.90
 }

@@ -1,0 +1,195 @@
+package com.toasteralley.emberwatch.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EnhancementMultiplierTest {
+
+    private val enh100 = Enhancement.multiplier(100)
+
+    private fun workshop(): SaveData = SaveData().apply {
+        bestWave = 100
+        // ASSAULT
+        workshop[Upgrade.DAMAGE.name] = 10
+        workshop[Upgrade.HULL_INTEGRITY.name] = 10
+        workshop[Upgrade.CRIT_CHANCE.name] = 10
+        workshop[Upgrade.CRIT_FACTOR.name] = 10
+        workshop[Upgrade.RANGE.name] = 10
+        workshop[Upgrade.ATTACK_SPEED.name] = 10
+        workshop[Upgrade.FIRESTRIKE.name] = 10
+        workshop[Upgrade.MULTISHOT.name] = 10
+        workshop[Upgrade.SATELLITES.name] = 5
+        // SHIELD
+        workshop[Upgrade.PLATING.name] = 20
+        workshop[Upgrade.COUNTERFIRE.name] = 10
+        workshop[Upgrade.BARRIER.name] = 5
+        workshop[Upgrade.DRAIN.name] = 2
+        workshop[Upgrade.LAST_STAND.name] = 5
+        workshop[Upgrade.CORE_REPAIR.name] = 10
+        workshop[Upgrade.FORTIFICATION.name] = 10
+        // LEDGER
+        workshop[Upgrade.BOUNTY_GAIN.name] = 10
+        workshop[Upgrade.TRIBUTE.name] = 10
+        workshop[Upgrade.INTEREST.name] = 4
+        workshop[Upgrade.WAVE_STIPEND.name] = 10
+        workshop[Upgrade.WAVE_BOUNTY.name] = 10
+        workshop[Upgrade.FREE_ASSAULT.name] = 4
+        workshop[Upgrade.RECOVERY_AMOUNT.name] = 5
+        workshop[Upgrade.PARCEL_CHANCE.name] = 10
+        workshop[Upgrade.ENEMY_FORCE_SKIP.name] = 10
+        research[ResearchProject.STARTING_CASH.name] = 5
+    }
+
+    private fun at(level: Int) = TowerStats.resolve(workshop().apply { enhancement = level })
+
+    @Test fun assaultMagnitudesScaleByEnhancement() {
+        val a = at(0); val b = at(100)
+        assertEquals(1.0, a.enhancement, 0.0)
+        assertEquals(enh100, b.enhancement, 1e-9)
+        assertEquals(a.damage * enh100, b.damage, a.damage * 1e-9)
+        assertEquals(a.maxHealth * enh100, b.maxHealth, a.maxHealth * 1e-9)
+        assertEquals(a.critChance * enh100, b.critChance, a.critChance * 1e-9)
+        assertEquals(1 + (a.critFactor - 1) * enh100, b.critFactor, 1e-9)
+        assertEquals(a.damagePerMeter * enh100, b.damagePerMeter, a.damagePerMeter * 1e-9)
+        // derived from damage
+        assertEquals(a.orbDamage * enh100, b.orbDamage, a.orbDamage * 1e-9)
+    }
+
+    @Test fun assaultGeometryAndCountsUnscaled() {
+        val a = at(0); val b = at(100)
+        assertEquals(a.range, b.range, 0.0)
+        assertEquals(a.fireRate, b.fireRate, 0.0)
+        assertEquals(a.orbs, b.orbs)
+        assertEquals(a.multishotTargets, b.multishotTargets)
+        assertEquals(a.projectileSpeed, b.projectileSpeed, 0.0)
+    }
+
+    @Test fun shieldMagnitudesAndChances() {
+        val a = at(0); val b = at(100)
+        assertEquals(a.defenseAbs * enh100, b.defenseAbs, a.defenseAbs * 1e-9)
+        assertEquals(a.thorns * enh100, b.thorns, a.thorns * 1e-9)
+        assertEquals(a.regenPerSec * enh100, b.regenPerSec, a.regenPerSec * 1e-9)
+        assertEquals((a.defense * enh100).coerceAtMost(EnhancementCaps.BARRIER), b.defense, 1e-9)
+        assertEquals((a.lifesteal * enh100).coerceAtMost(EnhancementCaps.LIFESTEAL), b.lifesteal, 1e-9)
+        assertEquals((a.deathDefy * enh100).coerceAtMost(EnhancementCaps.DEATH_DEFY), b.deathDefy, 1e-9)
+        // wall HP inherits health (already enhanced); fortification itself is unscaled
+        assertEquals(a.wallMaxHp * enh100, b.wallMaxHp, a.wallMaxHp * 1e-9)
+        assertEquals(a.wallRebuildSec, b.wallRebuildSec, 0.0)
+    }
+
+    @Test fun ledgerMagnitudesAndChances() {
+        val a = at(0); val b = at(100)
+        assertEquals(1 + (a.emberGain - 1) * enh100, b.emberGain, 1e-9)
+        assertEquals(1 + (a.tribute - 1) * enh100, b.tribute, 1e-9)
+        assertEquals((a.interest * enh100).coerceAtMost(EnhancementCaps.INTEREST), b.interest, 1e-9)
+        assertEquals(a.waveStipend * enh100, b.waveStipend, a.waveStipend * 1e-9)
+        assertEquals(a.waveEmber * enh100, b.waveEmber, a.waveEmber * 1e-9)
+        assertEquals(a.startingCash * enh100, b.startingCash, a.startingCash * 1e-9)
+        assertEquals(
+            (a.freeChance.getValue(WorkshopTab.ASSAULT) * enh100).coerceAtMost(EnhancementCaps.FREE_CHANCE),
+            b.freeChance.getValue(WorkshopTab.ASSAULT),
+            1e-9,
+        )
+        assertEquals((a.recoveryAmount * enh100).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT), b.recoveryAmount, 1e-9)
+        assertEquals((a.parcelChance * enh100).coerceAtMost(EnhancementCaps.PARCEL), b.parcelChance, 1e-9)
+        assertEquals((a.forceSkip * enh100).coerceAtMost(EnhancementCaps.SKIP), b.forceSkip, 1e-9)
+    }
+
+    @Test fun capsAreRespectedAtHighEnhancement() {
+        val s = SaveData().apply {
+            enhancement = 1000
+            workshop[Upgrade.BARRIER.name] = Upgrade.BARRIER.maxLevel
+            workshop[Upgrade.DRAIN.name] = Upgrade.DRAIN.maxLevel
+            workshop[Upgrade.LAST_STAND.name] = Upgrade.LAST_STAND.maxLevel
+            workshop[Upgrade.INTEREST.name] = Upgrade.INTEREST.maxLevel
+            workshop[Upgrade.FREE_ASSAULT.name] = Upgrade.FREE_ASSAULT.maxLevel
+            workshop[Upgrade.FREE_SHIELD.name] = Upgrade.FREE_SHIELD.maxLevel
+            workshop[Upgrade.FREE_LEDGER.name] = Upgrade.FREE_LEDGER.maxLevel
+            workshop[Upgrade.RECOVERY_AMOUNT.name] = Upgrade.RECOVERY_AMOUNT.maxLevel
+            workshop[Upgrade.MAX_RECOVERY.name] = Upgrade.MAX_RECOVERY.maxLevel
+            workshop[Upgrade.MULTISHOT.name] = Upgrade.MULTISHOT.maxLevel
+            workshop[Upgrade.RAPID_FIRE.name] = Upgrade.RAPID_FIRE.maxLevel
+            workshop[Upgrade.BOUNCE_SHOT.name] = Upgrade.BOUNCE_SHOT.maxLevel
+        }
+        val t = TowerStats.resolve(s)
+        assertEquals(100.0, t.enhancement, 1e-6)
+        assertEquals(EnhancementCaps.BARRIER, t.defense, 0.0)
+        assertEquals(EnhancementCaps.LIFESTEAL, t.lifesteal, 0.0)
+        assertEquals(EnhancementCaps.DEATH_DEFY, t.deathDefy, 0.0)
+        assertEquals(EnhancementCaps.INTEREST, t.interest, 0.0)
+        assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.ASSAULT), 0.0)
+        assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.SHIELD), 0.0)
+        assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.LEDGER), 0.0)
+        assertEquals(EnhancementCaps.RECOVERY_AMOUNT, t.recoveryAmount, 0.0)
+        assertEquals(EnhancementCaps.MAX_RECOVERY, t.maxRecovery, 0.0)
+        assertEquals(EnhancementCaps.MULTISHOT_CHANCE, t.multishotChance, 0.0)
+        assertEquals(EnhancementCaps.RAPID_CHANCE, t.rapidChance, 0.0)
+        assertEquals(EnhancementCaps.BOUNCE_CHANCE, t.bounceChance, 0.0)
+    }
+
+    @Test fun midRunEnhancementBuyUpdatesLiveStats() {
+        val s = workshop().apply { ember = 1e12; enhancement = 0 }
+        val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = 1.0, seed = 1)
+        val before = e.stats
+        assertEquals(1.0, before.enhancement, 0.0)
+        val healthBefore = e.health
+        // Same path as the Enhancement screen: pay Ember, increment the level, then resume.
+        val cost = Enhancement.cost(0)
+        assertTrue(s.ember >= cost)
+        s.ember -= cost
+        s.enhancement = 100
+        e.refreshFromSave(emberMultiplier = EmberMultipliers.total(s, emptySet(), 0L))
+        val after = e.stats
+        assertEquals(enh100, after.enhancement, 1e-9)
+        assertEquals(before.damage * enh100, after.damage, before.damage * 1e-9)
+        assertEquals(before.defenseAbs * enh100, after.defenseAbs, before.defenseAbs * 1e-9)
+        assertEquals(1 + (before.emberGain - 1) * enh100, after.emberGain, 1e-9)
+        assertEquals(before.waveStipend * enh100, after.waveStipend, before.waveStipend * 1e-9)
+        assertEquals((before.defense * enh100).coerceAtMost(EnhancementCaps.BARRIER), after.defense, 1e-9)
+        assertEquals(before.range, after.range, 0.0)
+        assertEquals(e.enhancementLevel, 100)
+        // Raising max health mid-run grants the difference, like a workshop buy.
+        assertEquals(healthBefore + (after.maxHealth - before.maxHealth), e.health, 1e-6)
+    }
+
+    @Test fun workshopAndResearchScreensShowEnhancedValues() {
+        val enh = enh100
+        val plating = Upgrade.PLATING.formatEnhanced(20, enh)
+        assertTrue(plating, plating.contains("×%.2f".format(enh)))
+        assertTrue(plating, plating.contains(Upgrade.PLATING.format(20)))
+        val stipend = Upgrade.WAVE_STIPEND.formatEnhanced(10, enh)
+        assertTrue(stipend, stipend.startsWith(Upgrade.WAVE_STIPEND.format(10)))
+        assertTrue(stipend.contains("= " + NumberFormat.compact(Upgrade.WAVE_STIPEND.value(10) * enh)))
+        // Caps show the clamped total, not base × enh.
+        val drain = Upgrade.DRAIN.formatEnhanced(Upgrade.DRAIN.maxLevel, 100.0)
+        assertTrue(drain, drain.contains("5.0%"))
+        assertFalse(drain, drain.contains("500.0%"))
+        // Geometry is unchanged — no "base × N = total" decoration.
+        assertEquals(Upgrade.RANGE.format(10), Upgrade.RANGE.formatEnhanced(10, enh))
+        assertEquals(Upgrade.ATTACK_SPEED.format(10), Upgrade.ATTACK_SPEED.formatEnhanced(10, enh))
+        val cash = ResearchProject.STARTING_CASH.formatEnhanced(5, enh)
+        assertTrue(cash, cash.contains("×%.2f".format(enh)))
+        assertTrue(cash, cash.contains(NumberFormat.compact(30.0 * 5 * enh)))
+    }
+
+    @Test fun waveEmberIsNotEnhancedTwiceInTheIncomePipeline() {
+        val s = SaveData().apply {
+            enhancement = 10
+            workshop[Upgrade.WAVE_BOUNTY.name] = 10 // 10 Ember
+        }
+        val enh = Enhancement.multiplier(10)
+        assertEquals(2.0, enh, 1e-9)
+        assertEquals(20.0, TowerStats.resolve(s).waveEmber, 1e-9)
+        val pipeline = EmberMultipliers.total(s, emptySet(), 0L)
+        assertEquals(enh, pipeline, 1e-9)
+        val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = pipeline, seed = 1, startWave = 1)
+        // Advance far enough that wave 1 is allowed to complete (spawn window + clear grace).
+        e.debugAddCash(0.0)
+        repeat(16 * 60 + 10 * 60 + 5) { e.step() }
+        // Wave bounty 10, enhanced once through the pipeline (not 10 × 2 × 2).
+        assertTrue("runEmber=${e.runEmber}", e.runEmber + 1e-9 >= 10.0 * pipeline)
+        assertTrue("runEmber=${e.runEmber} should not include enhancement twice", e.runEmber < 10.0 * pipeline * enh * 0.99 + 20)
+    }
+}

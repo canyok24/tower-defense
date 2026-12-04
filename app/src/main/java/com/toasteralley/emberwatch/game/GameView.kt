@@ -359,7 +359,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             c.drawText(u.label, r.centerX(), r.top + r.height() * 0.32f, text)
             text.color = Palette.STEEL_LIGHT; text.textSize = 10.5f * density
             val lv = "Lv ${e.permanentLevel(u)}" + if (e.runLevel(u) > 0) "+${e.runLevel(u)}" else ""
-            c.drawText(lv + "  " + u.format(e.totalLevel(u)), r.centerX(), r.top + r.height() * 0.58f, text)
+            c.drawText(lv + "  " + u.formatEnhanced(e.totalLevel(u), e.stats.enhancement, showBase = false), r.centerX(), r.top + r.height() * 0.58f, text)
             text.color = Palette.TEXT_DIM
             c.drawText(when { !open -> "wave ${u.gateWave}"; maxed -> "MAX"; else -> "$" + NumberFormat.compact(cost) },
                 r.centerX(), r.top + r.height() * 0.86f, text)

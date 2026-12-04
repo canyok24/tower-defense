@@ -183,6 +183,27 @@ enum class ResearchProject(
         GAME_SPEED -> (1 + level).toDouble()   // max unlocked speed multiplier
         else -> level.toDouble()               // workshop cap-extension level
     }
+
+    /**
+     * Research Bay value text after Enhancement. Starting Cash is a magnitude and is
+     * multiplied. Labs that already compose with Enhancement in [TowerStats] show the
+     * current multiplier and the Enhancement factor so the player can see both.
+     */
+    fun formatEnhanced(level: Int, enh: Double): String {
+        val e = effect(level)
+        return when (this) {
+            STARTING_CASH -> {
+                val total = e * enh
+                if (enh == 1.0) "+${NumberFormat.compact(e)} opening cash"
+                else "+${NumberFormat.compact(e)} ×${"%.2f".format(enh)} = +${NumberFormat.compact(total)} opening cash"
+            }
+            LAB_DAMAGE, LAB_HEALTH ->
+                "x${"%.2f".format(e)} lab" + if (enh != 1.0) " · Enhancement ×${"%.2f".format(enh)} also applies to the resulting stat" else ""
+            BOUNTY_BONUS, CORE_YIELD ->
+                "x${"%.2f".format(e)} Ember" + if (enh != 1.0) " · Enhancement ×${"%.2f".format(enh)} also applies to all Ember income" else ""
+            else -> ""
+        }
+    }
 }
 
 /**
