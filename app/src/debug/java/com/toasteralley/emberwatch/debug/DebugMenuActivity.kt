@@ -34,13 +34,13 @@ class DebugMenuActivity : ListScreenActivity() {
 
         section("OPEN SCREENS")
         note("Also reachable from the in-run pause menu. These open the same screens from here.")
-        addRow("Open Workshop", "Permanent Bounty upgrades", "Open") { startActivity(Intent(this, WorkshopActivity::class.java)) }
+        addRow("Open Workshop", "Permanent Ember upgrades", "Open") { startActivity(Intent(this, WorkshopActivity::class.java)) }
         addRow("Open Research Bay", "Timed research projects", "Open") { startActivity(Intent(this, ResearchActivity::class.java)) }
         addRow("Open Research", "Mastery tab (endgame)", "Open") { startActivity(Intent(this, MasteryActivity::class.java)) }
-        addRow("Open Ultimates", "Ultimate Weapons and Stones", "Open") { startActivity(Intent(this, UltimatesActivity::class.java)) }
-        addRow("Open Diamond Perks", "Diamond purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
+        addRow("Open Ultimates", "Ultimate Weapons and Mithril", "Open") { startActivity(Intent(this, UltimatesActivity::class.java)) }
+        addRow("Open Gem Perks", "Gem purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
         addRow("Open Enhancement", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
-        addRow("Open Store", "Bounty packs and Stones", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
+        addRow("Open Store", "Ember packs and Mithril", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
         addRow("Open Settings", "Restore purchases / reset", "Open") { startActivity(Intent(this, SettingsActivity::class.java)) }
 
         section("GATES & UNLOCKS")
@@ -99,10 +99,10 @@ class DebugMenuActivity : ListScreenActivity() {
             toast("All game speeds unlocked")
         }
         section(UltimateNames.TAB.uppercase() + " (STONES)")
-        addRow("Stones", "${save.stones}", "Set") { DebugTools.askNumber(this, "Stones") { save.stones = it.toLong().coerceAtLeast(0); app.persist(); build() } }
+        addRow("Mithril", "${save.mithril}", "Set") { DebugTools.askNumber(this, "Mithril") { save.mithril = it.toLong().coerceAtLeast(0); app.persist(); build() } }
         for (u in Ultimate.entries) {
             val on = Ultimates.isUnlocked(save, u)
-            addRow("${u.label}: ${if (on) "unlocked" else "locked"}", "Toggle without spending Stones (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})",
+            addRow("${u.label}: ${if (on) "unlocked" else "locked"}", "Toggle without spending Mithril (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})",
                 if (on) "Lock" else "Unlock") { if (on) save.uwUnlockOrder.remove(u.name) else save.uwUnlockOrder += u.name }
         }
         addRow("Unlock all Ultimates", "All nine, free", "Unlock") { Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } }
@@ -122,7 +122,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Unlock all Ultimate Weapon Plus", "All nine Plus abilities, free (also unlocks all nine UWs)", "Unlock") {
             Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name }
         }
-        addRow("Reset Ultimates", "Locks all UWs, clears stats and Plus (Stones unchanged)", "Reset") {
+        addRow("Reset Ultimates", "Locks all UWs, clears stats and Plus (Mithril unchanged)", "Reset") {
             save.uwUnlockOrder.clear(); save.uwStats.clear(); save.uwPlus.clear()
         }
         note("Trigger any Ultimate now: in a run, open the in-run override (hold pause 2 s, tap WAVE 5x) → Trigger an Ultimate now.")
@@ -137,17 +137,16 @@ class DebugMenuActivity : ListScreenActivity() {
                 }.show()
         }
         for (t in WorkshopTab.entries) addRow("Max ${t.label} tab", "All ${Upgrade.ofTab(t).size} upgrades to max level", "Max") {
-            Upgrade.ofTab(t).forEach { save.workshop[it.name] = it.maxLevel }
+            Upgrade.ofTab(t).forEach { save.workshop[it.name] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) }
         }
-        addRow("Max all workshop tabs", "Every upgrade in all three tabs", "Max") { Upgrade.entries.forEach { save.workshop[it.name] = it.maxLevel } }
+        addRow("Max all workshop tabs", "Every upgrade in all three tabs, including Research Bay extensions", "Max") { Upgrade.entries.forEach { save.workshop[it.name] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) } }
         addRow("Reset workshop", "All permanent workshop levels to 0", "Reset") { save.workshop.clear() }
-        addRow("Max all diamond perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
+        addRow("Max all gem perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
         addRow("Complete active research", "${save.activeResearch.size} running", "Complete") { ResearchBay(save).completeAllNow() }
 
         section("BALANCES")
-        addRow("Bounty", "%.0f".format(save.bounty), "Set") { DebugTools.askNumber(this, "Bounty") { save.bounty = it; app.persist(); build() } }
-        addRow("Diamonds", "${save.diamonds}", "Set") { DebugTools.askNumber(this, "Diamonds") { save.diamonds = it.toLong(); app.persist(); build() } }
-        addRow("Research Cores", "${save.cores}", "Set") { DebugTools.askNumber(this, "Cores") { save.cores = it.toLong(); app.persist(); build() } }
+        addRow("Ember", "%.0f".format(save.ember), "Set") { DebugTools.askNumber(this, "Ember") { save.ember = it; app.persist(); build() } }
+        addRow("Gems", "${save.gems}", "Set") { DebugTools.askNumber(this, "Gems") { save.gems = it.toLong(); app.persist(); build() } }
         addRow("Best wave", "${save.bestWave}", "Set") { DebugTools.askNumber(this, "Best wave") { save.bestWave = it.toInt(); app.persist(); build() } }
 
         section("RUNS")

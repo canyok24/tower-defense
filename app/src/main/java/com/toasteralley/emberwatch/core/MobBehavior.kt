@@ -104,7 +104,7 @@ object WaveRules {
 
     fun speedScale(wave: Int): Float = (1f + wave * 0.004f).coerceAtMost(1.8f)
 
-    /** Bounty value of a regular ellipse kill, before multipliers. */
+    /** Ember value of a regular ellipse kill, before multipliers. */
     fun bountyScale(wave: Int): Double = 1.0 + wave * 0.08
 
     /** In-run cash per ellipse kill. */

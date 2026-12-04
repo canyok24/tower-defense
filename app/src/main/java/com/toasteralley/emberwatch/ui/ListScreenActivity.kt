@@ -13,7 +13,7 @@ import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 
 /**
- * Base for the progression menus (Workshop, Ultimate Weapons, Diamond Perks,
+ * Base for the progression menus (Workshop, Ultimate Weapons, Gem Perks,
  * Enhancement, Research Bay, Store, Settings). Layout is built in code: a header
  * with balances and a scrolling list of rows; [build] repopulates the list.
  */
@@ -64,7 +64,7 @@ abstract class ListScreenActivity : AppCompatActivity() {
             addView(label("  $screenTitle", 22f, Palette.CORAL, bold = true).apply { gravity = android.view.Gravity.CENTER_VERTICAL },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         })
-        header.addView(label("Bounty ${NumberFormat.compact(save.bounty)}   ◆ ${save.diamonds}   Stones ${save.stones}   Cores ${save.cores}   Best wave ${save.bestWave}",
+        header.addView(label("Ember ${NumberFormat.compact(save.ember)}   Gems ${save.gems}   Mithril ${save.mithril}   Best wave ${save.bestWave}",
             13f, Palette.STEEL_LIGHT).apply { setPadding(0, dp(8), 0, dp(4)) })
         list.removeAllViews()
         buildRows()

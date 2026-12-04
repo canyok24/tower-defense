@@ -36,14 +36,14 @@ class SaveStore(context: Context) {
 
         fun toJson(d: SaveData) = JSONObject().apply {
             put("version", SaveData.CURRENT_VERSION)
-            put("bounty", d.bounty); put("diamonds", d.diamonds); put("cores", d.cores)
+            put("ember", d.ember); put("gems", d.gems)
             put("bestWave", d.bestWave); put("totalRuns", d.totalRuns)
             put("selectedStage", d.selectedStage); put("legacyUnlockedStage", d.legacyUnlockedStage)
             put("stageBestWave", JSONObject(d.stageBestWave.mapKeys { it.key.toString() } as Map<*, *>))
             put("stageMilestonesClaimed", JSONObject(d.stageMilestonesClaimed.mapKeys { it.key.toString() } as Map<*, *>))
             put("workshop", JSONObject(d.workshop as Map<*, *>))
             put("perks", JSONObject(d.perks as Map<*, *>))
-            put("stones", d.stones)
+            put("mithril", d.mithril)
             put("uwUnlockOrder", JSONArray(d.uwUnlockOrder))
             put("uwStats", JSONObject(d.uwStats as Map<*, *>))
             put("uwPlus", JSONArray(d.uwPlus.toList()))
@@ -68,7 +68,7 @@ class SaveStore(context: Context) {
             put("soundOn", d.soundOn)
             put("debugGodMode", d.debugGodMode); put("debugBypassGates", d.debugBypassGates)
             put("debugStartWave", d.debugStartWave)
-            put("speedIndex", d.speedIndex)
+            put("speedIndex", d.speedIndex); put("runPanelCollapsed", d.runPanelCollapsed)
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -95,14 +95,14 @@ class SaveStore(context: Context) {
 
         private fun readFields(j: JSONObject, unknownActive: MutableList<com.toasteralley.emberwatch.core.LegacyActiveResearch> = mutableListOf()): SaveData = SaveData().apply {
             version = j.optInt("version", 1)
-            bounty = j.optDouble("bounty", 0.0).let { if (it.isNaN()) 0.0 else it }   // pre-v5 "coins" handled by SaveMigrations
-            diamonds = j.optLong("diamonds"); cores = j.optLong("cores")
+            ember = SaveMigrations.emberFromJson(j).let { if (it.isNaN()) 0.0 else it }   // pre-v10 bounty/cores and pre-v5 coins
+            gems = SaveMigrations.gemsFromJson(j)
             bestWave = j.optInt("bestWave"); totalRuns = j.optInt("totalRuns")
             selectedStage = j.optInt("selectedStage", 1); legacyUnlockedStage = j.optInt("legacyUnlockedStage", 1)
             j.stageMap("stageBestWave", stageBestWave); j.stageMap("stageMilestonesClaimed", stageMilestonesClaimed)
             j.intMap("workshop", workshop); j.intMap("perks", perks)
             j.intMap("research", research)
-            stones = j.optLong("stones")
+            mithril = SaveMigrations.mithrilFromJson(j)
             fun strings(key: String): List<String> = j.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             uwUnlockOrder += strings("uwUnlockOrder").filter { n -> com.toasteralley.emberwatch.core.Ultimate.entries.any { it.name == n } }.distinct()
             j.intMap("uwStats", uwStats)
@@ -134,7 +134,7 @@ class SaveStore(context: Context) {
             soundOn = j.optBoolean("soundOn", true)
             debugGodMode = j.optBoolean("debugGodMode"); debugBypassGates = j.optBoolean("debugBypassGates")
             debugStartWave = j.optInt("debugStartWave", 1)
-            speedIndex = j.optInt("speedIndex", 0)
+            speedIndex = j.optInt("speedIndex", 0); runPanelCollapsed = j.optBoolean("runPanelCollapsed", false)
         }
     }
 }

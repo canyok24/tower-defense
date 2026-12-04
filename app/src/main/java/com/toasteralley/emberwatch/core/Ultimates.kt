@@ -42,15 +42,15 @@ data class UwStat(
 }
 
 /**
- * The nine Ultimate Weapons (Stones). Index 0..2 of [stats] are the three upgradable stats.
+ * The nine Ultimate Weapons (Mithril). Index 0..2 of [stats] are the three upgradable stats.
  * Damage multipliers are x tower damage (Enhancement already multiplies tower damage, so it multiplies UW damage too).
  */
 enum class Ultimate(val label: String, val description: String, val stats: List<UwStat>, val plusLabel: String, val plusDescription: String) {
-    GOLDEN_TOWER("Golden Tower", "Temporary Bounty and cash multiplier",
+    GOLDEN_TOWER("Golden Tower", "Temporary Ember and cash multiplier",
         listOf(UwStat("Multiplier", 30, 2.0, 15.0, unit = "x", costBase = 10.0),
             UwStat("Duration", 35, 10.0, 45.0, unit = "s", costBase = 8.0),
             UwStat("Cooldown", 20, 300.0, 100.0, unit = "s", costBase = 12.0, costGrowth = 1.2)),
-        "Golden Tower+", "Every kill during the effect also pays +100% of its base Bounty"),
+        "Golden Tower+", "Every kill during the effect also pays +100% of its base Ember"),
     BLACK_HOLE("Black Hole", "Pulls enemies into a point and crushes them (x5 tower damage per second)",
         listOf(UwStat("Size", 23, 0.12, 0.35, unit = "r", costBase = 10.0),
             UwStat("Duration", 14, 6.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
@@ -103,18 +103,18 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
     }
 }
 
-/** Stones-side Ultimate Weapon logic over a [SaveData]. */
+/** Mithril-side Ultimate Weapon logic over a [SaveData]. */
 object Ultimates {
     fun isUnlocked(save: SaveData, u: Ultimate) = u.name in save.uwUnlockOrder
     fun unlockedCount(save: SaveData) = save.uwUnlockOrder.size
-    /** Stones for the next unlock (by slot order), or null when all nine are unlocked. */
+    /** Mithril for the next unlock (by slot order), or null when all nine are unlocked. */
     fun nextUnlockCost(save: SaveData): Long? = Ultimate.UNLOCK_COSTS.getOrNull(unlockedCount(save))
 
     fun unlock(save: SaveData, u: Ultimate): Boolean {
         if (isUnlocked(save, u)) return false
         val c = nextUnlockCost(save) ?: return false
-        if (save.stones < c) return false
-        save.stones -= c
+        if (save.mithril < c) return false
+        save.mithril -= c
         save.uwUnlockOrder += u.name
         return true
     }
@@ -125,13 +125,13 @@ object Ultimates {
     fun canUpgrade(save: SaveData, u: Ultimate, stat: Int): Boolean {
         if (!isUnlocked(save, u)) return false
         val l = level(save, u, stat)
-        return l < u.stat(stat).maxLevel && save.stones >= u.stat(stat).cost(l)
+        return l < u.stat(stat).maxLevel && save.mithril >= u.stat(stat).cost(l)
     }
 
     fun upgrade(save: SaveData, u: Ultimate, stat: Int): Boolean {
         if (!canUpgrade(save, u, stat)) return false
         val l = level(save, u, stat)
-        save.stones -= u.stat(stat).cost(l)
+        save.mithril -= u.stat(stat).cost(l)
         save.uwStats["${u.name}.$stat"] = l + 1
         return true
     }
@@ -144,8 +144,8 @@ object Ultimates {
     fun buyPlus(save: SaveData, u: Ultimate): Boolean {
         if (!plusAvailable(save) || hasPlus(save, u)) return false
         val c = nextPlusCost(save) ?: return false
-        if (save.stones < c) return false
-        save.stones -= c
+        if (save.mithril < c) return false
+        save.mithril -= c
         save.uwPlus += u.name
         return true
     }
@@ -190,29 +190,29 @@ data class UltimateLoadout(
     }
 }
 
-/** Consumable Stone packs (Play Billing, consumed via consumeAsync after granting). */
-data class StonePack(val id: String, val title: String, val stones: Long, val listPrice: String)
+/** Consumable Mithril packs (Play Billing, consumed via consumeAsync after granting). Product ids stay stones_*. */
+data class StonePack(val id: String, val title: String, val mithril: Long, val listPrice: String)
 
 object StonePacks {
-    val SMALL = StonePack("stones_small", "Handful of Stones", 50, "$0.99")
-    val MEDIUM = StonePack("stones_medium", "Pouch of Stones", 300, "$4.99")
-    val LARGE = StonePack("stones_large", "Chest of Stones", 1500, "$19.99")
+    val SMALL = StonePack("stones_small", "Handful of Mithril", 50, "$0.99")
+    val MEDIUM = StonePack("stones_medium", "Pouch of Mithril", 300, "$4.99")
+    val LARGE = StonePack("stones_large", "Chest of Mithril", 1500, "$19.99")
     val ALL = listOf(SMALL, MEDIUM, LARGE)
     val IDS = ALL.map { it.id }
     fun byId(id: String) = ALL.firstOrNull { it.id == id }
 
     /**
-     * Grants the Stones for one purchase token exactly once (idempotent: replays, restarts and the
-     * pending -> purchased transition can deliver the same token more than once). Returns Stones granted.
+     * Grants the Mithril for one purchase token exactly once (idempotent: replays, restarts and the
+     * pending -> purchased transition can deliver the same token more than once). Returns Mithril granted.
      */
     fun grant(save: SaveData, purchaseToken: String, productIds: List<String>): Long {
         if (purchaseToken.isEmpty() || purchaseToken in save.processedStoneTokens) return 0
-        val stones = productIds.sumOf { byId(it)?.stones ?: 0L }
-        if (stones <= 0) return 0
+        val amount = productIds.sumOf { byId(it)?.mithril ?: 0L }
+        if (amount <= 0) return 0
         save.processedStoneTokens += purchaseToken
         while (save.processedStoneTokens.size > MAX_TOKENS) save.processedStoneTokens.removeAt(0)
-        save.stones += stones
-        return stones
+        save.mithril += amount
+        return amount
     }
     const val MAX_TOKENS = 500
 }

@@ -1,5 +1,7 @@
 package com.toasteralley.emberwatch.core
 
+import org.json.JSONObject
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -7,7 +9,7 @@ import org.junit.Test
 
 class SaveMigrationTest {
     @Test fun v1TiersBecomeStages() {
-        val v1 = SaveData().apply { version = 1; bestWave = 61; bounty = 1234.0; diamonds = 30 }
+        val v1 = SaveData().apply { version = 1; bestWave = 61; ember = 1234.0; gems = 30 }
         val m = SaveMigrations.migrate(v1, 1, LegacyFields(unlockedTier = 3, selectedTier = 2))
         assertEquals(SaveData.CURRENT_VERSION, m.version)
         assertEquals(3, m.legacyUnlockedStage)
@@ -15,8 +17,9 @@ class SaveMigrationTest {
         assertTrue(Stages.isUnlocked(m, 3)); assertFalse(Stages.isUnlocked(m, 4))
         assertEquals(60, Stages.best(m, 1))                  // reached 61 -> cleared 60
         assertEquals(3, Stages.claimed(m, 1))                // milestones 10, 25, 50
-        assertEquals(30L + 10 + 15 + 25, m.diamonds)
-        assertEquals(1234.0, m.bounty, 0.0)
+        assertEquals(30L + 10 + 15 + 25, m.gems)
+        val paidEmber = StageDefinitions.get(1).milestones.take(3).sumOf { it.reward.ember }
+        assertEquals(1234.0 + paidEmber, m.ember, 0.0)
     }
 
     @Test fun selectedTierClampedToUnlocked() {
@@ -36,6 +39,31 @@ class SaveMigrationTest {
         SaveMigrations.migrate(s, 9, LegacyFields())
         assertEquals(0L, s.boostUntilMs)
         assertEquals(SaveData.CURRENT_VERSION, s.version)
+    }
+
+    private fun json(vararg pairs: Pair<String, Int>) = JSONObject().apply {
+        for ((k, v) in pairs) put(k, v)
+    }
+
+    @Test fun v10MergesCurrenciesIntoEmberGemsAndMithril() {
+        // Classic pre-v10 keys: bounty + cores fold into Ember; diamonds / stones rename.
+        assertEquals(100.0 + 7.0, SaveMigrations.emberFromJson(json("bounty" to 100, "cores" to 7)), 0.0)
+        assertEquals(50L, SaveMigrations.gemsFromJson(json("diamonds" to 50)))
+        assertEquals(9L, SaveMigrations.mithrilFromJson(json("stones" to 9)))
+        // New keys load as-is.
+        assertEquals(88.0, SaveMigrations.emberFromJson(json("ember" to 88)), 0.0)
+        assertEquals(3L, SaveMigrations.gemsFromJson(json("gems" to 3)))
+        assertEquals(4L, SaveMigrations.mithrilFromJson(json("mithril" to 4)))
+        // Brief mid-rename that still had bounty plus ember-as-cores: both add.
+        assertEquals(10.0 + 5.0, SaveMigrations.emberFromJson(json("bounty" to 10, "ember" to 5)), 0.0)
+        // A finished Ember key is not added to leftover "cores".
+        assertEquals(88.0, SaveMigrations.emberFromJson(json("ember" to 88, "cores" to 1)), 0.0)
+        val s = SaveData().apply { version = 9; ember = 777.0; gems = 12; mithril = 4 }
+        SaveMigrations.migrate(s, 9, LegacyFields())
+        assertEquals(SaveData.CURRENT_VERSION, s.version)
+        assertEquals(777.0, s.ember, 0.0)
+        assertEquals(12L, s.gems)
+        assertEquals(4L, s.mithril)
     }
 
     @Test fun currentVersionUntouched() {
@@ -102,9 +130,9 @@ class WorkshopMigrationTest {
         val s = SaveData().apply { version = 4; workshop["BOUNTY"] = 17; research["COIN_BONUS"] = 6 }
         SaveMigrations.migrate(s, 4, LegacyFields(coins = 98_765.0))
         assertEquals(SaveData.CURRENT_VERSION, s.version)
-        assertEquals(98_765.0, s.bounty, 0.0)                         // same single currency, no conversion
+        assertEquals(98_765.0, s.ember, 0.0)                         // same single currency, no conversion
         assertEquals(17, s.level(Upgrade.BOUNTY_GAIN)); assertFalse("BOUNTY" in s.workshop)
         assertEquals(6, s.level(ResearchProject.BOUNTY_BONUS)); assertFalse("COIN_BONUS" in s.research)
-        assertEquals("Bounty Gain", Upgrade.BOUNTY_GAIN.label)
+        assertEquals("Ember Gain", Upgrade.BOUNTY_GAIN.label)
     }
 }

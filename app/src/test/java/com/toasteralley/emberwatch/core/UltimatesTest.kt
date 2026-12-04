@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UltimatesTest {
-    private fun rich() = SaveData().apply { stones = 10_000_000 }
+    private fun rich() = SaveData().apply { mithril = 10_000_000 }
 
     @Test fun nineUltimatesWithThreeStatsAndOneNameConstant() {
         assertEquals(9, Ultimate.entries.size)
@@ -24,22 +24,22 @@ class UltimatesTest {
         for (i in 1 until c.size) assertTrue(c[i] > c[i - 1])
         // price depends on the slot, not the weapon: whichever UW is first costs 5
         for (first in Ultimate.entries) {
-            val s = SaveData().apply { stones = 5 }
-            assertTrue(Ultimates.unlock(s, first)); assertEquals(0L, s.stones)
+            val s = SaveData().apply { mithril = 5 }
+            assertTrue(Ultimates.unlock(s, first)); assertEquals(0L, s.mithril)
         }
         // unlocking all nine in reverse order spends exactly 9705
-        val s = SaveData().apply { stones = 9705 }
+        val s = SaveData().apply { mithril = 9705 }
         for ((i, u) in Ultimate.entries.reversed().withIndex()) {
             assertEquals(c[i], Ultimates.nextUnlockCost(s))
             assertTrue(Ultimates.unlock(s, u))
         }
-        assertEquals(0L, s.stones); assertEquals(null, Ultimates.nextUnlockCost(s))
+        assertEquals(0L, s.mithril); assertEquals(null, Ultimates.nextUnlockCost(s))
         assertFalse(Ultimates.unlock(s, Ultimate.DEATH_WAVE))   // already unlocked
     }
 
     @Test fun cannotUnlockWithoutStones() {
-        val s = SaveData().apply { stones = 4 }
-        assertFalse(Ultimates.unlock(s, Ultimate.GOLDEN_TOWER)); assertEquals(4L, s.stones)
+        val s = SaveData().apply { mithril = 4 }
+        assertFalse(Ultimates.unlock(s, Ultimate.GOLDEN_TOWER)); assertEquals(4L, s.mithril)
     }
 
     @Test fun cannotUpgradeBeforeUnlock() {
@@ -47,12 +47,12 @@ class UltimatesTest {
         for (u in Ultimate.entries) for (i in 0 until 3) {
             assertFalse(Ultimates.canUpgrade(s, u, i)); assertFalse(Ultimates.upgrade(s, u, i))
         }
-        assertEquals(10_000_000L, s.stones)
+        assertEquals(10_000_000L, s.mithril)
         assertTrue(Ultimates.unlock(s, Ultimate.DEATH_WAVE))
-        val before = s.stones
+        val before = s.mithril
         assertTrue(Ultimates.upgrade(s, Ultimate.DEATH_WAVE, 0))
         assertEquals(1, Ultimates.level(s, Ultimate.DEATH_WAVE, 0))
-        assertEquals(before - Ultimate.DEATH_WAVE.stat(0).cost(0), s.stones)
+        assertEquals(before - Ultimate.DEATH_WAVE.stat(0).cost(0), s.mithril)
         assertFalse(Ultimates.upgrade(s, Ultimate.BLACK_HOLE, 0))
     }
 
@@ -100,8 +100,8 @@ class UltimatesTest {
         for ((i, u) in order.withIndex()) {
             val c = Ultimates.nextPlusCost(s)!!
             assertEquals(Ultimate.PLUS_COSTS[i], c); assertTrue(c > last); last = c
-            val before = s.stones
-            assertTrue(Ultimates.buyPlus(s, u)); assertEquals(before - c, s.stones)
+            val before = s.mithril
+            assertTrue(Ultimates.buyPlus(s, u)); assertEquals(before - c, s.mithril)
             assertFalse(Ultimates.buyPlus(s, u))
         }
         assertEquals(9, s.uwPlus.size); assertEquals(null, Ultimates.nextPlusCost(s))
@@ -160,7 +160,7 @@ class UltimatesTest {
         for (u in Ultimate.entries) e.debugTrigger(u)
         repeat(60 * 30) { e.step() }
         assertTrue(e.mobs.all { !it.hp.isNaN() })
-        assertTrue(e.runBounty.isFinite() && !e.runBounty.isNaN())
+        assertTrue(e.runEmber.isFinite() && !e.runEmber.isNaN())
         assertTrue(e.wave >= 50)
     }
 
@@ -174,16 +174,16 @@ class UltimatesTest {
     // ------------------------------------------------------------ Stones: IAP + events
     @Test fun stonePackIdsAndGrantOncePerToken() {
         assertEquals(listOf("stones_small", "stones_medium", "stones_large"), StonePacks.IDS)
-        assertEquals(listOf(50L, 300L, 1500L), StonePacks.ALL.map { it.stones })
+        assertEquals(listOf(50L, 300L, 1500L), StonePacks.ALL.map { it.mithril })
         assertTrue(StonePacks.IDS.none { it in Products.IDS })
         val s = SaveData()
         assertEquals(300L, StonePacks.grant(s, "tok-1", listOf("stones_medium")))
         assertEquals(0L, StonePacks.grant(s, "tok-1", listOf("stones_medium")))
-        assertEquals(300L, s.stones)
+        assertEquals(300L, s.mithril)
         assertEquals(1500L, StonePacks.grant(s, "tok-2", listOf("stones_large")))
         assertEquals(0L, StonePacks.grant(s, "tok-3", listOf("unknown_product")))
         assertEquals(0L, StonePacks.grant(s, "", listOf("stones_small")))
-        assertEquals(1800L, s.stones)
+        assertEquals(1800L, s.mithril)
     }
 
     @Test fun eventsAwardOnce() {
@@ -216,12 +216,12 @@ class UltimatesTest {
         assertEquals(0L, SaveMigrations.oldUwDiamondsSpent(0))
         assertEquals(20L, SaveMigrations.oldUwDiamondsSpent(1))
         assertEquals(54L, SaveMigrations.oldUwDiamondsSpent(3))          // 20 + 14 + 20
-        val s = SaveData().apply { version = 5; diamonds = 7 }
+        val s = SaveData().apply { version = 5; gems = 7 }
         val m = SaveMigrations.migrate(s, 5, LegacyFields(oldUltimates = mapOf("EMBER_NOVA" to 3, "CHAIN_ARC" to 1, "GRAVITY_WELL" to 0, "SOMETHING_ELSE" to 9)))
-        assertEquals(7L + 54 + 20, m.diamonds)
+        assertEquals(7L + 54 + 20, m.gems)
         assertEquals(SaveData.CURRENT_VERSION, m.version)
         // a v6 save is not refunded again
         val again = SaveMigrations.migrate(m, SaveData.CURRENT_VERSION, LegacyFields(oldUltimates = mapOf("EMBER_NOVA" to 3)))
-        assertEquals(81L, again.diamonds)
+        assertEquals(81L, again.gems)
     }
 }

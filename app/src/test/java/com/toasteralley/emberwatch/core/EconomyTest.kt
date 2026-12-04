@@ -14,36 +14,36 @@ class EconomyTest {
     }
 
     @Test fun allPacksStackTo360x() {
-        assertEquals(1.0, BountyMultipliers.packs(emptySet()), 1e-9)
-        assertEquals(1.5, BountyMultipliers.packs(setOf("no_ads")), 1e-9)
-        assertEquals(360.0, BountyMultipliers.packs(Products.IDS.toSet()), 1e-9)
-        assertEquals(1.5 * 10, BountyMultipliers.packs(setOf("no_ads", "pack_tier5")), 1e-9)
+        assertEquals(1.0, EmberMultipliers.packs(emptySet()), 1e-9)
+        assertEquals(1.5, EmberMultipliers.packs(setOf("no_ads")), 1e-9)
+        assertEquals(360.0, EmberMultipliers.packs(Products.IDS.toSet()), 1e-9)
+        assertEquals(1.5 * 10, EmberMultipliers.packs(setOf("no_ads", "pack_tier5")), 1e-9)
     }
 
     @Test fun totalMultiplierStacksEverything() {
         val s = SaveData()
         val now = 1_000_000L
-        assertEquals(360.0, BountyMultipliers.total(s, Products.IDS.toSet(), now), 1e-9)
+        assertEquals(360.0, EmberMultipliers.total(s, Products.IDS.toSet(), now), 1e-9)
         s.research[ResearchProject.BOUNTY_BONUS.name] = 5
         s.enhancement = 10
         // 1.3.5: rewarded-ad 1.5x boost is gone; packs × research × enhancement (stage 1 × milestones 1).
-        assertEquals(360.0 * 1.2 * 2.0, BountyMultipliers.total(s, Products.IDS.toSet(), now), 1e-6)
+        assertEquals(360.0 * 1.2 * 2.0, EmberMultipliers.total(s, Products.IDS.toSet(), now), 1e-6)
     }
 
     @Test fun emberPackIsStillNoAdsProductId() {
         assertEquals("no_ads", Products.NO_ADS.id)
         assertEquals("Ember Pack", Products.NO_ADS.title)
-        assertEquals(1.5, Products.NO_ADS.bountyMultiplier, 0.0)
+        assertEquals(1.5, Products.NO_ADS.emberMultiplier, 0.0)
     }
 
     @Test fun costCurvesAreExponentialAndIncreasing() {
         for (u in Upgrade.entries) {
             for (l in 0 until u.maxLevel) {
-                assertTrue("${u.name} bounty L$l", u.bountyCost(l + 1) >= u.bountyCost(l) && u.bountyCost(l).isFinite())
+                assertTrue("${u.name} bounty L$l", u.emberCost(l + 1) >= u.emberCost(l) && u.emberCost(l).isFinite())
                 assertTrue("${u.name} cash L$l", u.cashCost(l + 1) >= u.cashCost(l) && u.cashCost(l).isFinite())
             }
-            assertTrue(u.name, u.bountyCost(u.maxLevel).isFinite() && u.cashCost(u.maxLevel).isFinite())
-            assertTrue(u.name, u.bountyCost(40) / u.bountyCost(30) > 3.0)
+            assertTrue(u.name, u.emberCost(u.maxLevel).isFinite() && u.cashCost(u.maxLevel).isFinite())
+            assertTrue(u.name, u.emberCost(40) / u.emberCost(30) > 3.0)
         }
         for (p in DiamondPerk.entries) for (l in 0 until p.maxLevel) assertTrue(p.cost(l + 1) > p.cost(l))
     }

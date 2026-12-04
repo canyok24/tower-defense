@@ -6,10 +6,10 @@ import kotlin.math.roundToInt
 /** Reward granted the first time a stage's best wave reaches a milestone. */
 data class StageReward(
     val diamonds: Long,
-    val cores: Long,
-    /** Permanent bounty bonus as a fraction (0.02 = x1.02), stacked multiplicatively. */
+    val ember: Long,
+    /** Permanent Ember bonus as a fraction (0.02 = x1.02), stacked multiplicatively. */
     val bountyBonus: Double,
-    /** Stones awarded by GameEvents with this reward (run end). */
+    /** Mithril awarded by GameEvents with this reward (run end). */
     val stones: Long = 0,
 )
 
@@ -59,7 +59,7 @@ object StageDefinitions {
 
     private val MILESTONE_FRACTIONS = intArrayOf(10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 7500, 10000)
     private val BASE_DIAMONDS = longArrayOf(10, 15, 25, 40, 60, 100, 150, 250, 400, 500, 1000)
-    private val BASE_CORES = longArrayOf(2, 4, 6, 10, 20, 35, 50, 80, 120, 160, 300)
+    private val BASE_EMBER = longArrayOf(2, 4, 6, 10, 20, 35, 50, 80, 120, 160, 300)
     private val BOUNTY_BONUS = doubleArrayOf(0.0, 0.0, 0.0, 0.01, 0.01, 0.01, 0.02, 0.02, 0.02, 0.02, 0.03)
 
     private fun round50(v: Double) = ((v / 50).roundToInt() * 50).coerceAtLeast(50)
@@ -78,7 +78,7 @@ object StageDefinitions {
             milestones = MILESTONE_FRACTIONS.indices.map { i ->
                 StageMilestone(
                     wave = (full.toLong() * MILESTONE_FRACTIONS[i] / 10_000).toInt(),
-                    reward = StageReward((BASE_DIAMONDS[i] * scale).toLong(), (BASE_CORES[i] * scale).toLong(), BOUNTY_BONUS[i]),
+                    reward = StageReward((BASE_DIAMONDS[i] * scale).toLong(), (BASE_EMBER[i] * scale).toLong(), BOUNTY_BONUS[i]),
                 )
             },
         )
@@ -126,11 +126,11 @@ object Stages {
         var idx = claimed(save, n)
         while (idx < def.milestones.size && def.milestones[idx].wave <= best(save, n)) {
             val r = def.milestones[idx].reward
-            d += r.diamonds; c += r.cores; bonus *= 1 + r.bountyBonus
+            d += r.diamonds; c += r.ember; bonus *= 1 + r.bountyBonus
             idx++
         }
         save.stageMilestonesClaimed[n] = idx
-        save.diamonds += d; save.cores += c
+        save.gems += d; save.ember += c
         return StageReward(d, c, bonus - 1)
     }
 }

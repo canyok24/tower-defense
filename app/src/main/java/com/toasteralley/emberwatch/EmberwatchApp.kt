@@ -3,7 +3,7 @@ package com.toasteralley.emberwatch
 import android.app.Application
 import com.toasteralley.emberwatch.billing.BillingManager
 import com.toasteralley.emberwatch.billing.EntitlementStore
-import com.toasteralley.emberwatch.core.BountyMultipliers
+import com.toasteralley.emberwatch.core.EmberMultipliers
 import com.toasteralley.emberwatch.core.DebugGate
 import com.toasteralley.emberwatch.core.Products
 import com.toasteralley.emberwatch.core.ResearchBay
@@ -30,11 +30,11 @@ class EmberwatchApp : Application() {
     fun persist() = saveStore.save(save)
     val owned: Set<String> get() = billing.owned.value
     val bypassGates: Boolean get() = DebugGate.bypassGates(BuildConfig.DEBUG, save)
-    /** Bounty multiplier passed to the engine (Bounty Gain is applied by the engine from workshop levels). */
-    fun bountyMultiplier(now: Long = System.currentTimeMillis()) = BountyMultipliers.total(save, owned, now)
-    /** For menus: includes the permanent Ledger Bounty Gain level. */
-    fun displayBountyMultiplier(now: Long = System.currentTimeMillis()) =
-        bountyMultiplier(now) * com.toasteralley.emberwatch.core.TowerStats.resolve(save).bountyGain
+    /** Ember multiplier passed to the engine (Ember Gain is applied by the engine from workshop levels). */
+    fun emberMultiplier(now: Long = System.currentTimeMillis()) = EmberMultipliers.total(save, owned, now)
+    /** For menus: includes the permanent Ledger Ember Gain level. */
+    fun displayEmberMultiplier(now: Long = System.currentTimeMillis()) =
+        emberMultiplier(now) * com.toasteralley.emberwatch.core.TowerStats.resolve(save).emberGain
     fun research() = ResearchBay(save)
 
     fun masteryLab() = com.toasteralley.emberwatch.core.MasteryLab(save)

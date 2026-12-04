@@ -107,14 +107,33 @@ object SaveMigrations {
                     converted = true
                 }
                 else -> {   // gap or a second overlapping timer: refund, don't skip a tier
-                    save.bounty += GameSpeeds.bountyCost(speed)
-                    save.cores += GameSpeeds.coreCost(speed)
+                    save.ember += GameSpeeds.emberCost(speed) + GameSpeeds.legacyCoreCost(speed)
                 }
             }
         }
         save.research[ResearchProject.GAME_SPEED.name] = level
         GameSpeeds.OLD_KEYS.forEach { save.research.remove(it) }
     }
+
+    /**
+     * v10 currencies. Ember is the former Bounty pool plus any former Cores (1:1).
+     * Gems are the former Diamonds; Mithril is the former Stones.
+     * Old JSON keys still load: bounty, cores, ember (brief Cores-only rename), diamonds, stones.
+     */
+    fun emberFromJson(j: org.json.JSONObject): Double {
+        val bounty = if (j.has("bounty")) j.optDouble("bounty") else 0.0
+        val cores = if (j.has("cores")) j.optDouble("cores") else 0.0
+        val emberKey = if (j.has("ember")) j.optDouble("ember") else 0.0
+        return when {
+            j.has("bounty") -> bounty + cores + if (j.has("ember")) emberKey else 0.0
+            j.has("ember") -> emberKey
+            else -> cores
+        }
+    }
+    fun gemsFromJson(j: org.json.JSONObject): Long =
+        if (j.has("gems")) j.optLong("gems") else j.optLong("diamonds")
+    fun mithrilFromJson(j: org.json.JSONObject): Long =
+        if (j.has("mithril")) j.optLong("mithril") else j.optLong("stones")
 
     fun migrate(save: SaveData, fromVersion: Int, legacy: LegacyFields): SaveData {
         var v = fromVersion
@@ -148,7 +167,7 @@ object SaveMigrations {
         if (v < 5) {
             // v4 -> v5: currency "coins" renamed to Bounty (same single pool, no conversion);
             // Ledger "Bounty" multiplier renamed to Bounty Gain; Research Bay COIN_BONUS -> BOUNTY_BONUS.
-            legacy.coins?.let { if (save.bounty == 0.0) save.bounty = it }
+            legacy.coins?.let { if (save.ember == 0.0) save.ember = it }
             save.workshop.remove("BOUNTY")?.let { save.workshop[Upgrade.BOUNTY_GAIN.name] = maxOf(save.workshop[Upgrade.BOUNTY_GAIN.name] ?: 0, it) }
             save.research.remove("COIN_BONUS")?.let { save.research[ResearchProject.BOUNTY_BONUS.name] = maxOf(save.research[ResearchProject.BOUNTY_BONUS.name] ?: 0, it) }
             v = 5
@@ -156,7 +175,7 @@ object SaveMigrations {
         if (v < 6) {
             // v5 -> v6: the four Diamond UWs are removed (replaced by the nine Stone Ultimates).
             // Refund every Diamond spent on them.
-            save.diamonds += legacy.oldUltimates.filterKeys { it in OLD_DIAMOND_UWS }.values.sumOf { oldUwDiamondsSpent(it) }
+            save.gems += legacy.oldUltimates.filterKeys { it in OLD_DIAMOND_UWS }.values.sumOf { oldUwDiamondsSpent(it) }
             v = 6
         }
         if (v < 7) {
@@ -174,7 +193,7 @@ object SaveMigrations {
             // with 14 levels (L1 = 2x … L14 = 15x). Level = the highest contiguous unlocked
             // chain from 2x. An in-progress per-speed timer becomes GAME_SPEED for the
             // matching next level, with its remaining time kept; a timer that is not the
-            // next contiguous level is refunded (Bounty + cores) so a gap cannot skip a tier.
+            // next contiguous level is refunded (Bounty + ember) so a gap cannot skip a tier.
             migrateLegacyGameSpeeds(save, legacy)
             v = 8
         }
@@ -183,6 +202,11 @@ object SaveMigrations {
             save.boostUntilMs = 0
             save.runsSinceInterstitial = 0
             v = 9
+        }
+        if (v < 10) {
+            // v9 -> v10: Bounty and Cores merge 1:1 into Ember; Diamonds become Gems; Stones become Mithril.
+            // SaveStore.fromJson already folds old JSON keys (bounty, cores, diamonds, stones) into the new fields.
+            v = 10
         }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION

@@ -23,7 +23,7 @@ class GameSpeedTest {
             for (n in 1..(1 + k)) assertTrue(GameSpeeds.isUnlocked(s, n))
             if (k < 14) assertFalse(GameSpeeds.isUnlocked(s, k + 2))
         }
-        assertEquals("Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Bounty + 90 cores",
+        assertEquals("Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Ember",
             GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 4 }))
         assertTrue(GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 14 }).contains("up to 15x"))
     }
@@ -53,23 +53,21 @@ class GameSpeedTest {
 
     @Test fun costsEscalateAlongTheChain() {
         val p = ResearchProject.GAME_SPEED
-        var prevB = -1.0; var prevC = -1L
+        var prev = -1.0
         for (lvl in 0 until 14) {
-            val b = p.bountyCost(lvl); val c = p.coreCost(lvl)
-            assertTrue("L$lvl bounty $b after $prevB", b > prevB)
-            assertTrue("L$lvl cores $c after $prevC", c > prevC)
-            assertEquals(GameSpeeds.bountyCost(lvl + 2), b, 0.0)
-            assertEquals(GameSpeeds.coreCost(lvl + 2), c)
-            prevB = b; prevC = c
+            val c = p.emberCost(lvl)
+            assertTrue("L$lvl ember $c after $prev", c > prev)
+            assertEquals(GameSpeeds.emberCost(lvl + 2), c, 0.0)
+            prev = c
         }
-        assertEquals(3_000_000.0, p.bountyCost(3), 0.0)   // researching L3→L4 unlocks 5x
-        assertEquals(250_000.0, p.bountyCost(0), 0.0)
-        assertEquals(3_000_000_000.0, p.bountyCost(13), 0.0)
+        assertEquals(3_000_000.0, p.emberCost(3), 0.0)   // researching L3→L4 unlocks 5x
+        assertEquals(250_000.0, p.emberCost(0), 0.0)
+        assertEquals(3_000_000_000.0, p.emberCost(13), 0.0)
     }
 
     @Test fun onlyOneLevelAtATimeAndNextAfterComplete() {
         val clock = FakeClock()
-        val s = SaveData().apply { bounty = 1e12; cores = 100_000 }
+        val s = SaveData().apply { ember = 1e12 }
         val bay = ResearchBay(s, clock)
         val p = ResearchProject.GAME_SPEED
         assertEquals(ResearchBay.StartResult.Ok, bay.start(p))
@@ -159,25 +157,24 @@ class GameSpeedTest {
 
     @Test fun v7InProgressWithGapIsRefunded() {
         val s = SaveData().apply {
-            version = 7; bounty = 10.0; cores = 3
+            version = 7; ember = 13.0
             research["GAME_SPEED_2X"] = 1; research["GAME_SPEED_3X"] = 1   // level 2, next is 4x
         }
         val m = SaveMigrations.migrate(s, 7, LegacyFields(
             oldActiveResearch = listOf(LegacyActiveResearch("GAME_SPEED_5X", 1, 1L, 2L))))
         assertEquals(2, m.level(ResearchProject.GAME_SPEED))
         assertTrue(m.activeResearch.none { it.project == ResearchProject.GAME_SPEED })
-        assertEquals(10.0 + GameSpeeds.bountyCost(5), m.bounty, 0.0)
-        assertEquals(3L + GameSpeeds.coreCost(5), m.cores)
+        assertEquals(13.0 + GameSpeeds.emberCost(5) + GameSpeeds.legacyCoreCost(5), m.ember, 0.0)
     }
 
     @Test fun migrationDoesNotGrantLegacyFreeSpeeds() {
-        val s = SaveData().apply { version = 6; speedIndex = 3; bounty = 10.0 }
+        val s = SaveData().apply { version = 6; speedIndex = 3; ember = 10.0 }
         val m = SaveMigrations.migrate(s, 6, LegacyFields())
         assertEquals(SaveData.CURRENT_VERSION, m.version)
         assertEquals(0, m.speedIndex)
         assertEquals(0, m.level(ResearchProject.GAME_SPEED))
         assertEquals(listOf(1), GameSpeeds.unlocked(m))
-        assertEquals(10.0, m.bounty, 0.0)
+        assertEquals(10.0, m.ember, 0.0)
     }
 }
 
@@ -205,7 +202,7 @@ class GameSpeedCycleTest {
 
     @Test(timeout = 5_000) fun oldSavedSpeedIndexesNeverLoopOrThrowAndBecome1x() {
         for (old in listOf(0, 1, 2, 3, 4, 14, 15, 99, -1, Int.MAX_VALUE, Int.MIN_VALUE)) {
-            val s = SaveData().apply { version = 6; speedIndex = old; bounty = 5.0 }
+            val s = SaveData().apply { version = 6; speedIndex = old; ember = 5.0 }
             val m = SaveMigrations.migrate(s, 6, LegacyFields())
             assertEquals("old index $old", 0, m.speedIndex)
             val e = GameEngine(m, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)

@@ -7,7 +7,7 @@ import kotlin.math.pow
  * The "Research" tab (Mastery research). Separate from the Research Bay (which keeps Light Speed Shots
  * and its other projects unchanged). It unlocks only once EVERY Assault, Shield and Ledger workshop
  * upgrade is at its max PERMANENT level, so it is an endgame sink:
- *  - costs Bounty up front (no cores), escalating per level, finite at every level
+ *  - costs Ember up front, escalating per level, finite at every level
  *  - real wall-clock durations (hours -> days), persisted, keep running while the app is closed
  *  - its own 2 slots (independent of Research Bay slots)
  * "Mastery" naming keeps it distinct from Research Bay's "Hull Integrity Research".
@@ -49,8 +49,8 @@ enum class Mastery(
         "+2% Plating per level", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
 
     // ---------------------------------------------------------------- Ledger Research
-    BOUNTY_GAIN_MASTERY(ResearchCategory.LEDGER, "Bounty Gain Mastery",
-        "+3% ALL Bounty income per level (multiplies Bounty Gain)", 50, 0.03, 1.5e15, 1.45, 6.0, 1.10),
+    BOUNTY_GAIN_MASTERY(ResearchCategory.LEDGER, "Ember Gain Mastery",
+        "+3% ALL Ember income per level (multiplies Ember Gain)", 50, 0.03, 1.5e15, 1.45, 6.0, 1.10),
     TRIBUTE_MASTERY(ResearchCategory.LEDGER, "Tribute Mastery",
         "+3% ALL cash income per level (multiplies Tribute)", 50, 0.03, 1e15, 1.45, 4.0, 1.10),
     INTEREST_MASTERY(ResearchCategory.LEDGER, "Interest Per Wave Mastery",
@@ -58,8 +58,8 @@ enum class Mastery(
     ENEMY_DEGRADE_MASTERY(ResearchCategory.LEDGER, "Enemy Degrade Mastery",
         "Degraded enemies can drop +1 more wave per level", 10, 1.0, 3e15, 1.70, 12.0, 1.15);
 
-    /** Bounty to research level [level] -> [level]+1. Finite for every level <= maxLevel. */
-    fun bountyCost(level: Int): Double = floor(bountyBase * bountyGrowth.pow(level))
+    /** Ember to research level [level] -> [level]+1. Finite for every level <= maxLevel. */
+    fun emberCost(level: Int): Double = floor(bountyBase * bountyGrowth.pow(level))
 
     /** Wall-clock duration of level [level] -> [level]+1: hours, growing to days, capped at 14 days. */
     fun durationMs(level: Int): Long =
@@ -113,7 +113,7 @@ class MasteryLab(private val save: SaveData, private val clock: Clock = SystemCl
             lvl >= m.maxLevel -> StartResult.Blocked("Maxed")
             isActive(m) -> StartResult.Blocked("In progress")
             save.activeMastery.size >= SLOTS -> StartResult.Blocked("All slots busy")
-            save.bounty < m.bountyCost(lvl) -> StartResult.Blocked("Need Bounty")
+            save.ember < m.emberCost(lvl) -> StartResult.Blocked("Need Ember")
             else -> StartResult.Ok
         }
     }
@@ -122,7 +122,7 @@ class MasteryLab(private val save: SaveData, private val clock: Clock = SystemCl
         val r = check(m, debugUnlocked)
         if (r != StartResult.Ok) return r
         val lvl = save.level(m)
-        save.bounty -= m.bountyCost(lvl)
+        save.ember -= m.emberCost(lvl)
         val now = clock.now()
         save.activeMastery += ActiveMastery(m, lvl + 1, now, now + m.durationMs(lvl))
         return r

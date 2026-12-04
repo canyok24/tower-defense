@@ -44,10 +44,7 @@ class ShapeRenderer(strokePx: Float) {
         val alpha = if (look.pulsing) (175 + 80 * sin(age * 4f)).toInt() else 255
         transform(look.shape, cx, cy, radiusPx, look.rotationSpeed * age)
 
-        if (look.shape != MobShape.SPIRAL) {
-            fill.color = color; fill.alpha = (alpha * (0.12f + 0.25f * hpFrac)).toInt()
-            c.drawPath(scratch, fill)
-        }
+        // Outline-only cutouts: mobs are stroked, never filled (hpFrac is unused).
         when (look.style) {
             OutlineStyle.SOLID -> stroke(c, solid, color, alpha)
             OutlineStyle.DASHED -> stroke(c, dashed, color, alpha)

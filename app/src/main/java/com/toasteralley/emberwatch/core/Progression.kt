@@ -39,7 +39,7 @@ object Enhancement {
     fun multiplier(level: Int): Double = base(level) * milestoneBonus(level)
 
     /**
-     * Bounty to buy level [level] + 1. Steep but finite:
+     * Ember to buy level [level] + 1. Steep but finite:
      *   L <  100: 25,000 x 1.09^L                 (L99 ~ 1.27e8)
      *   L >= 100: cost(100) x 1.035^(L-100)       (L500 ~ 1.3e14, L999 ~ 3.6e21)
      * Beyond the current cap the 1.035 growth continues (L5000 ~ 4e81), still a finite Double.
@@ -50,7 +50,7 @@ object Enhancement {
     const val SOFT_KNEE = 100
 }
 
-// =====================================================================  Diamond perks
+// =====================================================================  Gem perks
 enum class DiamondPerk(val label: String, val description: String, val maxLevel: Int) {
     MULT_DAMAGE("Damage Multiplier", "x1.08 damage per level (compounding)", 60),
     MULT_HEALTH("Hull Integrity Multiplier", "x1.08 hull integrity (max health) per level (compounding)", 60),
@@ -60,13 +60,13 @@ enum class DiamondPerk(val label: String, val description: String, val maxLevel:
     ADV_CRIT_FACTOR("Advanced Crit Factor", "x1.05 crit factor per level (compounding)", 40),
     SUPER_CRITS("Super Crits", "Crit-on-crit: +1% chance & +0.25 super factor per level", 50);
 
-    /** Diamonds to buy level [level] + 1. */
+    /** Gems to buy level [level] + 1. */
     fun cost(level: Int): Long = (5 + 3 * level + 0.15 * level * level).toLong()
 }
 
 // =====================================================================  Ultimate weapons
-/* Ultimate Weapons moved to core/Ultimates.kt (Stones). The four Diamond UWs were removed in 1.3.0;
- * SaveMigrations v6 refunds the Diamonds spent on them. */
+/* Ultimate Weapons moved to core/Ultimates.kt (Mithril). The four Diamond UWs were removed in 1.3.0;
+ * SaveMigrations v6 refunds the Gems (formerly Diamonds) spent on them. */
 
 // =====================================================================  Gates
 object Gates {
@@ -77,20 +77,21 @@ object Gates {
     fun open(requiredWave: Int, save: SaveData, bypass: Boolean) = bypass || save.bestWave >= requiredWave
 }
 
-// =====================================================================  Bounty multipliers
-object BountyMultipliers {
+// =====================================================================  Ember multipliers
+object EmberMultipliers {
     /** Product multipliers from owned packs, stacked multiplicatively. */
     fun packs(owned: Set<String>): Double =
-        Products.ALL.filter { it.id in owned }.fold(1.0) { acc, p -> acc * p.bountyMultiplier }
+        Products.ALL.filter { it.id in owned }.fold(1.0) { acc, p -> acc * p.emberMultiplier }
 
     /**
-     * Everything that multiplies bounty income:
-     * packs x research x enhancement x selected-stage multiplier x stage milestone bonuses.
+     * Everything that multiplies Ember income except Ember Gain (applied by the engine):
+     * packs x Ember Ledger research x Ember Siphon x enhancement x selected-stage multiplier x stage milestone bonuses.
      * (The rewarded-ad 1.5x boost was removed in 1.3.5; v9 migration drops boostUntilMs.)
      */
     fun total(save: SaveData, owned: Set<String>, nowMs: Long): Double =
         packs(owned) *
             ResearchProject.BOUNTY_BONUS.effect(save.level(ResearchProject.BOUNTY_BONUS)) *
+            ResearchProject.CORE_YIELD.effect(save.level(ResearchProject.CORE_YIELD)) *
             Enhancement.multiplier(save.enhancement) *
             StageDefinitions.get(save.selectedStage).bountyMult *
             Stages.bountyBonus(save)

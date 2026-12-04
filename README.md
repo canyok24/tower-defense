@@ -11,10 +11,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 **Core loop**
 - One tower anchored at the bottom centre, mobs spawn at the top and descend. Portrait only, tuned for tall phones (Galaxy S25 Ultra, about 19.5:9). The status bar, display cutout and gesture-nav insets are all handled.
 - Waves never end. Each wave is timed: mobs spawn over 16 s, then the next wave starts once the field is clear or 10 s have passed.
-- **Spiral Boss every 10 waves.** It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Bounty reward is `50 × (wave ÷ 10)`, times the full Bounty multiplier. That Bounty is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Diamonds and Research Cores. The Spiral is never part of the normal-mob pool.
+- **Spiral Boss every 10 waves.** It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Ember reward is `50 × (wave ÷ 10)`, times the full Ember multiplier. That Ember is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Gems. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
 - Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x). Each frame also has a 10 ms step budget: a very slow device plays in slow motion instead of falling behind and freezing the UI.
-- **5 Stages** (24 planned for a later update), chosen after tapping Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Bounty multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
+- **5 Stages** (24 planned for a later update), chosen after tapping Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Ember multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
 
 **Mobs: simple shapes, difficulty comes from behaviour**
 - There are 20 shapes, each a cached unit-size `Path`: pentagon, hexagon, heptagon, octagon, nonagon, decagon, star, crescent, cross, arrowhead, chevron, parallelogram, trapezoid, ellipse, rounded rectangle, ring, heart, clover, yin-yang and spiral. Circle, square, triangle and diamond are never used, and a unit test enforces this.
@@ -51,39 +51,39 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
   On top of that, HP and damage keep scaling: exponential up to wave 1,000, then polynomial (HP ×(w/1000)^4, damage ×(w/1000)^3), so even stage 24's wave 67,500 stays a finite number.
 
-**Tower stats:** health, attack, defense (damage reduction %), attack speed, crit chance and crit factor, plus super crits from Diamond Perks.
+**Tower stats:** health, attack, defense (damage reduction %), attack speed, crit chance and crit factor, plus super crits from Gem Perks.
 
-**Main menu.** Title, balances, a Settings gear, and a single **Battle** button. Tapping Battle opens a stage picker, then starts the run. Workshop, Research Bay, Research (Mastery), Ultimates, Diamond Perks, Enhancement, Store and Settings are opened from the **in-run pause menu** (or from the debug override's "Open …" rows). The hidden debug gesture is unchanged: hold the gear for 2 s, then tap the EMBERWATCH title 5 times within 3 s.
+**Main menu.** Title, balances, a Settings gear, and a single **Battle** button. Tapping Battle opens a stage picker, then starts the run. Workshop, Research Bay, Research (Mastery), Ultimates, Gem Perks, Enhancement, Store and Settings are opened from the **in-run pause menu** (or from the debug override's "Open …" rows). The hidden debug gesture is unchanged: hold the gear for 2 s, then tap the EMBERWATCH title 5 times within 3 s.
 
 **Progression menus (each is its own screen)**
-1. **Workshop.** Three tabs, ASSAULT (10 upgrades), SHIELD (13) and LEDGER (9). Bounty buys permanent levels between runs; Cash buys temporary levels of the same upgrades during a run. See [Workshop](#workshop-assault--shield--ledger).
-2. **Ultimates.** The fourth Workshop tab (next to ASSAULT / SHIELD / LEDGER; also on the pause menu), opening at wave 20. Nine Ultimate Weapons unlocked and upgraded with **Stones**; they fire automatically on their cooldown during a run. See [Ultimates and Stones](#ultimates-and-stones). (The old Diamond UWs were removed in 1.3.0 and their Diamonds refunded.)
-3. **Diamond Perks.** Paid with Diamonds, opening at wave 15: damage multiplier, health multiplier, crit-rate multiplier, critical factor, advanced crit rate, advanced crit factor, and super crits (a chance to crit again on a crit, with its own factor).
+1. **Workshop.** Three tabs, ASSAULT (20 upgrades), SHIELD (19) and LEDGER (16). Ember buys permanent levels between runs; Cash buys temporary levels of the same upgrades during a run. See [Workshop](#workshop-assault--shield--ledger).
+2. **Ultimates.** The fourth Workshop tab (next to ASSAULT / SHIELD / LEDGER; also on the pause menu), opening at wave 20. Nine Ultimate Weapons unlocked and upgraded with **Mithril**; they fire automatically on their cooldown during a run. See [Ultimates and Mithril](#ultimates-and-mithril). (The old Diamond UWs were removed in 1.3.0 and the Diamonds spent on them were refunded into Gems.)
+3. **Gem Perks.** Paid with Gems, opening at wave 15: damage multiplier, health multiplier, crit-rate multiplier, critical factor, advanced crit rate, advanced crit factor, and super crits (a chance to crit again on a crit, with its own factor).
 4. **Enhancement.** One global multiplier that applies on top of every other window. It opens at wave 30, is capped at **level 1,000**, and is very expensive. See the formula and cost curve below.
-5. **Research Bay.** (Separate from the endgame [Research tab](#research-tab-mastery).) Its own currency (Research Cores) plus Bounty. Timers run on the real wall clock and keep going while the app is closed. Projects are gated by best wave, and 2 run at once (Bay Expansion research raises this to 4).
-   - **Light Speed Shots** is the flagship project: a single level costing 3,000,000 Bounty + 50 cores and 20 hours, unlocked at best wave 10. Shots hit instantly as a hitscan beam, and Projectile Velocity research turns into pure fire rate (+3% per level).
-   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Bounty Ledger (Bounty bonus), Core Siphon (core yield), Bay Expansion, and a single **Game Speed** project with 14 levels (L1 = 2x … L14 = 15x; 1x is always free). See the table under [Research Bay](#research-bay).
-6. **Bounty multipliers.** Owned packs, Bounty Ledger research, the Enhancement multiplier, the selected Stage's Bounty multiplier and your permanent Stage milestone Bounty bonuses all multiply together and apply to every Bounty source: kills, wave bonuses and boss rewards. Starting Cash research raises your opening run cash. (The rewarded-ad 1.5x boost was removed in 1.3.5.)
+5. **Research Bay.** (Separate from the endgame [Research tab](#research-tab-mastery).) Projects cost Ember plus real wall-clock time (no second currency). Timers keep going while the app is closed. Projects are gated by best wave, and 2 run at once (Bay Expansion research raises this to 4).
+   - **Light Speed Shots** is the flagship project: a single level costing 3,000,000 Ember and 20 hours, unlocked at best wave 10. Shots hit instantly as a hitscan beam, and Projectile Velocity research turns into pure fire rate (+3% per level).
+   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Ember Ledger (Ember bonus), Ember Siphon (Ember yield), Bay Expansion, and a single **Game Speed** project with 14 levels (L1 = 2x … L14 = 15x; 1x is always free). See the table under [Research Bay](#research-bay).
+6. **Ember multipliers.** Owned packs, Ember Ledger research, Ember Siphon, the Enhancement multiplier, the selected Stage's Ember multiplier and your permanent Stage milestone Ember bonuses all multiply together and apply to every Ember source: kills, wave bonuses and boss rewards. Starting Cash research raises your opening run cash. (The rewarded-ad 1.5x boost was removed in 1.3.5.)
 
-**Store (Google Play Billing: five one-time non-consumables + three consumable Stone packs)**
+**Store (Google Play Billing: five one-time non-consumables + three consumable Mithril packs)**
 
 | Product id   | Suggested price | Effect |
 |--------------|-----------------|--------|
-| `no_ads`     | $4.99   | Ember Pack: 1.5x Bounty forever (product id kept so existing buyers stay entitled) |
-| `pack_epic`  | $19.99  | 2x Bounty |
-| `pack_tier3` | $39.99  | 3x Bounty |
-| `pack_tier4` | $149.99 | 4x Bounty |
-| `pack_tier5` | $499.99 | 10x Bounty |
+| `no_ads`     | $4.99   | Ember Pack: 1.5x Ember forever (product id kept so existing buyers stay entitled) |
+| `pack_epic`  | $19.99  | 2x Ember |
+| `pack_tier3` | $39.99  | 3x Ember |
+| `pack_tier4` | $149.99 | 4x Ember |
+| `pack_tier5` | $499.99 | 10x Ember |
 
 The top pack is shown as $499.99 here and as the fallback label in the app. If you'd rather charge a flat $500, set it to **$500.00** in Play Console. The app always shows Play's localized price, so no code change is needed.
 
-Consumable Stone packs (see [Stones](#stones)):
+Consumable Mithril packs (see [Mithril](#mithril); Play product ids stay `stones_*`):
 
 | Product id | Suggested price | Effect |
 |---|---|---|
-| `stones_small`  | $0.99  | +50 Stones |
-| `stones_medium` | $4.99  | +300 Stones |
-| `stones_large`  | $19.99 | +1500 Stones |
+| `stones_small`  | $0.99  | +50 Mithril |
+| `stones_medium` | $4.99  | +300 Mithril |
+| `stones_large`  | $19.99 | +1500 Mithril |
 
 All packs together give 1.5 × 2 × 3 × 4 × 10 = **360x**. Prices are set in Play Console, and the app shows `ProductDetails.formattedPrice`. A Restore Purchases button is included. Entitlements are stored separately from progress and are never wiped, not even by Settings → Reset progress.
 
@@ -97,7 +97,7 @@ P = ln(50 / 1.05^20) / ln(100) ≈ 0.6376  → multiplier(1000) = 100 exactly
 ```
 Sample values: L10 = 2.00, L20 = 3.11, L50 = 5.86, L100 = 9.57, L500 = 39.5, L1000 = 100. The formula is defined past the cap (L6000 ≈ 41,000x) for future releases.
 
-**Cost curve** (Bounty to buy the next level, `Enhancement.cost`). Steep but finite:
+**Cost curve** (Ember to buy the next level, `Enhancement.cost`). Steep but finite:
 ```
 L < 100 : 25,000 × 1.09^L
 L ≥ 100 : cost(100) × 1.035^(L − 100)     (≈ 31x more per 100 levels)
@@ -112,7 +112,7 @@ L ≥ 100 : cost(100) × 1.035^(L − 100)     (≈ 31x more per 100 levels)
 
 The total cost from 0 to 1,000 is about 1.1e23. Even L5000 (about 4e81) is still a finite Double.
 
-**Number formatting** (`NumberFormat.compact`): K, M, B, T, then two-letter suffixes aa (1e15), ab (1e18), ac (1e21) … az, ba … zz (up to 1e2043). Every finite Double formats, for example "3.73ac". The multiplier applies to health, damage, the bonus part of the crit and super-crit factors, ultimate-weapon damage (which scales with attack) and all Bounty income. It does not apply to probability stats (defense, crit chance) or fire rate, which stay inside their caps.
+**Number formatting** (`NumberFormat.compact`): K, M, B, T, then two-letter suffixes aa (1e15), ab (1e18), ac (1e21) … az, ba … zz (up to 1e2043). Every finite Double formats, for example "3.73ac". The multiplier applies to health, damage, the bonus part of the crit and super-crit factors, ultimate-weapon damage (which scales with attack) and all Ember income. It does not apply to probability stats (defense, crit chance) or fire rate, which stay inside their caps.
 
 ---
 
@@ -121,7 +121,7 @@ The total cost from 0 to 1,000 is about 1.1e23. Even L5000 (about 4e81) is still
 app/src/main/java/com/toasteralley/emberwatch/
   core/      pure Kotlin (unit-tested): shapes, behaviours, wave rules, GameEngine,
              WorkshopDefinitions (all 3 tabs), StageDefinitions, Perks/Ultimates/
-             Enhancement/Research formulas, Bounty multipliers, save migrations,
+             Enhancement/Research formulas, Ember multipliers, save migrations,
              Products, SaveData, DebugGate + SecretGesture
   game/      GameView (SurfaceView loop + rendering + input), ShapeRenderer (Path cache)
   ui/        main menu (Battle + stage picker), game screen (in-run pause menu), the progression screens, Store, Settings
@@ -198,15 +198,15 @@ Outputs:
 
 A hidden developer/admin menu for testing progression without grinding.
 
-**It exists only in debug builds.** The menu code (`DebugTools`, `DebugMenuActivity`) lives in `app/src/debug/`, and its activity is declared in the debug-only manifest. Release builds compile a no-op stub from `app/src/release/`, and every entry point is also gated on `BuildConfig.DEBUG` through `core.DebugGate`. Saved debug flags (god mode, bypass gates, start wave) are ignored in release builds, and debug store grants are never loaded there. This matters because the menu can grant the paid Bounty multipliers for free.
+**It exists only in debug builds.** The menu code (`DebugTools`, `DebugMenuActivity`) lives in `app/src/debug/`, and its activity is declared in the debug-only manifest. Release builds compile a no-op stub from `app/src/release/`, and every entry point is also gated on `BuildConfig.DEBUG` through `core.DebugGate`. Saved debug flags (god mode, bypass gates, start wave) are ignored in release builds, and debug store grants are never loaded there. This matters because the menu can grant the paid Ember multipliers for free.
 
 **How to open it (debug build):**
 - **Main menu:** press and hold the gear icon (top right) for **at least 2 seconds** and release. Then, within 10 seconds, tap the **EMBERWATCH** title **5 times within 3 seconds**.
 - **In a run:** hold the **II** (pause) button for 2 seconds and release. Then tap the **WAVE** label at top left 5 times within 3 seconds.
 
-**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Light Speed Shots; max all Diamond Perks; complete running research timers now; set Bounty, Diamonds, Research Cores and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase).
+**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Light Speed Shots; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase).
 
-**Ultimates override (main menu):** set Stones; unlock / lock each of the nine UWs (free, no Stones spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
+**Ultimates override (main menu):** set Mithril; unlock / lock each of the nine UWs (free, no Mithril spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
 
 **Workshop override (main menu):** set any upgrade in any tab to any level (0..max), max one tab, max all three tabs, or reset the workshop.
 
@@ -218,28 +218,28 @@ A hidden developer/admin menu for testing progression without grinding.
 
 The Workshop is split into three tabs, the same way on the Workshop screen and in the run.
 
-- **Between runs, Bounty buyss permanent levels.**
-- **During a run, Cash buys temporary in-run levels of the same upgrades.** The in-run panel (bottom of the screen) has the same three tabs, pages through each tab 6 at a time, and shows `Lv permanent+run`, the current effect and the Cash price. In-run levels reset when the run ends and stack on top of permanent levels; the effect is evaluated at the **total** level, and permanent + in-run can never exceed the upgrade's max level.
-- Every upgrade's Bounty cost curve, cash cost curve, max level, gate and effect formula live in one data file: `core/WorkshopDefinitions.kt`. Costs are `floor(base × growth^level)` — the Bounty curve uses the permanent level, the cash curve uses the in-run level. All curves are monotonic and finite up to max level. Where `growth^L` would overflow a double before max level, the curve keeps the original exponential exactly up to a threshold and continues with a softer per-level growth (see the cost columns): Damage Bounty exact to L5000 (~1e286, ~1e303 at L10,000), Damage cash exact to L2500; Hull Integrity Bounty exact to L5000, cash to L2500; Core Repair Bounty exact to L4500, cash to L2500; Plating Bounty exact to L4500, cash to L2500; Attack Speed softens after L300.
+- **Between runs, Ember buys permanent levels.**
+- **During a run, Cash buys temporary in-run levels of the same upgrades.** The in-run panel (bottom of the screen) has the same three tabs, can be collapsed or expanded (the choice is remembered), pages through each tab 6 at a time, and shows `Lv permanent+run`, the current effect and the Cash price. In-run levels reset when the run ends and stack on top of permanent levels; the effect is evaluated at the **total** level, and permanent + in-run can never exceed the upgrade's effective cap (its workshop max plus any Research Bay Extension levels).
+- Every upgrade's Ember cost curve, cash cost curve, max level, gate and effect formula live in one data file: `core/WorkshopDefinitions.kt`. Costs are `floor(base × growth^level)` — the Ember curve uses the permanent level, the cash curve uses the in-run level. All curves are monotonic and finite up to max level. Where `growth^L` would overflow a double before max level, the curve keeps the original exponential exactly up to a threshold and continues with a softer per-level growth (see the cost columns): Damage Ember exact to L5000 (~1e286, ~1e303 at L10,000), Damage cash exact to L2500; Hull Integrity Ember exact to L5000, cash to L2500; Core Repair Ember exact to L4500, cash to L2500; Plating Ember exact to L4500, cash to L2500; Attack Speed softens after L300.
 - Gates use your best wave reached (bypassed by the debug override).
-- Enhancement still multiplies damage, health and Bounty income on top. **Bounty Gain** is a separate multiplicative factor in the Bounty pipeline (`bounty = base × packs × boost × research × enhancement × stage × Bounty Gain`), **Tribute** a separate factor in the cash pipeline (`cash = base × Tribute`). Menus show the Bounty multiplier including your permanent Bounty Gain.
-- **Super Crit** combines multiplicatively with the Diamond Perk super crit: chance `1 − (1 − perk)(1 − workshop)`, factor `perkFactor × workshopFactor`.
-- **Enemy Degrade Chance** works like the classic "skip a level" upgrade in reverse: each spawning enemy has the shown chance to be built with the stats (HP, damage, speed, veteran traits) of a wave **1..N waves lower**, N = `1 + l/10` (6 at max). Bounty and cash rewards still use the current wave. Bosses are never degraded.
+- Enhancement still multiplies damage, health and Ember income on top. **Ember Gain** is a separate multiplicative factor in the Ember pipeline (`ember = base × packs × research × siphon × enhancement × stage × Ember Gain`), **Tribute** a separate factor in the cash pipeline (`cash = base × Tribute`). Menus show the Ember multiplier including your permanent Ember Gain.
+- **Super Crit** combines multiplicatively with the Gem Perk super crit: chance `1 − (1 − perk)(1 − workshop)`, factor `perkFactor × workshopFactor`.
+- **Enemy Degrade Chance** works like the classic "skip a level" upgrade in reverse: each spawning enemy has the shown chance to be built with the stats (HP, damage, speed, veteran traits) of a wave **1..N waves lower**, N = `1 + l/10` (6 at max). Ember and cash rewards still use the current wave. Bosses are never degraded.
 - **Damage order on the tower:** Barrier → Plating (at least 10% of the hit always gets through) → Counterfire reflect (% of the raw hit) → Fortification absorbs → Last Stand (lethal hit: survive at 1% HP, "LAST STAND" popup) → Hull Integrity.
 - **Fortification:** with Fortification > 0, a steel bar sits just above the tower. Contact enemies stop at it and it absorbs all damage (contact and ranged) until it falls; it regenerates slowly and rebuilds after Reconstruction seconds.
 - **Recovery:** after each wave the tower heals `min(Recovery Amount, Max Recovery) × max HP`.
-- **Interest:** after each wave you get `min(cash × Interest, 40 × that wave's base cash)`.
-- Rendering stays cheap: Satellites are small circles, Charges are small crosses, the Fortification is a bar and the Pulse is an expanding ring (only tower-side effects are round; no mob is a circle).
+- **Interest:** after each wave you get `min(cash × Interest, Interest Cap × that wave's base cash)` (Interest Cap starts at 40 at L0).
+- Rendering stays cheap: Satellites are small circles, Charges are small crosses, the Fortification is a bar and the Pulse is an expanding ring (only tower-side effects are round; no mob is a circle). Mobs are drawn as outline-only cutouts (no fills).
 
 - **Attack Speed** is `1 + 0.039 × l`, reaching **40 shots/s at L1000** (the old 12/s cap is gone). Research can push the tower to at most 60/s. The fixed 1/60 s simulation fires several shots per step when needed (up to 4 per step = 240/s with Rapid Fire's ×3 burst), so Light Speed, Rapid Fire and Multishot keep working at 40/s+.
-- **Hull Integrity** (max health) is shaped like The Tower's Health curve: `12 × (1 + l/10)^3 × exp(1.13 × max(0, (l − 7000)/1000)^2)`. Relative per-level gains shrink slowly through the middle and steepen again past L7000. Values: L0 12 · L1000 ~1.24e7 · L3000 ~3.27e8 · L5000 ~1.51e9 · L7000 ~4.13e9 · L8000 ~1.91e10 · L10000 ~3.1e14. Hull Integrity Research, the Diamond Perk and Enhancement still multiply it.
+- **Hull Integrity** (max health) is shaped like The Tower's Health curve: `12 × (1 + l/10)^3 × exp(1.13 × max(0, (l − 7000)/1000)^2)`. Relative per-level gains shrink slowly through the middle and steepen again past L7000. Values: L0 12 · L1000 ~1.24e7 · L3000 ~3.27e8 · L5000 ~1.51e9 · L7000 ~4.13e9 · L8000 ~1.91e10 · L10000 ~3.1e14. Hull Integrity Research, the Gem Perk and Enhancement still multiply it.
 - **Core Repair** is a flat HP/s: `0.01 × HullIntegrity(l)` (0 at L0), i.e. 1% of the Hull Integrity value at the same level, multiplied by the same research / perk / Enhancement multipliers as max health, with a **ceiling of 2.8% of current max health per second** (effective regen = `min(flat, 0.028 × maxHP)`; the UI shows `X/s (max 2.8%/s)`). Max level 10,000; old Health Regen levels (≤ 50) carry over 1:1.
 - **Plating** (flat block) is shaped like The Tower's Defense Absolute: `0.6 × l × (1 + l/40)^1.5 × exp(K × max(0, (l − 5000)/1000)^2)`, K ≈ 1.169. Values: L1 0.62 · L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · **L6000 ~2.15e7** · L8000 ~5.1e11 · L10000 ~1.2e20. At least 10% of every hit still gets through.
 - **Early balance:** Hull Integrity starts at 12 instead of 100, so all enemy damage is scaled by 0.12 (`GameEngine.ENEMY_DAMAGE_SCALE`). Counterfire reflects in the old units and Drain heals in the new ones, so both keep their old strength. A fresh tower still reaches wave 11 in the simulation test.
 
-### ASSAULT (10)
+### ASSAULT (20)
 
-| Upgrade | Effect | Formula at total level `l` | Max | Bounty cost (perm L) | Cash cost (run L) | Gate |
+| Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
 | **Damage** | Damage per shot | `10.0 * (1 + 0.25 * l) * 1.012.pow(l)` | 10,000 | 25 × 1.14^L, ×1.008/level after L5000 | 15 × 1.16^L, ×1.03/level after L2500 | — |
 | **Attack Speed** | Shots per second (cap 40/s at L1000) | `(1.0 + 0.039 * l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)` | 1000 | 30 × 1.15^L, ×1.05/level after L300 | 20 × 1.18^L, ×1.06/level after L300 | — |
@@ -249,12 +249,22 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Multishot** | Chance to fire at extra targets (cap 50%, up to +3 targets) | `(0.5 * l / 110.0).coerceAtMost(0.5)` · secondary `(1 + 2 * l / 110).coerceAtMost(3).toDouble()` | 110 | 120 × 1.20^L | 60 × 1.22^L | wave 8 |
 | **Rapid Fire** | Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3) | `(0.25 * l / 60.0).coerceAtMost(0.25)` · secondary `(2.0 + l / 60.0).coerceAtMost(3.0)` | 60 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
 | **Bounce Shot** | Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces) | `(0.5 * l / 60.0).coerceAtMost(0.5)` · secondary `(1 + 2 * l / 60).coerceAtMost(3).toDouble()` | 60 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
-| **Super Crit** | Chance on a crit to multiply again (cap 40%); stacks with the Diamond Perk | `(0.4 * l / 95.0).coerceAtMost(0.4)` · secondary `1.5 + 0.05 * l` | 95 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
+| **Super Crit** | Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk | `(0.4 * l / 95.0).coerceAtMost(0.4)` · secondary `1.5 + 0.05 * l` | 95 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
 | **Rend Armor** | Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total) | `(0.2 * l / 60.0).coerceAtMost(0.2)` · secondary `(2.0 * l / 60.0).coerceAtMost(2.0)` | 60 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
+| **Firestrike** | Bonus damage per distance from the tower (L0 = 0, no change) | `0.80 * l / 100.0` (capped by distance 1) | 100 | 80 × 1.18^L | 40 × 1.20^L | wave 5 |
+| **Chain Barrage** | Extra Multishot targets (L0 = 1, same as old Multishot L0; existing Multishot levels still apply) | `1 + l` | 8 | 150 × 1.22^L | 70 × 1.24^L | wave 8 |
+| **Firestorm** | Rapid Fire burst duration (L0 = 2 s, the old fixed duration) | `2.0 + 0.1 * l` | 35 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
+| **Ricochet** | Bounce Shot jumps (L0 = 1; existing Bounce Shot levels still apply) | `1 + l` | 8 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
+| **Echo Reach** | Bounce Shot range (L0 = 0.35, the old hardcoded range) | `0.35 + 0.01 * l` | 50 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
+| **Crit Surge** | Super-crit multiplier (L0 = 1, no extra; existing Super Crit levels still apply) | `1.0 + 0.05 * l` | 80 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
+| **Shred Armor** | Maximum Rend shred (L0 = 0; existing Rend Armor levels still apply) | `2.0 * l / 60.0` | 60 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
+| **Splash** | Chance a hit also damages nearby enemies (numerical only, no visuals; L0 = 0) | chance `0.5 * l / 60` · portion `0.25 * l / 60` | 60 | 200 × 1.21^L | 90 × 1.23^L | wave 15 |
+| **True Damage** | Portion of damage that bypasses enemy shields (numerical only; L0 = 0) | `0.5 * l / 50.0` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 18 |
+| **Burn** | Damage over time on hit (numerical only, no visuals; L0 = 0) | DPS `0.2 * l / 60` of tower damage · duration `2 + 0.05 * l` s | 60 | 200 × 1.21^L | 90 × 1.23^L | wave 16 |
 
-### SHIELD (13)
+### SHIELD (19)
 
-| Upgrade | Effect | Formula at total level `l` | Max | Bounty cost (perm L) | Cash cost (run L) | Gate |
+| Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
 | **Hull Integrity** | Tower max health | `hullIntegrity(l)` | 10,000 | 20 × 1.13^L, ×1.008/level after L5000 | 15 × 1.15^L, ×1.03/level after L2500 | — |
 | **Core Repair** | Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s) | `0.01 × hullIntegrity(l)` HP/s (0 at L0), effective `min(that, 0.028 × maxHP)` | 10,000 | 30 × 1.15^L, ×1.008/level after L4500 | 20 × 1.18^L, ×1.03/level after L2500 | — |
@@ -269,12 +279,18 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Fortification** | A fortification above the tower that blocks contact and absorbs damage first (up to 200% of max health) | `(0.05 * l).coerceAtMost(2.0)` | 40 | 150 × 1.19^L | 60 × 1.21^L | wave 12 |
 | **Reconstruction** | Fortification regenerates, and rebuilds faster after it falls (min 8 s) | `(30.0 - 0.4 * l).coerceAtLeast(8.0)` · secondary `(0.001 * l).coerceAtMost(0.05)` | 55 | 150 × 1.19^L | 60 × 1.21^L | wave 12 |
 | **Charges** | Periodically lays charges in the lane that explode on contact | `if (l == 0) 0.0 else (10.0 - 0.1 * l).coerceAtLeast(2.0)` · secondary `2.0 + 0.3 * l` | 80 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
+| **Impact** | How far Repulse pushes (L0 = old Repulse secondary) | `0.02 + 0.0012 * l` | 50 | 60 × 1.18^L | 35 × 1.20^L | wave 4 |
+| **Satellite Spin** | Satellite orbit speed (L0 = 2.5, the old hardcoded rate) | `2.5 + 0.1 * l` | 40 | 300 × 1.22^L | 120 × 1.24^L | wave 15 |
+| **Pulse Reach** | Pulse radius (L0 = 0.5, the old hardcoded radius) | `0.5 + 0.02 * l` | 35 | 300 × 1.21^L | 120 × 1.23^L | wave 18 |
+| **Charge Drop** | Chance a slain enemy leaves a Charge (L0 = 0) | `0.3 * l / 50.0` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
+| **Charge Yield** | Charge explosion damage × tower damage (L0 = old Charges secondary) | `2.0 + 0.3 * l` | 80 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
+| **Charge Blast** | Charge explosion radius (L0 = 0.12, the old hardcoded splash) | `0.12 + 0.004 * l` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 
-### LEDGER (8)
+### LEDGER (16)
 
-| Upgrade | Effect | Formula at total level `l` | Max | Bounty cost (perm L) | Cash cost (run L) | Gate |
+| Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
-| **Bounty Gain** | Multiplies ALL Bounty income: kills, wave rewards, bosses | `1.0 + 0.03 * l` | 100 | 100 × 1.16^L | 50 × 1.20^L | — |
+| **Ember Gain** | Multiplies ALL Ember income: kills, wave rewards, bosses | `1.0 + 0.03 * l` | 100 | 100 × 1.16^L | 50 × 1.20^L | — |
 | **Tribute** | Multiplies ALL cash income: kills and wave rewards | `1.0 + 0.03 * l` | 100 | 60 × 1.15^L | 30 × 1.18^L | — |
 | **Interest Per Wave** | Cash interest on held cash after each wave (cap 10%, max 40x wave cash) | `(0.002 * l).coerceAtMost(0.10)` | 50 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
 | **Free Assault** | Chance an in-run ASSAULT purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
@@ -283,50 +299,64 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Enemy Degrade Chance** | Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower) | `(0.01 * l).coerceAtMost(0.5)` · secondary `(1 + l / 10).toDouble()` | 50 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
 | **Recovery Amount** | Heals % of max health at the end of each wave (cap 50%) | `(0.01 * l).coerceAtMost(0.5)` | 50 | 80 × 1.17^L | 40 × 1.20^L | wave 3 |
 | **Max Recovery** | Cap on the per-wave heal, % of max health (10% -> 100%) | `(0.10 + 0.01 * l).coerceAtMost(1.0)` | 90 | 80 × 1.17^L | 40 × 1.20^L | wave 3 |
+| **Wave Stipend** | Flat cash paid at the end of each wave (L0 = 0) | `2.0 * l` | 150 | 60 × 1.15^L | 30 × 1.18^L | — |
+| **Wave Ember** | Flat Ember paid at the end of each wave (L0 = 0) | `1.0 * l` | 150 | 100 × 1.16^L | 50 × 1.20^L | — |
+| **Parcel Chance** | Chance of an *extra* recovery parcel each wave (L0 = 0; the base end-of-wave heal still always applies) | `0.3 * l / 60.0` | 60 | 80 × 1.17^L | 40 × 1.20^L | wave 3 |
+| **Interest Cap** | Interest is capped at this many times the wave's base cash (L0 = 40, the old constant) | `40.0 + 0.5 * l` | 90 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
+| **Boss Parcel** | Chance a boss kill grants an extra recovery parcel (L0 = 0) | `0.5 * l / 40.0` | 40 | 80 × 1.17^L | 40 × 1.20^L | wave 10 |
+| **Enemy Force Skip** | Chance a spawning enemy keeps a lower wave's damage (L0 = 0) | `0.35 * l / 80.0` | 80 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
+| **Enemy Bulk Skip** | Chance a spawning enemy keeps a lower wave's health (L0 = 0) | `0.35 * l / 80.0` | 80 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
+
+
+**Research Bay Extensions.** Every Workshop upgrade (all three tabs) has a matching Research Bay project named *<Upgrade> Extension*, with 10 levels. Each level adds extra purchasable workshop levels past the base cap (for example +100 per level for Damage / Hull Integrity, +50 for Attack Speed, down to +5 for the smallest caps). Values at the original workshop cap are unchanged, so existing saves do not shift; buying the extra levels continues the formula past that cap. Extensions are listed in the Research Bay under ASSAULT / SHIELD / LEDGER EXTENSIONS.
+
+**The Tower comparison (for mapping only).** The Tower's workshop tabs are Attack, Defense and Utility (48 upgrades). Emberwatch's third tab is **LEDGER**, not Utility. New Emberwatch upgrades use our own names; The Tower's Utility / Defense labels are a comparison note only and do not appear in the app.
 
 Saves from 1.1.0 (save v2) are migrated to save v3: Attack → Damage, Attack Speed, Crit Chance, Crit Factor keep their names, Health → Hull Integrity, Defense → Barrier.
 Save v4 renames the Shield keys (HEALTH → HULL_INTEGRITY, HEALTH_REGEN → CORE_REPAIR, DEFENSE_PCT → BARRIER, DEFENSE_ABS → PLATING, THORNS → COUNTERFIRE, LIFESTEAL → DRAIN, KNOCKBACK → REPULSE, ORBS → SATELLITES, SHOCKWAVE → PULSE, DEATH_DEFY → LAST_STAND, WALL_HEALTH → FORTIFICATION, WALL_REBUILD → RECONSTRUCTION, LAND_MINES → CHARGES). On every load, workshop levels are clamped to the current max levels (e.g. Crit Factor 500 → 175) and unknown keys are dropped.
 
 ## Research Bay
 
-Timers run on the real wall clock (they keep going while the app is closed). Costs are Bounty + Research Cores. Two projects run at once (Bay Expansion raises this to 4). Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Bounty Ledger, Core Siphon, Bay Expansion) are unchanged.
+Timers run on the real wall clock (they keep going while the app is closed). Costs are Ember + real time only. Two projects run at once (Bay Expansion raises this to 4). Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Ember Ledger, Ember Siphon, Bay Expansion) pay only their former Bounty cost, now billed as Ember.
 
-**Game Speed** is one Research Bay project with 14 levels. 1x is always free (level 0). Level k unlocks the next speed in order: L1 = 2x, L2 = 3x, …, L14 = 15x. Only one level can be researched at a time (normal Research Bay behaviour). The row shows the current cap and the next level, e.g. `Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Bounty + 90 cores`. Costs escalate along the chain (the 5x level is 3,000,000 Bounty + 60 cores, matching Light Speed Shots' Bounty cost). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exact; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
+**Game Speed** is one Research Bay project with 14 levels. 1x is always free (level 0). Level k unlocks the next speed in order: L1 = 2x, L2 = 3x, …, L14 = 15x. Only one level can be researched at a time (normal Research Bay behaviour). The row shows the current cap and the next level, e.g. `Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Ember`. Costs escalate along the chain (the 5x level is 3,000,000 Ember, matching Light Speed Shots). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exact; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
 
-| Level | Unlocks | Duration | Bounty | Cores |
-|---|---|---|---|---|
-| 0 | 1x (always free) | — | — | — |
-| 1 | 2x | 1 day | 250,000 | 15 |
-| 2 | 3x | 3 days | 750,000 | 25 |
-| 3 | 4x | 5 days | 1,500,000 | 40 |
-| 4 | 5x | 7 days | 3,000,000 | 60 |
-| 5 | 6x | 8 days | 6,000,000 | 90 |
-| 6 | 7x | 9 days | 12,000,000 | 130 |
-| 7 | 8x | 10.5 days | 25,000,000 | 180 |
-| 8 | 9x | 11 days | 50,000,000 | 250 |
-| 9 | 10x | 12 days | 100,000,000 | 350 |
-| 10 | 11x | 14 days | 200,000,000 | 500 |
-| 11 | 12x | 16 days | 400,000,000 | 700 |
-| 12 | 13x | 20 days | 800,000,000 | 1,000 |
-| 13 | 14x | 30 days | 1,500,000,000 | 1,400 |
-| 14 | 15x | 50 days | 3,000,000,000 | 2,000 |
+| Level | Unlocks | Duration | Ember |
+|---|---|---|---|
+| 0 | 1x (always free) | — | — |
+| 1 | 2x | 1 day | 250,000 |
+| 2 | 3x | 3 days | 750,000 |
+| 3 | 4x | 5 days | 1,500,000 |
+| 4 | 5x | 7 days | 3,000,000 |
+| 5 | 6x | 8 days | 6,000,000 |
+| 6 | 7x | 9 days | 12,000,000 |
+| 7 | 8x | 10.5 days | 25,000,000 |
+| 8 | 9x | 11 days | 50,000,000 |
+| 9 | 10x | 12 days | 100,000,000 |
+| 10 | 11x | 14 days | 200,000,000 |
+| 11 | 12x | 16 days | 400,000,000 |
+| 12 | 13x | 20 days | 800,000,000 |
+| 13 | 14x | 30 days | 1,500,000,000 |
+| 14 | 15x | 50 days | 3,000,000,000 |
 
 **Save migration (v6 → v7).** Existing players previously had 2x, 3x and 5x for free. Those speeds are **not** granted — they must be researched, starting at 2x. If a saved speed index points at a speed that isn't unlocked, it is reset to 1x.
 
-**Save migration (v7 → v8).** The 14 one-level projects `GAME_SPEED_2X` … `GAME_SPEED_15X` become the single `GAME_SPEED` project. The new level is the highest *contiguous* unlocked chain from 2x (so 2x+3x+4x becomes level 3; a gap, e.g. 2x+3x+5x, stops at 3x = level 2). An in-progress per-speed timer for the *next* tier is converted to a `GAME_SPEED` timer at that level, with its remaining time kept. An in-progress timer that is not the next contiguous tier is refunded (its Bounty and cores returned) so a gap cannot skip a level. The old keys are removed.
+**Save migration (v9 → v10).** The three stored currencies are renamed and merged. **Ember** is the former Bounty pool plus any former Cores (1:1). **Gems** are the former Diamonds. **Mithril** is the former Stones. Old JSON keys (`bounty`, `cores`, `diamonds`, `stones`) still load; new writes use `ember`, `gems` and `mithril` only. Research Bay projects now cost Ember + real time only. Play product ids (`no_ads`, `pack_*`, `stones_small` / `stones_medium` / `stones_large`) are unchanged. The `no_ads` title is Ember Pack (1.5x Ember).
+
+**Save migration (v7 → v8).** The 14 one-level projects `GAME_SPEED_2X` … `GAME_SPEED_15X` become the single `GAME_SPEED` project. The new level is the highest *contiguous* unlocked chain from 2x (so 2x+3x+4x becomes level 3; a gap, e.g. 2x+3x+5x, stops at 3x = level 2). An in-progress per-speed timer for the *next* tier is converted to a `GAME_SPEED` timer at that level, with its remaining time kept. An in-progress timer that is not the next contiguous tier is refunded (its Ember cost, plus any former Cores cost, returned into Ember) so a gap cannot skip a level. The old keys are removed.
 
 ## Research tab (Mastery)
 
 A separate **Research** screen (from the pause menu), independent of the **Research Bay** (Research Bay, including Light Speed Shots, is unchanged). Data: `core/ResearchTabDefinitions.kt`.
 
 - **Unlock:** only when **every** Assault, Shield and Ledger workshop upgrade is at its max permanent level. Until then the screen and menu button show progress, e.g. `Max all Workshop upgrades: 27/32`.
-- **Cost:** Bounty, paid up front when a level starts (no cores). Costs escalate per level and stay finite at every level.
+- **Cost:** Ember, paid up front when a level starts. Costs escalate per level and stay finite at every level.
 - **Time:** real wall-clock durations, from hours up to days (capped at 14 days per level), persisted in the save, and they keep running while the app is closed. The Research tab has its **own 2 slots**.
 - **Naming:** every item is a "Mastery" so it can't be confused with Research Bay's "Hull Integrity Research".
-- **Pipelines:** Damage / Hull Integrity Mastery raise how much each level adds: `value(0) + (value(L) − value(0)) × (1 + mastery)`. Bounty Gain Mastery multiplies Bounty Gain (so all Bounty income), Tribute Mastery multiplies Tribute (all cash income). Ceilings still hold: fire rate 60/s, Core Repair 2.8% of max health/s, Barrier 90%.
+- **Pipelines:** Damage / Hull Integrity Mastery raise how much each level adds: `value(0) + (value(L) − value(0)) × (1 + mastery)`. Ember Gain Mastery multiplies Ember Gain (so all Ember income), Tribute Mastery multiplies Tribute (all cash income). Ceilings still hold: fire rate 60/s, Core Repair 2.8% of max health/s, Barrier 90%.
 - **Debug override:** unlock the Research tab, complete running Mastery research, set any Mastery level, max / reset all.
 
-| Category | Item | Effect | Max | Bounty cost (level L) | Duration (level L) |
+| Category | Item | Effect | Max | Ember cost (level L) | Duration (level L) |
 |---|---|---|---|---|---|
 | Assault | **Damage Mastery** | +2% to how much each Damage level adds (per mastery level) | 50 | 1e+15 × 1.45^L | 4 h × 1.10^L (max 14 days) |
 | Assault | **Attack Speed Mastery** | +1% fire rate per level (tower ceiling 60/s still applies) | 30 | 8e+14 × 1.45^L | 4 h × 1.12^L (max 14 days) |
@@ -337,19 +367,19 @@ A separate **Research** screen (from the pause menu), independent of the **Resea
 | Shield | **Core Repair Mastery** | +2% Core Repair per level (2.8% max health/s ceiling still applies) | 50 | 8e+14 × 1.45^L | 4 h × 1.10^L (max 14 days) |
 | Shield | **Barrier Mastery** | +0.2% Barrier per level, past the 75% workshop cap (hard cap 90%) | 25 | 1e+15 × 1.50^L | 6 h × 1.12^L (max 14 days) |
 | Shield | **Plating Mastery** | +2% Plating per level | 50 | 8e+14 × 1.45^L | 4 h × 1.10^L (max 14 days) |
-| Ledger | **Bounty Gain Mastery** | +3% ALL Bounty income per level (multiplies Bounty Gain) | 50 | 1.5e+15 × 1.45^L | 6 h × 1.10^L (max 14 days) |
+| Ledger | **Ember Gain Mastery** | +3% ALL Ember income per level (multiplies Ember Gain) | 50 | 1.5e+15 × 1.45^L | 6 h × 1.10^L (max 14 days) |
 | Ledger | **Tribute Mastery** | +3% ALL cash income per level (multiplies Tribute) | 50 | 1e+15 × 1.45^L | 4 h × 1.10^L (max 14 days) |
 | Ledger | **Interest Per Wave Mastery** | +0.1% interest per level past the 10% cap, and +5% interest ceiling per level | 20 | 1e+15 × 1.50^L | 6 h × 1.12^L (max 14 days) |
 | Ledger | **Enemy Degrade Mastery** | Degraded enemies can drop +1 more wave per level | 10 | 3e+15 × 1.70^L | 12 h × 1.15^L (max 14 days) |
 
-## Ultimates and Stones
+## Ultimates and Mithril
 
-### Stones
+### Mithril
 A premium currency used only for Ultimate Weapons (shown in every screen header). Sources:
-- **In-app purchase** (consumable): `stones_small` 50, `stones_medium` 300, `stones_large` 1500. The Store shows Play's formatted price (`ProductDetails.oneTimePurchaseOfferDetails.formattedPrice`, fallback to the suggested price). On a PURCHASED update the Stones are granted **first** (idempotent by purchase token, `StonePacks.grant`, the last 500 tokens are kept in the save), the save is persisted, then the purchase is consumed with `consumePurchase` (consumeAsync). Unconsumed packs found by `queryPurchasesAsync` on start/restore are finished the same way and can never grant twice. The five multiplier packs stay non-consumable and are only acknowledged.
-- **Game events** (`core/GameEvents.kt`, data-driven). Once-only awards are keyed and persisted in `SaveData.awardedEvents`; a toast "Stones +N" shows when Stones are earned.
+- **In-app purchase** (consumable): `stones_small` 50, `stones_medium` 300, `stones_large` 1500. The Store shows Play's formatted price (`ProductDetails.oneTimePurchaseOfferDetails.formattedPrice`, fallback to the suggested price). On a PURCHASED update the Mithril is granted **first** (idempotent by purchase token, `StonePacks.grant`, the last 500 tokens are kept in the save), the save is persisted, then the purchase is consumed with `consumePurchase` (consumeAsync). Unconsumed packs found by `queryPurchasesAsync` on start/restore are finished the same way and can never grant twice. The five multiplier packs stay non-consumable and are only acknowledged.
+- **Game events** (`core/GameEvents.kt`, data-driven). Once-only awards are keyed and persisted in `SaveData.awardedEvents`; a toast "Mithril +N" shows when Mithril is earned.
 
-| Event | Stones | Once? |
+| Event | Mithril | Once? |
 |---|---|---|
 | Best wave crosses each multiple of 100 (100, 200, …) | 10 each | once per multiple (`wave:N`) |
 | Spiral Boss kill | 1 × stage | every kill (repeatable) |
@@ -362,24 +392,24 @@ A premium currency used only for Ultimate Weapons (shown in every screen header)
 | Achievement: Unlock an Ultimate Weapon | 10 | once |
 | Achievement: Max every Workshop upgrade | 250 | once |
 
-Stones, unlocked UWs, UW levels and awarded events survive Settings → Reset progress (Stones can be bought with real money).
+Mithril, unlocked UWs, UW levels and awarded events survive Settings → Reset progress (Mithril can be bought with real money).
 
 ### Ultimate Weapons
 All tuning lives in **`core/Ultimates.kt`**. The Ultimates tab opens at best wave 20.
 
-**Unlock cost by slot order** (whichever UW you unlock first costs 5, the second 50, …): 5, 50, 150, 300, 600, 1,000, 1,700, 2,900, 3,000 = **9,705 Stones** for all nine. A UW must be unlocked before any of its stats can be upgraded. Each stat costs `round(base × growth^level)` Stones per level and stops at its cap. Damage values are multiples of the tower's current damage, and the Enhancement multiplier applies to UW damage because it scales tower damage.
+**Unlock cost by slot order** (whichever UW you unlock first costs 5, the second 50, …): 5, 50, 150, 300, 600, 1,000, 1,700, 2,900, 3,000 = **9,705 Mithril** for all nine. A UW must be unlocked before any of its stats can be upgraded. Each stat costs `round(base × growth^level)` Mithril per level and stops at its cap. Damage values are multiples of the tower's current damage, and the Enhancement multiplier applies to UW damage because it scales tower damage.
 
 | Ultimate | What it does | Stat 1 (L0 → cap; per-level cost; total) | Stat 2 | Stat 3 | Plus |
 |---|---|---|---|---|---|
-| **Golden Tower** | Temporary Bounty and cash multiplier | Multiplier: x2 → x15 (30 lv; 10 → 740 Stones/lv, 5304 total) | Duration: 10.0s → 45.0s (35 lv; 8 → 1244 Stones/lv, 8964 total) | Cooldown: 300.0s → 100.0s (20 lv; 12 → 383 Stones/lv, 2239 total) | Golden Tower+: Every kill during the effect also pays +100% of its base Bounty |
-| **Black Hole** | Pulls enemies into a point and crushes them (x5 tower damage per second) | Size: 0.12 → 0.35 (23 lv; 10 → 262 Stones/lv, 1837 total) | Duration: 6.0s → 20.0s (14 lv; 10 → 107 Stones/lv, 592 total) | Cooldown: 200.0s → 50.0s (30 lv; 12 → 888 Stones/lv, 6365 total) | Black Hole+: Crushing damage x5 and bosses are pulled in too |
-| **Death Wave** | A wave sweeps up the lane; each kill stores 25% of the victim's max HP into the wave | Damage: x3 → x12.0K (40 lv; 10 → 1657 Stones/lv, 13423 total) | Quantity: 1 → 5 (4 lv; 60 → 480 Stones/lv, 900 total) | Cooldown: 300.0s → 120.0s (18 lv; 12 → 353 Stones/lv, 1902 total) | Death Wave+: Stored damage per kill x3 |
-| **Lighthouse** | Rotating beams of light: tower hits on lit enemies are multiplied (continuous, per hit) | Damage: x1.5 → x100 (30 lv; 10 → 949 Stones/lv, 6473 total) | Angle: 30° → 360° (33 lv; 8 → 924 Stones/lv, 6648 total) | Quantity: 1 → 4 (3 lv; 100 → 625 Stones/lv, 975 total) | Lighthouse+: Beams rotate twice as fast and each beam's multiplier is +25% |
-| **Chrono Field** | Slow field around the tower (radius 0.6) | Duration: 5.0s → 20.0s (15 lv; 8 → 103 Stones/lv, 578 total) | Slow: 20% → 70% (25 lv; 10 → 352 Stones/lv, 2493 total) | Cooldown: 180.0s → 60.0s (24 lv; 10 → 304 Stones/lv, 2141 total) | Chrono Field+: Enemies inside the field take +50% damage |
-| **Chain Lightning** | Tower hits have a chance to arc lightning through nearby enemies | Damage: x4 → x6.00K (40 lv; 10 → 1657 Stones/lv, 13423 total) | Quantity: 2 → 8 (6 lv; 40 → 419 Stones/lv, 1051 total) | Chance: 5% → 30% (25 lv; 12 → 423 Stones/lv, 2992 total) | Chain Lightning+: +10% chance and chain damage x2 |
-| **Smart Missiles** | Volley of homing missiles | Damage: x8 → x8.00K (40 lv; 10 → 1657 Stones/lv, 13423 total) | Quantity: 2 → 12 (10 lv; 20 → 298 Stones/lv, 1091 total) | Cooldown: 30.0s → 8.0s (22 lv; 10 → 226 Stones/lv, 1575 total) | Smart Missiles+: Missiles explode, splashing full damage in a small radius |
-| **Inner Land Mines** | Ring of AoE mines close around the tower | Damage: x8 → x8.00K (40 lv; 10 → 1657 Stones/lv, 13423 total) | Quantity: 3 → 9 (6 lv; 30 → 228 Stones/lv, 624 total) | Cooldown: 40.0s → 10.0s (30 lv; 10 → 740 Stones/lv, 5304 total) | Inner Land Mines+: Each mine re-arms once after exploding |
-| **Poison Swamp** | Damage-over-time zone on the front line (ticks every 0.5 s, radius 0.18) | Damage: x8 → x8.00K (40 lv; 10 → 1657 Stones/lv, 13423 total) | Duration: 5.0s → 20.0s (15 lv; 10 → 128 Stones/lv, 720 total) | Cooldown: 120.0s → 40.0s (20 lv; 10 → 319 Stones/lv, 1866 total) | Poison Swamp+: Enemies in the swamp are also slowed by 30% |
+| **Golden Tower** | Temporary Ember and cash multiplier | Multiplier: x2 → x15 (30 lv; 10 → 740 Mithril/lv, 5304 total) | Duration: 10.0s → 45.0s (35 lv; 8 → 1244 Mithril/lv, 8964 total) | Cooldown: 300.0s → 100.0s (20 lv; 12 → 383 Mithril/lv, 2239 total) | Golden Tower+: Every kill during the effect also pays +100% of its base Ember |
+| **Black Hole** | Pulls enemies into a point and crushes them (x5 tower damage per second) | Size: 0.12 → 0.35 (23 lv; 10 → 262 Mithril/lv, 1837 total) | Duration: 6.0s → 20.0s (14 lv; 10 → 107 Mithril/lv, 592 total) | Cooldown: 200.0s → 50.0s (30 lv; 12 → 888 Mithril/lv, 6365 total) | Black Hole+: Crushing damage x5 and bosses are pulled in too |
+| **Death Wave** | A wave sweeps up the lane; each kill stores 25% of the victim's max HP into the wave | Damage: x3 → x12.0K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Quantity: 1 → 5 (4 lv; 60 → 480 Mithril/lv, 900 total) | Cooldown: 300.0s → 120.0s (18 lv; 12 → 353 Mithril/lv, 1902 total) | Death Wave+: Stored damage per kill x3 |
+| **Lighthouse** | Rotating beams of light: tower hits on lit enemies are multiplied (continuous, per hit) | Damage: x1.5 → x100 (30 lv; 10 → 949 Mithril/lv, 6473 total) | Angle: 30° → 360° (33 lv; 8 → 924 Mithril/lv, 6648 total) | Quantity: 1 → 4 (3 lv; 100 → 625 Mithril/lv, 975 total) | Lighthouse+: Beams rotate twice as fast and each beam's multiplier is +25% |
+| **Chrono Field** | Slow field around the tower (radius 0.6) | Duration: 5.0s → 20.0s (15 lv; 8 → 103 Mithril/lv, 578 total) | Slow: 20% → 70% (25 lv; 10 → 352 Mithril/lv, 2493 total) | Cooldown: 180.0s → 60.0s (24 lv; 10 → 304 Mithril/lv, 2141 total) | Chrono Field+: Enemies inside the field take +50% damage |
+| **Chain Lightning** | Tower hits have a chance to arc lightning through nearby enemies | Damage: x4 → x6.00K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Quantity: 2 → 8 (6 lv; 40 → 419 Mithril/lv, 1051 total) | Chance: 5% → 30% (25 lv; 12 → 423 Mithril/lv, 2992 total) | Chain Lightning+: +10% chance and chain damage x2 |
+| **Smart Missiles** | Volley of homing missiles | Damage: x8 → x8.00K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Quantity: 2 → 12 (10 lv; 20 → 298 Mithril/lv, 1091 total) | Cooldown: 30.0s → 8.0s (22 lv; 10 → 226 Mithril/lv, 1575 total) | Smart Missiles+: Missiles explode, splashing full damage in a small radius |
+| **Inner Land Mines** | Ring of AoE mines close around the tower | Damage: x8 → x8.00K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Quantity: 3 → 9 (6 lv; 30 → 228 Mithril/lv, 624 total) | Cooldown: 40.0s → 10.0s (30 lv; 10 → 740 Mithril/lv, 5304 total) | Inner Land Mines+: Each mine re-arms once after exploding |
+| **Poison Swamp** | Damage-over-time zone on the front line (ticks every 0.5 s, radius 0.18) | Damage: x8 → x8.00K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Duration: 5.0s → 20.0s (15 lv; 10 → 128 Mithril/lv, 720 total) | Cooldown: 120.0s → 40.0s (20 lv; 10 → 319 Mithril/lv, 1866 total) | Poison Swamp+: Enemies in the swamp are also slowed by 30% |
 
 Damage stats of Death Wave, Chain Lightning, Smart Missiles, Inner Land Mines and Poison Swamp grow geometrically (each level ×constant), so they span 3x → 12,000x, 4x → 6,000x and 8x → 8,000x (Poison Swamp per 0.5 s tick). Seven UWs fire on their Cooldown stat (shown as pips above the in-run bar); Chain Lightning has no cooldown and triggers on tower hits (Chance stat), and Lighthouse is always on.
 
@@ -390,7 +420,7 @@ Damage stats of Death Wave, Chain Lightning, Smart Missiles, Inner Land Mines an
 
 **Ultimate Weapon Plus.** After **all nine** UWs are unlocked, each one gets a Plus ability (listed in the Plus column above), purchasable in **any order**. The price depends only on how many Plus abilities you already own:
 
-| Plus # (any UW) | Stones |
+| Plus # (any UW) | Mithril |
 |---|---|
 | 1 | 500 |
 | 2 | 750 |
@@ -402,7 +432,7 @@ Damage stats of Death Wave, Chain Lightning, Smart Missiles, Inner Land Mines an
 | 8 | 4,000 |
 | 9 | 5,000 |
 
-All nine cost 22,250 Stones.
+All nine cost 22,250 Mithril.
 
 **Save migration (v5 → v6).** The old Diamond UWs (Ember Nova, Frost Lattice, Chain Arc, Gravity Well) are removed. Every Diamond spent on them is refunded: unlock 20, then 8 + 6k for each level k → k+1 (e.g. level 3 = 20 + 14 + 20 = 54 Diamonds).
 
@@ -419,7 +449,7 @@ The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **24 
 | Mob HP | 4^(n−1) | ×1 | ×4 | ×16 | ×64 | ×256 |
 | Mob damage | 3^(n−1) | ×1 | ×3 | ×9 | ×27 | ×81 |
 | Mob speed | 1 + 0.03 × (n−1) | ×1.00 | ×1.03 | ×1.06 | ×1.09 | ×1.12 |
-| Bounty multiplier | 2.2^(n−1) | ×1 | ×2.2 | ×4.84 | ×10.6 | ×23.4 |
+| Ember multiplier | 2.2^(n−1) | ×1 | ×2.2 | ×4.84 | ×10.6 | ×23.4 |
 
 Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) are clamped to Stage 5 on load; per-stage progress above 5 is kept for the later update.
 
@@ -427,12 +457,12 @@ Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) 
 
 | Milestone # | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 (full) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Diamonds (Stage 1) | 10 | 15 | 25 | 40 | 60 | 100 | 150 | 250 | 400 | 500 | 1000 |
-| Research Cores (Stage 1) | 2 | 4 | 6 | 10 | 20 | 35 | 50 | 80 | 120 | 160 | 300 |
-| Permanent Bounty bonus | – | – | – | +1% | +1% | +1% | +2% | +2% | +2% | +2% | +3% |
+| Gems (Stage 1) | 10 | 15 | 25 | 40 | 60 | 100 | 150 | 250 | 400 | 500 | 1000 |
+| Ember (Stage 1) | 2 | 4 | 6 | 10 | 20 | 35 | 50 | 80 | 120 | 160 | 300 |
+| Permanent Ember bonus | – | – | – | +1% | +1% | +1% | +2% | +2% | +2% | +2% | +3% |
 
-- Diamond and core rewards scale by ×(1 + 0.5 × (n−1)) per stage, so Stage 5 pays 3x.
-- Bounty bonuses are permanent, multiply together and apply on every stage. That's ×1.144 per completed stage and about ×1.96 if you complete all 5.
+- Gem and leftover Ember (former Cores) rewards scale by ×(1 + 0.5 × (n−1)) per stage, so Stage 5 pays 3x.
+- Ember bonuses are permanent, multiply together and apply on every stage. That's ×1.144 per completed stage and about ×1.96 if you complete all 5.
 - Rewards are paid in order, once each, when a run ends: the stage records waves *cleared* (the wave you were on when the wall fell doesn't count).
 - The menu gates (Workshop crit at wave 5, Perks 15, UW 20, Enhancement 30, research gates) still use your best wave reached on any stage.
 
@@ -440,7 +470,7 @@ Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) 
 - Old difficulty tier *N* becomes Stage *N*, and every tier you had unlocked stays unlocked as a stage.
 - Your old best wave becomes your Stage 1 progress, and any Stage 1 milestones you've already passed are paid out on migration.
 - The selected tier carries over as the selected stage.
-- Diamonds already earned are kept.
+- Gems already earned are kept.
 
 ## Roadmap: Enhancement cap releases
 `Enhancement.ENHANCEMENT_CAP` in `core/Progression.kt` is the only thing that changes per release. The formula and the `EnemyPool` thresholds are defined for every level, so raising the cap needs no save migration.
@@ -453,21 +483,21 @@ Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) 
 | after that | 6,000+ | boss-level and yin-yang join at L5,001 |
 | long-term | toward 100,000 via periodic updates | |
 
-Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the Bounty income at that stage.
+Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the Ember income at that stage.
 
 ## Tests
 `./gradlew testDebugUnitTest` covers:
 - the Enhancement formula (2.0 at L10, 100 at L1000, monotonic, milestone jumps), the cap of 1,000, and a cost curve that stays finite and increasing through L6000
 - the enemy pool per Enhancement level at the boundaries 0/1/1000/1001/3000/3001/5000/5001, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
-- the Spiral Boss being bigger than the largest normal mob (any size tier), slower and tankier, and its reward going into the banked Bounty
-- Research tab (Mastery): locked until all 32 workshop upgrades are maxed (with progress text), fake-clock timers and its own 2 slots, Mastery effects applied in the damage / health / crit / Barrier / Plating / Bounty / cash / interest / degrade pipelines with ceilings kept, costs monotonic and finite
+- the Spiral Boss being bigger than the largest normal mob (any size tier), slower and tankier, and its reward going into the banked Ember
+- Research tab (Mastery): locked until all workshop upgrades are maxed at their base cap (with progress text), fake-clock timers and its own 2 slots, Mastery effects applied in the damage / health / crit / Barrier / Plating / Ember / cash / interest / degrade pipelines with ceilings kept, costs monotonic and finite
 - stages: exactly 5 stages with the formula values, saves above Stage 5 clamping to 5, Stage 2 unlocking after clearing 500, Stage 1 completing at 10,000, milestones paid once along the way, stage multipliers
 - save migration v1 → v2, v2 → v3 (old six workshop stats into the new tabs), v3 → v4 (Shield renames, clamping to new max levels), clamp-on-load and v1 → current
-- Workshop tabs: exactly the listed upgrades per tab (LEDGER exactly 9), no retired labels, cost curves monotonic and finite to max level, caps
-- permanent + in-run levels stacking, gates and max level in-run, permanent Bounty purchases
+- Workshop tabs: ASSAULT 20, SHIELD 19, LEDGER 16 (the third tab stays named LEDGER), no retired labels, cost curves monotonic and finite to max and to the Research Bay effective cap, L0 of split/new upgrades equals previous behaviour, every upgrade has a matching 10-level Research Bay Extension that raises the cap, v10 merging bounty+cores into Ember 1:1 and renaming diamonds→gems, stones→mithril (old JSON keys still load)
+- permanent + in-run levels stacking, gates and max level in-run, permanent Ember purchases
 - Free Assault/Shield/Ledger chance applied (and only to its own tab)
 - Enemy Degrade lowering the stat wave (and HP) while rewards stay at the current wave
-- Bounty Gain in the Bounty pipeline and Tribute in the cash pipeline
+- Ember Gain in the Ember pipeline and Tribute in the cash pipeline
 - Last Stand (0 at L0, ~30% at max, leaves 1% HP), the Fortification absorbing damage before the tower, Plating floor and Counterfire, Max Recovery capping Recovery
 - Assault max levels and caps (Damage 10,000, Attack Speed 1000 = 40/s, Crit Chance 90 = 90%, Crit Factor 175, Range 90 = 2.4, Multishot 110, Rapid Fire / Bounce / Rend 60, Super Crit 95), exact cost curves below the softening thresholds, several shots per step at 40/s
 - Hull Integrity (12 at L0, slow middle, steeper past L7000), Core Repair (= 1% of Hull Integrity at the same level, scaled by research, capped at 2.8% of max HP/s in stats and in the engine) and Plating (~2.15e7 at L6000) curves: monotonic, finite to L10,000, finite costs
@@ -476,7 +506,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the B
 - boss reward scaling
 - 20 shapes with no forbidden ones, combo counts (≥ 2,000 base, ≥ 5,000 with extras) and tier ranking
 - cost curves
-- Bounty-multiplier stacking (all packs = 360x, times research × enhancement) and v9 dropping a leftover rewarded-boost field harmlessly
+- Ember-multiplier stacking (all packs = 360x, times research × enhancement) and v9 dropping a leftover rewarded-boost field harmlessly
 - Main menu has exactly one visible Battle button; the in-run pause menu opens Workshop, Research Bay, Research, Ultimates, Perks, Enhancement, Store and Settings and leaves the run paused
 - research timers on a fake clock, plus gates, slots and bypass
 - Light Speed conversion into fire rate and instant hits
@@ -487,7 +517,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the B
 - Ultimates: nine UWs with three stats, unlock costs 5 … 3000 summing to 9,705 and priced by slot order, no upgrade before unlock, stat costs escalating and capped, damage ranges (Death Wave 3 → 12,000x, Chain Lightning 4 → 6,000x, Missiles / Mines / Swamp 8 → 8,000x, Lighthouse 1.5 → 100x, angle 30 → 360°, 1 → 4 beams), Plus locked until all nine then any order with escalating prices
 - Lighthouse stacking: additive when not maxed (4 × 100 = 400), multiplicative with four beams at 360° (1e8), in the pure function and in the engine, with no overflow / NaN
 - every UW firing at cap in the engine without NaN, and the debug trigger
-- Stones: IAP ids, consumable grant once per purchase token, event awards once (best-wave milestones, stage milestones, stage clear, achievements) and boss kills repeatable
+- Mithril: IAP ids (`stones_*` unchanged), consumable grant once per purchase token, event awards once (best-wave milestones, stage milestones, stage clear, achievements) and boss kills repeatable
 - save migration v5 → v6 refunding the Diamonds spent on the removed UWs (and not refunding twice)
 - simulation smoke tests: a fresh run falls, upgraded runs go further, and god mode runs endless waves from wave 990
 

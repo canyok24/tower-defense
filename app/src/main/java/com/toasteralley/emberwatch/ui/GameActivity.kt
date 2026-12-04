@@ -20,7 +20,6 @@ import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.DebugGate
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.GameEngine
-import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.RunRewards
 import com.toasteralley.emberwatch.core.GameAchievement
 import com.toasteralley.emberwatch.core.GameEvent
@@ -30,7 +29,7 @@ import com.toasteralley.emberwatch.debug.DebugTools
 import com.toasteralley.emberwatch.debug.InGameDebug
 import com.toasteralley.emberwatch.game.GameView
 
-/** One run. Bounty are banked into the save every few seconds and on exit. */
+/** One run. Ember is banked into the save every few seconds and on exit. */
 class GameActivity : AppCompatActivity(), GameView.Listener {
     private val app get() = EmberwatchApp.instance
     private val save get() = app.save
@@ -55,8 +54,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener {
         engine = GameEngine(
             save = save,
             ultimates = com.toasteralley.emberwatch.core.UltimateLoadout.from(save),
-            bountyMultiplier = app.bountyMultiplier(),
-            coreMultiplier = ResearchProject.CORE_YIELD.effect(save.level(ResearchProject.CORE_YIELD)),
+            emberMultiplier = app.emberMultiplier(),
             stage = save.selectedStage,
             enhancementLevel = save.enhancement,
             startWave = DebugGate.startWave(BuildConfig.DEBUG, save),
@@ -100,7 +98,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener {
         item("Research Bay", ResearchActivity::class.java)
         item("Research", MasteryActivity::class.java)
         item("Ultimates", UltimatesActivity::class.java)
-        item("Diamond Perks", PerksActivity::class.java)
+        item("Gem Perks", PerksActivity::class.java)
         item("Enhancement", EnhancementActivity::class.java)
         item("Store", StoreActivity::class.java)
         item("Settings", SettingsActivity::class.java)
@@ -127,31 +125,30 @@ class GameActivity : AppCompatActivity(), GameView.Listener {
     override fun onPause() { super.onPause(); view.pause(); handler.removeCallbacks(banker); bank() }
 
     private fun bank() {
-        synchronized(engine) { save.bounty += engine.takeUnbankedBounty() }
+        synchronized(engine) { save.ember += engine.takeUnbankedEmber() }
         drainStoneEvents()
         app.persist()
     }
 
-    /** Applies Stone events raised by the engine (boss kills) and shows a small "Stones +N" toast. */
+    /** Applies Mithril events raised by the engine (boss kills) and shows a small "Mithril +N" toast. */
     private fun drainStoneEvents() {
         val events = synchronized(engine) { engine.stoneEvents.toList().also { engine.stoneEvents.clear() } }
         if (events.isEmpty()) return
         var n = GameEvents.handleAll(save, events)
         if (events.any { it is GameEvent.BossKill }) n += GameEvents.handle(save, GameEvent.Achievement(GameAchievement.FIRST_BOSS))
-        if (n > 0) { app.persist(); android.widget.Toast.makeText(this, "Stones +$n", android.widget.Toast.LENGTH_SHORT).show() }
+        if (n > 0) { app.persist(); android.widget.Toast.makeText(this, "Mithril +$n", android.widget.Toast.LENGTH_SHORT).show() }
     }
 
     private fun endRun() {
         if (finished) return
         finished = true
         synchronized(engine) {
-            save.bounty += engine.takeUnbankedBounty()
-            save.diamonds += engine.runDiamonds
-            save.cores += engine.runCores
+            save.ember += engine.takeUnbankedEmber()
+            save.gems += engine.runGems
             lastReward = RunRewards.applyRunEnd(save, engine.wave, engine.stage)
         }
         drainStoneEvents()
-        lastReward?.stones?.takeIf { it > 0 }?.let { android.widget.Toast.makeText(this, "Stones +$it", android.widget.Toast.LENGTH_SHORT).show() }
+        lastReward?.stones?.takeIf { it > 0 }?.let { android.widget.Toast.makeText(this, "Mithril +$it", android.widget.Toast.LENGTH_SHORT).show() }
         app.persist()
     }
 
@@ -159,9 +156,9 @@ class GameActivity : AppCompatActivity(), GameView.Listener {
 
     override fun onReturnToMenu() {
         endRun()
-        lastReward?.takeIf { it.diamonds > 0 || it.cores > 0 }?.let {
-            android.widget.Toast.makeText(this, "Stage ${engine.stage} milestones: +${it.diamonds} ◆, +${it.cores} cores" +
-                (if (it.bountyBonus > 0) ", +${"%.1f".format(it.bountyBonus * 100)}% Bounty forever" else ""), android.widget.Toast.LENGTH_LONG).show()
+        lastReward?.takeIf { it.diamonds > 0 || it.ember > 0 }?.let {
+            android.widget.Toast.makeText(this, "Stage ${engine.stage} milestones: +${it.diamonds} ◆, +${it.ember} Ember" +
+                (if (it.bountyBonus > 0) ", +${"%.1f".format(it.bountyBonus * 100)}% Ember forever" else ""), android.widget.Toast.LENGTH_LONG).show()
         }
         finish()
     }

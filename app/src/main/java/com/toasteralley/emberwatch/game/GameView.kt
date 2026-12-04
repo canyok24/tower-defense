@@ -67,7 +67,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private var fieldTop = 0f; private var fieldBottom = 0f; private var scale = 1f
     private val hud = RectF(); private val waveLabel = RectF(); private val gearBtn = RectF(); private val speedBtn = RectF()
     private val bar = RectF()
-    // in-run upgrade panel: 3 tabs + paged 3x2 grid
+    private val collapseBtn = RectF()
+    // in-run upgrade panel: 3 tabs + paged 3x2 grid (collapsible; state on the save)
     private val tabBtns = WorkshopTab.entries.map { RectF() }
     private val pagePrev = RectF(); private val pageNext = RectF()
     private val upBtns = List(PER_PAGE) { RectF() }
@@ -155,15 +156,26 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         waveLabel.set(10 * density, hud.top, w * 0.42f, hud.bottom)
         val pad = 6 * density
         val tabH = 34f * density; val cellH = 52f * density
-        val barH = pad + tabH + pad + 2 * cellH + pad + pad
+        val toggleH = 26f * density
+        val collapsed = engine.save.runPanelCollapsed
+        val barH = if (collapsed) pad + toggleH + pad else pad + toggleH + pad + tabH + pad + 2 * cellH + pad + pad
         bar.set(0f, h - insetBottom - barH, w, h - insetBottom.toFloat())
+        collapseBtn.set(w - pad - 72 * density, bar.top + pad, w - pad, bar.top + pad + toggleH)
         val pageW = 36 * density
         val tabsW = w - pad * 2 - (pageW + pad) * 2
         val tw = (tabsW - pad * (tabBtns.size - 1)) / tabBtns.size
-        tabBtns.forEachIndexed { i, r -> val x = pad + i * (tw + pad); r.set(x, bar.top + pad, x + tw, bar.top + pad + tabH) }
-        pagePrev.set(w - pad - pageW * 2 - pad, bar.top + pad, w - pad - pageW - pad, bar.top + pad + tabH)
-        pageNext.set(w - pad - pageW, bar.top + pad, w - pad, bar.top + pad + tabH)
-        val gridTop = bar.top + pad + tabH + pad
+        val tabsTop = bar.top + pad + toggleH + pad
+        tabBtns.forEachIndexed { i, r ->
+            val x = pad + i * (tw + pad)
+            if (collapsed) r.set(0f, 0f, 0f, 0f) else r.set(x, tabsTop, x + tw, tabsTop + tabH)
+        }
+        if (collapsed) {
+            pagePrev.set(0f, 0f, 0f, 0f); pageNext.set(0f, 0f, 0f, 0f)
+        } else {
+            pagePrev.set(w - pad - pageW * 2 - pad, tabsTop, w - pad - pageW - pad, tabsTop + tabH)
+            pageNext.set(w - pad - pageW, tabsTop, w - pad, tabsTop + tabH)
+        }
+        val gridTop = tabsTop + tabH + pad
         val cw = (w - pad * (COLS + 1)) / COLS
         upBtns.forEachIndexed { i, r ->
             val col = i % COLS; val row = i / COLS
@@ -314,7 +326,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         text.color = Palette.TEXT; text.textSize = 18 * density; text.isFakeBoldText = true
         c.drawText("WAVE ${e.wave}  S${e.stage}", waveLabel.left, hud.top + 24 * density, text)
         text.isFakeBoldText = false; text.textSize = 12 * density; text.color = Palette.TEXT_DIM
-        c.drawText("Bounty ${NumberFormat.compact(e.runBounty)}  Cash ${NumberFormat.compact(e.cash)}", waveLabel.left, hud.top + 44 * density, text)
+        c.drawText("Ember ${NumberFormat.compact(e.runEmber)}  Cash ${NumberFormat.compact(e.cash)}", waveLabel.left, hud.top + 44 * density, text)
         // health bar
         val hbL = waveLabel.left; val hbR = speedBtn.left - 10 * density; val hbT = hud.bottom - 10 * density
         fill.color = Palette.BG; c.drawRect(hbL, hbT, hbR, hbT + 5 * density, fill)
@@ -330,6 +342,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun drawBar(c: Canvas) {
         val e = engine
         fill.color = Palette.BG_PANEL; c.drawRect(0f, bar.top, w, h, fill)
+        val collapsed = e.save.runPanelCollapsed
+        button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", true)
+        if (!collapsed) {
         tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, WorkshopTab.entries[i] == tab) }
         val pages = pageCount()
         button(c, pagePrev, "‹", page > 0); button(c, pageNext, "›", page < pages - 1)
@@ -350,6 +365,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 r.centerX(), r.top + r.height() * 0.86f, text)
             text.textAlign = Paint.Align.LEFT
         }
+        } // end if (!collapsed)
         // ultimate cooldown pips just above the bar (cooldown-based UWs; Lighthouse / Chain Lightning are always on)
         var x = 8 * density
         val cy = bar.top - 14 * density
@@ -438,8 +454,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         text.textAlign = Paint.Align.CENTER; text.color = Palette.CORAL; text.textSize = 30 * density; text.isFakeBoldText = true
         c.drawText(title, w / 2, h * 0.32f, text); text.isFakeBoldText = false
         text.color = Palette.TEXT; text.textSize = 16 * density
-        val lines = listOf("Wave ${e.wave}   Kills ${e.kills}", "Bounty +${NumberFormat.compact(e.runBounty)}",
-            "Diamonds +${e.runDiamonds}   Cores +${e.runCores}")
+        val lines = listOf("Wave ${e.wave}   Kills ${e.kills}", "Ember +${NumberFormat.compact(e.runEmber)}",
+            "Gems +${e.runGems}")
         lines.forEachIndexed { i, s -> c.drawText(s, w / 2, h * 0.40f + i * 26 * density, text) }
         text.textAlign = Paint.Align.LEFT
         button(c, overlayBtn, b1, true)
@@ -464,6 +480,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (e.gameOver) { if (overlayBtn.contains(x, y)) post { listener?.onReturnToMenu() }; return }
         if (e.paused) return   // pause UI is the Android panel on GameActivity
         when {
+            collapseBtn.contains(x, y) -> {
+                e.save.runPanelCollapsed = !e.save.runPanelCollapsed
+                layout(width, height)
+            }
             gearBtn.contains(x, y) -> {
                 // Long-press (>= 2 s) arms the management-override gesture (debug builds only).
                 if (heldMs >= SecretGesture.LONG_PRESS_MS && listener?.debugAvailable() == true) gesture.onSettingsHeld(heldMs)

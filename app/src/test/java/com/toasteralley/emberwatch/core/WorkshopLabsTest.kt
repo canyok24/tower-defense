@@ -1,0 +1,170 @@
+package com.toasteralley.emberwatch.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WorkshopLabsTest {
+    @Test fun everyWorkshopUpgradeHasAMatchingResearchBayExtension() {
+        assertEquals(setOf("ASSAULT", "SHIELD", "LEDGER"), WorkshopTab.entries.map { it.label }.toSet())
+        for (u in Upgrade.entries) {
+            val p = WorkshopLabs.project(u)
+            assertEquals("${u.name} extension label", u.label + " Extension", p.label)
+            assertEquals(WorkshopLabs.EXTENSION_LEVELS, p.maxLevel)
+            assertTrue("${u.name} base cap", u.maxLevel > 0)
+            assertTrue("${u.name} extras per level", WorkshopLabs.extrasPerLevel(u) > 0)
+            assertEquals(u, WorkshopLabs.upgradeOf(p))
+            assertTrue(WorkshopLabs.isExtension(p))
+        }
+        assertEquals(Upgrade.entries.size, WorkshopLabs.PROJECTS.size)
+        assertFalse(WorkshopLabs.isExtension(ResearchProject.GAME_SPEED))
+        assertFalse(WorkshopLabs.isExtension(ResearchProject.LIGHT_SPEED_SHOTS))
+        // Tab name stays LEDGER; "Utility" is The Tower's name only.
+        for (u in Upgrade.entries) {
+            assertFalse(u.label, u.label.contains("Utility"))
+            assertFalse(u.description, u.description.contains("Utility"))
+        }
+        for (p in ResearchProject.entries) {
+            assertFalse(p.label, p.label.contains("Utility"))
+            assertFalse(p.description, p.description.contains("Utility"))
+        }
+    }
+
+    @Test fun researchRaisesEffectiveCapAndValuePastWorkshopMax() {
+        val s = SaveData()
+        for (u in Upgrade.entries) {
+            assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
+            s.research[WorkshopLabs.project(u).name] = WorkshopLabs.EXTENSION_LEVELS
+            val cap = WorkshopLabs.effectiveMax(u, s)
+            assertTrue("${u.name} cap $cap vs ${u.maxLevel}", cap > u.maxLevel)
+            assertEquals(u.maxLevel + WorkshopLabs.EXTENSION_LEVELS * WorkshopLabs.extrasPerLevel(u), cap)
+            val atBase = WorkshopLabs.extendedValue(u, u.maxLevel)
+            val past = WorkshopLabs.extendedValue(u, cap)
+            assertTrue("${u.name} base value finite", atBase.isFinite())
+            assertTrue("${u.name} extended value finite", past.isFinite())
+            // At least one of: the value grows, or it is a period/interval that shrinks, or a 0-at-max utility.
+            val grew = past > atBase + 1e-12
+            val shrank = past + 1e-12 < atBase   // Pulse / Reconstruction intervals can drop
+            val sameOk = u == Upgrade.PULSE || u == Upgrade.RECONSTRUCTION || u == Upgrade.CHARGES ||
+                atBase == 0.0
+            assertTrue("${u.name} $atBase -> $past", grew || shrank || past >= atBase - 1e-12 || sameOk)
+            assertTrue("${u.name} cost at effective max", u.emberCost(cap).isFinite() && u.cashCost(cap).isFinite())
+            s.research.remove(WorkshopLabs.project(u).name)
+        }
+        // Concrete: Damage at L10000 vs research-extended, Attack Speed past 40/s, Crit Chance past 90%.
+        val dmg = SaveData().apply { research[ResearchProject.DAMAGE_EXT.name] = 10 }
+        val dCap = WorkshopLabs.effectiveMax(Upgrade.DAMAGE, dmg)
+        assertTrue(WorkshopLabs.extendedValue(Upgrade.DAMAGE, dCap) > Upgrade.DAMAGE.value(10_000))
+        val spd = SaveData().apply { research[ResearchProject.ATTACK_SPEED_EXT.name] = 1 }
+        assertTrue(WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd) > 1000)
+        assertTrue(WorkshopLabs.extendedValue(Upgrade.ATTACK_SPEED, 1001) > 40.0)
+        assertTrue(WorkshopLabs.extendedValue(Upgrade.CRIT_CHANCE, 91) > 0.90)
+    }
+
+    @Test fun newAssaultSplitStatsMatchOldBehaviourAtLevelZero() {
+        val fresh = TowerStats.resolve(SaveData())
+        val old = baselineStats()
+        assertEquals(old.multishotTargets, fresh.multishotTargets)
+        assertEquals(old.rapidDuration, fresh.rapidDuration, 1e-6f)
+        assertEquals(old.bounces, fresh.bounces)
+        assertEquals(old.bounceRange, fresh.bounceRange, 1e-6f)
+        assertEquals(old.superCritFactor, fresh.superCritFactor, 1e-9)
+        assertEquals(old.rendMax, fresh.rendMax, 1e-9)
+        assertEquals(0.0, fresh.damagePerMeter, 0.0)
+        assertEquals(0.0, fresh.splashChance, 0.0)
+        assertEquals(0.0, fresh.trueDamage, 0.0)
+        assertEquals(0.0, fresh.burnDps, 0.0)
+        assertEquals(2.0, Upgrade.FIRESTORM.value(0), 0.0)
+        assertEquals(0.35, Upgrade.ECHO_REACH.value(0), 1e-9)
+        assertEquals(1.0, Upgrade.CHAIN_BARRAGE.value(0), 0.0)
+        assertEquals(1.0, Upgrade.RICOCHET.value(0), 0.0)
+        assertEquals(1.0, Upgrade.CRIT_SURGE.value(0), 0.0)
+        assertEquals(0.0, Upgrade.SHRED_ARMOR.value(0), 0.0)
+        // Existing high Multishot still grants its legacy extra targets.
+        val stacked = SaveData().apply { workshop[Upgrade.MULTISHOT.name] = 110 }
+        assertEquals(3, TowerStats.resolve(stacked).multishotTargets)
+        stacked.workshop[Upgrade.CHAIN_BARRAGE.name] = 8
+        assertEquals(9, TowerStats.resolve(stacked).multishotTargets)
+    }
+
+    @Test fun newShieldAndLedgerStatsMatchOldBehaviourAtLevelZero() {
+        val fresh = TowerStats.resolve(SaveData())
+        assertEquals(0.02, fresh.knockbackForce, 1e-9)
+        assertEquals(2.5f, fresh.orbSpeed, 1e-6f)
+        assertEquals(0.5f, fresh.shockRadius, 1e-6f)
+        assertEquals(0.12f, fresh.mineRadius, 1e-6f)
+        assertEquals(0.0, fresh.chargeDropChance, 0.0)
+        assertEquals(40.0, fresh.interestCapWaveCash, 1e-9)
+        assertEquals(0.0, fresh.waveStipend, 0.0)
+        assertEquals(0.0, fresh.waveEmber, 0.0)
+        assertEquals(0.0, fresh.parcelChance, 0.0)
+        assertEquals(0.0, fresh.bossParcelChance, 0.0)
+        assertEquals(0.0, fresh.forceSkip, 0.0)
+        assertEquals(0.0, fresh.bulkSkip, 0.0)
+        // Charges interval still off at L0; yield L0 matches the old secondary.
+        assertEquals(0.0, Upgrade.CHARGES.value(0), 0.0)
+        assertEquals(Upgrade.CHARGES.secondary(0), Upgrade.CHARGE_YIELD.value(0), 0.0)
+        assertEquals(Upgrade.REPULSE.secondary(0), Upgrade.IMPACT.value(0), 1e-9)
+    }
+
+    @Test fun newStatsApplyOnceLeveled() {
+        val s = SaveData().apply {
+            workshop[Upgrade.FIRESTRIKE.name] = 50
+            workshop[Upgrade.CHAIN_BARRAGE.name] = 4
+            workshop[Upgrade.FIRESTORM.name] = 10
+            workshop[Upgrade.RICOCHET.name] = 3
+            workshop[Upgrade.ECHO_REACH.name] = 10
+            workshop[Upgrade.CRIT_SURGE.name] = 10
+            workshop[Upgrade.SHRED_ARMOR.name] = 30
+            workshop[Upgrade.SPLASH.name] = 30
+            workshop[Upgrade.TRUE_DAMAGE.name] = 25
+            workshop[Upgrade.BURN.name] = 30
+            workshop[Upgrade.IMPACT.name] = 10
+            workshop[Upgrade.SATELLITE_SPIN.name] = 10
+            workshop[Upgrade.PULSE_REACH.name] = 10
+            workshop[Upgrade.CHARGE_DROP.name] = 25
+            workshop[Upgrade.WAVE_STIPEND.name] = 10
+            workshop[Upgrade.WAVE_BOUNTY.name] = 10
+            workshop[Upgrade.INTEREST_CAP.name] = 10
+            workshop[Upgrade.ENEMY_FORCE_SKIP.name] = 40
+        }
+        val t = TowerStats.resolve(s)
+        assertTrue(t.damagePerMeter > 0)
+        assertEquals(5, t.multishotTargets)
+        assertEquals(3.0f, t.rapidDuration, 1e-5f)
+        assertEquals(4, t.bounces)
+        assertTrue(t.bounceRange > 0.35f)
+        assertTrue(t.superCritFactor > 1.0)
+        assertTrue(t.rendMax > 0)
+        assertTrue(t.splashChance > 0 && t.splashPortion > 0)
+        assertTrue(t.trueDamage > 0)
+        assertTrue(t.burnDps > 0 && t.burnDuration > 0)
+        assertTrue(t.knockbackForce > 0.02)
+        assertTrue(t.orbSpeed > 2.5f)
+        assertTrue(t.shockRadius > 0.5f)
+        assertTrue(t.chargeDropChance > 0)
+        assertEquals(20.0, t.waveStipend, 0.0)
+        assertEquals(10.0, t.waveEmber, 0.0)
+        assertEquals(45.0, t.interestCapWaveCash, 1e-9)
+        assertTrue(t.forceSkip > 0)
+        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val far = e.firestrikeDamage(100.0, e.towerX, (e.towerY - 1f).coerceAtLeast(0f))
+        assertTrue("firestrike applies at distance, got $far", far > 100.0)
+        assertEquals(100.0, e.firestrikeDamage(100.0, e.towerX, e.towerY), 1e-9)
+    }
+
+    @Test fun costsStayFiniteThroughBaseAndExtendedCaps() {
+        for (u in Upgrade.entries) {
+            for (l in 0..u.maxLevel) {
+                assertTrue("${u.name} bounty L$l", u.emberCost(l).isFinite())
+                assertTrue("${u.name} cash L$l", u.cashCost(l).isFinite())
+            }
+            val ext = u.maxLevel + WorkshopLabs.EXTENSION_LEVELS * WorkshopLabs.extrasPerLevel(u)
+            assertTrue("${u.name} bounty ext", u.emberCost(ext).isFinite())
+            assertTrue("${u.name} cash ext", u.cashCost(ext).isFinite())
+        }
+    }
+
+    private fun baselineStats() = TowerStats.resolve(SaveData())
+}

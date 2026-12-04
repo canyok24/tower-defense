@@ -3,7 +3,7 @@ package com.toasteralley.emberwatch.ui
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.toasteralley.emberwatch.BuildConfig
-import com.toasteralley.emberwatch.core.BountyMultipliers
+import com.toasteralley.emberwatch.core.EmberMultipliers
 import com.toasteralley.emberwatch.core.DiamondPerk
 import com.toasteralley.emberwatch.core.EnemyPool
 import com.toasteralley.emberwatch.core.Enhancement
@@ -25,8 +25,8 @@ import kotlinx.coroutines.launch
 private fun c(v: Double) = NumberFormat.compact(v)
 
 /**
- * 1. Workshop: four tabs, ASSAULT / SHIELD / LEDGER (Bounty buys permanent levels here; the in-run
- * panel sells temporary levels of the same upgrades for Cash) and ULTIMATES (Stones).
+ * 1. Workshop: four tabs, ASSAULT / SHIELD / LEDGER (Ember buys permanent levels here; the in-run
+ * panel sells temporary levels of the same upgrades for Cash) and ULTIMATES (Mithril).
  */
 open class WorkshopActivity : ListScreenActivity() {
     override val screenTitle = "Workshop"
@@ -50,38 +50,38 @@ open class WorkshopActivity : ListScreenActivity() {
         note(when (t) {
             WorkshopTab.ASSAULT -> "DMG ${c(s.damage)} · ${"%.2f".format(s.fireRate)}/s · Crit ${"%.1f".format(s.critChance * 100)}% x${"%.2f".format(s.critFactor)} · Range ${"%.2f".format(s.range)}"
             WorkshopTab.SHIELD -> "Hull ${c(s.maxHealth)} · Repair ${c(s.effectiveRegen())}/s · Barrier ${"%.1f".format(s.defense * 100)}% · Plating -${c(s.defenseAbs)} · Fortification ${c(s.wallMaxHp)}"
-            WorkshopTab.LEDGER -> "Bounty x${"%.2f".format(s.bountyGain)} · Cash x${"%.2f".format(s.tribute)} · Interest ${"%.1f".format(s.interest * 100)}%"
-        } + "\nPermanent levels (Bounty). In runs, the same upgrades can be raised temporarily with Cash.")
+            WorkshopTab.LEDGER -> "Ember x${"%.2f".format(s.emberGain)} · Cash x${"%.2f".format(s.tribute)} · Interest ${"%.1f".format(s.interest * 100)}%"
+        } + "\nPermanent levels (Ember). In runs, the same upgrades can be raised temporarily with Cash.")
         for (u in Upgrade.ofTab(t)) {
             val lvl = save.level(u)
             if (!Workshop.gateOpen(u, save, app.bypassGates)) { addRow(u.label, "Locked: reach wave ${u.gateWave}", null); continue }
             val maxed = lvl >= u.maxLevel
-            val cost = u.bountyCost(lvl)
+            val cost = u.emberCost(lvl)
             addRow("${u.label}  Lv $lvl/${u.maxLevel}", "${u.description}\n${u.format(lvl)} → ${if (maxed) "max" else u.format(lvl + 1)}",
-                if (maxed) "MAX" else "${c(cost)} Bounty", Workshop.canBuy(u, save, app.bypassGates)) {
+                if (maxed) "MAX" else "${c(cost)} Ember", Workshop.canBuy(u, save, app.bypassGates)) {
                 Workshop.buy(u, save, app.bypassGates)
             }
         }
     }
 
-    /** ULTIMATES tab: nine Stone Ultimate Weapons, three stats each, then Ultimate Weapon Plus. */
+    /** ULTIMATES tab: nine Mithril Ultimate Weapons, three stats each, then Ultimate Weapon Plus. */
     private fun ultimateRows() {
         if (!Gates.open(Gates.ULTIMATES_WAVE, save, app.bypassGates)) { note("Locked: reach wave ${Gates.ULTIMATES_WAVE}."); return }
         val next = Ultimates.nextUnlockCost(save)
-        note("Stones ${save.stones} · unlocked ${Ultimates.unlockedCount(save)}/9" +
-            (next?.let { " · next unlock costs $it Stones (price set by unlock order)" } ?: " · Ultimate Weapon Plus available") +
-            "\nUnlocked weapons fire automatically during runs. Earn Stones from events or buy them in the Store.")
+        note("Mithril ${save.mithril} · unlocked ${Ultimates.unlockedCount(save)}/9" +
+            (next?.let { " · next unlock costs $it Mithril (price set by unlock order)" } ?: " · Ultimate Weapon Plus available") +
+            "\nUnlocked weapons fire automatically during runs. Earn Mithril from events or buy them in the Store.")
         for (u in Ultimate.entries) {
             section(u.label.uppercase())
             if (!Ultimates.isUnlocked(save, u)) {
                 val c = next ?: 0
-                addRow("${u.label} (locked)", u.description, "Unlock $c", next != null && save.stones >= c) { Ultimates.unlock(save, u) }
+                addRow("${u.label} (locked)", u.description, "Unlock $c", next != null && save.mithril >= c) { Ultimates.unlock(save, u) }
                 continue
             }
             for (i in 0 until 3) {
                 val st = u.stat(i); val l = Ultimates.level(save, u, i); val maxed = l >= st.maxLevel
                 addRow("${st.label}  Lv $l/${st.maxLevel}", "${st.format(l)} → ${if (maxed) "max" else st.format(l + 1)}",
-                    if (maxed) "MAX" else "${st.cost(l)} Stones", Ultimates.canUpgrade(save, u, i)) { Ultimates.upgrade(save, u, i) }
+                    if (maxed) "MAX" else "${st.cost(l)} Mithril", Ultimates.canUpgrade(save, u, i)) { Ultimates.upgrade(save, u, i) }
             }
         }
         section("ULTIMATE WEAPON PLUS")
@@ -89,27 +89,27 @@ open class WorkshopActivity : ListScreenActivity() {
         val pc = Ultimates.nextPlusCost(save)
         for (u in Ultimate.entries) {
             val has = Ultimates.hasPlus(save, u)
-            addRow(u.plusLabel, u.plusDescription, if (has) "OWNED" else "${pc ?: 0} Stones",
-                !has && pc != null && save.stones >= pc) { Ultimates.buyPlus(save, u) }
+            addRow(u.plusLabel, u.plusDescription, if (has) "OWNED" else "${pc ?: 0} Mithril",
+                !has && pc != null && save.mithril >= pc) { Ultimates.buyPlus(save, u) }
         }
     }
 }
 
-/** 2. Main-menu "Ultimates": the Workshop's ULTIMATES tab (replaces the old Diamond Ultimate Weapons screen). */
+/** 2. Pause-menu "Ultimates": the Workshop's ULTIMATES tab (replaces the old Diamond Ultimate Weapons screen). */
 class UltimatesActivity : WorkshopActivity() {
     override val startOnUltimates = true
 }
 
-/** 3. Diamond Perks. */
+/** 3. Gem Perks. */
 class PerksActivity : ListScreenActivity() {
-    override val screenTitle = "Diamond Perks"
+    override val screenTitle = "Gem Perks"
     override fun buildRows() {
         if (!Gates.open(Gates.PERKS_WAVE, save, app.bypassGates)) { note("Locked: reach wave ${Gates.PERKS_WAVE}."); return }
-        note("Diamonds come from Spiral Boss kills and first-time milestones (every 10 best-wave).")
+        note("Gems come from Spiral Boss kills and first-time milestones (every 10 best-wave).")
         for (p in DiamondPerk.entries) {
             val lvl = save.level(p); val cost = p.cost(lvl); val maxed = lvl >= p.maxLevel
-            addRow("${p.label}  Lv $lvl/${p.maxLevel}", p.description, if (maxed) "MAX" else "◆$cost", !maxed && save.diamonds >= cost) {
-                if (save.diamonds >= cost) { save.diamonds -= cost; save.perks[p.name] = lvl + 1 }
+            addRow("${p.label}  Lv $lvl/${p.maxLevel}", p.description, if (maxed) "MAX" else "$cost Gems", !maxed && save.gems >= cost) {
+                if (save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1 }
             }
         }
     }
@@ -121,7 +121,7 @@ class EnhancementActivity : ListScreenActivity() {
     override fun buildRows() {
         if (!Gates.open(Gates.ENHANCEMENT_WAVE, save, app.bypassGates)) { note("Locked: reach wave ${Gates.ENHANCEMENT_WAVE}."); return }
         val lvl = save.enhancement
-        note("Multiplies health, damage, crit bonuses, ultimate damage and all Bounty income. " +
+        note("Multiplies health, damage, crit bonuses, ultimate damage and all Ember income. " +
             "Milestone bonus (+5%, compounding) every ${Enhancement.MILESTONE_EVERY} levels. Current cap: ${Enhancement.ENHANCEMENT_CAP}.")
         val maxed = lvl >= Enhancement.ENHANCEMENT_CAP
         val cost = Enhancement.cost(lvl)
@@ -135,8 +135,8 @@ class EnhancementActivity : ListScreenActivity() {
         addRow("Level $lvl / ${Enhancement.ENHANCEMENT_CAP}",
             "x${"%.2f".format(Enhancement.multiplier(lvl))} → ${if (maxed) "cap reached" else "x${"%.2f".format(Enhancement.multiplier(lvl + 1))}"}" +
                 (if (!maxed && (lvl + 1) % Enhancement.MILESTONE_EVERY == 0) "  ★ milestone" else ""),
-            if (maxed) "CAP" else "${c(cost)} Bounty", !maxed && save.bounty >= cost) {
-            if (save.bounty >= cost) { save.bounty -= cost; save.enhancement = lvl + 1 }
+            if (maxed) "CAP" else "${c(cost)} Ember", !maxed && save.ember >= cost) {
+            if (save.ember >= cost) { save.ember -= cost; save.enhancement = lvl + 1 }
         }
         section("NEXT MILESTONES")
         var m = (lvl / Enhancement.MILESTONE_EVERY + 1) * Enhancement.MILESTONE_EVERY
@@ -154,27 +154,36 @@ class ResearchActivity : ListScreenActivity() {
         note("Scientists run ${bay.slots} project(s) at once. Timers keep running while the app is closed.")
         if (save.activeResearch.isNotEmpty()) section("IN PROGRESS")
         for (a in save.activeResearch) addRow("${a.project.label} → Lv ${a.targetLevel}", "Done in ${NumberFormat.duration(bay.remainingMs(a))}", null)
-        section("PROJECTS")
         val bypass = app.bypassGates
-        for (p in ResearchProject.entries) {
+        fun row(p: ResearchProject) {
             val lvl = save.level(p)
-            if (!bay.gateOpen(p, bypass)) { addRow(p.label, "Locked: reach wave ${p.gateWave}", null); continue }
+            if (!bay.gateOpen(p, bypass)) { addRow(p.label, "Locked: reach wave ${p.gateWave}", null); return }
             val maxed = lvl >= p.maxLevel
             val check = bay.check(p, bypass)
+            val cap = com.toasteralley.emberwatch.core.WorkshopLabs.upgradeOf(p)?.let { u ->
+                val extra = com.toasteralley.emberwatch.core.WorkshopLabs.extrasPerLevel(u)
+                " Base cap ${u.maxLevel}; each level +$extra (now ${com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(u, save)})."
+            } ?: ""
             val desc = if (p == com.toasteralley.emberwatch.core.ResearchProject.GAME_SPEED)
                 com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
-            else p.description + if (maxed) "\nComplete" else
-                "\n${c(p.bountyCost(lvl))} Bounty + ${p.coreCost(lvl)} cores · ${NumberFormat.duration(p.durationMs(lvl))}"
+            else p.description + cap + if (maxed) "\nComplete" else
+                "\n${c(p.emberCost(lvl))} Ember · ${NumberFormat.duration(p.durationMs(lvl))}"
             addRow("${p.label}  Lv $lvl/${p.maxLevel}", desc,
                 when { maxed -> "DONE"; check is ResearchBay.StartResult.Blocked -> check.reason; else -> "Research" },
                 check == ResearchBay.StartResult.Ok) { bay.start(p, bypass) }
+        }
+        section("PROJECTS")
+        for (p in ResearchProject.entries) if (!com.toasteralley.emberwatch.core.WorkshopLabs.isExtension(p)) row(p)
+        for (tab in WorkshopTab.entries) {
+            section(tab.label + " EXTENSIONS")
+            for (u in Upgrade.ofTab(tab)) row(com.toasteralley.emberwatch.core.WorkshopLabs.project(u))
         }
     }
 }
 
 /**
  * Research tab (Mastery research): separate from the Research Bay. Unlocks once every Workshop
- * upgrade is at max permanent level; costs Bounty; real-time timers; 2 own slots.
+ * upgrade is at max permanent level; costs Ember; real-time timers; 2 own slots.
  */
 class MasteryActivity : ListScreenActivity() {
     override val screenTitle = "Research"
@@ -194,7 +203,7 @@ class MasteryActivity : ListScreenActivity() {
             for (t in com.toasteralley.emberwatch.core.ResearchCategory.entries) addView(emberButton(t.label.removeSuffix(" Research").uppercase(), t != cat) { cat = t; build() },
                 android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
         })
-        note("${cat.label} · ${com.toasteralley.emberwatch.core.MasteryLab.SLOTS} slots · paid in Bounty up front · timers keep running while the app is closed.")
+        note("${cat.label} · ${com.toasteralley.emberwatch.core.MasteryLab.SLOTS} slots · paid in Ember up front · timers keep running while the app is closed.")
         if (save.activeMastery.isNotEmpty()) section("IN PROGRESS")
         for (a in save.activeMastery) addRow("${a.mastery.label} → Lv ${a.targetLevel}", "Done in ${NumberFormat.duration(lab.remainingMs(a))}", null)
         section(cat.label.uppercase())
@@ -202,7 +211,7 @@ class MasteryActivity : ListScreenActivity() {
             val lvl = save.level(m); val maxed = lvl >= m.maxLevel
             val check = lab.check(m, dbg)
             val desc = m.description + "\nNow ${m.format(lvl)}" + if (maxed) " · Complete" else
-                " → ${m.format(lvl + 1)} · ${c(m.bountyCost(lvl))} Bounty · ${NumberFormat.duration(m.durationMs(lvl))}"
+                " → ${m.format(lvl + 1)} · ${c(m.emberCost(lvl))} Ember · ${NumberFormat.duration(m.durationMs(lvl))}"
             addRow("${m.label}  Lv $lvl/${m.maxLevel}", desc,
                 when { maxed -> "DONE"; check is com.toasteralley.emberwatch.core.MasteryLab.StartResult.Blocked -> check.reason; else -> "Research" },
                 check == com.toasteralley.emberwatch.core.MasteryLab.StartResult.Ok) { lab.start(m, dbg) }
@@ -224,19 +233,19 @@ class StoreActivity : ListScreenActivity() {
         val owned = app.owned
         val now = System.currentTimeMillis()
         note("All packs are permanent and stack multiplicatively with each other and with research and enhancement. " +
-            "Current pack multiplier: x${"%.1f".format(BountyMultipliers.packs(owned))} · total Bounty multiplier x${c(app.displayBountyMultiplier(now))}")
+            "Current pack multiplier: x${"%.1f".format(EmberMultipliers.packs(owned))} · total Ember multiplier x${c(app.displayEmberMultiplier(now))}")
         for (p in Products.ALL) {
             val has = p.id in owned
             val price = app.billing.priceOf(p.id)
-            addRow(p.title, "x${p.bountyMultiplier} Bounty forever" +
+            addRow(p.title, "x${p.emberMultiplier} Ember forever" +
                 (if (price == null && !has) "\nUnavailable until published on Google Play" else ""),
                 if (has) "Owned" else price ?: p.listPrice, !has) { app.billing.launchPurchase(this, p.id) }
         }
         section("STONES")
-        note("Stones unlock and upgrade Ultimate Weapons. Consumable: buy as often as you like. You have ${save.stones}.")
+        note("Mithril unlocks and upgrades Ultimate Weapons. Consumable: buy as often as you like. You have ${save.mithril}.")
         for (p in com.toasteralley.emberwatch.core.StonePacks.ALL) {
             val price = app.billing.priceOf(p.id)
-            addRow(p.title, "${p.stones} Stones" + (if (price == null) "\nUnavailable until published on Google Play" else ""),
+            addRow(p.title, "${p.mithril} Mithril" + (if (price == null) "\nUnavailable until published on Google Play" else ""),
                 price ?: p.listPrice, true) { app.billing.launchPurchase(this, p.id) }
         }
         section("PURCHASES")
@@ -249,7 +258,7 @@ class SettingsActivity : ListScreenActivity() {
     override val screenTitle = "Settings"
     override fun buildRows() {
         addRow("Restore purchases", "Re-sync owned packs from Google Play", "Restore") { app.billing.restorePurchasesAsync(true) }
-        addRow("Reset progress", "Wipes Bounty, upgrades, research and waves. Purchases are never wiped.", "Reset") {
+        addRow("Reset progress", "Wipes Ember, upgrades, research and waves. Purchases are never wiped.", "Reset") {
             AlertDialog.Builder(this).setTitle("Reset all progress?")
                 .setMessage("Your store purchases stay owned.")
                 .setPositiveButton("Reset") { _, _ -> resetProgress(); app.persist(); build() }
@@ -259,12 +268,12 @@ class SettingsActivity : ListScreenActivity() {
     }
     private fun resetProgress() {
         val fresh = SaveData()
-        save.bounty = fresh.bounty; save.diamonds = 0; save.cores = 0; save.bestWave = 0; save.totalRuns = 0
+        save.ember = fresh.ember; save.gems = 0; save.bestWave = 0; save.totalRuns = 0
         save.selectedStage = 1; save.legacyUnlockedStage = 1
         save.stageBestWave.clear(); save.stageMilestonesClaimed.clear()
         save.workshop.clear(); save.perks.clear(); save.research.clear()
         save.masteries.clear(); save.activeMastery.clear()
-        // Stones, Ultimates and Stone event awards are kept: Stones can be bought with real money.
+        // Mithril, Ultimates and Mithril event awards are kept: Mithril can be bought with real money.
         save.activeResearch.clear(); save.enhancement = 0
     }
 }

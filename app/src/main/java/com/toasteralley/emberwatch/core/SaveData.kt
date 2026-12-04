@@ -10,9 +10,10 @@ data class ActiveResearch(val project: ResearchProject, val targetLevel: Int, va
  */
 class SaveData {
     var version: Int = CURRENT_VERSION
-    var bounty: Double = 0.0
-    var diamonds: Long = 0
-    var cores: Long = 0
+    /** Main stored currency (was Bounty; also absorbs pre-v10 Cores 1:1). */
+    var ember: Double = 0.0
+    /** Was Diamonds. Spent on Gem Perks. */
+    var gems: Long = 0
     var bestWave: Int = 0
     var totalRuns: Int = 0
     /** Stage chosen on the main menu (1..StageDefinitions.STAGE_COUNT = 5). */
@@ -25,8 +26,8 @@ class SaveData {
     var legacyUnlockedStage: Int = 1
     val workshop: MutableMap<String, Int> = mutableMapOf()
     val perks: MutableMap<String, Int> = mutableMapOf()
-    /** Stones (premium + event currency) and the Ultimate Weapons they buy. */
-    var stones: Long = 0
+    /** Mithril (was Stones): premium + event currency for Ultimate Weapons. */
+    var mithril: Long = 0
     /** UW names in the order they were unlocked (slot order sets the unlock price). */
     val uwUnlockOrder: MutableList<String> = mutableListOf()
     /** UW stat levels keyed "ULTIMATE.statIndex". */
@@ -48,6 +49,8 @@ class SaveData {
     var soundOn: Boolean = true
     /** Index into [GameSpeeds.SPEEDS] of the last chosen run speed; clamped to a researched speed on load. */
     var speedIndex: Int = 0
+    /** In-run upgrade bar starts expanded; remembered across runs. */
+    var runPanelCollapsed: Boolean = false
 
     // Management override (honoured only when BuildConfig.DEBUG — see DebugGate).
     var debugGodMode: Boolean = false
@@ -65,6 +68,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 9  // v9: rewarded-ad bounty boost removed (boostUntilMs ignored)
+        const val CURRENT_VERSION = 10  // v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
     }
 }

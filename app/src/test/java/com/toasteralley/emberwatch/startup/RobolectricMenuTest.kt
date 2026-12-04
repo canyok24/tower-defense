@@ -69,7 +69,7 @@ class RobolectricMenuTest {
 
     /** A pre-update save: v6 JSON exactly as 1.3.0 wrote it (no speedIndex key at all). */
     private fun v6Json(extra: JSONObject.() -> Unit = {}) = JSONObject().apply {
-        put("version", 6); put("bounty", 1.5e12); put("diamonds", 120); put("cores", 40)
+        put("version", 6); put("bounty", 1.5e12); put("diamonds", 120); put("cores", 40) // pre-v10 currency key; fromJson maps it to ember
         put("bestWave", 640); put("totalRuns", 33); put("selectedStage", 2)
         put("stageBestWave", JSONObject().put("1", 700).put("2", 120))
         put("stageMilestonesClaimed", JSONObject().put("1", 7).put("2", 3))
@@ -109,7 +109,7 @@ class RobolectricMenuTest {
         putRaw(JSONObject().put("version", 1).put("coins", 5000.0).put("bestWave", 61).put("unlockedTier", 3).put("selectedTier", 2))
         reloadApp(); launch(MainMenuActivity::class.java)
         putRaw(JSONObject().put("version", 5).put("bounty", 10.0).put("ultimates", JSONObject().put("EMBER_NOVA", 3)))
-        assertEquals(54L, reloadApp().diamonds)   // level-3 Ember Nova refunds 54 Diamonds
+        assertEquals(54L, reloadApp().gems)   // level-3 Ember Nova refunds 54 Gems (former Diamonds)
         launch(MainMenuActivity::class.java)
         ctx.getSharedPreferences("emberwatch_save", Context.MODE_PRIVATE).edit().putString("save", "{ this is not json").commit()
         val s = reloadApp(); assertEquals(0, s.speedIndex)
@@ -144,7 +144,7 @@ class RobolectricMenuTest {
             "Research Bay" to ResearchActivity::class.java,
             "Research" to MasteryActivity::class.java,
             "Ultimates" to UltimatesActivity::class.java,
-            "Diamond Perks" to PerksActivity::class.java,
+            "Gem Perks" to PerksActivity::class.java,
             "Enhancement" to EnhancementActivity::class.java,
             "Store" to StoreActivity::class.java,
             "Settings" to SettingsActivity::class.java,

@@ -56,11 +56,12 @@ class MobTest {
     }
 
     @Test fun bossRewardFeedsBountyEconomy() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, bountyMultiplier = 2.0, startWave = 30, seed = 9)
+        val e = GameEngine(SaveData(), UltimateLoadout.NONE, emberMultiplier = 2.0, startWave = 30, seed = 9)
         val boss = e.spawnBoss()
-        val before = e.runBounty
+        val before = e.runEmber
         e.hit(boss, Double.MAX_VALUE)
-        assertEquals(WaveRules.bossReward(30) * 2.0, e.runBounty - before, 1e-9)
-        assertEquals(e.runBounty, e.takeUnbankedBounty(), 1e-9)  // banked into SaveData.bounty by GameActivity
+        val wave = 30
+        assertEquals(WaveRules.bossReward(wave) * 2.0 + (1 + wave / 20) * 2.0, e.runEmber - before, 1e-9)
+        assertEquals(e.runEmber, e.takeUnbankedEmber(), 1e-9)  // banked into SaveData.bounty by GameActivity
     }
 }

@@ -9,11 +9,11 @@ data class Product(
     val id: String,
     val title: String,
     val listPrice: String,
-    val bountyMultiplier: Double,
+    val emberMultiplier: Double,
 )
 
 object Products {
-    /** Product id `no_ads` is kept so existing buyers stay entitled; it is now a 1.5x Bounty pack (no ads in the app). */
+    /** Product id `no_ads` is kept so existing buyers stay entitled; it is now a 1.5x Ember pack (no ads in the app). */
     val NO_ADS = Product("no_ads", "Ember Pack", "$4.99", 1.5)
     val EPIC = Product("pack_epic", "Epic Pack", "$19.99", 2.0)
     val TIER3 = Product("pack_tier3", "Tier 3 Pack", "$39.99", 3.0)

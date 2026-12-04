@@ -34,6 +34,9 @@ class Mob(
     /** Rend Armor shred: extra damage taken, e.g. 0.3 = +30%. */
     var rend = 0.0
     var orbCooldown = 0f
+    /** Burn leftover seconds and DPS (portion of tower damage); no visual effect. */
+    var burnLeft = 0f
+    var burnDps = 0.0
 }
 
 class Shot(var x: Float, var y: Float, var target: Mob?, val damage: Double, val crit: Int) {
@@ -72,11 +75,10 @@ enum class BuyResult { BOUGHT, FREE, NO_CASH, MAXED, LOCKED }
  */
 class GameEngine(
     val save: SaveData,
-    /** Ultimate Weapons (Stones): unlocked set, stat values and Plus abilities. */
+    /** Ultimate Weapons (Mithril): unlocked set, stat values and Plus abilities. */
     val ultimates: UltimateLoadout = UltimateLoadout.from(save),
-    /** Packs x boost x research x enhancement x stage (Bounty Gain is applied separately). */
-    val bountyMultiplier: Double = 1.0,
-    val coreMultiplier: Double = 1.0,
+    /** Packs x research x enhancement x stage x Ember Siphon (Ember Gain is applied separately). */
+    val emberMultiplier: Double = 1.0,
     val stage: Int = 1,
     /** Enhancement level: decides the normal-mob pool (see EnemyPool). */
     val enhancementLevel: Int = save.enhancement,
@@ -190,14 +192,13 @@ class GameEngine(
     val deathWaves = ArrayList<DeathWave>()
     val missiles = ArrayList<Missile>()
     val uwMines = ArrayList<UwMine>()
-    /** Stone events raised during the run (boss kills); the host drains and applies them. */
+    /** Mithril events raised during the run (boss kills); the host drains and applies them. */
     val stoneEvents = ArrayList<GameEvent>()
     var bossKills = 0; private set
 
     // results
-    var runBounty = 0.0; private set
-    var runDiamonds = 0L; private set
-    var runCores = 0L; private set
+    var runEmber = 0.0; private set
+    var runGems = 0L; private set
     var kills = 0; private set
     var gameOver = false; private set
     var paused = false
@@ -285,19 +286,25 @@ class GameEngine(
     }
 
     private fun completeWave() {
-        earnBounty(WaveRules.bountyScale(wave) * 4)
+        earnEmber(WaveRules.bountyScale(wave) * 4)
         earnCash(WaveRules.cashScale(wave) * 3)
+        if (stats.waveEmber > 0) earnEmber(stats.waveEmber)
+        if (stats.waveStipend > 0) earnCash(stats.waveStipend)
         // Interest Per Wave: on held cash, capped at a multiple of the wave's base cash.
         if (stats.interest > 0) cash += minOf(cash * stats.interest, WaveRules.cashScale(wave) * stats.interestCapWaveCash)
-        // Recovery Amount, capped by Max Recovery.
-        val heal = minOf(stats.recoveryAmount, stats.maxRecovery) * maxHealth
-        if (heal > 0) health = minOf(maxHealth, health + heal)
-        if (wave % 5 == 0) runCores += (1 * coreMultiplier).toLong().coerceAtLeast(1)
+        // Recovery Amount, capped by Max Recovery. Always applies (L0 Parcel Chance is 0 extra).
+        fun applyRecovery() {
+            val heal = minOf(stats.recoveryAmount, stats.maxRecovery) * maxHealth
+            if (heal > 0) health = minOf(maxHealth, health + heal)
+        }
+        applyRecovery()
+        if (stats.parcelChance > 0 && rng.nextDouble() < stats.parcelChance) applyRecovery()
+        if (wave % 5 == 0) earnEmber(1.0)
         startWave(wave + 1)
     }
 
-    /** Bounty pipeline: base x bountyMultiplier (packs, boost, research, enhancement, stage) x Bounty Gain. */
-    private fun earnBounty(base: Double) { runBounty += base * bountyMultiplier * stats.bountyGain * goldenMult() }
+    /** Ember pipeline: base x emberMultiplier (packs, research, enhancement, stage, siphon) x Ember Gain. */
+    private fun earnEmber(base: Double) { runEmber += base * emberMultiplier * stats.emberGain * goldenMult() }
     /** Cash pipeline: base x Tribute. */
     private fun earnCash(base: Double) { cash += base * stats.tribute * goldenMult() }
 
@@ -313,12 +320,14 @@ class GameEngine(
 
     fun spawnMob(shape: MobShape, x: Float = 0.08f + rng.nextFloat() * 0.84f, y: Float? = null, child: Boolean = false): Mob {
         val sw = rollStatWave()
+        val hpWave = if (stats.bulkSkip > 0 && rng.nextDouble() < stats.bulkSkip) (sw - 1).coerceAtLeast(1) else sw
+        val dmgWave = if (stats.forceSkip > 0 && rng.nextDouble() < stats.forceSkip) (sw - 1).coerceAtLeast(1) else sw
         val prof = WaveRules.veteran(MobProfiles.of(shape), sw).let { if (child) it.copy(splits = false) else it }
         val look = MobLook.random(shape, rng).let { if (child) it.copy(size = SizeTier.SMALL) else it }
-        val hp = WaveRules.hpScale(sw) * prof.hp * stageDef.hpMult * (if (child) 0.35 else 1.0)
+        val hp = WaveRules.hpScale(hpWave) * prof.hp * stageDef.hpMult * (if (child) 0.35 else 1.0)
         val m = Mob(
             look = look, profile = prof, maxHp = hp,
-            damage = WaveRules.damageScale(sw) * prof.damage * stageDef.damageMult * ENEMY_DAMAGE_SCALE,
+            damage = WaveRules.damageScale(dmgWave) * prof.damage * stageDef.damageMult * ENEMY_DAMAGE_SCALE,
             x = x, y = y ?: -0.05f,
             speed = prof.speed * WaveRules.speedScale(sw) * stageDef.speedMult.toFloat() * worldH,
             radius = prof.radius * look.size.scale,
@@ -356,6 +365,12 @@ class GameEngine(
             m.age += dt
             if (m.hitFlash > 0) m.hitFlash -= dt
             if (m.orbCooldown > 0) m.orbCooldown -= dt
+            if (m.burnLeft > 0f && m.burnDps > 0) {
+                val tick = m.burnDps * dt
+                m.burnLeft -= dt
+                if (tick > 0) hit(m, tick, HitSource.OTHER)
+                if (!m.alive) continue
+            }
             if (m.profile.regen > 0 && m.hp < m.maxHp) m.hp = (m.hp + m.maxHp * m.profile.regen * dt).coerceAtMost(m.maxHp)
             val stopY = if (m.profile.ranged) standoffY else contactLine - m.radius
             // Wall fell: mobs that were pressing on it resume their descent.
@@ -417,6 +432,12 @@ class GameEngine(
 
     // ------------------------------------------------------------------ tower
     val effectiveDamage get() = stats.damage
+    /** Firestrike: bonus damage by enemy distance from the tower, capped at the Firestrike value (L0 = 0). */
+    fun firestrikeDamage(base: Double, mx: Float, my: Float): Double {
+        if (stats.damagePerMeter <= 0) return base
+        val dist = hypot(mx - towerX, my - towerY).toDouble()
+        return base * (1.0 + stats.damagePerMeter * dist.coerceAtMost(1.0))
+    }
     val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0)
 
     private fun inRange(m: Mob) = hypot(m.x - towerX, m.y - towerY) <= stats.range + m.radius
@@ -438,13 +459,13 @@ class GameEngine(
             val target = pickTarget() ?: break
             fireCooldown += (1f / effectiveFireRate.toFloat()).coerceAtLeast(STEP / MAX_SHOTS_PER_STEP)
             fired++
-            if (stats.rapidChance > 0 && !rapidActive && rng.nextDouble() < stats.rapidChance) rapidTimer = TowerStats.RAPID_FIRE_SECONDS
+            if (stats.rapidChance > 0 && !rapidActive && rng.nextDouble() < stats.rapidChance) rapidTimer = stats.rapidDuration
             val targets = arrayListOf(target)
             if (stats.multishotChance > 0 && rng.nextDouble() < stats.multishotChance) {
                 repeat(stats.multishotTargets) { pickTarget(targets)?.let { targets += it } }
             }
             for (t in targets) {
-                val (dmg, crit) = rollDamage(effectiveDamage)
+                val (dmg, crit) = rollDamage(firestrikeDamage(effectiveDamage, t.x, t.y))
                 if (stats.lightSpeed) {
                     if (fired == 1) addFx(Fx(FxKind.BEAM, towerX, towerY - TOWER_RADIUS, t.x, t.y, 0.08f, crit))
                     hit(t, dmg, HitSource.TOWER)
@@ -498,18 +519,34 @@ class GameEngine(
     fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER) {
         if (!m.alive) return
         var d = dmg * (1 + m.rend) * chronoVulnerability(m)
+        val truePct = if (source == HitSource.TOWER || source == HitSource.BOUNCE) stats.trueDamage.coerceIn(0.0, 1.0) else 0.0
+        val bypass = d * truePct
+        var rest = d - bypass
         val dealt = minOf(d, m.hp + m.shield)
-        if (m.shield > 0) { val a = minOf(m.shield, d); m.shield -= a; d -= a }
-        m.hp -= d
+        if (m.shield > 0 && rest > 0) { val a = minOf(m.shield, rest); m.shield -= a; rest -= a }
+        m.hp -= rest + bypass
         m.hitFlash = 0.06f
         if (source != HitSource.OTHER) {
             if (stats.rendPerHit > 0) m.rend = minOf(stats.rendMax, m.rend + stats.rendPerHit)
             if (stats.lifesteal > 0) health = minOf(maxHealth, health + dealt * stats.lifesteal * ENEMY_DAMAGE_SCALE)
             if (stats.knockbackChance > 0 && m.hp > 0 && rng.nextDouble() < stats.knockbackChance) knockBack(m, stats.knockbackForce.toFloat())
+            if (stats.burnDps > 0 && stats.burnDuration > 0f) {
+                m.burnDps = stats.burnDps * stats.damage
+                m.burnLeft = stats.burnDuration
+            }
         }
         if (m.hp <= 0) kill(m)
         if (source == HitSource.TOWER && stats.bounceChance > 0 && rng.nextDouble() < stats.bounceChance) bounce(m, dmg)
         if (source == HitSource.TOWER) chainLightning(m)
+        // Splash is numerical only (no particles/rings). Does not chain.
+        if ((source == HitSource.TOWER || source == HitSource.BOUNCE) && stats.splashChance > 0 &&
+            rng.nextDouble() < stats.splashChance && stats.splashPortion > 0) {
+            val r = stats.splashRadius
+            val splash = dmg * stats.splashPortion
+            for (o in mobs) if (o.alive && o !== m && hypot(o.x - m.x, o.y - m.y) < r + o.radius) {
+                hit(o, splash, HitSource.OTHER)
+            }
+        }
     }
 
     private fun knockBack(m: Mob, force: Float) {
@@ -521,7 +558,7 @@ class GameEngine(
         var px = from.x; var py = from.y
         val hitSet = arrayListOf(from)
         repeat(stats.bounces) {
-            val next = mobs.filter { it.alive && it !in hitSet && hypot(it.x - px, it.y - py) < BOUNCE_RANGE }
+            val next = mobs.filter { it.alive && it !in hitSet && hypot(it.x - px, it.y - py) < stats.bounceRange }
                 .minByOrNull { hypot(it.x - px, it.y - py) } ?: return
             addFx(Fx(FxKind.CHAIN, px, py, next.x, next.y, 0.2f))
             hitSet += next; px = next.x; py = next.y
@@ -532,15 +569,22 @@ class GameEngine(
     private fun kill(m: Mob) {
         m.alive = false
         kills++
-        earnBounty(m.bounty)
+        earnEmber(m.bounty)
         earnCash(m.cash)
-        // Golden Tower+: every kill during the effect pays +100% of its base Bounty
-        if (goldenTimer > 0f && ultimates.plus(Ultimate.GOLDEN_TOWER)) earnBounty(m.bounty)
+        // Golden Tower+: every kill during the effect pays +100% of its base Ember
+        if (goldenTimer > 0f && ultimates.plus(Ultimate.GOLDEN_TOWER)) earnEmber(m.bounty)
+        if (stats.chargeDropChance > 0 && rng.nextDouble() < stats.chargeDropChance && mines.size < MAX_MINES) {
+            mines += Mine(m.x, m.y)
+        }
+        if (m.isBoss && stats.bossParcelChance > 0 && rng.nextDouble() < stats.bossParcelChance) {
+            val heal = minOf(stats.recoveryAmount, stats.maxRecovery) * maxHealth
+            if (heal > 0) health = minOf(maxHealth, health + heal)
+        }
         addFx(Fx(FxKind.POP, m.x, m.y, m.radius, 0f, 0.25f, Palette.MOB_COLORS[m.look.colorIndex]))
         if (m.isBoss) {
             bossAlive = mobs.any { it.alive && it.isBoss }
-            runDiamonds += 1 + wave / 50
-            runCores += ((1 + wave / 20) * coreMultiplier).toLong().coerceAtLeast(1)
+            runGems += 1 + wave / 50
+            earnEmber((1 + wave / 20).toDouble())
             bossKills++
             stoneEvents += GameEvent.BossKill(stage)
         }
@@ -554,7 +598,7 @@ class GameEngine(
 
     // ------------------------------------------------------------------ shield-tab defenses
     fun orbPosition(i: Int): Pair<Float, Float> {
-        val a = time * 2.5f + i * (2 * Math.PI.toFloat() / stats.orbs.coerceAtLeast(1))
+        val a = time * stats.orbSpeed + i * (2 * Math.PI.toFloat() / stats.orbs.coerceAtLeast(1))
         return (towerX + cos(a) * ORBIT_RADIUS) to (towerY + sin(a) * ORBIT_RADIUS)
     }
 
@@ -579,10 +623,10 @@ class GameEngine(
         if (stats.shockPeriod > 0) {
             shockTimer -= dt
             if (shockTimer <= 0) {
-                val near = mobs.filter { it.alive && hypot(it.x - towerX, it.y - towerY) < SHOCK_RADIUS + it.radius }
+                val near = mobs.filter { it.alive && hypot(it.x - towerX, it.y - towerY) < stats.shockRadius + it.radius }
                 if (near.isNotEmpty()) {
                     shockTimer = stats.shockPeriod.toFloat()
-                    addFx(Fx(FxKind.SHOCK, towerX, towerY, SHOCK_RADIUS, 0f, 0.4f))
+                    addFx(Fx(FxKind.SHOCK, towerX, towerY, stats.shockRadius, 0f, 0.4f))
                     near.forEach { hit(it, stats.shockDamage, HitSource.OTHER); if (it.alive) knockBack(it, 0.06f) }
                 } else shockTimer = 0f
             }
@@ -598,15 +642,15 @@ class GameEngine(
                 if (!mine.alive) continue
                 if (mobs.any { it.alive && hypot(it.x - mine.x, it.y - mine.y) < it.radius + MINE_RADIUS }) {
                     mine.alive = false
-                    addFx(Fx(FxKind.NOVA, mine.x, mine.y, MINE_SPLASH, 0f, 0.3f))
-                    mobs.filter { it.alive && hypot(it.x - mine.x, it.y - mine.y) < MINE_SPLASH + it.radius }
+                    addFx(Fx(FxKind.NOVA, mine.x, mine.y, stats.mineRadius, 0f, 0.3f))
+                    mobs.filter { it.alive && hypot(it.x - mine.x, it.y - mine.y) < stats.mineRadius + it.radius }
                         .forEach { hit(it, stats.mineDamage, HitSource.OTHER) }
                 }
             }
         }
     }
 
-    // ------------------------------------------------------------------ ultimates (Stones)
+    // ------------------------------------------------------------------ ultimates (Mithril)
     /** Management override: UWs force-enabled for this run (stats at the save's levels). */
     private val debugUnlocked = HashSet<Ultimate>()
     fun has(u: Ultimate) = ultimates.has(u) || u in debugUnlocked
@@ -826,10 +870,10 @@ class GameEngine(
     // ------------------------------------------------------------------ in-run workshop levels (cash)
     fun permanentLevel(u: Upgrade) = save.level(u)
     fun runLevel(u: Upgrade) = runLevels[u.ordinal]
-    fun totalLevel(u: Upgrade) = (permanentLevel(u) + runLevel(u)).coerceAtMost(u.maxLevel)
+    fun totalLevel(u: Upgrade) = (permanentLevel(u) + runLevel(u)).coerceAtMost(WorkshopLabs.effectiveMax(u, save))
     fun runUpgradeCost(u: Upgrade) = u.cashCost(runLevel(u))
     fun isRunUpgradeOpen(u: Upgrade) = Workshop.gateOpen(u, save, bypassGates)
-    fun isRunUpgradeMaxed(u: Upgrade) = permanentLevel(u) + runLevel(u) >= u.maxLevel
+    fun isRunUpgradeMaxed(u: Upgrade) = permanentLevel(u) + runLevel(u) >= WorkshopLabs.effectiveMax(u, save)
 
     /**
      * Buys one in-run level with Cash. The tab's Free Assault / Free Shield /
@@ -869,7 +913,7 @@ class GameEngine(
     fun debugAddCash(v: Double) { cash += v }
     fun debugHeal() { health = maxHealth }
 
-    /** Bounty earned so far that the host hasn't banked yet. */
+    /** Ember earned so far that the host hasn't banked yet. */
     private var banked = 0.0
-    fun takeUnbankedBounty(): Double { val d = runBounty - banked; banked = runBounty; return d }
+    fun takeUnbankedEmber(): Double { val d = runEmber - banked; banked = runEmber; return d }
 }

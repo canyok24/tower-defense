@@ -7,19 +7,19 @@ import org.junit.Test
 
 class MasteryTest {
     private class FakeClock(var t: Long = 1_000_000L) : Clock { override fun now() = t }
-    private fun maxedSave() = SaveData().apply { Upgrade.entries.forEach { workshop[it.name] = it.maxLevel }; bounty = 1e300 }
+    private fun maxedSave() = SaveData().apply { Upgrade.entries.forEach { workshop[it.name] = it.maxLevel }; ember = 1e300 }
 
     @Test fun lockedUntilEveryWorkshopUpgradeIsMaxed() {
         val s = maxedSave()
         assertTrue(MasteryLab.isUnlocked(s))
         s.workshop[Upgrade.TRIBUTE.name] = Upgrade.TRIBUTE.maxLevel - 1
         assertFalse(MasteryLab.isUnlocked(s))
-        assertEquals("Max all Workshop upgrades: 31/32", MasteryLab.lockedText(s))
+        assertEquals("Max all Workshop upgrades: ${MasteryLab.TOTAL_WORKSHOP - 1}/${MasteryLab.TOTAL_WORKSHOP}", MasteryLab.lockedText(s))
         val lab = MasteryLab(s, FakeClock())
         assertTrue(lab.start(Mastery.DAMAGE_MASTERY) is MasteryLab.StartResult.Blocked)
         assertTrue(s.activeMastery.isEmpty())
         assertTrue(MasteryLab.isUnlocked(s, debugUnlocked = true))
-        assertEquals("Max all Workshop upgrades: 0/32", MasteryLab.lockedText(SaveData()))
+        assertEquals("Max all Workshop upgrades: 0/${MasteryLab.TOTAL_WORKSHOP}", MasteryLab.lockedText(SaveData()))
         assertFalse(DebugGate.researchTabUnlocked(false, SaveData().apply { debugResearchTabUnlocked = true }))
     }
 
@@ -28,7 +28,7 @@ class MasteryTest {
             Mastery.of(ResearchCategory.ASSAULT).map { it.label })
         assertEquals(listOf("Hull Integrity Mastery", "Core Repair Mastery", "Barrier Mastery", "Plating Mastery"),
             Mastery.of(ResearchCategory.SHIELD).map { it.label })
-        assertEquals(listOf("Bounty Gain Mastery", "Tribute Mastery", "Interest Per Wave Mastery", "Enemy Degrade Mastery"),
+        assertEquals(listOf("Ember Gain Mastery", "Tribute Mastery", "Interest Per Wave Mastery", "Enemy Degrade Mastery"),
             Mastery.of(ResearchCategory.LEDGER).map { it.label })
         // distinct from the Research Bay
         val bay = ResearchProject.entries.map { it.label }.toSet()
@@ -38,9 +38,9 @@ class MasteryTest {
 
     @Test fun fakeClockTimersAndSlots() {
         val s = maxedSave(); val clock = FakeClock(); val lab = MasteryLab(s, clock)
-        val b0 = s.bounty
+        val b0 = s.ember
         assertEquals(MasteryLab.StartResult.Ok, lab.start(Mastery.DAMAGE_MASTERY))
-        assertEquals(b0 - Mastery.DAMAGE_MASTERY.bountyCost(0), s.bounty, 0.0)       // paid up front
+        assertEquals(b0 - Mastery.DAMAGE_MASTERY.emberCost(0), s.ember, 0.0)       // paid up front
         assertEquals(MasteryLab.StartResult.Ok, lab.start(Mastery.TRIBUTE_MASTERY))
         assertEquals(MasteryLab.StartResult.Blocked("All slots busy"), lab.start(Mastery.PLATING_MASTERY))
         assertEquals(MasteryLab.StartResult.Blocked("In progress"), lab.check(Mastery.DAMAGE_MASTERY))
@@ -63,7 +63,7 @@ class MasteryTest {
     @Test fun costsMonotonicAndFinite() {
         for (m in Mastery.entries) {
             for (l in 0 until m.maxLevel) {
-                assertTrue(m.name, m.bountyCost(l).isFinite() && m.bountyCost(l + 1) > m.bountyCost(l))
+                assertTrue(m.name, m.emberCost(l).isFinite() && m.emberCost(l + 1) > m.emberCost(l))
                 assertTrue(m.durationMs(l + 1) >= m.durationMs(l))
             }
         }
@@ -82,10 +82,10 @@ class MasteryTest {
         assertTrue(b.critFactor > a.critFactor && b.superCritFactor >= a.superCritFactor)
         assertEquals(a.defenseAbs * 2.0, b.defenseAbs, a.defenseAbs * 1e-9)
         assertEquals(minOf(0.9, a.defense + 0.05), b.defense, 1e-9)
-        assertEquals(a.bountyGain * 2.5, b.bountyGain, 1e-9)
+        assertEquals(a.emberGain * 2.5, b.emberGain, 1e-9)
         assertEquals(a.tribute * 2.5, b.tribute, 1e-9)
         assertEquals(a.interest + 0.02, b.interest, 1e-9)
-        assertEquals(Upgrade.INTEREST_CAP_WAVE_CASH * 2.0, b.interestCapWaveCash, 1e-9)
+        assertEquals(Upgrade.INTEREST_CAP.value(Upgrade.INTEREST_CAP.maxLevel) * 2.0, b.interestCapWaveCash, 1e-9)
         assertEquals(a.degradeMaxWaves + 10, b.degradeMaxWaves)
         // ceilings respected
         assertTrue(b.fireRate <= TowerStats.MAX_FIRE_RATE)
@@ -94,6 +94,6 @@ class MasteryTest {
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
         val mob = e.spawnMob(MobShape.ELLIPSE, 0.5f, 0.5f)
         e.hit(mob, 1e300)
-        assertEquals(mob.bounty * b.bountyGain, e.runBounty, mob.bounty * b.bountyGain * 1e-9)
+        assertEquals(mob.bounty * b.emberGain, e.runEmber, mob.bounty * b.emberGain * 1e-9)
     }
 }

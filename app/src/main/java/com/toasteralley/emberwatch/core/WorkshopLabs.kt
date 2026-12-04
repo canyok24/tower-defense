@@ -1,0 +1,139 @@
+package com.toasteralley.emberwatch.core
+
+/**
+ * Research Bay extensions for every Workshop upgrade (ASSAULT, SHIELD and LEDGER).
+ * Each project has [EXTENSION_LEVELS] levels; every level adds [extrasPerLevel]
+ * purchasable Workshop levels past the upgrade's base [Upgrade.maxLevel].
+ *
+ * Existing formula caps still hold at the base max level (saves and values at
+ * or below the original cap are unchanged). Buying the extra levels, or reading
+ * [extendedValue], continues the formula past that cap.
+ */
+object WorkshopLabs {
+    const val EXTENSION_LEVELS = 10
+
+    fun extrasPerLevel(u: Upgrade): Int = when {
+        u.maxLevel >= 10_000 -> 100
+        u.maxLevel >= 1_000 -> 50
+        u.maxLevel >= 200 -> 15
+        u.maxLevel >= 100 -> 10
+        u.maxLevel >= 80 -> 8
+        u.maxLevel >= 50 -> 6
+        else -> 5
+    }
+
+    fun extraLevels(u: Upgrade, researchLevel: Int): Int =
+        researchLevel.coerceIn(0, EXTENSION_LEVELS) * extrasPerLevel(u)
+
+    fun extraLevels(u: Upgrade, save: SaveData): Int = extraLevels(u, save.level(project(u)))
+
+    fun effectiveMax(u: Upgrade, save: SaveData): Int = u.maxLevel + extraLevels(u, save)
+
+    fun isExtension(p: ResearchProject): Boolean = p in PROJECTS.values
+
+    fun project(u: Upgrade): ResearchProject = PROJECTS.getValue(u)
+
+    fun upgradeOf(p: ResearchProject): Upgrade? = PROJECTS.entries.firstOrNull { it.value == p }?.key
+
+    /**
+     * Effect at a (possibly post-cap) total level. For [l] <= [Upgrade.maxLevel]
+     * this is exactly [Upgrade.value]. Above the base cap, capped formulas
+     * continue so Research Bay extensions can raise the stat.
+     */
+    fun extendedValue(u: Upgrade, l: Int): Double {
+        if (l <= u.maxLevel) return u.value(l)
+        // Continue the pre-cap formula. Upgrades whose cap is hit exactly at
+        // maxLevel just keep using the same per-level rule.
+        return when (u) {
+            Upgrade.ATTACK_SPEED -> 1.0 + 0.039 * l
+            Upgrade.CRIT_CHANCE -> 0.01 * l
+            Upgrade.RANGE -> 1.2 + 1.2 * l / 90.0
+            Upgrade.MULTISHOT -> 0.5 * l / 110.0
+            Upgrade.RAPID_FIRE -> 0.25 * l / 60.0
+            Upgrade.BOUNCE_SHOT -> 0.5 * l / 60.0
+            Upgrade.SUPER_CRIT -> 0.4 * l / 95.0
+            Upgrade.REND_ARMOR -> 0.2 * l / 60.0
+            Upgrade.BARRIER -> (0.75 + 0.002 * (l - u.maxLevel)).coerceAtMost(0.9)
+            Upgrade.COUNTERFIRE -> (0.02 * l).coerceAtMost(2.0)
+            Upgrade.DRAIN -> 0.001 * l
+            Upgrade.REPULSE -> (0.01 * l).coerceAtMost(0.8)
+            Upgrade.LAST_STAND -> 0.005 * l
+            Upgrade.FORTIFICATION -> 0.05 * l
+            Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> 0.005 * l
+            Upgrade.ENEMY_DEGRADE -> 0.01 * l
+            Upgrade.RECOVERY_AMOUNT -> 0.01 * l
+            Upgrade.MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(3.0)
+            Upgrade.INTEREST -> 0.002 * l
+            else -> u.value(l) // uncapped or already scales past max (Damage, new upgrades, etc.)
+        }
+    }
+
+    fun extendedSecondary(u: Upgrade, l: Int): Double {
+        if (l <= u.maxLevel) return u.secondary(l)
+        return when (u) {
+            Upgrade.MULTISHOT -> (1 + 2 * l / 110).toDouble()
+            Upgrade.RAPID_FIRE -> 2.0 + l / 60.0
+            Upgrade.BOUNCE_SHOT -> (1 + 2 * l / 60).toDouble()
+            Upgrade.REND_ARMOR -> 2.0 * l / 60.0
+            else -> u.secondary(l)
+        }
+    }
+
+    val PROJECTS: Map<Upgrade, ResearchProject> = mapOf(
+        Upgrade.DAMAGE to ResearchProject.DAMAGE_EXT,
+        Upgrade.ATTACK_SPEED to ResearchProject.ATTACK_SPEED_EXT,
+        Upgrade.CRIT_CHANCE to ResearchProject.CRIT_CHANCE_EXT,
+        Upgrade.CRIT_FACTOR to ResearchProject.CRIT_FACTOR_EXT,
+        Upgrade.RANGE to ResearchProject.RANGE_EXT,
+        Upgrade.MULTISHOT to ResearchProject.MULTISHOT_EXT,
+        Upgrade.RAPID_FIRE to ResearchProject.RAPID_FIRE_EXT,
+        Upgrade.BOUNCE_SHOT to ResearchProject.BOUNCE_SHOT_EXT,
+        Upgrade.SUPER_CRIT to ResearchProject.SUPER_CRIT_EXT,
+        Upgrade.REND_ARMOR to ResearchProject.REND_ARMOR_EXT,
+        Upgrade.FIRESTRIKE to ResearchProject.FIRESTRIKE_EXT,
+        Upgrade.CHAIN_BARRAGE to ResearchProject.CHAIN_BARRAGE_EXT,
+        Upgrade.FIRESTORM to ResearchProject.FIRESTORM_EXT,
+        Upgrade.RICOCHET to ResearchProject.RICOCHET_EXT,
+        Upgrade.ECHO_REACH to ResearchProject.ECHO_REACH_EXT,
+        Upgrade.CRIT_SURGE to ResearchProject.CRIT_SURGE_EXT,
+        Upgrade.SHRED_ARMOR to ResearchProject.SHRED_ARMOR_EXT,
+        Upgrade.SPLASH to ResearchProject.SPLASH_EXT,
+        Upgrade.TRUE_DAMAGE to ResearchProject.TRUE_DAMAGE_EXT,
+        Upgrade.BURN to ResearchProject.BURN_EXT,
+        Upgrade.HULL_INTEGRITY to ResearchProject.HULL_INTEGRITY_EXT,
+        Upgrade.CORE_REPAIR to ResearchProject.CORE_REPAIR_EXT,
+        Upgrade.BARRIER to ResearchProject.BARRIER_EXT,
+        Upgrade.PLATING to ResearchProject.PLATING_EXT,
+        Upgrade.COUNTERFIRE to ResearchProject.COUNTERFIRE_EXT,
+        Upgrade.DRAIN to ResearchProject.DRAIN_EXT,
+        Upgrade.REPULSE to ResearchProject.REPULSE_EXT,
+        Upgrade.SATELLITES to ResearchProject.SATELLITES_EXT,
+        Upgrade.PULSE to ResearchProject.PULSE_EXT,
+        Upgrade.LAST_STAND to ResearchProject.LAST_STAND_EXT,
+        Upgrade.FORTIFICATION to ResearchProject.FORTIFICATION_EXT,
+        Upgrade.RECONSTRUCTION to ResearchProject.RECONSTRUCTION_EXT,
+        Upgrade.CHARGES to ResearchProject.CHARGES_EXT,
+        Upgrade.IMPACT to ResearchProject.IMPACT_EXT,
+        Upgrade.SATELLITE_SPIN to ResearchProject.SATELLITE_SPIN_EXT,
+        Upgrade.PULSE_REACH to ResearchProject.PULSE_REACH_EXT,
+        Upgrade.CHARGE_DROP to ResearchProject.CHARGE_DROP_EXT,
+        Upgrade.CHARGE_YIELD to ResearchProject.CHARGE_YIELD_EXT,
+        Upgrade.CHARGE_BLAST to ResearchProject.CHARGE_BLAST_EXT,
+        Upgrade.BOUNTY_GAIN to ResearchProject.BOUNTY_GAIN_EXT,
+        Upgrade.TRIBUTE to ResearchProject.TRIBUTE_EXT,
+        Upgrade.INTEREST to ResearchProject.INTEREST_EXT,
+        Upgrade.FREE_ASSAULT to ResearchProject.FREE_ASSAULT_EXT,
+        Upgrade.FREE_SHIELD to ResearchProject.FREE_SHIELD_EXT,
+        Upgrade.FREE_LEDGER to ResearchProject.FREE_LEDGER_EXT,
+        Upgrade.ENEMY_DEGRADE to ResearchProject.ENEMY_DEGRADE_EXT,
+        Upgrade.RECOVERY_AMOUNT to ResearchProject.RECOVERY_AMOUNT_EXT,
+        Upgrade.MAX_RECOVERY to ResearchProject.MAX_RECOVERY_EXT,
+        Upgrade.WAVE_STIPEND to ResearchProject.WAVE_STIPEND_EXT,
+        Upgrade.WAVE_BOUNTY to ResearchProject.WAVE_BOUNTY_EXT,
+        Upgrade.PARCEL_CHANCE to ResearchProject.PARCEL_CHANCE_EXT,
+        Upgrade.INTEREST_CAP to ResearchProject.INTEREST_CAP_EXT,
+        Upgrade.BOSS_PARCEL to ResearchProject.BOSS_PARCEL_EXT,
+        Upgrade.ENEMY_FORCE_SKIP to ResearchProject.ENEMY_FORCE_SKIP_EXT,
+        Upgrade.ENEMY_BULK_SKIP to ResearchProject.ENEMY_BULK_SKIP_EXT,
+    )
+}

@@ -48,7 +48,7 @@ import kotlin.coroutines.resume
  *
  * The five multiplier packs are one-time NON-consumables (never consumed), so they are
  * restored on reinstall / new devices. The Stone packs (core.StonePacks) are CONSUMABLES:
- * the Stones are granted first (idempotent by purchase token, see StonePacks.grant), the
+ * the Mithril is granted first (idempotent by purchase token, see StonePacks.grant), the
  * save is persisted, and only then is the purchase consumed with consumePurchase (consumeAsync),
  * so a crash in between re-grants nothing and the next queryPurchases finishes the consume. Product ids must match Play Console exactly
  * (see core.Products). For production, verify purchase tokens server-side.
@@ -87,7 +87,7 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
     private var reconnectDelayMs = INITIAL_RECONNECT_MS
 
     /**
-     * Grants Stones for a consumable purchase token and persists; returns Stones granted
+     * Grants Mithril for a consumable purchase token and persists; returns Mithril granted
      * (0 when the token was already processed). Set by the Application.
      */
     var stoneGrant: ((purchaseToken: String, productIds: List<String>) -> Long)? = null
@@ -201,7 +201,7 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
                 // TODO(production): verify p.originalJson / signature on your server.
                 if (p.products.any { it in StonePacks.IDS }) {
                     val granted = stoneGrant?.invoke(p.purchaseToken, p.products) ?: continue   // not wired: retry later
-                    if (granted > 0) _messages.tryEmit("Stones +$granted")
+                    if (granted > 0) _messages.tryEmit("Mithril +$granted")
                     consume(p)
                     continue
                 }

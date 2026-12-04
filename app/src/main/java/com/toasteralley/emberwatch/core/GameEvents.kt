@@ -1,7 +1,7 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * Simple data-driven event system that awards Stones.
+ * Simple data-driven event system that awards Mithril.
  * Engine / run-end code emits [GameEvent]s; [GameEvents.handle] maps each to a [StoneAward] using the
  * tables below. Awards with a non-null [StoneAward.onceKey] are paid at most once per save
  * (persisted in SaveData.awardedEvents); repeatable awards (boss kills) have no key.
@@ -51,13 +51,13 @@ object GameEvents {
         is GameEvent.Achievement -> listOf(StoneAward(e.achievement.stones, e.achievement.label, "ach:${e.achievement.name}"))
     }
 
-    /** Applies the awards for [e] to [save]; returns the Stones actually granted (0 if already awarded). */
+    /** Applies the awards for [e] to [save]; returns the Mithril actually granted (0 if already awarded). */
     fun handle(save: SaveData, e: GameEvent): Long {
         var total = 0L
         for (a in awardsFor(e)) {
             if (a.onceKey != null && a.onceKey in save.awardedEvents) continue
             a.onceKey?.let { save.awardedEvents += it }
-            save.stones += a.stones
+            save.mithril += a.stones
             total += a.stones
         }
         return total

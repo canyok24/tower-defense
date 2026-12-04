@@ -92,8 +92,8 @@ class MainMenuActivity : AppCompatActivity() {
         content.addView(title)
         content.addView(label(getString(R.string.menu_subtitle), 15f, Palette.STEEL_LIGHT).apply { gravity = Gravity.CENTER })
         val now = System.currentTimeMillis()
-        content.addView(label("Best wave ${save.bestWave} · Bounty ${NumberFormat.compact(save.bounty)} · ◆ ${save.diamonds} · Cores ${save.cores}\n" +
-            "Bounty multiplier x${NumberFormat.compact(app.displayBountyMultiplier(now))}",
+        content.addView(label("Best wave ${save.bestWave} · Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems} · Mithril ${save.mithril}\n" +
+            "Ember multiplier x${NumberFormat.compact(app.displayEmberMultiplier(now))}",
             13f, Palette.TEXT_DIM).apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(24)) })
         content.addView(emberButton(getString(R.string.battle)) { pickStageThenBattle() }.apply {
             textSize = 20f; tag = "battle"
@@ -108,7 +108,7 @@ class MainMenuActivity : AppCompatActivity() {
         val labels = (1..max).map { n ->
             val def = StageDefinitions.get(n)
             val mark = if (n == save.selectedStage) " · selected" else ""
-            "Stage $n  (HP x${NumberFormat.compact(def.hpMult)}, Bounty x${NumberFormat.compact(def.bountyMult)}, best ${Stages.best(save, n)})$mark"
+            "Stage $n  (HP x${NumberFormat.compact(def.hpMult)}, Ember x${NumberFormat.compact(def.bountyMult)}, best ${Stages.best(save, n)})$mark"
         }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Choose stage")

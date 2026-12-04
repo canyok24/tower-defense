@@ -51,8 +51,8 @@ class StageTest {
         assertTrue(Stages.isComplete(s, 1))
         val all = StageDefinitions.get(1).milestones
         assertEquals(all.sumOf { it.reward.diamonds }, r1.diamonds + r2.diamonds)
-        assertEquals(all.sumOf { it.reward.diamonds }, s.diamonds)
-        assertEquals(all.sumOf { it.reward.cores }, s.cores)
+        assertEquals(all.sumOf { it.reward.diamonds }, s.gems)
+        assertEquals(all.sumOf { it.reward.ember }.toDouble(), s.ember, 0.0)
         // replaying pays nothing
         assertEquals(0L, Stages.recordWave(s, 1, 10_000).diamonds)
         assertEquals(all.fold(1.0) { m, x -> m * (1 + x.reward.bountyBonus) }, Stages.bountyBonus(s), 1e-12)
@@ -76,7 +76,7 @@ class StageTest {
         assertEquals(m1.maxHp * StageDefinitions.get(5).hpMult, m5.maxHp, 1e-6)
         assertTrue(m5.speed > m1.speed)
         val s = SaveData().apply { selectedStage = 5 }
-        assertEquals(StageDefinitions.get(5).bountyMult, BountyMultipliers.total(s, emptySet(), 0), 1e-9)
+        assertEquals(StageDefinitions.get(5).bountyMult, EmberMultipliers.total(s, emptySet(), 0), 1e-9)
     }
 
     @Test fun savesAboveFiveClampToFive() {
