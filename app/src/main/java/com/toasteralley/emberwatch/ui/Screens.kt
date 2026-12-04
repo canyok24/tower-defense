@@ -162,7 +162,9 @@ class ResearchActivity : ListScreenActivity() {
             if (!bay.gateOpen(p, bypass)) { addRow(p.label, "Locked: reach wave ${p.gateWave}", null); continue }
             val maxed = lvl >= p.maxLevel
             val check = bay.check(p, bypass)
-            val desc = p.description + if (maxed) "\nComplete" else
+            val desc = if (p == com.toasteralley.emberwatch.core.ResearchProject.GAME_SPEED)
+                com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
+            else p.description + if (maxed) "\nComplete" else
                 "\n${c(p.bountyCost(lvl))} Bounty + ${p.coreCost(lvl)} cores · ${NumberFormat.duration(p.durationMs(lvl))}"
             addRow("${p.label}  Lv $lvl/${p.maxLevel}", desc,
                 when { maxed -> "DONE"; check is ResearchBay.StartResult.Blocked -> check.reason; else -> "Research" },

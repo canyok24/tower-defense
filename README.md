@@ -60,7 +60,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 4. **Enhancement.** One global multiplier that applies on top of every other window. It opens at wave 30, is capped at **level 1,000**, and is very expensive. See the formula and cost curve below.
 5. **Research Bay.** (Separate from the endgame [Research tab](#research-tab-mastery).) Its own currency (Research Cores) plus Bounty. Timers run on the real wall clock and keep going while the app is closed. Projects are gated by best wave, and 2 run at once (Bay Expansion research raises this to 4).
    - **Light Speed Shots** is the flagship project: a single level costing 3,000,000 Bounty + 50 cores and 20 hours, unlocked at best wave 10. Shots hit instantly as a hitscan beam, and Projectile Velocity research turns into pure fire rate (+3% per level).
-   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Bounty Ledger (Bounty bonus), Core Siphon (core yield), Bay Expansion, and **Game Speed 2x through 15x** (a sequential chain; 1x is always free). See the table under [Research Bay](#research-bay).
+   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Bounty Ledger (Bounty bonus), Core Siphon (core yield), Bay Expansion, and a single **Game Speed** project with 14 levels (L1 = 2x … L14 = 15x; 1x is always free). See the table under [Research Bay](#research-bay).
 6. **Bounty multipliers.** Owned packs, a 1.5x rewarded-ad boost, Bounty Ledger research, the Enhancement multiplier, the selected Stage's Bounty multiplier and your permanent Stage milestone Bounty bonuses all multiply together and apply to every Bounty source: kills, wave bonuses and boss rewards. A rewarded ad adds 20 minutes of 1.5x, stacking up to 2 hours on the wall clock and saved across restarts. Starting Cash research raises your opening run cash.
 
 **Store (Google Play Billing: five one-time non-consumables + three consumable Stone packs)**
@@ -206,7 +206,7 @@ A hidden developer/admin menu for testing progression without grinding.
 - **Main menu:** press and hold the gear icon (top right) for **at least 2 seconds** and release. Then, within 10 seconds, tap the **EMBERWATCH** title **5 times within 3 seconds**.
 - **In a run:** hold the **II** (pause) button for 2 seconds and release. Then tap the **WAVE** label at top left 5 times within 3 seconds.
 
-**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed 2x–15x), unlock all game speeds (tapping the row or Unlock; toasts 'All game speeds unlocked'), or unlock only Light Speed Shots; max all Diamond Perks; complete running research timers now; set Bounty, Diamonds, Research Cores and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase).
+**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Light Speed Shots; max all Diamond Perks; complete running research timers now; set Bounty, Diamonds, Research Cores and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase).
 
 **Ultimates override (main menu):** set Stones; unlock / lock each of the nine UWs (free, no Stones spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
 
@@ -293,27 +293,29 @@ Save v4 renames the Shield keys (HEALTH → HULL_INTEGRITY, HEALTH_REGEN → COR
 
 Timers run on the real wall clock (they keep going while the app is closed). Costs are Bounty + Research Cores. Two projects run at once (Bay Expansion raises this to 4). Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Bounty Ledger, Core Siphon, Bay Expansion) are unchanged.
 
-**Game Speed 2x–15x.** 1x is always available and needs no research. Each higher speed is a single-level project that requires the previous speed to be finished first. Costs escalate along the chain (5x is 3,000,000 Bounty + 60 cores, matching Light Speed Shots' Bounty cost). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exactly as specified; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
+**Game Speed** is one Research Bay project with 14 levels. 1x is always free (level 0). Level k unlocks the next speed in order: L1 = 2x, L2 = 3x, …, L14 = 15x. Only one level can be researched at a time (normal Research Bay behaviour). The row shows the current cap and the next level, e.g. `Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Bounty + 90 cores`. Costs escalate along the chain (the 5x level is 3,000,000 Bounty + 60 cores, matching Light Speed Shots' Bounty cost). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exact; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
 
-| Speed | Duration | Bounty | Cores | Requires |
+| Level | Unlocks | Duration | Bounty | Cores |
 |---|---|---|---|---|
-| 1x | — | — | — | always free |
-| 2x | 1 day | 250,000 | 15 | — |
-| 3x | 3 days | 750,000 | 25 | Game Speed 2x |
-| 4x | 5 days | 1,500,000 | 40 | Game Speed 3x |
-| 5x | 7 days | 3,000,000 | 60 | Game Speed 4x |
-| 6x | 8 days | 6,000,000 | 90 | Game Speed 5x |
-| 7x | 9 days | 12,000,000 | 130 | Game Speed 6x |
-| 8x | 10.5 days | 25,000,000 | 180 | Game Speed 7x |
-| 9x | 11 days | 50,000,000 | 250 | Game Speed 8x |
-| 10x | 12 days | 100,000,000 | 350 | Game Speed 9x |
-| 11x | 14 days | 200,000,000 | 500 | Game Speed 10x |
-| 12x | 16 days | 400,000,000 | 700 | Game Speed 11x |
-| 13x | 20 days | 800,000,000 | 1,000 | Game Speed 12x |
-| 14x | 30 days | 1,500,000,000 | 1,400 | Game Speed 13x |
-| 15x | 50 days | 3,000,000,000 | 2,000 | Game Speed 14x |
+| 0 | 1x (always free) | — | — | — |
+| 1 | 2x | 1 day | 250,000 | 15 |
+| 2 | 3x | 3 days | 750,000 | 25 |
+| 3 | 4x | 5 days | 1,500,000 | 40 |
+| 4 | 5x | 7 days | 3,000,000 | 60 |
+| 5 | 6x | 8 days | 6,000,000 | 90 |
+| 6 | 7x | 9 days | 12,000,000 | 130 |
+| 7 | 8x | 10.5 days | 25,000,000 | 180 |
+| 8 | 9x | 11 days | 50,000,000 | 250 |
+| 9 | 10x | 12 days | 100,000,000 | 350 |
+| 10 | 11x | 14 days | 200,000,000 | 500 |
+| 11 | 12x | 16 days | 400,000,000 | 700 |
+| 12 | 13x | 20 days | 800,000,000 | 1,000 |
+| 13 | 14x | 30 days | 1,500,000,000 | 1,400 |
+| 14 | 15x | 50 days | 3,000,000,000 | 2,000 |
 
-**Save migration (v6 → v7).** Existing players previously had 2x, 3x and 5x for free. Those speeds are **not** granted in the new save version — they must be researched, starting at 2x. The new research keys start at level 0 (absent). If a saved speed index points at a speed that isn't unlocked, it is reset to 1x.
+**Save migration (v6 → v7).** Existing players previously had 2x, 3x and 5x for free. Those speeds are **not** granted — they must be researched, starting at 2x. If a saved speed index points at a speed that isn't unlocked, it is reset to 1x.
+
+**Save migration (v7 → v8).** The 14 one-level projects `GAME_SPEED_2X` … `GAME_SPEED_15X` become the single `GAME_SPEED` project. The new level is the highest *contiguous* unlocked chain from 2x (so 2x+3x+4x becomes level 3; a gap, e.g. 2x+3x+5x, stops at 3x = level 2). An in-progress per-speed timer for the *next* tier is converted to a `GAME_SPEED` timer at that level, with its remaining time kept. An in-progress timer that is not the next contiguous tier is refunded (its Bounty and cores returned) so a gap cannot skip a level. The old keys are removed.
 
 ## Research tab (Mastery)
 
@@ -481,7 +483,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the B
 - Light Speed conversion into fire rate and instant hits
 - Startup robustness (Robolectric, real activities + real resources + real `EmberwatchApp.onCreate`): a fresh install, v1 / v5 / v6 saves (including a v6 save with a stored speed index of 1, 2 or 3, i.e. the old 2x / 3x / 5x slots, which always becomes 1x), unknown research keys, and corrupt JSON all load and launch the main menu, every list screen and the game screen within a timeout
 - Game speeds: the cycle with all 14 researched is exactly 1, 2, …, 15 and wraps to 1; every prefix of the chain cycles through exactly its unlocked speeds; the per-frame step budget stops a slow frame spiralling
-- Game speeds: 14 Research Bay projects (2x–15x) with exact durations (including 8x = 10.5 days), a non-decreasing chain, escalating costs, sequential unlock order, the speed button cycling only researched speeds and wrapping to 1x, an invalid saved index falling back to 1x, 15x running 15 steps per 60 fps frame (and 90 steps on a 0.1 s hitch), and v6 → v7 migration not granting the old free 2x/3x/5x
+- Game Speed: one 14-level Research Bay project (L1 = 2x … L14 = 15x) with exact per-level durations (including 8x = 10.5 days), escalating costs, only one level at a time, the button cycling 1..k+1 at level k and 1..15 at L14 (wrapping to 1), an invalid saved index falling back to 1x, 15x step counts, v6 → v7 not granting the old free 2x/3x/5x, and v7 → v8 folding old per-speed keys into the contiguous level (in-progress next-tier time kept; a gapped timer refunded)
 - the debug gate: closed when `!DEBUG`, and the secret-gesture timing
 - Ultimates: nine UWs with three stats, unlock costs 5 … 3000 summing to 9,705 and priced by slot order, no upgrade before unlock, stat costs escalating and capped, damage ranges (Death Wave 3 → 12,000x, Chain Lightning 4 → 6,000x, Missiles / Mines / Swamp 8 → 8,000x, Lighthouse 1.5 → 100x, angle 30 → 360°, 1 → 4 beams), Plus locked until all nine then any order with escalating prices
 - Lighthouse stacking: additive when not maxed (4 × 100 = 400), multiplicative with four beams at 360° (1e8), in the pure function and in the engine, with no overflow / NaN

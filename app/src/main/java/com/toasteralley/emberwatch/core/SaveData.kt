@@ -65,6 +65,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 7  // v7: game-speed researches 2x..15x (existing free 2x/3x/5x are NOT granted)
+        const val CURRENT_VERSION = 8  // v8: 14 per-speed projects folded into one Game Speed (14 levels)
     }
 }

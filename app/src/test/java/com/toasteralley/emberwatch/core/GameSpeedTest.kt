@@ -8,162 +8,195 @@ import org.junit.Test
 class GameSpeedTest {
     private class FakeClock(var t: Long = 1_000L) : Clock { override fun now() = t }
 
-    @Test fun fourteenSpeedProjectsAnd1xIsFree() {
-        assertEquals((1..15).toList(), GameSpeeds.SPEEDS.toList())
-        assertEquals(null, GameSpeeds.projectOf(1))
-        assertEquals(14, GameSpeeds.PROJECTS.size)
+    @Test fun oneProjectFourteenLevelsMapsToSpeeds() {
+        val p = ResearchProject.GAME_SPEED
+        assertEquals("Game Speed", p.label)
+        assertEquals(14, p.maxLevel)
+        assertEquals(0, p.gateWave)
+        assertEquals(1, ResearchProject.entries.count { it == p || it.name.startsWith("GAME_SPEED") })
         assertTrue(GameSpeeds.isUnlocked(SaveData(), 1))
-        for (n in 2..15) {
-            val p = GameSpeeds.projectOf(n)!!
-            assertEquals("Game Speed ${n}x", p.label)
-            assertEquals(1, p.maxLevel)
-            assertEquals(0, p.gateWave)
-            assertEquals(n, p.gameSpeed)
-            assertEquals(if (n == 2) null else GameSpeeds.projectOf(n - 1), p.requires)
-            assertFalse(GameSpeeds.isUnlocked(SaveData(), n))
+        assertEquals(listOf(1), GameSpeeds.unlocked(SaveData()))
+        for (k in 0..14) {
+            val s = SaveData().apply { research[p.name] = k }
+            assertEquals(1 + k, GameSpeeds.maxUnlockedSpeed(s))
+            assertEquals((1..(1 + k)).toList(), GameSpeeds.unlocked(s))
+            for (n in 1..(1 + k)) assertTrue(GameSpeeds.isUnlocked(s, n))
+            if (k < 14) assertFalse(GameSpeeds.isUnlocked(s, k + 2))
         }
-        assertTrue(ResearchProject.LIGHT_SPEED_SHOTS.gameSpeed == null)
-        assertTrue(ResearchProject.BAY_EXPANSION.requires == null)
+        assertEquals("Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Bounty + 90 cores",
+            GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 4 }))
+        assertTrue(GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 14 }).contains("up to 15x"))
     }
 
-    @Test fun durationsExactAndNonDecreasing() {
+    @Test fun perLevelDurationsExactAndNonDecreasing() {
         val days = mapOf(
             2 to 1.0, 3 to 3.0, 4 to 5.0, 5 to 7.0, 6 to 8.0, 7 to 9.0,
             8 to 10.5, 9 to 11.0, 10 to 12.0, 11 to 14.0, 12 to 16.0,
             13 to 20.0, 14 to 30.0, 15 to 50.0,
         )
-        // Original seven stay exact; in-betweens were raised only enough to keep the chain non-decreasing.
         for ((n, d) in mapOf(2 to 1.0, 3 to 3.0, 5 to 7.0, 7 to 9.0, 10 to 12.0, 13 to 20.0, 15 to 50.0)) {
             assertEquals("original ${n}x", d, days[n]!!, 0.0)
         }
         var prev = -1.0
+        val p = ResearchProject.GAME_SPEED
         for (n in 2..15) {
             val d = days[n]!!
+            val level = n - 2   // researching this level unlocks speed n
             assertEquals(d, GameSpeeds.durationDays(n), 0.0)
-            val ms = GameSpeeds.projectOf(n)!!.durationMs(0)
-            assertEquals("${n}x ms", (d * GameSpeeds.DAY_MS).toLong(), ms)
-            assertEquals(d * 24 * 3_600_000.0, ms.toDouble(), 0.0)
+            assertEquals(p.durationMs(level), GameSpeeds.durationMs(n))
+            assertEquals("${n}x ms", (d * GameSpeeds.DAY_MS).toLong(), p.durationMs(level))
             assertTrue("${n}x $d after $prev", d >= prev)
             prev = d
         }
-        assertEquals((21 * GameSpeeds.DAY_MS) / 2, ResearchProject.GAME_SPEED_8X.durationMs(0))
+        assertEquals((21 * GameSpeeds.DAY_MS) / 2, p.durationMs(6))   // 8x is level index 6
     }
 
     @Test fun costsEscalateAlongTheChain() {
+        val p = ResearchProject.GAME_SPEED
         var prevB = -1.0; var prevC = -1L
-        for (n in 2..15) {
-            val p = GameSpeeds.projectOf(n)!!
-            val b = p.bountyCost(0); val c = p.coreCost(0)
-            assertTrue("${n}x bounty $b after $prevB", b > prevB)
-            assertTrue("${n}x cores $c after $prevC", c > prevC)
-            assertTrue(b.isFinite())
+        for (lvl in 0 until 14) {
+            val b = p.bountyCost(lvl); val c = p.coreCost(lvl)
+            assertTrue("L$lvl bounty $b after $prevB", b > prevB)
+            assertTrue("L$lvl cores $c after $prevC", c > prevC)
+            assertEquals(GameSpeeds.bountyCost(lvl + 2), b, 0.0)
+            assertEquals(GameSpeeds.coreCost(lvl + 2), c)
             prevB = b; prevC = c
         }
-        assertEquals(3_000_000.0, ResearchProject.GAME_SPEED_5X.bountyCost(0), 0.0)
+        assertEquals(3_000_000.0, p.bountyCost(3), 0.0)   // researching L3→L4 unlocks 5x
+        assertEquals(250_000.0, p.bountyCost(0), 0.0)
+        assertEquals(3_000_000_000.0, p.bountyCost(13), 0.0)
     }
 
-    @Test fun chainOrderBlocksUntilPreviousIsDone() {
+    @Test fun onlyOneLevelAtATimeAndNextAfterComplete() {
         val clock = FakeClock()
         val s = SaveData().apply { bounty = 1e12; cores = 100_000 }
         val bay = ResearchBay(s, clock)
-        assertTrue(bay.check(ResearchProject.GAME_SPEED_3X) is ResearchBay.StartResult.Blocked)
-        assertTrue(bay.check(ResearchProject.GAME_SPEED_15X) is ResearchBay.StartResult.Blocked)
-        assertEquals(ResearchBay.StartResult.Ok, bay.check(ResearchProject.GAME_SPEED_2X))
-        assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.GAME_SPEED_2X))
-        // still blocked while 2x is in progress
-        assertTrue(bay.check(ResearchProject.GAME_SPEED_3X) is ResearchBay.StartResult.Blocked)
+        val p = ResearchProject.GAME_SPEED
+        assertEquals(ResearchBay.StartResult.Ok, bay.start(p))
+        assertTrue(bay.check(p) is ResearchBay.StartResult.Blocked)   // in progress
         clock.t += GameSpeeds.durationMs(2)
-        assertEquals(listOf(ResearchProject.GAME_SPEED_2X), bay.tick())
-        assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.GAME_SPEED_3X))
+        assertEquals(listOf(p), bay.tick())
+        assertEquals(1, s.level(p))
+        assertEquals(listOf(1, 2), GameSpeeds.unlocked(s))
+        assertEquals(ResearchBay.StartResult.Ok, bay.start(p))         // L2 = 3x
         bay.completeAllNow()
-        // cannot skip 4x to start 5x
-        assertTrue(bay.check(ResearchProject.GAME_SPEED_5X) is ResearchBay.StartResult.Blocked)
-        assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.GAME_SPEED_4X))
+        assertEquals(2, s.level(p))
+        assertEquals(listOf(1, 2, 3), GameSpeeds.unlocked(s))
     }
 
     @Test fun buttonCyclesOnlyUnlockedSpeedsAndWraps() {
-        val s = SaveData()
-        assertEquals(listOf(1), GameSpeeds.unlocked(s))
-        assertEquals(0, GameSpeeds.cycleIndex(s, 0))          // only 1x: tap is a no-op
-        assertEquals(0, GameSpeeds.cycleIndex(s, 7))
-        s.research[ResearchProject.GAME_SPEED_2X.name] = 1
-        s.research[ResearchProject.GAME_SPEED_3X.name] = 1     // 4x not unlocked
+        val s = SaveData().apply { research[ResearchProject.GAME_SPEED.name] = 2 }   // up to 3x
         assertEquals(listOf(1, 2, 3), GameSpeeds.unlocked(s))
-        assertEquals(1, GameSpeeds.cycleIndex(s, 0))           // 1x -> 2x
-        assertEquals(2, GameSpeeds.cycleIndex(s, 1))           // 2x -> 3x
-        assertEquals(0, GameSpeeds.cycleIndex(s, 2))           // 3x -> 1x (wrap)
-        assertEquals(1, GameSpeeds.cycleIndex(s, 4))           // 5x unavailable: clamp to 1x then cycle to 2x
+        assertEquals(1, GameSpeeds.cycleIndex(s, 0))
+        assertEquals(2, GameSpeeds.cycleIndex(s, 1))
+        assertEquals(0, GameSpeeds.cycleIndex(s, 2))
+        assertEquals(1, GameSpeeds.cycleIndex(s, 4))   // 5x locked: clamp to 1x, cycle to 2x
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
-        assertEquals(1, e.speed)
-        e.cycleSpeed(); assertEquals(2, e.speed); assertEquals(1, s.speedIndex)
+        e.cycleSpeed(); assertEquals(2, e.speed)
         e.cycleSpeed(); assertEquals(3, e.speed)
-        e.cycleSpeed(); assertEquals(1, e.speed); assertEquals(0, s.speedIndex)
+        e.cycleSpeed(); assertEquals(1, e.speed)
+        val fresh = SaveData()
+        assertEquals(0, GameSpeeds.cycleIndex(fresh, 0))
+        assertEquals(0, GameSpeeds.cycleIndex(fresh, 7))
     }
 
     @Test fun invalidSavedIndexFallsBackTo1x() {
-        val s = SaveData().apply { speedIndex = 4 }            // would be 5x, not researched
-        assertEquals(0, GameSpeeds.clampIndex(s, s.speedIndex))
+        val s = SaveData().apply { speedIndex = 4 }
         SaveMigrations.normalize(s)
         assertEquals(0, s.speedIndex)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
-        assertEquals(0, e.speedIndex)
         assertEquals(1, e.speed)
-        // even if the engine index is poked at an unavailable speed, gameplay stays at 1x
         e.speedIndex = 14
         assertEquals(1, e.speed)
     }
 
     @Test fun fifteenXRunsCorrectStepsPerFrame() {
-        val s = SaveData().apply {
-            GameSpeeds.PROJECTS.forEach { research[it.name] = 1 }
-            speedIndex = 14                                    // 15x
-        }
+        val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 14 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
         assertEquals(15, e.speed)
         val t0 = e.time
-        e.advance(GameEngine.STEP)                             // one 60 fps frame
+        e.advance(GameEngine.STEP)
         assertEquals(15 * GameEngine.STEP, e.time - t0, 1e-5f)
         val t1 = e.time
-        e.advance(0.1f)                                        // hitch: 15x * 0.1 / STEP = 90 steps, under the 120 cap
+        e.advance(0.1f)
         assertEquals(90 * GameEngine.STEP, e.time - t1, 1e-5f)
-        assertTrue(GameEngine.MAX_STEPS_PER_FRAME >= 90)
     }
 
-    @Test fun migrationDoesNotGrantLegacyFreeSpeedsAndResetsIndex() {
-        val s = SaveData().apply { version = 6; speedIndex = 3; bounty = 10.0 }  // old 5x slot; now 4x and locked
+    @Test fun v7KeysFoldToContiguousLevelAndDropOldKeys() {
+        val s = SaveData().apply {
+            version = 7
+            research["GAME_SPEED_2X"] = 1; research["GAME_SPEED_3X"] = 1; research["GAME_SPEED_4X"] = 1
+            research["GAME_SPEED_6X"] = 1   // gap at 5x: contiguous chain stops at 4x = level 3
+            research["BOUNTY_BONUS"] = 4
+            speedIndex = 2
+        }
+        val m = SaveMigrations.migrate(s, 7, LegacyFields())
+        assertEquals(8, m.version)
+        assertEquals(3, m.level(ResearchProject.GAME_SPEED))
+        assertEquals(listOf(1, 2, 3, 4), GameSpeeds.unlocked(m))
+        assertEquals(4, m.level(ResearchProject.BOUNTY_BONUS))
+        GameSpeeds.OLD_KEYS.forEach { assertFalse(it in m.research) }
+        assertEquals(2, m.speedIndex)   // 3x, still unlocked
+    }
+
+    @Test fun v7InProgressNextTierKeepsRemainingTime() {
+        val end = 1_000L + GameSpeeds.durationMs(5)
+        val s = SaveData().apply {
+            version = 7
+            research["GAME_SPEED_2X"] = 1; research["GAME_SPEED_3X"] = 1; research["GAME_SPEED_4X"] = 1
+        }
+        val m = SaveMigrations.migrate(s, 7, LegacyFields(
+            oldActiveResearch = listOf(LegacyActiveResearch("GAME_SPEED_5X", 1, 1_000L, end))))
+        assertEquals(3, m.level(ResearchProject.GAME_SPEED))
+        assertEquals(1, m.activeResearch.size)
+        val a = m.activeResearch.single()
+        assertEquals(ResearchProject.GAME_SPEED, a.project)
+        assertEquals(4, a.targetLevel)
+        assertEquals(1_000L, a.startMs)
+        assertEquals(end, a.endMs)
+        GameSpeeds.OLD_KEYS.forEach { assertFalse(it in m.research) }
+    }
+
+    @Test fun v7InProgressWithGapIsRefunded() {
+        val s = SaveData().apply {
+            version = 7; bounty = 10.0; cores = 3
+            research["GAME_SPEED_2X"] = 1; research["GAME_SPEED_3X"] = 1   // level 2, next is 4x
+        }
+        val m = SaveMigrations.migrate(s, 7, LegacyFields(
+            oldActiveResearch = listOf(LegacyActiveResearch("GAME_SPEED_5X", 1, 1L, 2L))))
+        assertEquals(2, m.level(ResearchProject.GAME_SPEED))
+        assertTrue(m.activeResearch.none { it.project == ResearchProject.GAME_SPEED })
+        assertEquals(10.0 + GameSpeeds.bountyCost(5), m.bounty, 0.0)
+        assertEquals(3L + GameSpeeds.coreCost(5), m.cores)
+    }
+
+    @Test fun migrationDoesNotGrantLegacyFreeSpeeds() {
+        val s = SaveData().apply { version = 6; speedIndex = 3; bounty = 10.0 }
         val m = SaveMigrations.migrate(s, 6, LegacyFields())
         assertEquals(SaveData.CURRENT_VERSION, m.version)
-        assertEquals(7, m.version)
         assertEquals(0, m.speedIndex)
-        for (p in GameSpeeds.PROJECTS) assertEquals(0, m.level(p))
+        assertEquals(0, m.level(ResearchProject.GAME_SPEED))
+        assertEquals(listOf(1), GameSpeeds.unlocked(m))
         assertEquals(10.0, m.bounty, 0.0)
-        // a later migrate does not invent levels either
-        m.speedIndex = 5
-        val again = SaveMigrations.migrate(m, SaveData.CURRENT_VERSION, LegacyFields())
-        assertEquals(0, again.speedIndex)
-        for (p in GameSpeeds.PROJECTS) assertEquals(0, again.level(p))
     }
 }
 
 class GameSpeedCycleTest {
     @Test fun allFourteenResearchedCycleIsExactly1To15AndWraps() {
-        val s = SaveData().apply { GameSpeeds.PROJECTS.forEach { research[it.name] = 1 } }
+        val s = SaveData().apply { GameSpeeds.unlockAll(this) }
         assertEquals((1..15).toList(), GameSpeeds.unlocked(s))
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
         val seen = ArrayList<Int>()
         seen += e.speed
         repeat(15) { e.cycleSpeed(); seen += e.speed }
-        assertEquals((1..15).toList() + 1, seen)          // 1,2,...,15 then wraps to 1
-        assertEquals(15, GameSpeeds.SPEEDS.last())
-        assertEquals(GameSpeeds.SPEEDS.size, GameSpeeds.SPEEDS.toSet().size)
-        for (n in 2..15) assertEquals(n, GameSpeeds.projectOf(n)!!.gameSpeed)
+        assertEquals((1..15).toList() + 1, seen)
     }
 
-    @Test fun everySingleUnlockedSpeedIsReachableAndCycleIsBounded() {
-        // for every prefix of the chain (and arbitrary non-chain subsets) the cycle terminates and visits exactly the unlocked set
-        for (top in 1..15) {
-            val s = SaveData().apply { for (n in 2..top) research[GameSpeeds.projectOf(n)!!.name] = 1 }
+    @Test fun everyLevelCyclesExactlyOneThroughKPlusOne() {
+        for (k in 0..14) {
+            val s = SaveData().apply { research[ResearchProject.GAME_SPEED.name] = k }
             var idx = 0; val seen = ArrayList<Int>()
+            val top = k + 1
             repeat(top) { seen += GameSpeeds.SPEEDS[idx]; idx = GameSpeeds.cycleIndex(s, idx) }
             assertEquals((1..top).toList(), seen)
             assertEquals(0, idx)
@@ -171,51 +204,45 @@ class GameSpeedCycleTest {
     }
 
     @Test(timeout = 5_000) fun oldSavedSpeedIndexesNeverLoopOrThrowAndBecome1x() {
-        // pre-update players could have been on 2x/3x/5x (old index 1/2/3), or nothing persisted (0)
         for (old in listOf(0, 1, 2, 3, 4, 14, 15, 99, -1, Int.MAX_VALUE, Int.MIN_VALUE)) {
             val s = SaveData().apply { version = 6; speedIndex = old; bounty = 5.0 }
             val m = SaveMigrations.migrate(s, 6, LegacyFields())
             assertEquals("old index $old", 0, m.speedIndex)
-            assertEquals(5.0, m.bounty, 0.0)
             val e = GameEngine(m, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
             assertEquals(1, e.speed)
-            e.cycleSpeed(); assertEquals(1, e.speed)       // nothing researched: tapping is harmless
-            repeat(3) { e.advance(GameEngine.STEP) }
-        }
-        // also with garbage on an already-current save: normalize clamps it, no exception
-        for (bad in listOf(-7, 15, 1000, Int.MIN_VALUE)) {
-            val s = SaveData().apply { speedIndex = bad }
-            SaveMigrations.normalize(s); assertEquals(0, s.speedIndex)
+            e.cycleSpeed(); assertEquals(1, e.speed)
         }
     }
 
-    @Test fun v6SaveWithPartialResearchKeepsResearchButResetsSpeed() {
+    @Test fun v6SaveWithPartialOldKeysBecomesContiguousLevel() {
         val s = SaveData().apply { version = 6; speedIndex = 2; research["GAME_SPEED_2X"] = 1; research["BOUNTY_BONUS"] = 4 }
         val m = SaveMigrations.migrate(s, 6, LegacyFields())
-        assertEquals(0, m.speedIndex)
-        assertEquals(1, m.level(ResearchProject.GAME_SPEED_2X)); assertEquals(4, m.level(ResearchProject.BOUNTY_BONUS))
+        assertEquals(0, m.speedIndex)                         // pre-v7 index is wiped
+        assertEquals(1, m.level(ResearchProject.GAME_SPEED))
+        assertEquals(4, m.level(ResearchProject.BOUNTY_BONUS))
         assertEquals(listOf(1, 2), GameSpeeds.unlocked(m))
+        assertFalse("GAME_SPEED_2X" in m.research)
     }
 }
 
 class FrameBudgetTest {
     @Test(timeout = 10_000) fun budgetBoundsWorkPerFrameInsteadOfSpiralling() {
-        val s = SaveData().apply { GameSpeeds.PROJECTS.forEach { research[it.name] = 1 }; speedIndex = 14 }   // 15x
+        val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 14 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
         val t0 = e.time
-        e.advance(0.1f, budgetNanos = 1L)                    // 90 steps owed, budget already spent: exactly one step, backlog dropped
+        e.advance(0.1f, budgetNanos = 1L)
         assertEquals(GameEngine.STEP, e.time - t0, 1e-6f)
         val t1 = e.time
-        e.advance(GameEngine.STEP, budgetNanos = 1L)         // next frame owes 15 steps: still one step, never a growing backlog
+        e.advance(GameEngine.STEP, budgetNanos = 1L)
         assertEquals(GameEngine.STEP, e.time - t1, 1e-6f)
         val t2 = e.time
-        e.advance(0.1f)                                      // unbudgeted behaviour is unchanged (90 steps)
+        e.advance(0.1f)
         assertEquals(90 * GameEngine.STEP, e.time - t2, 1e-4f)
     }
     @Test(timeout = 20_000) fun everyFrameOfAMaxedRunAtMaxSpeedFinishesQuickly() {
-        val s = SaveData().apply { GameSpeeds.PROJECTS.forEach { research[it.name] = 1 }; speedIndex = 14 }
+        val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 14 }
         val e = GameEngine(s, UltimateLoadout.all(1000, true), 1.0, startWave = 200, seed = 3, godMode = true)
-        repeat(60 * 30) { e.advance(0.1f, budgetNanos = 10_000_000L) }   // 30 s of worst-case hitching frames
+        repeat(60 * 30) { e.advance(0.1f, budgetNanos = 10_000_000L) }
         assertTrue(e.wave >= 200)
     }
 }

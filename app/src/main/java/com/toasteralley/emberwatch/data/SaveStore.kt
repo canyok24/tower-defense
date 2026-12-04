@@ -81,16 +81,18 @@ class SaveStore(context: Context) {
         }
 
         fun fromJson(j: JSONObject): SaveData {
-            val d = readFields(j)
+            val unknownActive = mutableListOf<com.toasteralley.emberwatch.core.LegacyActiveResearch>()
+            val d = readFields(j, unknownActive)
             val from = j.optInt("version", 1)
             return if (from < SaveData.CURRENT_VERSION) SaveMigrations.migrate(d, from,
                 LegacyFields(unlockedTier = j.optInt("unlockedTier", 1), selectedTier = j.optInt("selectedTier", 1),
                     coins = if (j.has("coins")) j.optDouble("coins", 0.0).takeUnless { it.isNaN() } else null,
-                    oldUltimates = mutableMapOf<String, Int>().also { j.intMap("ultimates", it) }))
+                    oldUltimates = mutableMapOf<String, Int>().also { j.intMap("ultimates", it) },
+                    oldActiveResearch = unknownActive))
             else SaveMigrations.normalize(d)
         }
 
-        private fun readFields(j: JSONObject): SaveData = SaveData().apply {
+        private fun readFields(j: JSONObject, unknownActive: MutableList<com.toasteralley.emberwatch.core.LegacyActiveResearch> = mutableListOf()): SaveData = SaveData().apply {
             version = j.optInt("version", 1)
             bounty = j.optDouble("bounty", 0.0).let { if (it.isNaN()) 0.0 else it }   // pre-v5 "coins" handled by SaveMigrations
             diamonds = j.optLong("diamonds"); cores = j.optLong("cores")
@@ -108,7 +110,13 @@ class SaveStore(context: Context) {
             j.optJSONArray("activeResearch")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    val p = runCatching { ResearchProject.valueOf(o.getString("p").let { if (it == "COIN_BONUS") "BOUNTY_BONUS" else it }) }.getOrNull() ?: continue
+                    val raw = o.getString("p").let { if (it == "COIN_BONUS") "BOUNTY_BONUS" else it }
+                    val p = runCatching { ResearchProject.valueOf(raw) }.getOrNull()
+                    if (p == null) {
+                        // Keep pre-v8 GAME_SPEED_2X…15X timers for the v8 migration.
+                        unknownActive += com.toasteralley.emberwatch.core.LegacyActiveResearch(raw, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
+                        continue
+                    }
                     activeResearch += ActiveResearch(p, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
                 }
             }

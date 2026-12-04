@@ -8,7 +8,12 @@ data class LegacyFields(
     val coins: Double? = null,
     /** Pre-v6 Diamond Ultimate Weapon levels (Ember Nova, Frost Lattice, Chain Arc, Gravity Well). */
     val oldUltimates: Map<String, Int> = emptyMap(),
+    /** Pre-v8 active Research Bay rows whose project name is no longer an enum value (GAME_SPEED_2X…15X). */
+    val oldActiveResearch: List<LegacyActiveResearch> = emptyList(),
 )
+
+/** An in-progress Research Bay timer that could not be parsed as a current [ResearchProject]. */
+data class LegacyActiveResearch(val project: String, val targetLevel: Int, val startMs: Long, val endMs: Long)
 
 /** Pure save migrations (unit-tested; SaveStore only extracts the raw fields). */
 object SaveMigrations {
@@ -74,6 +79,43 @@ object SaveMigrations {
         return save
     }
 
+
+    /**
+     * Folds v7 per-speed keys into [ResearchProject.GAME_SPEED]. Safe to call on a save that
+     * already has the new key or has neither (level stays 0). Old keys are always removed.
+     */
+    fun migrateLegacyGameSpeeds(save: SaveData, legacy: LegacyFields = LegacyFields()) {
+        var level = 0
+        for (speed in 2..15) {
+            if ((save.research["GAME_SPEED_${speed}X"] ?: 0) > 0) level++ else break
+        }
+        level = maxOf(level, save.research[ResearchProject.GAME_SPEED.name] ?: 0).coerceIn(0, GameSpeeds.MAX_LEVEL)
+
+        val leftover = legacy.oldActiveResearch.filter { GameSpeeds.oldKeySpeed(it.project) != null } +
+            save.activeResearch.map { LegacyActiveResearch(it.project.name, it.targetLevel, it.startMs, it.endMs) }
+                .filter { GameSpeeds.oldKeySpeed(it.project) != null }
+        save.activeResearch.removeAll { GameSpeeds.oldKeySpeed(it.project.name) != null }
+
+        var converted = false
+        for (a in leftover) {
+            val speed = GameSpeeds.oldKeySpeed(a.project) ?: continue
+            val target = speed - 1   // GAME_SPEED_5X was unlocking 5x = new level 4
+            when {
+                target <= level -> Unit   // already have this tier; drop the timer
+                target == level + 1 && !converted -> {
+                    save.activeResearch += ActiveResearch(ResearchProject.GAME_SPEED, target, a.startMs, a.endMs)
+                    converted = true
+                }
+                else -> {   // gap or a second overlapping timer: refund, don't skip a tier
+                    save.bounty += GameSpeeds.bountyCost(speed)
+                    save.cores += GameSpeeds.coreCost(speed)
+                }
+            }
+        }
+        save.research[ResearchProject.GAME_SPEED.name] = level
+        GameSpeeds.OLD_KEYS.forEach { save.research.remove(it) }
+    }
+
     fun migrate(save: SaveData, fromVersion: Int, legacy: LegacyFields): SaveData {
         var v = fromVersion
         if (v < 2) {
@@ -126,6 +168,15 @@ object SaveMigrations {
             // After this, normalize() also clamps any index that points at an unresearched speed.
             save.speedIndex = 0
             v = 7
+        }
+        if (v < 8) {
+            // v7 -> v8: 14 one-level projects GAME_SPEED_2X…15X become a single GAME_SPEED
+            // with 14 levels (L1 = 2x … L14 = 15x). Level = the highest contiguous unlocked
+            // chain from 2x. An in-progress per-speed timer becomes GAME_SPEED for the
+            // matching next level, with its remaining time kept; a timer that is not the
+            // next contiguous level is refunded (Bounty + cores) so a gap cannot skip a tier.
+            migrateLegacyGameSpeeds(save, legacy)
+            v = 8
         }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION

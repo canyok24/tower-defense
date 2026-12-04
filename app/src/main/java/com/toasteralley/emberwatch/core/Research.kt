@@ -30,45 +30,29 @@ enum class ResearchProject(
     BOUNTY_BONUS("Bounty Ledger", "+4% Bounty per level (multiplies all Bounty income)", 30, 8),
     CORE_YIELD("Core Siphon", "+10% Research Cores per level", 20, 12),
     BAY_EXPANSION("Bay Expansion", "+1 concurrent research slot", 2, 20),
-    // Game-speed unlocks: 1x is always free (no project). Each is a single level and
-    // requires the previous speed in the chain (see [requires]).
-    GAME_SPEED_2X("Game Speed 2x", "Unlock the 2x game-speed button. 1x is always available.", 1, 0),
-    GAME_SPEED_3X("Game Speed 3x", "Unlock the 3x game-speed button. Requires Game Speed 2x.", 1, 0),
-    GAME_SPEED_4X("Game Speed 4x", "Unlock the 4x game-speed button. Requires Game Speed 3x.", 1, 0),
-    GAME_SPEED_5X("Game Speed 5x", "Unlock the 5x game-speed button. Requires Game Speed 4x.", 1, 0),
-    GAME_SPEED_6X("Game Speed 6x", "Unlock the 6x game-speed button. Requires Game Speed 5x.", 1, 0),
-    GAME_SPEED_7X("Game Speed 7x", "Unlock the 7x game-speed button. Requires Game Speed 6x.", 1, 0),
-    GAME_SPEED_8X("Game Speed 8x", "Unlock the 8x game-speed button. Requires Game Speed 7x.", 1, 0),
-    GAME_SPEED_9X("Game Speed 9x", "Unlock the 9x game-speed button. Requires Game Speed 8x.", 1, 0),
-    GAME_SPEED_10X("Game Speed 10x", "Unlock the 10x game-speed button. Requires Game Speed 9x.", 1, 0),
-    GAME_SPEED_11X("Game Speed 11x", "Unlock the 11x game-speed button. Requires Game Speed 10x.", 1, 0),
-    GAME_SPEED_12X("Game Speed 12x", "Unlock the 12x game-speed button. Requires Game Speed 11x.", 1, 0),
-    GAME_SPEED_13X("Game Speed 13x", "Unlock the 13x game-speed button. Requires Game Speed 12x.", 1, 0),
-    GAME_SPEED_14X("Game Speed 14x", "Unlock the 14x game-speed button. Requires Game Speed 13x.", 1, 0),
-    GAME_SPEED_15X("Game Speed 15x", "Unlock the 15x game-speed button. Requires Game Speed 14x.", 1, 0);
-
-    /** The game-speed multiplier this project unlocks, or null if this isn't a speed project. */
-    val gameSpeed: Int? get() = GameSpeeds.speedOf(this)
-    /** Previous project in the game-speed chain, or null. */
-    val requires: ResearchProject? get() = gameSpeed?.let { GameSpeeds.projectOf(it - 1) }
+    /** 14 levels: L1 = 2x … L14 = 15x. 1x is always free (L0). Only one level runs at a time. */
+    GAME_SPEED("Game Speed",
+        "Each level unlocks the next game-speed button (level 1 = 2x, …, level 14 = 15x). 1x is always free.", 14, 0);
 
     fun bountyCost(level: Int): Double = when (this) {
         LIGHT_SPEED_SHOTS -> 3_000_000.0
         BAY_EXPANSION -> 250_000.0 * 8.0.pow(level)
-        else -> gameSpeed?.let { GameSpeeds.bountyCost(it) } ?: floor(baseBounty() * 1.55.pow(level))
+        GAME_SPEED -> GameSpeeds.bountyCost(level + 2)   // researching L (0-based) unlocks speed (L+2)x
+        else -> floor(baseBounty() * 1.55.pow(level))
     }
 
     fun coreCost(level: Int): Long = when (this) {
         LIGHT_SPEED_SHOTS -> 50
         BAY_EXPANSION -> 40L + 60L * level
-        else -> gameSpeed?.let { GameSpeeds.coreCost(it) } ?: (2 + 2 * level).toLong()
+        GAME_SPEED -> GameSpeeds.coreCost(level + 2)
+        else -> (2 + 2 * level).toLong()
     }
 
     fun durationMs(level: Int): Long = when (this) {
         LIGHT_SPEED_SHOTS -> 20 * HOUR
         BAY_EXPANSION -> (12 + 12 * level) * HOUR
-        else -> gameSpeed?.let { GameSpeeds.durationMs(it) }
-            ?: (baseMinutes() * 1.32.pow(level) * MIN).toLong().coerceAtMost(72 * HOUR)
+        GAME_SPEED -> GameSpeeds.durationMs(level + 2)
+        else -> (baseMinutes() * 1.32.pow(level) * MIN).toLong().coerceAtMost(72 * HOUR)
     }
 
     private fun baseBounty() = when (this) {
@@ -92,30 +76,34 @@ enum class ResearchProject(
         BOUNTY_BONUS -> 1 + 0.04 * level
         CORE_YIELD -> 1 + 0.10 * level
         BAY_EXPANSION -> level.toDouble()
-        else -> gameSpeed?.let { if (level > 0) it.toDouble() else 0.0 } ?: 0.0
+        GAME_SPEED -> (1 + level).toDouble()   // max unlocked speed multiplier
     }
 }
 
 /**
- * Game-speed button: 1x is always free; 2x..15x are single-level Research Bay projects
- * in a sequential chain. Durations for the original seven (2, 3, 5, 7, 10, 13, 15) are
- * exactly as specified; in-between entries were raised just enough to keep the chain
+ * Game-speed button: 1x is always free (research level 0). A single Research Bay
+ * project, [ResearchProject.GAME_SPEED], has 14 levels: level k unlocks speed (k+1)x
+ * (L1 = 2x … L14 = 15x). Durations for the original seven (2, 3, 5, 7, 10, 13, 15)
+ * are exact; in-between entries were raised just enough to keep the chain
  * non-decreasing (4x 2→5d, 6x 5→8d, 8x 8→10.5d, 9x 10→11d).
+ *
+ * Pre-v8 saves had one project per speed (`GAME_SPEED_2X` … `GAME_SPEED_15X`);
+ * [SaveMigrations] folds those into this single level.
  */
 object GameSpeeds {
     const val DAY_MS = 24L * 60 * 60 * 1000
+    const val MAX_LEVEL = 14
     /** Every speed the button can cycle, in ascending order. */
     val SPEEDS = IntArray(15) { it + 1 }
-
-    fun speedOf(p: ResearchProject): Int? {
-        val n = p.name.removePrefix("GAME_SPEED_").removeSuffix("X").toIntOrNull()
-        return n.takeIf { p.name.startsWith("GAME_SPEED_") && it in 2..15 }
+    val PROJECT: ResearchProject get() = ResearchProject.GAME_SPEED
+    /** Old v7 per-speed research keys, used only by the v8 migration. */
+    val OLD_KEYS = (2..15).map { "GAME_SPEED_${it}X" }
+    fun oldKeySpeed(name: String): Int? {
+        if (!name.startsWith("GAME_SPEED_") || !name.endsWith("X") || name == "GAME_SPEED") return null
+        return name.removePrefix("GAME_SPEED_").removeSuffix("X").toIntOrNull()?.takeIf { it in 2..15 }
     }
-    fun projectOf(speed: Int): ResearchProject? =
-        if (speed in 2..15) ResearchProject.valueOf("GAME_SPEED_${speed}X") else null
-    val PROJECTS: List<ResearchProject> get() = (2..15).map { projectOf(it)!! }
 
-    /** Wall-clock duration in days (10.5 for 8x). */
+    /** Wall-clock duration in days to unlock [speed] (10.5 for 8x). */
     fun durationDays(speed: Int): Double = when (speed) {
         2 -> 1.0; 3 -> 3.0; 4 -> 5.0; 5 -> 7.0; 6 -> 8.0; 7 -> 9.0
         8 -> 10.5; 9 -> 11.0; 10 -> 12.0; 11 -> 14.0; 12 -> 16.0
@@ -139,13 +127,39 @@ object GameSpeeds {
         else -> 0
     }
 
-    fun isUnlocked(save: SaveData, speed: Int) =
-        speed == 1 || (projectOf(speed)?.let { save.level(it) > 0 } == true)
-    fun unlocked(save: SaveData): List<Int> = SPEEDS.filter { isUnlocked(save, it) }
-    /** Debug / tests: mark every 2x–15x project complete. 1x needs no research. */
-    fun unlockAll(save: SaveData) { for (p in PROJECTS) save.research[p.name] = p.maxLevel.coerceAtLeast(1) }
-    fun allUnlocked(save: SaveData) = PROJECTS.all { save.level(it) > 0 }
-    fun unlockedCount(save: SaveData) = PROJECTS.count { save.level(it) > 0 }
+    fun formatDays(days: Double): String = when {
+        days == 1.0 -> "1 day"
+        days == days.toLong().toDouble() -> "${days.toLong()} days"
+        else -> "$days days"
+    }
+    fun formatBounty(v: Double): String {
+        val n = v.toLong()
+        val s = n.toString()
+        return s.reversed().chunked(3).joinToString(",").reversed()
+    }
+    /** Research Bay row: current cap and the next level's time + cost. */
+    fun rowDescription(save: SaveData): String {
+        val lvl = save.level(PROJECT).coerceIn(0, MAX_LEVEL)
+        val current = 1 + lvl
+        if (lvl >= MAX_LEVEL) return "Game Speed — up to ${current}x (complete). 1x is always free."
+        val next = current + 1
+        return "Game Speed — up to ${current}x; next: ${next}x, ${formatDays(durationDays(next))}, " +
+            "${formatBounty(bountyCost(next))} Bounty + ${coreCost(next)} cores"
+    }
+
+    fun level(save: SaveData) = save.level(PROJECT).coerceIn(0, MAX_LEVEL)
+    /** Highest researched speed (1 at L0, 15 at L14). */
+    fun maxUnlockedSpeed(save: SaveData) = 1 + level(save)
+    fun isUnlocked(save: SaveData, speed: Int) = speed in 1..maxUnlockedSpeed(save)
+    fun unlocked(save: SaveData): List<Int> = (1..maxUnlockedSpeed(save)).toList()
+    /** Debug / tests: set Game Speed to level 14 and drop a running timer. */
+    fun unlockAll(save: SaveData) {
+        save.research[PROJECT.name] = MAX_LEVEL
+        save.activeResearch.removeAll { it.project == PROJECT }
+    }
+    fun allUnlocked(save: SaveData) = level(save) >= MAX_LEVEL
+    /** How many speeds above 1x are researched (0..14). */
+    fun unlockedCount(save: SaveData) = level(save)
 
     /** Index into [SPEEDS] of a researched speed; 0 (1x) if [index] is missing or locked. */
     fun clampIndex(save: SaveData, index: Int): Int {
@@ -183,7 +197,6 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
             lvl >= p.maxLevel -> StartResult.Blocked("Maxed")
             isActive(p) -> StartResult.Blocked("In progress")
             !gateOpen(p, bypass) -> StartResult.Blocked("Reach wave ${p.gateWave}")
-            p.requires?.let { save.level(it) < 1 } == true -> StartResult.Blocked("Research ${p.requires!!.label} first")
             save.activeResearch.size >= slots -> StartResult.Blocked("All slots busy")
             save.bounty < p.bountyCost(lvl) -> StartResult.Blocked("Need Bounty")
             save.cores < p.coreCost(lvl) -> StartResult.Blocked("Need cores")
