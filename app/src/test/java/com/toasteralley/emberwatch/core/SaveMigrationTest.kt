@@ -25,6 +25,19 @@ class SaveMigrationTest {
         assertEquals(0, Stages.best(m, 1))
     }
 
+    @Test fun v9DropsRewardedBoostFieldHarmlessly() {
+        // A leftover boostUntilMs on a v8 save must be zeroed; the field is ignored after v9.
+        val s = SaveData().apply { version = 8; boostUntilMs = 99_000_000L; runsSinceInterstitial = 5 }
+        SaveMigrations.migrate(s, 8, LegacyFields())
+        assertEquals(SaveData.CURRENT_VERSION, s.version)
+        assertEquals(0L, s.boostUntilMs)
+        assertEquals(0, s.runsSinceInterstitial)
+        // Migrating again is a no-op.
+        SaveMigrations.migrate(s, 9, LegacyFields())
+        assertEquals(0L, s.boostUntilMs)
+        assertEquals(SaveData.CURRENT_VERSION, s.version)
+    }
+
     @Test fun currentVersionUntouched() {
         val s = SaveData().apply { selectedStage = 4; legacyUnlockedStage = 1 }
         SaveMigrations.migrate(s, 2, LegacyFields(unlockedTier = 10, selectedTier = 10))

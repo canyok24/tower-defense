@@ -63,6 +63,7 @@ class SaveStore(context: Context) {
                 }
             })
             put("debugResearchTabUnlocked", d.debugResearchTabUnlocked)
+            // Pre-v9 keys kept so old JSON still round-trips; migrate() zeroes them.
             put("boostUntilMs", d.boostUntilMs); put("runsSinceInterstitial", d.runsSinceInterstitial)
             put("soundOn", d.soundOn)
             put("debugGodMode", d.debugGodMode); put("debugBypassGates", d.debugBypassGates)

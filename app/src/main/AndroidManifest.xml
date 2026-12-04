@@ -18,10 +18,6 @@
         android:theme="@style/Theme.Emberwatch"
         tools:targetApi="35">
 
-        <!-- AdMob app id. Defaults to Google's TEST app id; set ADMOB_APP_ID for release. -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="${admobAppId}" />
 
         <activity
             android:name=".ui.MainMenuActivity"

@@ -2,7 +2,7 @@
 
 A vertical tower defense game for Android, written in Kotlin. One watchtower stands at the bottom of a tall portrait screen and fires upward at endless waves of geometric shapes coming down from the top. When the wall falls you go back to the menu, spend what you earned, and run again.
 
-Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · Play Billing Library 8.3.0 · AdMob.
+Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · Play Billing Library 8.3.0.
 
 ---
 
@@ -14,7 +14,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - **Spiral Boss every 10 waves.** It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Bounty reward is `50 × (wave ÷ 10)`, times the full Bounty multiplier. That Bounty is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Diamonds and Research Cores. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
 - Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x). Each frame also has a 10 ms step budget: a very slow device plays in slow motion instead of falling behind and freezing the UI.
-- **5 Stages** (24 planned for a later update), chosen on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Bounty multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
+- **5 Stages** (24 planned for a later update), chosen after tapping Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Bounty multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
 
 **Mobs: simple shapes, difficulty comes from behaviour**
 - There are 20 shapes, each a cached unit-size `Path`: pentagon, hexagon, heptagon, octagon, nonagon, decagon, star, crescent, cross, arrowhead, chevron, parallelogram, trapezoid, ellipse, rounded rectangle, ring, heart, clover, yin-yang and spiral. Circle, square, triangle and diamond are never used, and a unit test enforces this.
@@ -53,21 +53,23 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 **Tower stats:** health, attack, defense (damage reduction %), attack speed, crit chance and crit factor, plus super crits from Diamond Perks.
 
+**Main menu.** Title, balances, a Settings gear, and a single **Battle** button. Tapping Battle opens a stage picker, then starts the run. Workshop, Research Bay, Research (Mastery), Ultimates, Diamond Perks, Enhancement, Store and Settings are opened from the **in-run pause menu** (or from the debug override's "Open …" rows). The hidden debug gesture is unchanged: hold the gear for 2 s, then tap the EMBERWATCH title 5 times within 3 s.
+
 **Progression menus (each is its own screen)**
 1. **Workshop.** Three tabs, ASSAULT (10 upgrades), SHIELD (13) and LEDGER (9). Bounty buys permanent levels between runs; Cash buys temporary levels of the same upgrades during a run. See [Workshop](#workshop-assault--shield--ledger).
-2. **Ultimates.** The fourth Workshop tab (next to ASSAULT / SHIELD / LEDGER, also on the main menu), opening at wave 20. Nine Ultimate Weapons unlocked and upgraded with **Stones**; they fire automatically on their cooldown during a run. See [Ultimates and Stones](#ultimates-and-stones). (The old Diamond UWs were removed in 1.3.0 and their Diamonds refunded.)
+2. **Ultimates.** The fourth Workshop tab (next to ASSAULT / SHIELD / LEDGER; also on the pause menu), opening at wave 20. Nine Ultimate Weapons unlocked and upgraded with **Stones**; they fire automatically on their cooldown during a run. See [Ultimates and Stones](#ultimates-and-stones). (The old Diamond UWs were removed in 1.3.0 and their Diamonds refunded.)
 3. **Diamond Perks.** Paid with Diamonds, opening at wave 15: damage multiplier, health multiplier, crit-rate multiplier, critical factor, advanced crit rate, advanced crit factor, and super crits (a chance to crit again on a crit, with its own factor).
 4. **Enhancement.** One global multiplier that applies on top of every other window. It opens at wave 30, is capped at **level 1,000**, and is very expensive. See the formula and cost curve below.
 5. **Research Bay.** (Separate from the endgame [Research tab](#research-tab-mastery).) Its own currency (Research Cores) plus Bounty. Timers run on the real wall clock and keep going while the app is closed. Projects are gated by best wave, and 2 run at once (Bay Expansion research raises this to 4).
    - **Light Speed Shots** is the flagship project: a single level costing 3,000,000 Bounty + 50 cores and 20 hours, unlocked at best wave 10. Shots hit instantly as a hitscan beam, and Projectile Velocity research turns into pure fire rate (+3% per level).
    - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Bounty Ledger (Bounty bonus), Core Siphon (core yield), Bay Expansion, and a single **Game Speed** project with 14 levels (L1 = 2x … L14 = 15x; 1x is always free). See the table under [Research Bay](#research-bay).
-6. **Bounty multipliers.** Owned packs, a 1.5x rewarded-ad boost, Bounty Ledger research, the Enhancement multiplier, the selected Stage's Bounty multiplier and your permanent Stage milestone Bounty bonuses all multiply together and apply to every Bounty source: kills, wave bonuses and boss rewards. A rewarded ad adds 20 minutes of 1.5x, stacking up to 2 hours on the wall clock and saved across restarts. Starting Cash research raises your opening run cash.
+6. **Bounty multipliers.** Owned packs, Bounty Ledger research, the Enhancement multiplier, the selected Stage's Bounty multiplier and your permanent Stage milestone Bounty bonuses all multiply together and apply to every Bounty source: kills, wave bonuses and boss rewards. Starting Cash research raises your opening run cash. (The rewarded-ad 1.5x boost was removed in 1.3.5.)
 
 **Store (Google Play Billing: five one-time non-consumables + three consumable Stone packs)**
 
 | Product id   | Suggested price | Effect |
 |--------------|-----------------|--------|
-| `no_ads`     | $4.99   | 1.5x Bounty forever + removes banner & interstitial ads |
+| `no_ads`     | $4.99   | Ember Pack: 1.5x Bounty forever (product id kept so existing buyers stay entitled) |
 | `pack_epic`  | $19.99  | 2x Bounty |
 | `pack_tier3` | $39.99  | 3x Bounty |
 | `pack_tier4` | $149.99 | 4x Bounty |
@@ -122,9 +124,8 @@ app/src/main/java/com/toasteralley/emberwatch/
              Enhancement/Research formulas, Bounty multipliers, save migrations,
              Products, SaveData, DebugGate + SecretGesture
   game/      GameView (SurfaceView loop + rendering + input), ShapeRenderer (Path cache)
-  ui/        main menu, game screen, the progression screens, Store, Settings
+  ui/        main menu (Battle + stage picker), game screen (in-run pause menu), the progression screens, Store, Settings
   billing/   BillingManager (PBL 8.3.0), EntitlementStore
-  ads/       AdManager (banner, interstitial, rewarded; AdMob test ids by default; every ad call waits for SDK init and never blocks startup)
   data/      SaveStore (single JSON save in SharedPreferences, with a version field)
 app/src/debug/   management override (DebugTools, DebugMenuActivity, debug manifest)
 app/src/release/ no-op DebugTools stub
@@ -173,9 +174,7 @@ Outputs:
    ./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab  (upload to Play)
    ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
    ```
-4. Before release, set your real AdMob ids (they default to Google's test ids):
-   `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID`, in the same places as the signing keys.
-5. Raise `versionCode` / `versionName` in `app/build.gradle.kts` for every upload.
+4. Raise `versionCode` / `versionName` in `app/build.gradle.kts` for every upload.
 
 ---
 
@@ -186,13 +185,12 @@ Outputs:
 4. **Testers:** add testers to the internal track (an email list), and add the same accounts under *Settings → License testing* so they can buy with test cards without being charged. Install the app from the internal-testing opt-in link. Sideloaded builds signed with a different key can't buy.
 5. **Store listing:** use the short and full descriptions (from `public/site.json`), the 512×512 icon (`public/icons/play-store-512.png`), a 1024×500 feature graphic and portrait phone screenshots.
 6. **App content:**
-   - *Ads:* declare **Yes, the app contains ads** (AdMob banner, interstitial and rewarded).
-   - *Data safety:* AdMob collects the device/advertising ID and approximate location, plus app interactions and diagnostics, for advertising and analytics. Purchase history goes through Google Play. Data is encrypted in transit. The game itself has no accounts and sends nothing to its own servers.
+   - *Ads:* declare **No ads**. This build contains no ad SDK and shows no ads.
+   - *Data safety:* Purchase history goes through Google Play. Data is encrypted in transit. The game itself has no accounts and sends nothing to its own servers.
    - *Content rating:* fill in the IARC questionnaire (simple shape violence, in-app purchases).
-   - *Target audience:* 13+ is recommended. Choosing under-13 brings Families policy and ad restrictions.
-   - *Privacy policy URL:* required because of ads and IAP.
-7. **Consent (UMP):** before showing ads to users in the EEA, UK or Switzerland you must show a Google-certified CMP consent form. Add the User Messaging Platform SDK (`com.google.android.ump:user-messaging-platform`), call `ConsentInformation.requestConsentInfoUpdate` on launch, show the form when required, and only initialise and load ads once `canRequestAds()` is true. Set up the message in AdMob → *Privacy & messaging*. **This build does not include UMP yet.**
-8. Promote Internal → Closed → Production once testing passes. New personal developer accounts need a closed test with at least 12 testers for 14 days before production access.
+   - *Target audience:* 13+ is recommended. Choosing under-13 brings Families policy restrictions.
+   - *Privacy policy URL:* required because of IAP.
+7. Promote Internal → Closed → Production once testing passes. New personal developer accounts need a closed test with at least 12 testers for 14 days before production access.
 
 ---
 
@@ -218,7 +216,7 @@ A hidden developer/admin menu for testing progression without grinding.
 
 ## Workshop: ASSAULT / SHIELD / LEDGER
 
-The Workshop is split into three tabs, the same way in the main menu and in the run.
+The Workshop is split into three tabs, the same way on the Workshop screen and in the run.
 
 - **Between runs, Bounty buyss permanent levels.**
 - **During a run, Cash buys temporary in-run levels of the same upgrades.** The in-run panel (bottom of the screen) has the same three tabs, pages through each tab 6 at a time, and shows `Lv permanent+run`, the current effect and the Cash price. In-run levels reset when the run ends and stack on top of permanent levels; the effect is evaluated at the **total** level, and permanent + in-run can never exceed the upgrade's max level.
@@ -319,7 +317,7 @@ Timers run on the real wall clock (they keep going while the app is closed). Cos
 
 ## Research tab (Mastery)
 
-A separate **Research** screen on the main menu, independent of the **Research Bay** (Research Bay, including Light Speed Shots, is unchanged). Data: `core/ResearchTabDefinitions.kt`.
+A separate **Research** screen (from the pause menu), independent of the **Research Bay** (Research Bay, including Light Speed Shots, is unchanged). Data: `core/ResearchTabDefinitions.kt`.
 
 - **Unlock:** only when **every** Assault, Shield and Ledger workshop upgrade is at its max permanent level. Until then the screen and menu button show progress, e.g. `Max all Workshop upgrades: 27/32`.
 - **Cost:** Bounty, paid up front when a level starts (no cores). Costs escalate per level and stay finite at every level.
@@ -478,7 +476,8 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the B
 - boss reward scaling
 - 20 shapes with no forbidden ones, combo counts (≥ 2,000 base, ≥ 5,000 with extras) and tier ranking
 - cost curves
-- Bounty-multiplier stacking (all packs = 360x, plus boost × research × enhancement) and rewarded-boost stacking up to 2 h
+- Bounty-multiplier stacking (all packs = 360x, times research × enhancement) and v9 dropping a leftover rewarded-boost field harmlessly
+- Main menu has exactly one visible Battle button; the in-run pause menu opens Workshop, Research Bay, Research, Ultimates, Perks, Enhancement, Store and Settings and leaves the run paused
 - research timers on a fake clock, plus gates, slots and bypass
 - Light Speed conversion into fire rate and instant hits
 - Startup robustness (Robolectric, real activities + real resources + real `EmberwatchApp.onCreate`): a fresh install, v1 / v5 / v6 saves (including a v6 save with a stored speed index of 1, 2 or 3, i.e. the old 2x / 3x / 5x slots, which always becomes 1x), unknown research keys, and corrupt JSON all load and launch the main menu, every list screen and the game screen within a timeout

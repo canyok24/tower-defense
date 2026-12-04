@@ -37,6 +37,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         /** Player tapped "Return to menu" on the game-over overlay. */
         fun onReturnToMenu()
         fun onQuit()
+        /** The run was paused or resumed (gear / back). The host shows the Android pause menu. */
+        fun onPausedChanged(paused: Boolean)
         /** Called when the hidden management-override gesture completes in game. */
         fun onDebugGesture()
         fun debugAvailable(): Boolean
@@ -252,7 +254,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.restore()
         drawHud(c)
         drawBar(c)
-        if (e.paused && !e.gameOver) drawOverlay(c, "PAUSED", "Resume", "Abandon run")
+        // Pause UI is an Android panel hosted by GameActivity (so Workshop etc. are real buttons).
         if (e.gameOver) drawOverlay(c, "THE WALL FELL", "Return to menu", null)
     }
 
@@ -460,18 +462,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun tap(x: Float, y: Float, heldMs: Long) {
         val e = engine
         if (e.gameOver) { if (overlayBtn.contains(x, y)) post { listener?.onReturnToMenu() }; return }
-        if (e.paused) {
-            when {
-                overlayBtn.contains(x, y) -> e.paused = false
-                overlayBtn2.contains(x, y) -> post { listener?.onQuit() }
-            }
-            return
-        }
+        if (e.paused) return   // pause UI is the Android panel on GameActivity
         when {
             gearBtn.contains(x, y) -> {
                 // Long-press (>= 2 s) arms the management-override gesture (debug builds only).
                 if (heldMs >= SecretGesture.LONG_PRESS_MS && listener?.debugAvailable() == true) gesture.onSettingsHeld(heldMs)
-                else e.paused = true
+                else { e.paused = true; post { listener?.onPausedChanged(true) } }
             }
             speedBtn.contains(x, y) -> e.cycleSpeed()
             waveLabel.contains(x, y) -> if (listener?.debugAvailable() == true && gesture.onTitleTap()) {

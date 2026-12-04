@@ -131,7 +131,7 @@ class GameSpeedTest {
             speedIndex = 2
         }
         val m = SaveMigrations.migrate(s, 7, LegacyFields())
-        assertEquals(8, m.version)
+        assertEquals(SaveData.CURRENT_VERSION, m.version)
         assertEquals(3, m.level(ResearchProject.GAME_SPEED))
         assertEquals(listOf(1, 2, 3, 4), GameSpeeds.unlocked(m))
         assertEquals(4, m.level(ResearchProject.BOUNTY_BONUS))

@@ -10,11 +10,11 @@ data class Product(
     val title: String,
     val listPrice: String,
     val bountyMultiplier: Double,
-    val removesAds: Boolean = false,
 )
 
 object Products {
-    val NO_ADS = Product("no_ads", "No Ads", "$4.99", 1.5, removesAds = true)
+    /** Product id `no_ads` is kept so existing buyers stay entitled; it is now a 1.5x Bounty pack (no ads in the app). */
+    val NO_ADS = Product("no_ads", "Ember Pack", "$4.99", 1.5)
     val EPIC = Product("pack_epic", "Epic Pack", "$19.99", 2.0)
     val TIER3 = Product("pack_tier3", "Tier 3 Pack", "$39.99", 3.0)
     val TIER4 = Product("pack_tier4", "Tier 4 Pack", "$149.99", 4.0)

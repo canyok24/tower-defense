@@ -1,6 +1,11 @@
 package com.toasteralley.emberwatch.startup
 
 import android.app.Activity
+import org.robolectric.Shadows
+import com.toasteralley.emberwatch.R
+import android.widget.Button
+import android.view.ViewGroup
+import android.view.View
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.toasteralley.emberwatch.EmberwatchApp
@@ -110,4 +115,57 @@ class RobolectricMenuTest {
         val s = reloadApp(); assertEquals(0, s.speedIndex)
         launch(MainMenuActivity::class.java)
     }
+
+    private fun walk(v: View, out: MutableList<View> = mutableListOf()): List<View> {
+        out += v
+        if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), out)
+        return out
+    }
+
+    @Test(timeout = 60_000) fun mainMenuHasExactlyOneVisibleBattleButton() {
+        val a = launch(MainMenuActivity::class.java)
+        val buttons = walk(a.window.decorView).filterIsInstance<Button>().filter { it.visibility == View.VISIBLE }
+        assertEquals(buttons.joinToString { it.text.toString() }, 1, buttons.size)
+        assertEquals(a.getString(R.string.battle), buttons.single().text.toString())
+    }
+
+    @Test(timeout = 60_000) fun pauseMenuOpensEachProgressionScreenAndKeepsTheRunPaused() {
+        val g = launch(GameActivity::class.java)
+        val engine = org.robolectric.util.ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
+        engine.paused = true
+        g.onPausedChanged(true)
+        val panel = g.findViewById<View>(android.R.id.content).findViewWithTag<View>("pausePanel")
+        assertNotNull(panel)
+        assertEquals(View.VISIBLE, panel!!.visibility)
+        assertEquals(true, engine.paused)
+
+        val screens = listOf(
+            "Workshop" to WorkshopActivity::class.java,
+            "Research Bay" to ResearchActivity::class.java,
+            "Research" to MasteryActivity::class.java,
+            "Ultimates" to UltimatesActivity::class.java,
+            "Diamond Perks" to PerksActivity::class.java,
+            "Enhancement" to EnhancementActivity::class.java,
+            "Store" to StoreActivity::class.java,
+            "Settings" to SettingsActivity::class.java,
+        )
+        for ((title, cls) in screens) {
+            val btn = panel.findViewWithTag<View>(title)
+            assertNotNull("missing pause button $title", btn)
+            Shadows.shadowOf(g).clearNextStartedActivities()
+            btn!!.performClick()
+            val started = Shadows.shadowOf(g).nextStartedActivity
+            assertNotNull("did not start $title", started)
+            assertEquals(cls.name, started.component!!.className)
+            assertEquals("$title should leave the run paused", true, engine.paused)
+            assertEquals("$title should leave the pause panel up", View.VISIBLE, panel.visibility)
+        }
+
+        val resume = panel.findViewWithTag<View>("Resume")
+        assertNotNull(resume)
+        resume!!.performClick()
+        assertEquals(false, engine.paused)
+        assertEquals(View.GONE, panel.visibility)
+    }
+
 }

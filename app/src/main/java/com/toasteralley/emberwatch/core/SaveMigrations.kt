@@ -178,6 +178,12 @@ object SaveMigrations {
             migrateLegacyGameSpeeds(save, legacy)
             v = 8
         }
+        if (v < 9) {
+            // v8 -> v9: the rewarded-ad 1.5x Bounty boost is gone. Drop any leftover timer.
+            save.boostUntilMs = 0
+            save.runsSinceInterstitial = 0
+            v = 9
+        }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION
         return save

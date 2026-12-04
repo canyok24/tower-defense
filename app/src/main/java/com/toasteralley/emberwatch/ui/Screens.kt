@@ -3,7 +3,6 @@ package com.toasteralley.emberwatch.ui
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.toasteralley.emberwatch.BuildConfig
-import com.toasteralley.emberwatch.ads.AdManager
 import com.toasteralley.emberwatch.core.BountyMultipliers
 import com.toasteralley.emberwatch.core.DiamondPerk
 import com.toasteralley.emberwatch.core.EnemyPool
@@ -211,7 +210,7 @@ class MasteryActivity : ListScreenActivity() {
     }
 }
 
-/** Store: IAP packs (Play Billing) + rewarded-ad boost. */
+/** Store: IAP packs (Play Billing). */
 class StoreActivity : ListScreenActivity() {
     override val screenTitle = "Store"
     override val refreshMs = 1000L
@@ -220,17 +219,16 @@ class StoreActivity : ListScreenActivity() {
         lifecycleScope.launch { app.billing.owned.collect { build() } }
         lifecycleScope.launch { app.billing.products.collect { build() } }
         lifecycleScope.launch { app.billing.messages.collect { toast(it); build() } }
-        AdManager.preloadRewarded(this)
     }
     override fun buildRows() {
         val owned = app.owned
         val now = System.currentTimeMillis()
-        note("All packs are permanent and stack multiplicatively with each other and with research, enhancement and boosts. " +
+        note("All packs are permanent and stack multiplicatively with each other and with research and enhancement. " +
             "Current pack multiplier: x${"%.1f".format(BountyMultipliers.packs(owned))} · total Bounty multiplier x${c(app.displayBountyMultiplier(now))}")
         for (p in Products.ALL) {
             val has = p.id in owned
             val price = app.billing.priceOf(p.id)
-            addRow(p.title, "x${p.bountyMultiplier} Bounty forever" + (if (p.removesAds) " · removes banner & interstitial ads" else "") +
+            addRow(p.title, "x${p.bountyMultiplier} Bounty forever" +
                 (if (price == null && !has) "\nUnavailable until published on Google Play" else ""),
                 if (has) "Owned" else price ?: p.listPrice, !has) { app.billing.launchPurchase(this, p.id) }
         }
@@ -240,15 +238,6 @@ class StoreActivity : ListScreenActivity() {
             val price = app.billing.priceOf(p.id)
             addRow(p.title, "${p.stones} Stones" + (if (price == null) "\nUnavailable until published on Google Play" else ""),
                 price ?: p.listPrice, true) { app.billing.launchPurchase(this, p.id) }
-        }
-        section("BOOST")
-        val left = (save.boostUntilMs - now).coerceAtLeast(0)
-        addRow("Watch an ad: 1.5x Bounty", "Adds 20 minutes (stacks up to 2 hours). " +
-            if (left > 0) "Active: ${NumberFormat.duration(left)} left" else "Inactive",
-            "Watch", BountyMultipliers.canAddChunk(save, now)) {
-            AdManager.showRewarded(this, onReward = {
-                BountyMultipliers.addRewardedChunk(save, System.currentTimeMillis()); app.persist(); build()
-            }, onUnavailable = { toast("Ad not ready yet, try again shortly") })
         }
         section("PURCHASES")
         addRow("Restore purchases", "Re-sync owned packs from Google Play", "Restore") { app.billing.restorePurchasesAsync(userInitiated = true) }

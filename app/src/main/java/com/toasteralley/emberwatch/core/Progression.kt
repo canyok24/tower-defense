@@ -79,31 +79,17 @@ object Gates {
 
 // =====================================================================  Bounty multipliers
 object BountyMultipliers {
-    const val REWARDED_FACTOR = 1.5
-    const val REWARDED_CHUNK_MS = 20L * 60 * 1000
-    const val REWARDED_MAX_MS = 2L * 60 * 60 * 1000
-
     /** Product multipliers from owned packs, stacked multiplicatively. */
     fun packs(owned: Set<String>): Double =
         Products.ALL.filter { it.id in owned }.fold(1.0) { acc, p -> acc * p.bountyMultiplier }
 
-    fun boostActive(save: SaveData, nowMs: Long) = save.boostUntilMs > nowMs
-
-    /** Adds one 20-minute chunk; total remaining is capped at 2 hours. */
-    fun addRewardedChunk(save: SaveData, nowMs: Long) {
-        val start = maxOf(nowMs, save.boostUntilMs)
-        save.boostUntilMs = minOf(start + REWARDED_CHUNK_MS, nowMs + REWARDED_MAX_MS)
-    }
-
-    fun canAddChunk(save: SaveData, nowMs: Long) = save.boostUntilMs - nowMs <= REWARDED_MAX_MS - 60_000
-
     /**
      * Everything that multiplies bounty income:
-     * packs x rewarded x research x enhancement x selected-stage multiplier x stage milestone bonuses.
+     * packs x research x enhancement x selected-stage multiplier x stage milestone bonuses.
+     * (The rewarded-ad 1.5x boost was removed in 1.3.5; v9 migration drops boostUntilMs.)
      */
     fun total(save: SaveData, owned: Set<String>, nowMs: Long): Double =
         packs(owned) *
-            (if (boostActive(save, nowMs)) REWARDED_FACTOR else 1.0) *
             ResearchProject.BOUNTY_BONUS.effect(save.level(ResearchProject.BOUNTY_BONUS)) *
             Enhancement.multiplier(save.enhancement) *
             StageDefinitions.get(save.selectedStage).bountyMult *

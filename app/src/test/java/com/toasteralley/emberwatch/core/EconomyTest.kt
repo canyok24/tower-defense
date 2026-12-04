@@ -24,21 +24,16 @@ class EconomyTest {
         val s = SaveData()
         val now = 1_000_000L
         assertEquals(360.0, BountyMultipliers.total(s, Products.IDS.toSet(), now), 1e-9)
-        BountyMultipliers.addRewardedChunk(s, now)
         s.research[ResearchProject.BOUNTY_BONUS.name] = 5
         s.enhancement = 10
-        assertEquals(360.0 * 1.5 * 1.2 * 2.0, BountyMultipliers.total(s, Products.IDS.toSet(), now), 1e-6)
+        // 1.3.5: rewarded-ad 1.5x boost is gone; packs × research × enhancement (stage 1 × milestones 1).
+        assertEquals(360.0 * 1.2 * 2.0, BountyMultipliers.total(s, Products.IDS.toSet(), now), 1e-6)
     }
 
-    @Test fun rewardedChunksStackUpToTwoHours() {
-        val s = SaveData(); val now = 0L
-        BountyMultipliers.addRewardedChunk(s, now)
-        assertEquals(20 * 60_000L, s.boostUntilMs)
-        repeat(10) { BountyMultipliers.addRewardedChunk(s, now) }
-        assertEquals(2 * 3_600_000L, s.boostUntilMs)
-        assertFalse(BountyMultipliers.canAddChunk(s, now))
-        assertTrue(BountyMultipliers.boostActive(s, now + 3_599_000L * 2))
-        assertFalse(BountyMultipliers.boostActive(s, now + 2 * 3_600_000L))
+    @Test fun emberPackIsStillNoAdsProductId() {
+        assertEquals("no_ads", Products.NO_ADS.id)
+        assertEquals("Ember Pack", Products.NO_ADS.title)
+        assertEquals(1.5, Products.NO_ADS.bountyMultiplier, 0.0)
     }
 
     @Test fun costCurvesAreExponentialAndIncreasing() {

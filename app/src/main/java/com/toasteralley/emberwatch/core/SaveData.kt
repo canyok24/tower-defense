@@ -42,7 +42,7 @@ class SaveData {
     /** Research tab (Mastery) levels and running timers. */
     val masteries: MutableMap<String, Int> = mutableMapOf()
     val activeMastery: MutableList<ActiveMastery> = mutableListOf()
-    /** Rewarded-ad 1.5x bounty boost runs until this wall-clock time. */
+    /** Pre-v9 rewarded-ad boost expiry; ignored after v9 (field kept so old JSON still loads). */
     var boostUntilMs: Long = 0
     var runsSinceInterstitial: Int = 0
     var soundOn: Boolean = true
@@ -65,6 +65,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 8  // v8: 14 per-speed projects folded into one Game Speed (14 levels)
+        const val CURRENT_VERSION = 9  // v9: rewarded-ad bounty boost removed (boostUntilMs ignored)
     }
 }

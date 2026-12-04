@@ -1,5 +1,6 @@
 package com.toasteralley.emberwatch.debug
 
+import android.content.Intent
 import com.toasteralley.emberwatch.core.DiamondPerk
 import com.toasteralley.emberwatch.core.ResearchBay
 import com.toasteralley.emberwatch.core.GameSpeeds
@@ -15,6 +16,14 @@ import com.toasteralley.emberwatch.core.Ultimates
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.ui.ListScreenActivity
+import com.toasteralley.emberwatch.ui.EnhancementActivity
+import com.toasteralley.emberwatch.ui.MasteryActivity
+import com.toasteralley.emberwatch.ui.PerksActivity
+import com.toasteralley.emberwatch.ui.ResearchActivity
+import com.toasteralley.emberwatch.ui.SettingsActivity
+import com.toasteralley.emberwatch.ui.StoreActivity
+import com.toasteralley.emberwatch.ui.UltimatesActivity
+import com.toasteralley.emberwatch.ui.WorkshopActivity
 
 /** DEBUG SOURCE SET ONLY - management override menu. */
 class DebugMenuActivity : ListScreenActivity() {
@@ -22,6 +31,18 @@ class DebugMenuActivity : ListScreenActivity() {
 
     override fun buildRows() {
         note("Debug builds only. Release builds do not contain this screen.")
+
+        section("OPEN SCREENS")
+        note("Also reachable from the in-run pause menu. These open the same screens from here.")
+        addRow("Open Workshop", "Permanent Bounty upgrades", "Open") { startActivity(Intent(this, WorkshopActivity::class.java)) }
+        addRow("Open Research Bay", "Timed research projects", "Open") { startActivity(Intent(this, ResearchActivity::class.java)) }
+        addRow("Open Research", "Mastery tab (endgame)", "Open") { startActivity(Intent(this, MasteryActivity::class.java)) }
+        addRow("Open Ultimates", "Ultimate Weapons and Stones", "Open") { startActivity(Intent(this, UltimatesActivity::class.java)) }
+        addRow("Open Diamond Perks", "Diamond purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
+        addRow("Open Enhancement", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
+        addRow("Open Store", "Bounty packs and Stones", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
+        addRow("Open Settings", "Restore purchases / reset", "Open") { startActivity(Intent(this, SettingsActivity::class.java)) }
+
         section("GATES & UNLOCKS")
         addRow("Bypass progression gates", "Opens every menu, research gate and stage", if (save.debugBypassGates) "ON" else "OFF") {
             save.debugBypassGates = !save.debugBypassGates

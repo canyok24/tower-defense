@@ -26,12 +26,6 @@ fun secret(name: String): String? =
 val releaseStoreFile = secret("RELEASE_STORE_FILE")
 val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists()
 
-// AdMob ids: default to Google's official TEST ids. Override for production.
-val admobAppId = secret("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
-val admobBannerId = secret("ADMOB_BANNER_ID") ?: "ca-app-pub-3940256099942544/6300978111"
-val admobInterstitialId = secret("ADMOB_INTERSTITIAL_ID") ?: "ca-app-pub-3940256099942544/1033173712"
-val admobRewardedId = secret("ADMOB_REWARDED_ID") ?: "ca-app-pub-3940256099942544/5224354917"
-
 android {
     namespace = "com.toasteralley.emberwatch"
     compileSdk = 35
@@ -40,15 +34,9 @@ android {
         applicationId = "com.toasteralley.emberwatch"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.3.4"
+        versionCode = 9
+        versionName = "1.3.5"
 
-        manifestPlaceholders["admobAppId"] = admobAppId
-        buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobBannerId\"")
-        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
-        buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
-        // Set to false to use built-in placeholder ads instead of AdMob.
-        buildConfigField("boolean", "USE_ADMOB", "true")
     }
 
     signingConfigs {
@@ -108,7 +96,6 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.billing.ktx)
-    implementation(libs.play.services.ads)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
