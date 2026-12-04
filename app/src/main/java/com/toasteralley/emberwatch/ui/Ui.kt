@@ -40,25 +40,37 @@ fun Context.label(text: CharSequence, sizeSp: Float = 15f, color: Int = Palette.
 fun Context.emberButton(text: CharSequence, enabled: Boolean = true, onClick: () -> Unit) = Button(this).apply {
     this.text = text; isAllCaps = false; textSize = 15f
     isEnabled = enabled
+    isClickable = enabled
     setTextColor(if (enabled) Palette.TEXT else Palette.TEXT_DIM)
     background = roundedBg(if (enabled) 0xFF22384A.toInt() else Palette.BG_PANEL, if (enabled) Palette.STEEL_LIGHT else Palette.STEEL, dp(10).toFloat())
     setPadding(dp(14), dp(8), dp(14), dp(8))
     minHeight = dp(44); minimumHeight = dp(44)
-    setOnClickListener { onClick() }
+    minWidth = dp(72); minimumWidth = dp(72)
+    setOnClickListener { if (isEnabled) onClick() }
 }
 
-/** A card row: title + description on the left, an action button on the right. */
+/** A card row: title + description on the left, an optional action button on the right.
+ *  The WHOLE card is tappable (not just the small action button) so a long title cannot
+ *  push the button off-screen and swallow the only click target. [tag] and
+ *  contentDescription are the title, so tests and a11y can find the row. */
 fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit): View =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         background = roundedBg(Palette.BG_PANEL, 0xFF223040.toInt(), dp(12).toFloat())
         setPadding(dp(14), dp(12), dp(12), dp(12))
+        minimumHeight = dp(48)
+        tag = title
+        contentDescription = title
+        isClickable = enabled
+        isFocusable = enabled
+        isEnabled = true
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label(title, 16f, Palette.TEXT, bold = true))
-            addView(label(desc, 13f, Palette.TEXT_DIM))
+            addView(label(title, 16f, Palette.TEXT, bold = true).apply { setHorizontallyScrolling(false) })
+            if (desc.isNotEmpty()) addView(label(desc, 13f, Palette.TEXT_DIM).apply { setHorizontallyScrolling(false) })
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (action != null) addView(emberButton(action, enabled, onClick), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(10) })
+        if (enabled) setOnClickListener { onClick() }
     }

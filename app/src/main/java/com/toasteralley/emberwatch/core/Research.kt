@@ -142,6 +142,10 @@ object GameSpeeds {
     fun isUnlocked(save: SaveData, speed: Int) =
         speed == 1 || (projectOf(speed)?.let { save.level(it) > 0 } == true)
     fun unlocked(save: SaveData): List<Int> = SPEEDS.filter { isUnlocked(save, it) }
+    /** Debug / tests: mark every 2x–15x project complete. 1x needs no research. */
+    fun unlockAll(save: SaveData) { for (p in PROJECTS) save.research[p.name] = p.maxLevel.coerceAtLeast(1) }
+    fun allUnlocked(save: SaveData) = PROJECTS.all { save.level(it) > 0 }
+    fun unlockedCount(save: SaveData) = PROJECTS.count { save.level(it) > 0 }
 
     /** Index into [SPEEDS] of a researched speed; 0 (1x) if [index] is missing or locked. */
     fun clampIndex(save: SaveData, index: Int): Int {

@@ -57,14 +57,25 @@ class DebugMenuActivity : ListScreenActivity() {
         }
         addRow("Reset Mastery", "All Research tab levels to 0", "Reset") { save.activeMastery.clear(); save.masteries.clear() }
         section("RESEARCH BAY")
-        addRow("Max all research", "Every Research Bay project to max level", "Max") {
-            save.activeResearch.clear(); ResearchProject.entries.forEach { save.research[it.name] = it.maxLevel }
+        addRow("Max all research", "Every Research Bay project to max level, including Game Speed 2x–15x", "Max") {
+            save.activeResearch.clear()
+            ResearchProject.entries.forEach { save.research[it.name] = it.maxLevel }
+            GameSpeeds.unlockAll(save)
+            toast("All research maxed, including all game speeds")
         }
         addRow("Unlock Light Speed Shots only", "Level 1 of the flagship research", "Unlock") {
             save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
         }
-        addRow("Unlock all game speeds", "Game Speed 2x–15x researched (1x is always free). Covered by Max all research too.", "Unlock") {
-            GameSpeeds.PROJECTS.forEach { save.research[it.name] = it.maxLevel }
+        val speedsDone = GameSpeeds.unlockedCount(save)
+        addRow(
+            "Unlock all game speeds",
+            if (GameSpeeds.allUnlocked(save)) "All 14 researched (2x–15x). 1x is always free."
+            else "$speedsDone/14 researched (2x–15x). 1x is always free. Tap this row or Unlock.",
+            if (GameSpeeds.allUnlocked(save)) "Done" else "Unlock",
+            true,
+        ) {
+            GameSpeeds.unlockAll(save)
+            toast("All game speeds unlocked")
         }
         section(UltimateNames.TAB.uppercase() + " (STONES)")
         addRow("Stones", "${save.stones}", "Set") { DebugTools.askNumber(this, "Stones") { save.stones = it.toLong().coerceAtLeast(0); app.persist(); build() } }
