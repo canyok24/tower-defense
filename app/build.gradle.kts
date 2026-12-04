@@ -40,8 +40,8 @@ android {
         applicationId = "com.toasteralley.emberwatch"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.3.2"
 
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobBannerId\"")
@@ -88,6 +88,12 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true   // Robolectric launches the real activities with real resources
+            isReturnDefaultValues = true
+        }
+    }
 }
 
 kotlin {
@@ -105,4 +111,6 @@ dependencies {
     implementation(libs.play.services.ads)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

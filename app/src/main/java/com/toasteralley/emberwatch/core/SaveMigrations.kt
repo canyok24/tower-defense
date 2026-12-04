@@ -52,7 +52,7 @@ object SaveMigrations {
 
     /** If the saved speed index points at an unresearched (or unknown) speed, fall back to 1x. */
     fun clampSpeed(save: SaveData): SaveData {
-        save.speedIndex = GameSpeeds.clampIndex(save, save.speedIndex)
+        save.speedIndex = GameSpeeds.clampIndex(save, save.speedIndex)   // O(1): no search loop, any Int is safe
         return save
     }
 
@@ -121,8 +121,10 @@ object SaveMigrations {
             // v6 -> v7: game speeds 2x..15x become Research Bay projects (sequential chain).
             // Existing players previously had 2x/3x/5x free; those are NOT granted here —
             // they must be researched. New keys default to level 0 (absent from the map).
-            // A saved speedIndex that points at an unresearched speed falls back to 1x (also in normalize).
-            save.speedIndex = GameSpeeds.clampIndex(save, save.speedIndex)
+            // Before v7 the speed index (if it was ever stored) pointed into intArrayOf(1, 2, 3, 5); the same
+            // number now means a different speed (1->2x, 2->3x, 3->4x, ...). Never reinterpret it: always 1x.
+            // After this, normalize() also clamps any index that points at an unresearched speed.
+            save.speedIndex = 0
             v = 7
         }
         normalize(save)

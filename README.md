@@ -13,7 +13,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - Waves never end. Each wave is timed: mobs spawn over 16 s, then the next wave starts once the field is clear or 10 s have passed.
 - **Spiral Boss every 10 waves.** It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Bounty reward is `50 × (wave ÷ 10)`, times the full Bounty multiplier. That Bounty is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Diamonds and Research Cores. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
-- Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x).
+- Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x). Each frame also has a 10 ms step budget: a very slow device plays in slow motion instead of falling behind and freezing the UI.
 - **5 Stages** (24 planned for a later update), chosen on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Bounty multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
 
 **Mobs: simple shapes, difficulty comes from behaviour**
@@ -124,7 +124,7 @@ app/src/main/java/com/toasteralley/emberwatch/
   game/      GameView (SurfaceView loop + rendering + input), ShapeRenderer (Path cache)
   ui/        main menu, game screen, the progression screens, Store, Settings
   billing/   BillingManager (PBL 8.3.0), EntitlementStore
-  ads/       AdManager (banner, interstitial, rewarded; AdMob test ids by default)
+  ads/       AdManager (banner, interstitial, rewarded; AdMob test ids by default; every ad call waits for SDK init and never blocks startup)
   data/      SaveStore (single JSON save in SharedPreferences, with a version field)
 app/src/debug/   management override (DebugTools, DebugMenuActivity, debug manifest)
 app/src/release/ no-op DebugTools stub
@@ -479,6 +479,8 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the B
 - Bounty-multiplier stacking (all packs = 360x, plus boost × research × enhancement) and rewarded-boost stacking up to 2 h
 - research timers on a fake clock, plus gates, slots and bypass
 - Light Speed conversion into fire rate and instant hits
+- Startup robustness (Robolectric, real activities + real resources + real `EmberwatchApp.onCreate`): a fresh install, v1 / v5 / v6 saves (including a v6 save with a stored speed index of 1, 2 or 3, i.e. the old 2x / 3x / 5x slots, which always becomes 1x), unknown research keys, and corrupt JSON all load and launch the main menu, every list screen and the game screen within a timeout
+- Game speeds: the cycle with all 14 researched is exactly 1, 2, …, 15 and wraps to 1; every prefix of the chain cycles through exactly its unlocked speeds; the per-frame step budget stops a slow frame spiralling
 - Game speeds: 14 Research Bay projects (2x–15x) with exact durations (including 8x = 10.5 days), a non-decreasing chain, escalating costs, sequential unlock order, the speed button cycling only researched speeds and wrapping to 1x, an invalid saved index falling back to 1x, 15x running 15 steps per 60 fps frame (and 90 steps on a 0.1 s hitch), and v6 → v7 migration not granting the old free 2x/3x/5x
 - the debug gate: closed when `!DEBUG`, and the secret-gesture timing
 - Ultimates: nine UWs with three stats, unlock costs 5 … 3000 summing to 9,705 and priced by slot order, no upgrade before unlock, stat costs escalating and capped, damage ranges (Death Wave 3 → 12,000x, Chain Lightning 4 → 6,000x, Missiles / Mines / Swamp 8 → 8,000x, Lighthouse 1.5 → 100x, angle 30 → 360°, 1 → 4 beams), Plus locked until all nine then any order with escalating prices

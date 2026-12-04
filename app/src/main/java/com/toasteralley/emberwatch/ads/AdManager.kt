@@ -3,6 +3,9 @@ package com.toasteralley.emberwatch.ads
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -35,10 +38,40 @@ object AdManager {
     private var rewarded: RewardedAd? = null
     private var loadingRewarded = false
 
+    private const val TAG = "AdManager"
+    private val main = Handler(Looper.getMainLooper())
+    private val waiting = ArrayList<() -> Unit>()
+    @Volatile private var ready = false
+
+    /**
+     * Ads must never block or crash the app: the Mobile Ads SDK is initialised on a worker thread and every
+     * entry point (banner, interstitial, rewarded) is deferred until its init callback has fired, then runs on
+     * the main thread inside a try/catch. Until then (or if init never completes, e.g. an emulator without
+     * working Play services) the game simply has no ads; nothing waits on the SDK.
+     */
     fun initialize(context: Context) {
         if (initialized || !BuildConfig.USE_ADMOB) return
         initialized = true
-        Thread { MobileAds.initialize(context.applicationContext) {} }.start()
+        val app = context.applicationContext
+        Thread({
+            try {
+                MobileAds.initialize(app) { main.post { markReady() } }
+            } catch (t: Throwable) { Log.w(TAG, "MobileAds.initialize failed; ads disabled", t) }
+        }, "AdInit").apply { isDaemon = true }.start()
+    }
+
+    private fun markReady() {
+        val run = synchronized(waiting) { ready = true; waiting.toList().also { waiting.clear() } }
+        run.forEach { safely(it) }
+    }
+
+    private fun safely(block: () -> Unit) { try { block() } catch (t: Throwable) { Log.w(TAG, "ad call failed", t) } }
+
+    /** Runs [block] on the main thread once the SDK is initialised (immediately in placeholder mode). */
+    private fun whenReady(block: () -> Unit) {
+        if (!BuildConfig.USE_ADMOB) { safely(block); return }
+        synchronized(waiting) { if (!ready) { waiting += block; return } }
+        safely(block)
     }
 
     fun bindBanner(activity: Activity, container: FrameLayout, noAds: Boolean) {
@@ -47,25 +80,37 @@ object AdManager {
             container.removeAllViews(); container.visibility = android.view.View.GONE; return
         }
         container.visibility = android.view.View.VISIBLE
-        if (container.childCount > 0) return
-        val v = if (BuildConfig.USE_ADMOB) AdView(activity).apply {
-            setAdSize(AdSize.BANNER); adUnitId = BuildConfig.ADMOB_BANNER_ID
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
-            loadAd(AdRequest.Builder().build())
-        } else TextView(activity).apply {
-            text = "Ad placeholder"; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (50 * activity.resources.displayMetrics.density).toInt())
+        if (container.childCount > 0 || container.getTag(TAG_PENDING) == true) return
+        if (!BuildConfig.USE_ADMOB) {
+            container.addView(TextView(activity).apply {
+                text = "Ad placeholder"; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
+                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (50 * activity.resources.displayMetrics.density).toInt())
+            })
+            return
         }
-        container.addView(v)
+        container.setTag(TAG_PENDING, true)       // the AdView is only created after the SDK is ready (never on the startup path)
+        whenReady {
+            container.setTag(TAG_PENDING, false)
+            if (activity.isFinishing || activity.isDestroyed || container.childCount > 0) return@whenReady
+            container.addView(AdView(activity).apply {
+                setAdSize(AdSize.BANNER); adUnitId = BuildConfig.ADMOB_BANNER_ID
+                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+                loadAd(AdRequest.Builder().build())
+            })
+        }
     }
+    private val TAG_PENDING = "ad_pending".hashCode()
 
     fun preloadInterstitial(context: Context) {
         if (!BuildConfig.USE_ADMOB || interstitial != null) return
-        InterstitialAd.load(context, BuildConfig.ADMOB_INTERSTITIAL_ID, AdRequest.Builder().build(),
-            object : InterstitialAdLoadCallback() {
-                override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
-                override fun onAdFailedToLoad(e: LoadAdError) { interstitial = null }
-            })
+        val app = context.applicationContext
+        whenReady {
+            InterstitialAd.load(app, BuildConfig.ADMOB_INTERSTITIAL_ID, AdRequest.Builder().build(),
+                object : InterstitialAdLoadCallback() {
+                    override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
+                    override fun onAdFailedToLoad(e: LoadAdError) { interstitial = null }
+                })
+        }
     }
 
     /** Shows an interstitial if loaded. [onDone] always runs. */
@@ -83,11 +128,16 @@ object AdManager {
     fun preloadRewarded(context: Context) {
         if (!BuildConfig.USE_ADMOB || rewarded != null || loadingRewarded) return
         loadingRewarded = true
-        RewardedAd.load(context, BuildConfig.ADMOB_REWARDED_ID, AdRequest.Builder().build(),
-            object : RewardedAdLoadCallback() {
-                override fun onAdLoaded(ad: RewardedAd) { rewarded = ad; loadingRewarded = false }
-                override fun onAdFailedToLoad(e: LoadAdError) { rewarded = null; loadingRewarded = false }
-            })
+        val app = context.applicationContext
+        whenReady {
+            try {
+                RewardedAd.load(app, BuildConfig.ADMOB_REWARDED_ID, AdRequest.Builder().build(),
+                    object : RewardedAdLoadCallback() {
+                        override fun onAdLoaded(ad: RewardedAd) { rewarded = ad; loadingRewarded = false }
+                        override fun onAdFailedToLoad(e: LoadAdError) { rewarded = null; loadingRewarded = false }
+                    })
+            } catch (t: Throwable) { loadingRewarded = false; throw t }
+        }
     }
 
     val rewardedReady get() = rewarded != null || !BuildConfig.USE_ADMOB

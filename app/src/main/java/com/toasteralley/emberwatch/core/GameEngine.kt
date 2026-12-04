@@ -223,11 +223,21 @@ class GameEngine(
     }
 
     // ------------------------------------------------------------------ stepping
-    fun advance(frameDt: Float) {
+    /**
+     * Advances the fixed-step simulation by [frameDt] x speed. At most [MAX_STEPS_PER_FRAME] steps run, and when
+     * [budgetNanos] is set the loop also stops once that much wall time has been spent (after at least one step)
+     * and drops the remaining backlog. A slow device therefore plays in slow motion instead of falling into a
+     * spiral where each frame owes more steps than the last, which would hold the engine lock and freeze the UI.
+     */
+    fun advance(frameDt: Float, budgetNanos: Long = Long.MAX_VALUE) {
         if (paused || gameOver) { accumulator = 0f; return }
         accumulator += frameDt.coerceAtMost(0.1f) * speed
         var n = 0
-        while (accumulator >= STEP && n < MAX_STEPS_PER_FRAME) { step(); accumulator -= STEP; n++ }
+        val t0 = if (budgetNanos == Long.MAX_VALUE) 0L else System.nanoTime()
+        while (accumulator >= STEP && n < MAX_STEPS_PER_FRAME) {
+            step(); accumulator -= STEP; n++
+            if (budgetNanos != Long.MAX_VALUE && System.nanoTime() - t0 >= budgetNanos) { accumulator = 0f; return }
+        }
         if (n == MAX_STEPS_PER_FRAME) accumulator = 0f
     }
 

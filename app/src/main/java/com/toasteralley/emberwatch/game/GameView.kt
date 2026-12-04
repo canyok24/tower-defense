@@ -42,7 +42,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fun debugAvailable(): Boolean
     }
 
-    companion object { const val COLS = 3; const val PER_PAGE = 6 }
+    companion object {
+        const val COLS = 3; const val PER_PAGE = 6
+        /** Max wall time one frame may spend stepping the simulation (see GameEngine.advance). */
+        const val STEP_BUDGET_NS = 10_000_000L
+        const val MIN_SLEEP_NS = 2_000_000L
+    }
 
     var listener: Listener? = null
     private val gesture = SecretGesture()
@@ -116,10 +121,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val t0 = System.nanoTime()
             val dt = (t0 - last) / 1e9f; last = t0
             var over = false
-            synchronized(engine) { engine.advance(dt); over = engine.gameOver }
+            synchronized(engine) { engine.advance(dt, STEP_BUDGET_NS); over = engine.gameOver }
             if (over && !gameOverReported) { gameOverReported = true; post { listener?.onRunEnded() } }
             draw()
-            val sleep = frameNs - (System.nanoTime() - t0)
+            // Always sleep a little, even when the frame ran long: the engine monitor is unfair, and a thread that
+            // re-takes it back-to-back can starve the UI thread's taps / back presses (which also need it).
+            val sleep = maxOf(frameNs - (System.nanoTime() - t0), MIN_SLEEP_NS)
             if (sleep > 0) try { Thread.sleep(sleep / 1_000_000, (sleep % 1_000_000).toInt()) } catch (_: InterruptedException) {}
         }
     }

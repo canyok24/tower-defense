@@ -21,11 +21,12 @@ class EmberwatchApp : Application() {
         super.onCreate()
         instance = this
         saveStore = SaveStore(this)
-        save = saveStore.load()
+        save = saveStore.load()                       // never throws: a bad save falls back to defaults (see SaveStore.load)
         billing = BillingManager(this, EntitlementStore(this))
         billing.stoneGrant = { token, ids -> com.toasteralley.emberwatch.core.StonePacks.grant(save, token, ids).also { if (it > 0) persist() } }
-        billing.startConnection()
-        AdManager.initialize(this)
+        // Billing and ads are optional: a failure here must never stop the game from starting.
+        try { billing.startConnection() } catch (t: Throwable) { android.util.Log.w("EmberwatchApp", "billing start failed", t) }
+        try { AdManager.initialize(this) } catch (t: Throwable) { android.util.Log.w("EmberwatchApp", "ads init failed", t) }
     }
 
     fun persist() = saveStore.save(save)

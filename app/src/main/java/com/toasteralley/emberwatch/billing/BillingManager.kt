@@ -95,7 +95,9 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
     fun startConnection() {
         if (billingClient.isReady || _connection.value == ConnectionState.CONNECTING) return
         _connection.value = ConnectionState.CONNECTING
-        billingClient.startConnection(this)
+        try { billingClient.startConnection(this) } catch (t: Throwable) {
+            Log.w(TAG, "startConnection failed", t); _connection.value = ConnectionState.DISCONNECTED
+        }
     }
 
     override fun onBillingSetupFinished(result: BillingResult) {

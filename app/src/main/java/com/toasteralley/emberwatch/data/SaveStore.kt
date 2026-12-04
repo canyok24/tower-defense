@@ -22,7 +22,7 @@ class SaveStore(context: Context) {
 
     fun load(): SaveData {
         val raw = prefs.getString(KEY, null) ?: return SaveData()
-        return try { fromJson(JSONObject(raw)) } catch (e: Exception) {
+        return try { fromJson(JSONObject(raw)) } catch (e: Throwable) {   // Throwable: even an Error must not brick startup
             Log.e("SaveStore", "Corrupt save, keeping backup and starting fresh", e)
             prefs.edit().putString("$KEY.corrupt", raw).apply()
             SaveData()
