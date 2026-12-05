@@ -56,7 +56,8 @@ class ProgressionUiTest {
         val a = menu()
         val bar = a.v("navBar") as LinearLayout
         assertEquals(View.VISIBLE, bar.visibility)
-        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS"), NavTab.entries.map { it.label })
+        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "EMBERFORGE"), NavTab.entries.map { it.label })
+        assertEquals("internal key unchanged", "ENHANCEMENTS", NavTab.ENHANCEMENTS.name)
         assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
         for (i in 0 until bar.childCount) {
             val cell = bar.getChildAt(i) as LinearLayout
@@ -100,7 +101,7 @@ class ProgressionUiTest {
         val a = menu(); val p = a.panel()
         assertEquals(View.GONE, p.visibility)
         for (t in NavTab.entries) {
-            a.v("nav:${t.label}").performClick()
+            a.v("nav:${t.name}").performClick()
             assertEquals(View.VISIBLE, p.visibility); assertEquals(t.panel, p.current)
             assertTrue("title for ${t.label}", p.texts().any { it.equals(t.label, ignoreCase = true) })
             assertNull("pop-up, not a new screen", shadowOf(a).nextStartedActivity)
@@ -124,7 +125,7 @@ class ProgressionUiTest {
         val a = menu(); val p = a.panel()
         a.v("nav:ENHANCEMENTS").performClick()
         val t = p.texts()
-        assertTrue(t.joinToString("\n"), t.any { it.contains("Enhancement Lv 0") && it.contains("×1.00") })
+        assertTrue(t.joinToString("\n"), t.any { it.contains("Emberforge Lv 0") && it.contains("×1.00") })
         assertTrue("says what it multiplies", t.any { it.contains("global multiplier") && it.contains("Ember income") })
         // buy one level at x1
         a.v("Level 0 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
@@ -136,7 +137,7 @@ class ProgressionUiTest {
         val cost = (1 until 11).sumOf { Enhancement.cost(it) }
         a.v("Level 1 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
         assertEquals(11, save.enhancement); assertEquals(before - cost, save.ember, before * 1e-9)
-        assertTrue(p.texts().any { it.contains("Enhancement Lv 11") && it.contains("×${"%.2f".format(Enhancement.multiplier(11))}") })
+        assertTrue(p.texts().any { it.contains("Emberforge Lv 11") && it.contains("×${"%.2f".format(Enhancement.multiplier(11))}") })
         assertEquals(11, SaveStore(ctx).load().enhancement)
         // Max buys all it can afford, never past the cap
         a.v("bulk:Max").performClick()
@@ -250,7 +251,7 @@ class ProgressionUiTest {
         assertEquals("pause bar spans the window", decor.width, bar.width)
         val p = g.panel()
         for (t in NavTab.entries) {
-            g.v("nav:${t.label}").performClick()
+            g.v("nav:${t.name}").performClick()
             assertEquals(View.VISIBLE, p.visibility); assertEquals(t.panel, p.current)
             g.onBackPressedDispatcher.onBackPressed(); assertEquals(View.GONE, p.visibility)
         }
@@ -298,7 +299,7 @@ class ProgressionUiTest {
         val a = menu(); val p = a.panel()
         val seen = mutableListOf<String>()
         for (tab in WorkshopTab.entries) {
-            a.v("nav:${tab.label}").performClick()
+            a.v("nav:${tab.name}").performClick()
             assertFalse("no cost on ${tab.label} buttons", p.buttons().any {
                 val t = it.text.toString(); t.contains("•") || t.contains("Ember") || t.contains("Need")
             })

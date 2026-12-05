@@ -169,11 +169,24 @@ enum class ResearchProject(
     ENEMY_FORCE_SKIP_EXT("Enemy Force Skip Extension",
         "Raises the Enemy Force Skip workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     ENEMY_BULK_SKIP_EXT("Enemy Bulk Skip Extension",
-        "Raises the Enemy Bulk Skip workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15);
+        "Raises the Enemy Bulk Skip workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
+
+    // Overdrive lines (1.3.16): nine always-open lines, 1,000 levels each, ×100 to the stat at L1000 (see [Overdrive]).
+    OD_DAMAGE("Damage Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
+    OD_FIRE_RATE("Fire Rate Overdrive", "Multiplies shots per second (tower ceiling still applies). ×100 at level 1000.", 1000, 0),
+    OD_RANGE("Range Overdrive", "Multiplies tower range (stops growing once it covers the whole field). ×100 at level 1000.", 1000, 0),
+    OD_HULL("Hull Overdrive", "Multiplies Hull Integrity (max health). ×100 at level 1000.", 1000, 0),
+    OD_REPAIR("Repair Overdrive", "Multiplies Core Repair (hull per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),
+    OD_BARRIER("Barrier Overdrive", "Multiplies Barrier damage reduction (the Barrier cap still applies). ×100 at level 1000.", 1000, 0),
+    OD_EMBER("Ember Gain Overdrive", "Multiplies the Ember Gain stat (all Ember income). ×100 at level 1000.", 1000, 0),
+    OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
+    OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0);
 
     /** True for the 55 Workshop research lines. */
     val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
     val isRetired: Boolean get() = this == BAY_EXPANSION
+    /** One of the nine Overdrive lines. */
+    val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT
 
     val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) } ?: baseMaxLevel
@@ -184,7 +197,12 @@ enum class ResearchProject(
     } ?: baseDescription
 
     /** Research Bay tab this line is listed under. */
-    val tab: ResearchTab get() = WorkshopLabs.upgradeOf(this)?.let { ResearchTab.valueOf(it.tab.name) } ?: ResearchTab.MAIN
+    val tab: ResearchTab get() = when (this) {
+        OD_DAMAGE, OD_FIRE_RATE, OD_RANGE -> ResearchTab.ASSAULT
+        OD_HULL, OD_REPAIR, OD_BARRIER -> ResearchTab.SHIELD
+        OD_EMBER, OD_TRIBUTE, OD_INTEREST -> ResearchTab.LEDGER
+        else -> WorkshopLabs.upgradeOf(this)?.let { ResearchTab.valueOf(it.tab.name) } ?: ResearchTab.MAIN
+    }
 
     /**
      * Base Ember cost of researching level [level] -> [level] + 1, before Research Discount.
@@ -201,6 +219,7 @@ enum class ResearchProject(
         this == AUTO_RESTART -> AutoRestart.emberCost(level)
         this == GHOST_GARRISON -> BackgroundPlay.emberCost(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
+        isOverdrive -> Overdrive.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
     }
@@ -218,6 +237,7 @@ enum class ResearchProject(
         this == AUTO_RESTART -> AutoRestart.durationMs(level)
         this == GHOST_GARRISON -> BackgroundPlay.durationMs(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
+        isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
             .toLong().coerceIn(10 * MIN, MAX_LINE_MS)
@@ -251,6 +271,7 @@ enum class ResearchProject(
         BOSS_FREQUENCY -> BossFrequency.interval(level).toDouble()
         CHRONO_LEAP -> RiftLeap.maxWaves(level).toDouble()
         RIFT_ODDS -> RiftLeap.chance(level)
+        OD_DAMAGE, OD_FIRE_RATE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
         else -> level.toDouble()               // workshop cap-extension level
     }
 
@@ -268,9 +289,11 @@ enum class ResearchProject(
                 else "+${NumberFormat.compact(e)} ×${"%.2f".format(enh)} = +${NumberFormat.compact(total)} opening cash"
             }
             LAB_DAMAGE, LAB_HEALTH ->
-                "x${"%.2f".format(e)} lab" + if (enh != 1.0) " · Enhancement ×${"%.2f".format(enh)} also applies to the resulting stat" else ""
+                "x${"%.2f".format(e)} lab" + if (enh != 1.0) " · Emberforge ×${"%.2f".format(enh)} also applies to the resulting stat" else ""
+            OD_DAMAGE, OD_FIRE_RATE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST ->
+                "Now ×${"%.3f".format(e)}"
             BOUNTY_BONUS, CORE_YIELD ->
-                "x${"%.2f".format(e)} Ember" + if (enh != 1.0) " · Enhancement ×${"%.2f".format(enh)} also applies to all Ember income" else ""
+                "x${"%.2f".format(e)} Ember" + if (enh != 1.0) " · Emberforge ×${"%.2f".format(enh)} also applies to all Ember income" else ""
             else -> ""
         }
     }
@@ -409,6 +432,36 @@ object GameSpeeds {
         val next = avail[(avail.indexOf(current) + 1) % avail.size]
         return SPEEDS.indexOf(next)
     }
+}
+
+/**
+ * Overdrive research (1.3.16): nine lines that are open from the very first run (no wave gate), three per tab:
+ * ASSAULT (Damage, Fire Rate, Range), SHIELD (Hull Integrity, Core Repair, Barrier), LEDGER (Ember Gain, Tribute,
+ * Interest Per Wave). Each has [MAX_LEVEL] levels and multiplies its stat by `100^(L/1000)`: ×1.0046 per level,
+ * exactly ×100 at level 1000 (L250 = ×3.16, L500 = ×10, L750 = ×31.6). Only COMPLETED levels count (the level is
+ * written when the timer finishes). Caps that already existed on a stat still clamp the result.
+ *
+ * Cost: 500 Ember at L0 growing geometrically to 5e16 at L999. Time (before Research Speed; same for all nine
+ * lines): levels 1-100 take 24 h in total (864 s each), levels 101-1000 take 100 days in total (9,600 s = 2 h 40 min each).
+ */
+object Overdrive {
+    const val MAX_LEVEL = 1000
+    const val MAX_MULT = 100.0
+    private const val FIRST_EMBER = 500.0
+    private const val LAST_EMBER = 5e16
+    /** Levels 1-100: 24 h in total, evenly = 864 s each. Levels 101-1000: 100 days in total, evenly = 9,600 s each. */
+    const val EARLY_LEVELS = 100
+    const val EARLY_LEVEL_MS = 864_000L
+    const val LATE_LEVEL_MS = 9_600_000L
+    val LINES: List<ResearchProject> get() = ResearchProject.entries.filter { it.isOverdrive }
+
+    fun mult(level: Int): Double = MAX_MULT.pow(level.coerceIn(0, MAX_LEVEL) / MAX_LEVEL.toDouble())
+    private fun frac(level: Int) = level.coerceIn(0, MAX_LEVEL - 1) / (MAX_LEVEL - 1).toDouble()
+    fun emberCost(level: Int): Double = floor(FIRST_EMBER * (LAST_EMBER / FIRST_EMBER).pow(frac(level)))
+    /** Base time of level [level] -> [level] + 1 (0-based), before Research Speed. */
+    fun durationMs(level: Int): Long = if (level.coerceAtLeast(0) < EARLY_LEVELS) EARLY_LEVEL_MS else LATE_LEVEL_MS
+    /** Multiplier of one line for a save (completed levels only). */
+    fun of(save: SaveData, p: ResearchProject): Double = mult(save.level(p))
 }
 
 /** Research Bay screen tabs. MAIN holds Game Speed, the meta labs and the classic projects. */

@@ -133,7 +133,7 @@ class DebugResetAllTest {
         // Every row of all five home tabs reports level 0 (locked Ultimates stay locked).
         val home = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
         for (t in NavTab.entries) {
-            home.v("nav:${t.label}").performClick()
+            home.v("nav:${t.name}").performClick()
             val rows = home.panel().rowCards()
             assertTrue("${t.label}: rows present", rows.isNotEmpty())
             for (r in rows) {

@@ -3,6 +3,7 @@ package com.toasteralley.emberwatch.core
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -56,7 +57,7 @@ class EnemyShot(var x: Float, var y: Float, val vx: Float, val vy: Float, val da
 class Mine(val x: Float, val y: Float) { var alive = true }
 
 /** Ultimate Weapon objects (rendered as simple primitives). */
-class DeathWave(var y: Float, var stored: Double) { var alive = true; val hit = HashSet<Mob>() }
+class DeathWave(var r: Float, var stored: Double) { var alive = true; val hit = HashSet<Mob>() }
 class Missile(var x: Float, var y: Float, var target: Mob?, val damage: Double) { var vx = 0f; var vy = -1f; var alive = true }
 class UwMine(val x: Float, val y: Float, var charges: Int) { var alive = true }
 
@@ -96,6 +97,8 @@ class GameEngine(
     companion object {
         const val STEP = 1f / 60f
         const val MAX_SHOTS_PER_STEP = 4
+        /** Above this many shots/s the tower fires in batches: no projectile objects, damage is resolved per tick. */
+        const val BATCH_FIRE_RATE = 60.0
         /**
          * Hull Integrity starts at 12 (was 100), so all enemy damage is scaled by 0.12 to keep the early
          * game identical. Counterfire reflects in pre-scale units and Drain heals in post-scale units, so
@@ -118,6 +121,15 @@ class GameEngine(
         const val MINE_SPLASH = 0.12f
         const val BOUNCE_RANGE = 0.35f
         const val WALL_OFFSET = 0.14f
+        /** Mobs spawn on a rectangle this far outside the field and charge straight at the tower. */
+        const val SPAWN_MARGIN = 0.06f
+        /** Spawn points closer than this to the tower are rejected (nothing appears on top of it). */
+        const val MIN_SPAWN_DIST = 0.45f
+        /** Ranged mobs stop this far from the tower centre and shoot. */
+        const val RANGED_STANDOFF = 0.5f
+        /** Seconds between contact hits while a melee mob touches the tower (bosses: [BOSS_CONTACT_COOLDOWN]). */
+        const val CONTACT_COOLDOWN = 1f
+        const val BOSS_CONTACT_COOLDOWN = 1.5f
         // Ultimate Weapons
         const val CHRONO_RADIUS = 0.6f
         const val SWAMP_RADIUS = 0.18f
@@ -141,12 +153,10 @@ class GameEngine(
         set(v) { field = v.coerceIn(1.2f, 3f) }
     val towerX = 0.5f
     val towerY get() = worldH - 0.16f
-    /** Line where contact mobs hit the tower. */
-    val towerLineY get() = towerY - TOWER_RADIUS - 0.02f
-    /** Line of the Wall (Shield tab) above the tower. */
-    val wallLineY get() = towerLineY - WALL_OFFSET
-    /** Backwards-compatible name: the line contact mobs currently stop at. */
-    val wallY get() = if (wallUp) wallLineY else towerLineY
+    /** Radius of the Wall (Shield tab): a ring around the tower; mobs press on it while it stands. */
+    val wallRadius get() = TOWER_RADIUS + 0.02f + WALL_OFFSET
+    /** True while [m] is inside the visible field (off-field spawns cannot be targeted or hit by UWs). */
+    fun onField(m: Mob) = m.x > -m.radius && m.x < 1f + m.radius && m.y > -m.radius && m.y < worldH + m.radius
 
     val mobs = ArrayList<Mob>()
     val shots = ArrayList<Shot>()
@@ -161,6 +171,15 @@ class GameEngine(
     var health = stats.maxHealth; private set
     var cash = stats.startingCash; private set
     private var fireCooldown = 0f
+    /** Fractional shots carried between ticks in batched (minigun) mode. */
+    private var fireAccum = 0.0
+    /** True for ~0.1 s after a batched volley; the view draws a continuous tracer + muzzle flash to ([streamX], [streamY]). */
+    var streamTimer = 0f; private set
+    var streamX = 0f; private set
+    var streamY = 0f; private set
+    // Batched-fire scratch state (reused every tick: no per-shot allocation).
+    private val batchExclude = ArrayList<Mob>(8)
+    private var rollCrit = 0
     private var rapidTimer = 0f
     var wallHp = stats.wallMaxHp; private set
     private var wallDownTimer = 0f
@@ -417,7 +436,30 @@ class GameEngine(
         return (wave - (1 + rng.nextInt(stats.degradeMaxWaves.coerceAtLeast(1)))).coerceAtLeast(1)
     }
 
-    fun spawnMob(shape: MobShape, x: Float = 0.08f + rng.nextFloat() * 0.84f, y: Float? = null, child: Boolean = false): Mob {
+    /** Random point on the rectangle just outside the field, at least [MIN_SPAWN_DIST] from the tower. */
+    private fun perimeterSpawn(): Pair<Float, Float> {
+        val w = 1f + 2 * SPAWN_MARGIN; val h = worldH + 2 * SPAWN_MARGIN
+        repeat(30) {
+            var d = rng.nextFloat() * 2 * (w + h)
+            val px: Float; val py: Float
+            if (d < w) { px = -SPAWN_MARGIN + d; py = -SPAWN_MARGIN }
+            else { d -= w
+                if (d < h) { px = 1f + SPAWN_MARGIN; py = -SPAWN_MARGIN + d }
+                else { d -= h
+                    if (d < w) { px = 1f + SPAWN_MARGIN - d; py = worldH + SPAWN_MARGIN }
+                    else { d -= w; px = -SPAWN_MARGIN; py = worldH + SPAWN_MARGIN - d } } }
+            if (hypot(px - towerX, py - towerY) >= MIN_SPAWN_DIST) return px to py
+        }
+        return towerX to -SPAWN_MARGIN
+    }
+
+    /**
+     * Spawns a mob. With neither [x] nor [y] it appears at a random point around the field's edge and
+     * charges the tower; tests and splitting pass explicit coordinates.
+     */
+    fun spawnMob(shape: MobShape, x: Float? = null, y: Float? = null, child: Boolean = false): Mob {
+        val (px, py) = if (x == null && y == null) perimeterSpawn()
+            else (x ?: (0.08f + rng.nextFloat() * 0.84f)) to (y ?: -0.05f)
         val sw = rollStatWave()
         val hpWave = if (stats.bulkSkip > 0 && rng.nextDouble() < stats.bulkSkip) (sw - 1).coerceAtLeast(1) else sw
         val dmgWave = if (stats.forceSkip > 0 && rng.nextDouble() < stats.forceSkip) (sw - 1).coerceAtLeast(1) else sw
@@ -427,7 +469,7 @@ class GameEngine(
         val m = Mob(
             look = look, profile = prof, maxHp = hp,
             damage = WaveRules.damageScale(dmgWave) * prof.damage * stageDef.damageMult * ENEMY_DAMAGE_SCALE,
-            x = x, y = y ?: -0.05f,
+            x = px, y = py,
             speed = prof.speed * WaveRules.speedScale(sw) * stageDef.speedMult.toFloat() * worldH,
             radius = prof.radius * look.size.scale,
             bounty = WaveRules.bountyScale(wave) * prof.bounty * (if (child) 0.3 else 1.0),
@@ -445,9 +487,10 @@ class GameEngine(
         // Plain look: drawn as a thick circle outline only (see ShapeRenderer.drawBoss).
         val look = MobLook(MobShape.SPIRAL, 0, OutlineStyle.SOLID, SizeTier.LARGE)
         val hp = WaveRules.hpScale(wave) * prof.hp * stageDef.hpMult * (1 + wave / 100.0)
+        val (bx, by) = perimeterSpawn()
         val m = Mob(
             look, prof, hp, WaveRules.damageScale(wave) * prof.damage * stageDef.damageMult * ENEMY_DAMAGE_SCALE,
-            x = 0.5f, y = -0.1f, speed = prof.speed * worldH, radius = prof.radius,
+            x = bx, y = by, speed = prof.speed * worldH, radius = prof.radius,
             bounty = WaveRules.bossReward(wave), cash = WaveRules.cashScale(wave) * 25, isBoss = true, statWave = wave,
         )
         mobs += m
@@ -461,17 +504,9 @@ class GameEngine(
     }
 
     // ------------------------------------------------------------------ mobs
-    /** X on the straight spawn -> tower line at the mob's current depth (no lateral movement). */
-    fun pathX(m: Mob): Float {
-        val dy = towerY - m.spawnY
-        val x = if (dy > 1e-4f) m.spawnX + (m.y - m.spawnY) * (towerX - m.spawnX) / dy else m.spawnX
-        return x.coerceIn(m.radius, 1f - m.radius)
-    }
-
     private fun updateMobs(dt: Float) {
-        val standoffY = worldH * 0.42f
-        val contactLine = wallY
-        for (m in mobs) {
+        // Snapshot: kills (burn ticks) can add split children to [mobs] mid-loop.
+        for (m in mobs.toList()) {
             if (!m.alive) continue
             m.age += dt
             if (Stats.enabled) {
@@ -492,32 +527,33 @@ class GameEngine(
                 if (!m.alive) continue
             }
             if (m.profile.regen > 0 && m.hp < m.maxHp) m.hp = (m.hp + m.maxHp * m.profile.regen * dt).coerceAtMost(m.maxHp)
-            val stopY = if (m.profile.ranged) standoffY else contactLine - m.radius
-            // Wall fell: mobs that were pressing on it resume their descent.
-            if (m.engaged && !m.profile.ranged && m.y < stopY - 0.005f) m.engaged = false
+            // Radial seek: every mob heads straight for the tower centre. It stops when its circle touches the
+            // tower (or the Wall ring while the Wall stands); ranged mobs stop at a standoff distance and shoot.
+            val dx = towerX - m.x; val dy = towerY - m.y
+            val dist = hypot(dx, dy)
+            val stopDist = if (m.profile.ranged) RANGED_STANDOFF else (if (wallUp) wallRadius else TOWER_RADIUS) + m.radius
+            // Knocked back (or the Wall fell): a melee mob that is no longer touching resumes its charge.
+            if (m.engaged && !m.profile.ranged && dist > stopDist + 0.005f) m.engaged = false
             if (!m.engaged) {
                 var v = m.speed * slowFactor(m)
                 if (m.profile.movement == Movement.DASH_PAUSE) v *= if ((m.age % 1.2f) < 0.6f) 2.2f else 0.05f
-                // Straight approach: speed is measured along the spawn -> tower line.
-                val dy = towerY - m.spawnY
-                m.y += if (dy > 1e-4f) v * dt * dy / hypot(towerX - m.spawnX, dy) else v * dt
-                if (m.y >= stopY) {
-                    m.y = stopY; m.engaged = true; m.attackTimer = 0.2f
+                val step = minOf(v * dt, (dist - stopDist).coerceAtLeast(0f))
+                if (dist > 1e-5f) { m.x += dx / dist * step; m.y += dy / dist * step }
+                if (dist - step <= stopDist + 1e-4f) {
+                    m.engaged = true; m.attackTimer = 0.2f
                     if (!m.reachedCounted) { m.reachedCounted = true; runStats.enemiesReached++ }
                 }
-                m.x = pathX(m)
             } else {
-                m.x = pathX(m)   // knock-back while engaged slides back along the same line
                 m.attackTimer -= dt * slowFactor(m)
                 if (m.attackTimer <= 0f) {
                     if (m.profile.ranged) {
                         m.attackTimer = 2.2f
-                        val dx = towerX - m.x; val dy = towerY - m.y
-                        val d = hypot(dx, dy).coerceAtLeast(0.01f)
+                        val d = dist.coerceAtLeast(0.01f)
                         val s = 0.55f * worldH
                         enemyShots += EnemyShot(m.x, m.y, dx / d * s, dy / d * s, m.damage, m.profile.damageType == DamageType.PIERCING, m)
                     } else {
-                        m.attackTimer = if (m.isBoss) 1.5f else 1f
+                        // Contact damage: keeps hitting on a cooldown while touching (no kamikaze).
+                        m.attackTimer = if (m.isBoss) BOSS_CONTACT_COOLDOWN else CONTACT_COOLDOWN
                         hurtTower(m.damage, m.profile.damageType == DamageType.PIERCING, m)
                     }
                 }
@@ -586,11 +622,12 @@ class GameEngine(
     }
     val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0)
 
+    private fun distToTower(m: Mob) = hypot(m.x - towerX, m.y - towerY)
     private fun inRange(m: Mob) = hypot(m.x - towerX, m.y - towerY) <= stats.range + m.radius
 
     private fun pickTarget(exclude: Collection<Mob> = emptyList()): Mob? {
         var best: Mob? = null
-        for (m in mobs) if (m.alive && m.y > -m.radius && inRange(m) && m !in exclude && (best == null || m.y > best.y)) best = m
+        for (m in mobs) if (m.alive && onField(m) && inRange(m) && m !in exclude && (best == null || distToTower(m) < distToTower(best))) best = m
         return best
     }
 
@@ -601,6 +638,9 @@ class GameEngine(
             health += gain
             runStats.healRegen += gain
         }
+        if (streamTimer > 0f) streamTimer -= dt
+        if (effectiveFireRate > BATCH_FIRE_RATE) { fireBatched(dt); return }
+        fireAccum = 0.0
         fireCooldown -= dt
         // Several shots per 1/60 s step at high rates (40/s workshop, x3 Rapid Fire, research):
         // up to MAX_SHOTS_PER_STEP per step, i.e. 240 shots/s max at 1x speed.
@@ -619,16 +659,83 @@ class GameEngine(
                 val kind = if (ti == 0) DamageKind.TOWER else DamageKind.MULTISHOT
                 runStats.shotsAttempted++
                 if (stats.lightSpeed) {
-                    if (fired == 1) addFx(Fx(FxKind.BEAM, towerX, towerY - TOWER_RADIUS, t.x, t.y, 0.08f, crit))
+                    if (fired == 1) addFx(Fx(FxKind.BEAM, towerX, towerY, t.x, t.y, 0.08f, crit))
                     hit(t, dmg, HitSource.TOWER, kind, crit)
                 } else {
-                    shots += Shot(towerX, towerY - TOWER_RADIUS, t, dmg, crit, kind)
+                    shots += Shot(towerX, towerY, t, dmg, crit, kind)
                 }
             }
         }
         if (fireCooldown < -STEP) fireCooldown = 0f
         shotsFired += fired
         if (Stats.enabled) runStats.shotsFired += fired
+    }
+
+    /** Number of proc events for [shots] independent rolls at [chance] (floor + Bernoulli remainder; no allocation). */
+    private fun procEvents(chance: Double, shots: Int): Int {
+        if (chance <= 0.0 || shots <= 0) return 0
+        val expected = chance * shots
+        val whole = expected.toInt()
+        return minOf(shots, whole + if (rng.nextDouble() < expected - whole) 1 else 0)
+    }
+
+    /** Total damage of [n] shots of [base] with per-shot crit / super-crit rolls; sets [rollCrit] to the highest crit level. */
+    private fun rollBatch(base: Double, n: Int): Double {
+        var total = 0.0; rollCrit = 0
+        for (i in 0 until n) {
+            if (rng.nextDouble() >= stats.critChance) { total += base; continue }
+            val c = base * stats.critFactor
+            if (rng.nextDouble() < stats.superCritChance) { total += c * stats.superCritFactor; rollCrit = 2 }
+            else { total += c; if (rollCrit < 1) rollCrit = 1 }
+        }
+        return total
+    }
+
+    /**
+     * Minigun mode (> [BATCH_FIRE_RATE] shots/s). Fractional shots accumulate each tick; k = floor(accum) shots are
+     * resolved as hitscan damage on the nearest targets, with no projectile objects. Each target takes only as many
+     * shots as it needs to die (the rest go to the next), crits are rolled per shot, and bounce / chain / splash /
+     * multishot / rapid-fire / knockback / rend procs scale with the number of shots.
+     */
+    private fun fireBatched(dt: Float) {
+        fireAccum += effectiveFireRate * dt
+        var k = fireAccum.toInt()
+        fireAccum -= k
+        if (k <= 0) return
+        if (pickTarget() == null) { fireAccum = 0.0; return }   // nothing in range: do not bank shots
+        fireCooldown = 0f
+        shotsFired += k
+        if (Stats.enabled) runStats.shotsFired += k
+        if (stats.rapidChance > 0 && !rapidActive && rng.nextDouble() < 1.0 - (1.0 - stats.rapidChance).pow(k)) rapidTimer = stats.rapidDuration
+        var guard = k
+        while (k > 0 && guard-- > 0) {
+            val target = pickTarget() ?: break
+            val perShot = firestrikeDamage(effectiveDamage, target.x, target.y)
+            val eff = perShot * (1 + target.rend) * chronoVulnerability(target) * (1 + stats.critChance * (stats.critFactor - 1))
+            val need = ((target.hp + target.shield) / eff.coerceAtLeast(1e-12)).let { if (it >= k) k else it.toInt() + 1 }
+            val n = need.coerceIn(1, k)
+            k -= n
+            hitBatch(target, perShot, n, DamageKind.TOWER)
+            // Multishot: extra targets get the same number of shots, scaled by the multishot chance.
+            val extra = procEvents(stats.multishotChance, n)
+            if (extra > 0) {
+                batchExclude.clear(); batchExclude += target
+                repeat(stats.multishotTargets) {
+                    val t = pickTarget(batchExclude) ?: return@repeat
+                    batchExclude += t
+                    hitBatch(t, firestrikeDamage(effectiveDamage, t.x, t.y), extra, DamageKind.MULTISHOT)
+                }
+            }
+        }
+        streamTimer = 0.1f
+    }
+
+    private fun hitBatch(t: Mob, perShot: Double, n: Int, kind: DamageKind) {
+        if (Stats.enabled) runStats.shotsAttempted += n
+        val dmg = rollBatch(perShot, n)
+        if (Stats.enabled && n > 1) runStats.shotsHit += n - 1   // hit() counts the first
+        streamX = t.x; streamY = t.y
+        hit(t, dmg, HitSource.TOWER, kind, rollCrit, n)
     }
 
     /** Returns damage and crit level (0 none, 1 crit, 2 super crit). */
@@ -649,12 +756,12 @@ class GameEngine(
                 s.vx = dx / d; s.vy = dy / d
             } else {
                 s.target = null
-                for (m in mobs) if (m.alive && abs(m.x - s.x) < m.radius && abs(m.y - s.y) < m.radius) {
+                for (m in mobs.toList()) if (m.alive && abs(m.x - s.x) < m.radius && abs(m.y - s.y) < m.radius) {
                     hit(m, s.damage, HitSource.TOWER, s.kind, s.crit); s.alive = false; break
                 }
             }
             s.x += s.vx * sp * dt; s.y += s.vy * sp * dt
-            if (s.y < -0.2f || s.x < -0.1f || s.x > 1.1f) s.alive = false
+            if (s.y < -0.2f || s.y > worldH + 0.2f || s.x < -0.1f || s.x > 1.1f) s.alive = false
         }
         shots.removeAll { !it.alive }
     }
@@ -662,14 +769,16 @@ class GameEngine(
     private fun updateEnemyShots(dt: Float) {
         for (e in enemyShots) {
             e.x += e.vx * dt; e.y += e.vy * dt
-            val hitWall = wallUp && e.y >= wallLineY
-            if (hitWall || hypot(e.x - towerX, e.y - towerY) < TOWER_RADIUS) { hurtTower(e.damage, e.piercing, e.source); e.alive = false }
-            else if (e.y > worldH + 0.1f) e.alive = false
+            val ed = hypot(e.x - towerX, e.y - towerY)
+            val hitWall = wallUp && ed <= wallRadius
+            if (hitWall || ed < TOWER_RADIUS) { hurtTower(e.damage, e.piercing, e.source); e.alive = false }
+            else if (e.y > worldH + 0.1f || e.y < -0.2f || e.x < -0.2f || e.x > 1.2f) e.alive = false
         }
         enemyShots.removeAll { !it.alive }
     }
 
-    fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0) {
+    /** [shots] > 1 means [dmg] is the sum of that many tower shots (batched fire): per-shot procs scale with it. */
+    fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0, shots: Int = 1) {
         if (!m.alive) return
         var d = dmg * (1 + m.rend) * chronoVulnerability(m)
         val truePct = if (source == HitSource.TOWER || source == HitSource.BOUNCE) stats.trueDamage.coerceIn(0.0, 1.0) else 0.0
@@ -687,8 +796,8 @@ class GameEngine(
         m.hitFlash = 0.06f
         if (source != HitSource.OTHER) {
             if (stats.rendPerHit > 0) {
-                val add = minOf(stats.rendPerHit, stats.rendMax - m.rend)
-                m.rend = minOf(stats.rendMax, m.rend + stats.rendPerHit)
+                val add = minOf(stats.rendPerHit * shots, stats.rendMax - m.rend)
+                m.rend = minOf(stats.rendMax, m.rend + stats.rendPerHit * shots)
                 runStats.armorShredded += add
             }
             if (stats.lifesteal > 0) {
@@ -698,29 +807,45 @@ class GameEngine(
                 health += gain
                 runStats.healDrain += gain
             }
-            if (stats.knockbackChance > 0 && m.hp > 0 && rng.nextDouble() < stats.knockbackChance) knockBack(m, stats.knockbackForce.toFloat())
+            if (stats.knockbackChance > 0 && m.hp > 0 && rng.nextDouble() < (if (shots == 1) stats.knockbackChance else 1.0 - (1.0 - stats.knockbackChance).pow(shots))) knockBack(m, stats.knockbackForce.toFloat())
             if (stats.burnDps > 0 && stats.burnDuration > 0f) {
                 m.burnDps = stats.burnDps * stats.damage
                 m.burnLeft = stats.burnDuration
             }
         }
         if (m.hp <= 0) kill(m)
-        if (source == HitSource.TOWER && stats.bounceChance > 0 && rng.nextDouble() < stats.bounceChance) bounce(m, dmg)
-        if (source == HitSource.TOWER) chainLightning(m)
+        if (shots == 1) {
+            if (source == HitSource.TOWER && stats.bounceChance > 0 && rng.nextDouble() < stats.bounceChance) bounce(m, dmg)
+            if (source == HitSource.TOWER) chainLightning(m)
+        } else if (source == HitSource.TOWER) {
+            val per = dmg / shots
+            val bounces = procEvents(stats.bounceChance, shots)
+            if (bounces > 0) bounce(m, per * bounces)
+            chainLightning(m, shots)
+        }
         // Splash is numerical only (no particles/rings). Does not chain.
+        val splashEvents = when {
+            !(source == HitSource.TOWER || source == HitSource.BOUNCE) || stats.splashChance <= 0 -> 0
+            shots == 1 -> if (rng.nextDouble() < stats.splashChance) 1 else 0
+            else -> procEvents(stats.splashChance, shots)
+        }
         if ((source == HitSource.TOWER || source == HitSource.BOUNCE) && stats.splashChance > 0 &&
-            rng.nextDouble() < stats.splashChance && stats.splashPortion > 0) {
+            splashEvents > 0 && stats.splashPortion > 0) {
             val r = stats.splashRadius
-            val splash = dmg * stats.splashPortion
-            for (o in mobs) if (o.alive && o !== m && hypot(o.x - m.x, o.y - m.y) < r + o.radius) {
+            val splash = dmg / shots * splashEvents * stats.splashPortion
+            // Snapshot: a splash kill can split a mob, which adds children to [mobs] (was a ConcurrentModificationException).
+            for (o in mobs.toList()) if (o.alive && o !== m && hypot(o.x - m.x, o.y - m.y) < r + o.radius) {
                 runStats.splashHits++; hit(o, splash, HitSource.OTHER, DamageKind.SPLASH)
             }
         }
     }
 
-    private fun knockBack(m: Mob, force: Float) {
+    internal fun knockBack(m: Mob, force: Float) {
         if (Stats.enabled) runStats.r4.knockbacks++
-        m.y = (m.y - if (m.isBoss) force * 0.2f else force).coerceAtLeast(0.01f)
+        // Repulse pushes the mob straight away from the tower.
+        val dx = m.x - towerX; val dy = m.y - towerY; val d = hypot(dx, dy)
+        val push = if (m.isBoss) force * 0.2f else force
+        if (d > 1e-4f) { m.x += dx / d * push; m.y += dy / d * push } else m.y -= push
         if (!m.profile.ranged) m.engaged = false
     }
 
@@ -808,7 +933,7 @@ class GameEngine(
         // Orbs
         for (i in 0 until stats.orbs) {
             val (ox, oy) = orbPosition(i)
-            for (m in mobs) if (m.alive && m.orbCooldown <= 0 && hypot(m.x - ox, m.y - oy) < m.radius + ORB_RADIUS) {
+            for (m in mobs.toList()) if (m.alive && m.orbCooldown <= 0 && hypot(m.x - ox, m.y - oy) < m.radius + ORB_RADIUS) {
                 m.orbCooldown = 0.4f; if (Stats.enabled) runStats.r4.orbHits++
                 hit(m, stats.orbDamage, HitSource.OTHER, DamageKind.SATELLITE)
             }
@@ -922,12 +1047,13 @@ class GameEngine(
     fun lighthouseMultiplierOn(m: Mob) = Ultimates.lighthouseMultiplier(beamsCovering(m), lighthouseFullCoverage)
 
     // ---- Chain Lightning: chance per tower hit
-    private fun chainLightning(from: Mob) {
+    private fun chainLightning(from: Mob, shots: Int = 1) {
         if (!has(Ultimate.CHAIN_LIGHTNING)) return
         val plus = ultimates.plus(Ultimate.CHAIN_LIGHTNING)
         val chance = uv(Ultimate.CHAIN_LIGHTNING, 2) + if (plus) 0.10 else 0.0
-        if (rng.nextDouble() >= chance) return
-        val dmg = effectiveDamage * uv(Ultimate.CHAIN_LIGHTNING, 0) * (if (plus) 2.0 else 1.0)
+        val events = if (shots == 1) (if (rng.nextDouble() < chance) 1 else 0) else procEvents(chance, shots)
+        if (events == 0) return
+        val dmg = effectiveDamage * uv(Ultimate.CHAIN_LIGHTNING, 0) * (if (plus) 2.0 else 1.0) * events
         var px = from.x; var py = from.y
         val hitSet = hashSetOf(from)
         repeat(uv(Ultimate.CHAIN_LIGHTNING, 1).toInt()) {
@@ -942,7 +1068,7 @@ class GameEngine(
     private fun updateUltimates(dt: Float) {
         if (goldenTimer > 0) goldenTimer -= dt
         if (chronoTimer > 0) chronoTimer -= dt
-        val anyMob = mobs.any { it.alive && it.y > 0 }
+        val anyMob = mobs.any { it.alive && onField(it) }
         for (uw in ultimates.unlocked) {
             val full = cooldownOf(uw) ?: continue
             val cd = (uwCooldown[uw] ?: 0f) - dt
@@ -955,7 +1081,7 @@ class GameEngine(
             beamTick -= dt
             if (beamTick <= 0f) {
                 beamTick += Ultimate.TICK_SECONDS
-                for (m in mobs.toList()) if (m.alive && m.y > 0) {
+                for (m in mobs.toList()) if (m.alive && onField(m)) {
                     val c = beamsCovering(m)
                     if (c.isNotEmpty()) hit(m, effectiveDamage * Ultimates.lighthouseMultiplier(c, lighthouseFullCoverage), HitSource.OTHER, DamageKind.LIGHTHOUSE)
                 }
@@ -978,17 +1104,18 @@ class GameEngine(
         // Death Wave
         if (pendingDeathWaves > 0) {
             deathWaveDelay -= dt
-            if (deathWaveDelay <= 0f) { deathWaves += DeathWave(towerLineY, 0.0); pendingDeathWaves--; deathWaveDelay = DEATH_WAVE_SPACING }
+            if (deathWaveDelay <= 0f) { deathWaves += DeathWave(TOWER_RADIUS, 0.0); pendingDeathWaves--; deathWaveDelay = DEATH_WAVE_SPACING }
         }
         for (w in deathWaves) {
-            w.y -= DEATH_WAVE_SPEED * worldH * dt
+            // Death Wave is an expanding ring centred on the tower (it used to sweep up the lane).
+            w.r += DEATH_WAVE_SPEED * worldH * dt
             val dmg = effectiveDamage * uv(Ultimate.DEATH_WAVE, 0)
-            for (m in mobs.toList()) if (m.alive && m !in w.hit && abs(m.y - w.y) < m.radius + 0.02f) {
+            for (m in mobs.toList()) if (m.alive && m !in w.hit && abs(distToTower(m) - w.r) < m.radius + 0.02f) {
                 w.hit += m
                 hit(m, dmg + w.stored, HitSource.OTHER, DamageKind.DEATH_WAVE)
                 if (!m.alive) w.stored = minOf(Ultimates.MAX_MULT, w.stored + m.maxHp * DEATH_WAVE_STORE * (if (ultimates.plus(Ultimate.DEATH_WAVE)) 3.0 else 1.0))
             }
-            if (w.y < -0.1f) w.alive = false
+            if (w.r > hypot(1f, worldH) + 0.1f) w.alive = false
         }
         deathWaves.removeAll { !it.alive }
         // Smart Missiles
@@ -1036,12 +1163,12 @@ class GameEngine(
     /** Fires a cooldown-based ultimate weapon now. Returns false if it had nothing to do. */
     fun trigger(uw: Ultimate): Boolean {
         if (!has(uw)) return false
-        val front = mobs.filter { it.alive && it.y > 0 }.maxByOrNull { it.y }
+        val front = mobs.filter { it.alive && onField(it) }.minByOrNull { distToTower(it) }
         when (uw) {
             Ultimate.GOLDEN_TOWER -> { goldenTimer = uv(uw, 1).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
             Ultimate.BLACK_HOLE -> {
                 front ?: return false
-                blackHoleX = front.x; blackHoleY = (front.y - 0.1f).coerceAtLeast(0.15f); blackHoleTimer = uv(uw, 1).toFloat()
+                blackHoleX = front.x; blackHoleY = front.y; blackHoleTimer = uv(uw, 1).toFloat()
             }
             Ultimate.DEATH_WAVE -> { pendingDeathWaves += uv(uw, 1).toInt(); deathWaveDelay = 0f }
             Ultimate.CHRONO_FIELD -> chronoTimer = uv(uw, 0).toFloat()
@@ -1049,7 +1176,7 @@ class GameEngine(
                 front ?: return false
                 val dmg = effectiveDamage * uv(uw, 0)
                 val n = uv(uw, 1).toInt()
-                repeat(n) { i -> missiles += Missile(towerX + (i - n / 2f) * 0.02f, towerY - TOWER_RADIUS, null, dmg) }
+                repeat(n) { i -> missiles += Missile(towerX + (i - n / 2f) * 0.02f, towerY, null, dmg) }
             }
             Ultimate.INNER_LAND_MINES -> {
                 uwMines.clear()

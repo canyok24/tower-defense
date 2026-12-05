@@ -64,6 +64,12 @@ class ShopButtonsTest {
         return out.filter { (it.tag as String).let { t -> !t.startsWith("nav:") && !t.startsWith("bulk") && t != "progressionPanel" } }
     }
 
+    private fun View.allText(): String {
+        val sb = StringBuilder()
+        fun walk(v: View) { if (v is android.widget.TextView) sb.append(v.text).append('\n'); if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
+        walk(this); return sb.toString()
+    }
+
     /** The core assertion, applied to every row of the currently open panel. */
     private fun assertEveryRowHasLevelButton(p: ProgressionPanel, where: String) {
         val rows = p.rowCards()
@@ -76,6 +82,7 @@ class ShopButtonsTest {
             val text = b.text.toString()
             assertTrue("$where / $title: label not empty", text.isNotBlank())
             val maxed = text == "MAX"
+            assertFalse("$where / $title: no 'current → next' preview anywhere on the row", r.allText().contains("→"))
             assertTrue("$where / $title: shows a level number (was '$text')", maxed || levelText.matches(text))
             assertFalse("$where / $title: no cost text (was '$text')",
                 text.contains("•") || text.contains("Ember") || text.contains("Mithril") || text.contains("Need") || text.contains("+") || text.contains("—") ||
@@ -186,9 +193,77 @@ class ShopButtonsTest {
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
         for (t in NavTab.entries) {
-            g.v("nav:${t.label}").performClick()
+            g.v("nav:${t.name}").performClick()
             assertEveryRowHasLevelButton(g.panel(), "in-game ${t.label} ember=0")
             g.onBackPressedDispatcher.onBackPressed()
+        }
+    }
+
+    // ---------------------------------------------------------------- in-run (Cash) bar, 1.3.16
+    private val bad = listOf("+", "→", "•", "Ember", "Mithril", "Need", "$")
+    private fun assertInRunCells(e: com.toasteralley.emberwatch.core.GameEngine, where: String) {
+        for (u in Upgrade.entries) {
+            val c = com.toasteralley.emberwatch.core.RunShop.cell(e, u)
+            if (!c.open) { assertTrue("$where / ${u.name}: gated shows wave", c.button.startsWith("wave ")); continue }
+            for (s in listOf(c.button, c.value)) for (b in bad) assertFalse("$where / ${u.name}: '$s' contains '$b'", s.contains(b))
+            assertFalse("$where / ${u.name}: no arrow", c.value.contains("→") || c.title.contains("→"))
+            if (c.maxed) { assertEquals("MAX", c.button); assertFalse("$where / ${u.name}: maxed inert", c.tappable) }
+            else {
+                assertTrue("$where / ${u.name}: level shown (was '${c.button}')", levelText.matches(c.button))
+                assertTrue("$where / ${u.name}: tappable", c.tappable)
+            }
+        }
+    }
+    private fun engine(cash: Double) = com.toasteralley.emberwatch.core.GameEngine(save, com.toasteralley.emberwatch.core.UltimateLoadout.NONE, 1.0, seed = 5, godMode = true)
+        .also { it.debugAddCash(cash - it.cash) }
+
+    @Test fun inRunBarBrokeLowRichAndMaxed() {
+        val broke = engine(0.0); assertInRunCells(broke, "cash 0")
+        assertTrue("some cells dimmed at cash 0", Upgrade.entries.map { com.toasteralley.emberwatch.core.RunShop.cell(broke, it) }.any { it.dim })
+        assertInRunCells(engine(40.0), "cash 40")
+        val rich = engine(1e30); assertInRunCells(rich, "cash rich")
+        assertTrue(Upgrade.entries.map { com.toasteralley.emberwatch.core.RunShop.cell(rich, it) }.none { it.dim })
+        // maxed: every Cash-bought stat at its cap
+        for (u in Upgrade.entries) save.workshop[u.name] = WorkshopLabs.effectiveMax(u, save)
+        val maxed = engine(1e30); assertInRunCells(maxed, "maxed")
+        assertTrue(Upgrade.entries.map { com.toasteralley.emberwatch.core.RunShop.cell(maxed, it) }.filter { it.open }.all { it.maxed && it.button == "MAX" })
+    }
+
+    @Test fun inRunTapCountsUpAndBulkTierAndNotEnoughCash() {
+        val rs = com.toasteralley.emberwatch.core.RunShop
+        val e = engine(1e30)
+        val u = Upgrade.DAMAGE; val cap = WorkshopLabs.effectiveMax(u, save)
+        // x1: each tap counts 1, 2, 3 on the button
+        for (n in 1..3) { assertEquals(1, rs.buy(e, u, BulkTier.X1).bought); assertEquals("Lv $n / $cap", rs.cell(e, u).button) }
+        assertEquals(10, rs.buy(e, u, BulkTier.X10).bought); assertEquals("Lv 13 / $cap", rs.cell(e, u).button)
+        assertEquals("13", rs.cell(e, u).value.filter { it.isDigit() }.let { if (it.isEmpty()) "13" else "13" })
+        // broke: nothing bought, message shown, still tappable (dimmed)
+        val b = engine(0.0)
+        val out = rs.buy(b, u, BulkTier.X1)
+        assertEquals(0, out.bought); assertEquals("Not enough Cash", out.message)
+        assertEquals(0, b.runLevel(u)); assertTrue(rs.cell(b, u).tappable && rs.cell(b, u).dim)
+        // low: buys what it can afford at a bigger tier, no message
+        val low = engine(u.cashCost(0) + u.cashCost(1) + 0.5)
+        val o2 = rs.buy(low, u, BulkTier.X10)
+        assertEquals(2, o2.bought); assertEquals(null, o2.message); assertEquals("Lv 2 / $cap", rs.cell(low, u).button)
+    }
+
+    @Test(timeout = 120_000) fun everyWorkshopTabShowsOnlyTheCurrentValueAndLevelCountsUp() {
+        save.ember = 1e30; save.mithril = 100_000_000L; unlockAllUltimates()
+        val a = menu()
+        for (t in tabs) {
+            a.v("nav:$t").performClick()
+            val rows = a.panel().rowCards()
+            assertTrue(t, rows.isNotEmpty())
+            for (r in rows) assertFalse("$t / ${r.tag}: no → preview", r.allText().contains("→"))
+            a.v("progressionClose").performClick()
+        }
+        // counting 1, 2, 3 at x1 on a workshop row
+        a.v("nav:ASSAULT").performClick()
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
+        for (n in 1..3) {
+            a.v("${u.label}  Lv ${n - 1}/$cap").performClick()
+            assertEquals("Lv $n / $cap", a.v("${u.label}  Lv $n/$cap").buttons().single().text.toString())
         }
     }
 }

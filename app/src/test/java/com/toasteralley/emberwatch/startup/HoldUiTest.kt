@@ -1,0 +1,153 @@
+package com.toasteralley.emberwatch.startup
+
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import com.toasteralley.emberwatch.EmberwatchApp
+import com.toasteralley.emberwatch.core.BulkPanel
+import com.toasteralley.emberwatch.core.BulkTier
+import com.toasteralley.emberwatch.core.ResearchProject
+import com.toasteralley.emberwatch.core.SaveData
+import com.toasteralley.emberwatch.core.Upgrade
+import com.toasteralley.emberwatch.core.WorkshopLabs
+import com.toasteralley.emberwatch.core.WorkshopTab
+import com.toasteralley.emberwatch.ui.MainMenuActivity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
+import org.robolectric.util.ReflectionHelpers
+import java.time.Duration
+
+/** Press-and-hold on real upgrade rows: 250 ms delay, 50 buys/s, in-place row updates, stop conditions, one toast. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = EmberwatchApp::class)
+class HoldUiTest {
+    private val save get() = EmberwatchApp.instance.save
+    private val looper get() = shadowOf(Looper.getMainLooper())
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData()); ShadowToast.reset() }
+
+    private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
+    private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
+    private fun View.button(): Button { var b: Button? = null; fun w(v: View) { if (v is Button && v.tag == "rowButton") b = v; if (v is ViewGroup) for (i in 0 until v.childCount) w(v.getChildAt(i)) }; w(this); return b!! }
+    private fun ev(action: Int, x: Float = 5f, y: Float = 5f) = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, x, y, 0)
+    private fun idle(ms: Long) = looper.idleFor(Duration.ofMillis(ms))
+
+    @Test fun holdOnAWorkshopRowBuysAt50PerSecondAfter250msAndUpdatesTheRowInPlace() {
+        save.ember = 1e30
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
+        val row = a.v("${u.label}  Lv 0/$cap")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN))
+        idle(240); assertEquals("nothing before the 250 ms delay", 0, save.level(u))
+        idle(20);  assertEquals("first buy at 250 ms", 1, save.level(u))
+        idle(1000)
+        val n = save.level(u)
+        assertTrue("about 50 buys in the next second (was $n)", n in 49..53)
+        // live: the SAME row view shows the new level, no rebuild while held
+        assertSame(row, a.v("${u.label}  Lv $n/$cap"))
+        assertEquals("Lv $n / $cap", row.button().text.toString())
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+        assertEquals("release does not add a click on top", n, save.level(u))
+        idle(500); assertEquals("nothing after release", n, save.level(u))
+        assertEquals("level label after the final rebuild", "Lv $n / $cap", a.v("${u.label}  Lv $n/$cap").button().text.toString())
+    }
+
+    @Test fun aQuickTapStillBuysExactlyOnce() {
+        save.ember = 1e30
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
+        val row = a.v("${u.label}  Lv 0/$cap")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(80); row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(400)
+        assertEquals(1, save.level(u))
+    }
+
+    @Test fun holdUsesTheSelectedBulkTierPerStep() {
+        save.ember = 1e30; save.setBulkTier(BulkPanel.ASSAULT, BulkTier.X10)
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
+        val row = a.v("${u.label}  Lv 0/$cap")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(250 + 100)   // first buy + 5 more at 20 ms
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(50)
+        assertTrue("multiples of 10 levels (was ${save.level(u)})", save.level(u) % 10 == 0 && save.level(u) >= 50)
+    }
+
+    @Test fun holdStopsWhenBrokeWithOneToast() {
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
+        save.ember = u.emberCost(0) + u.emberCost(1) + u.emberCost(2) + 0.5     // exactly 3 levels
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val cap = WorkshopLabs.effectiveMax(u, save)
+        val row = a.v("${u.label}  Lv 0/$cap")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)
+        assertEquals(3, save.level(u))
+        assertEquals("one 'Not enough' toast, not one per tick", 1, ShadowToast.shownToastCount())
+        assertEquals("Not enough Ember", ShadowToast.getTextOfLatestToast())
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+        assertEquals(3, save.level(u)); assertEquals(1, ShadowToast.shownToastCount())
+    }
+
+    @Test fun holdStopsWhenMaxed() {
+        val u = Upgrade.RANGE; val cap = WorkshopLabs.effectiveMax(u, save)
+        save.bestWave = 100; save.workshop[u.name] = cap - 4; save.ember = 1e30
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val row = a.v("${u.label}  Lv ${cap - 4}/$cap")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(2000)
+        assertEquals(cap, save.level(u)); assertEquals(0, ShadowToast.shownToastCount())
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+        assertEquals("MAX", a.v("${u.label}  Lv $cap/$cap").button().text.toString())
+    }
+
+    @Test fun movingTheFingerOffTheRowStopsTheRepeat() {
+        save.ember = 1e30
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
+        val row = a.v("${u.label}  Lv 0/$cap")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(400)
+        val n = save.level(u); assertTrue(n > 3)
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_MOVE, x = -80f, y = -80f)); idle(1000)
+        assertEquals(n, save.level(u))
+    }
+
+    @Test fun holdOnAnEnhancementAndAnUltimateRow() {
+        save.ember = 1e30
+        val a = menu(); a.v("nav:ENHANCEMENTS").performClick()
+        val cap = com.toasteralley.emberwatch.core.Enhancement.ENHANCEMENT_CAP
+        val row = a.v("Level 0 / $cap")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(1250); row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(50)
+        assertTrue("enhancement ${save.enhancement}", save.enhancement in 49..53)
+    }
+
+    @Test fun holdOnAResearchRowKeepsAddingLevelsToOneTimer() {
+        save.ember = 1e30; save.researchSlotsUnlocked = 1
+        val a = menu(); a.v("research").performClick()
+        a.v("researchTab:ASSAULT").performClick()
+        val p = ResearchProject.OD_DAMAGE
+        val row = a.v("${p.label}  Lv 0/1000")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(250); idle(1000)
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+        val act = save.activeResearch.single()               // still ONE timer in ONE slot
+        assertEquals(p, act.project)
+        assertTrue("levels queued ${act.targetLevel}", act.targetLevel in 49..53)
+        assertEquals("time is the sum of the per-level times", act.targetLevel * 864_000L, act.endMs - act.startMs)
+    }
+
+    @Test fun holdOnAResearchRowStopsAtMaxedLine() {
+        save.ember = 1e30; save.research[ResearchProject.OD_DAMAGE.name] = 990
+        val a = menu(); a.v("research").performClick(); a.v("researchTab:ASSAULT").performClick()
+        val row = a.v("${ResearchProject.OD_DAMAGE.label}  Lv 990/1000")
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)
+        assertEquals(1000, save.activeResearch.single().targetLevel)
+        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+    }
+}

@@ -112,7 +112,8 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     data class Quote(val levels: Int, val cost: Double, val durationMs: Long) { val any get() = levels > 0 }
 
     fun quote(p: ResearchProject, tier: BulkTier): Quote {
-        val lvl = save.level(p)
+        // A line already running is extended from the end of its batch, not from its current level.
+        val lvl = save.activeResearch.firstOrNull { it.project == p }?.targetLevel ?: save.level(p)
         val q = BulkBuy.quote(lvl, p.maxLevel, save.ember, tier) { cost(p, it) }
         var d = 0L
         for (i in 0 until q.levels) d = satAdd(d, duration(p, lvl + i))
@@ -132,6 +133,36 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         save.lifetime.spendEmber(EmberSpend.RESEARCH, q.cost)
         save.activeResearch += ActiveResearch(p, lvl + q.levels, at, satAdd(at, q.durationMs), s)
         return StartResult.Ok
+    }
+
+    /**
+     * Bulk research that also works on a line that is already running: levels are appended to the in-progress batch
+     * (Ember paid up front for the new levels, the single timer's end pushed back by their summed time). With no batch
+     * running this is [startBulk]. Holding a research button repeats this until the line is maxed, Ember runs out, or
+     * every slot is busy.
+     */
+    fun addLevels(p: ResearchProject, tier: BulkTier, bypass: Boolean = false): StartResult {
+        val a = save.activeResearch.firstOrNull { it.project == p } ?: return startBulk(p, tier, bypass)
+        if (p.isRetired) return StartResult.Blocked("Retired")
+        if (a.targetLevel >= p.maxLevel) return StartResult.Blocked("Maxed")
+        val q = quote(p, tier)
+        if (q.levels < 1) return StartResult.Blocked("Need Ember")
+        save.ember -= q.cost
+        save.lifetime.spendEmber(EmberSpend.RESEARCH, q.cost)
+        val i = save.activeResearch.indexOf(a)
+        save.activeResearch[i] = a.copy(targetLevel = a.targetLevel + q.levels, endMs = satAdd(a.endMs, q.durationMs))
+        return StartResult.Ok
+    }
+
+    /** True when [addLevels] can buy something right now (used by the row to enable its button). */
+    fun canAdd(p: ResearchProject, tier: BulkTier, bypass: Boolean = false): StartResult {
+        val a = save.activeResearch.firstOrNull { it.project == p } ?: return check(p, bypass)
+        return when {
+            p.isRetired -> StartResult.Blocked("Retired")
+            a.targetLevel >= p.maxLevel -> StartResult.Blocked("Maxed")
+            !quote(p, tier).any -> StartResult.Blocked("Need Ember")
+            else -> StartResult.Ok
+        }
     }
 
     private fun startAt(p: ResearchProject, bypass: Boolean, slot: Int?, at: Long, auto: Boolean = false): StartResult {

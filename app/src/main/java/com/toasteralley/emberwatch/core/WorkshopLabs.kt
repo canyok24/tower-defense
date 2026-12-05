@@ -71,7 +71,7 @@ object WorkshopLabs {
         // Continue the pre-cap formula. Upgrades whose cap is hit exactly at
         // maxLevel just keep using the same per-level rule.
         return when (u) {
-            Upgrade.ATTACK_SPEED -> 1.0 + 0.039 * l
+            Upgrade.ATTACK_SPEED -> Upgrade.fireRateAt(l)
             Upgrade.CRIT_CHANCE -> 0.01 * l
             Upgrade.RANGE -> 1.2 + 1.2 * l / 90.0
             Upgrade.MULTISHOT -> 0.5 * l / 110.0

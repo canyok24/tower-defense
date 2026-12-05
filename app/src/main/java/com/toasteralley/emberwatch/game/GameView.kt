@@ -3,16 +3,22 @@ package com.toasteralley.emberwatch.game
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowInsets
 import com.toasteralley.emberwatch.core.FxKind
 import com.toasteralley.emberwatch.core.GameEngine
+import com.toasteralley.emberwatch.core.HoldRepeater
+import com.toasteralley.emberwatch.core.HoldStep
+import com.toasteralley.emberwatch.core.RunShop
 import com.toasteralley.emberwatch.core.MobShape
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
@@ -20,6 +26,7 @@ import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.core.SecretGesture
 import com.toasteralley.emberwatch.core.Ultimate
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 
@@ -44,6 +51,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fun debugAvailable(): Boolean
         /** Player tapped the outlined chart icon next to pause. */
         fun onStatsRequested() {}
+        /** A short message for the player (e.g. "Not enough Cash"). */
+        fun onMessage(msg: String) {}
         /** A Chrono Leap rift just jumped [waves] waves. */
         fun onRiftLeap(waves: Int) {}
     }
@@ -218,24 +227,20 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.drawColor(Palette.BG)
         val e = engine
         c.save(); c.clipRect(0f, fieldTop, w, fieldBottom)
-        drawGrid(c)
+        // Plain black battlefield: no grid, no lane or path line.
+        c.drawColor(Color.BLACK)
         drawUltimatesUnder(c)
-        // tower contact line
-        stroke.color = Palette.STEEL; stroke.alpha = 120
-        c.drawLine(0f, sy(e.towerLineY), w, sy(e.towerLineY), stroke)
-        // Fortification (Shield tab): a steel bar whose brightness tracks its HP
+        // Fortification (Shield tab): a steel ring around the tower whose brightness tracks its HP
         if (e.stats.wallMaxHp > 0) {
             val frac = (e.wallHp / e.stats.wallMaxHp).toFloat().coerceIn(0f, 1f)
-            val wy = sy(e.wallLineY)
             if (e.wallUp) {
-                fill.color = Palette.STEEL; fill.alpha = (70 + 150 * frac).toInt()
-                c.drawRect(0f, wy, w, wy + 6 * density, fill)
-                fill.color = Palette.STEEL_LIGHT; fill.alpha = 255
-                c.drawRect(0f, wy, w * frac, wy + 2 * density, fill)
+                stroke.color = Palette.STEEL; stroke.alpha = (70 + 150 * frac).toInt(); stroke.strokeWidth = 5f * density
+                c.drawCircle(sx(e.towerX), sy(e.towerY), e.wallRadius * scale, stroke)
             } else {
-                stroke.color = Palette.STEEL; stroke.alpha = 60
-                c.drawLine(0f, wy, w, wy, stroke)
+                stroke.color = Palette.STEEL; stroke.alpha = 60; stroke.strokeWidth = 1f * density
+                c.drawCircle(sx(e.towerX), sy(e.towerY), e.wallRadius * scale, stroke)
             }
+            stroke.strokeWidth = 2f * density; stroke.alpha = 255
             fill.alpha = 255
         }
         // land mines: small coral crosses (tower-side, cheap)
@@ -273,6 +278,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawUltimatesOver(c)
         drawFx(c)
         drawTower(c)
+        drawStream(c)
         if (e.goldenTimer > 0f) {   // Golden Tower: gold ring around the tower
             stroke.color = Palette.GOLD; stroke.alpha = 220; stroke.strokeWidth = 3f * density
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * 1.5f, stroke)
@@ -291,23 +297,31 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (e.gameOver) drawOverlay(c, "THE WALL FELL", "Return to menu", null)
     }
 
-    private fun drawGrid(c: Canvas) {
-        stroke.color = Palette.STEEL; stroke.alpha = 18
-        val step = w / 8
-        var y = fieldTop; while (y < fieldBottom) { c.drawLine(0f, y, w, y, stroke); y += step }
-        var x = 0f; while (x <= w) { c.drawLine(x, fieldTop, x, fieldBottom, stroke); x += step }
+    /** Minigun mode (> 60 shots/s): a continuous jittering tracer from the tower to the current target plus a muzzle flash. */
+    private fun drawStream(c: Canvas) {
+        val e = engine
+        if (e.streamTimer <= 0f) return
+        val cx = sx(e.towerX); val cy = sy(e.towerY); val tx = sx(e.streamX); val ty = sy(e.streamY)
+        val d = hypot(tx - cx, ty - cy).coerceAtLeast(1f)
+        val ux = (tx - cx) / d; val uy = (ty - cy) / d
+        val flick = 0.6f + 0.4f * sin(e.time * 90f)
+        stroke.color = Palette.GOLD; stroke.alpha = (200 * flick).toInt(); stroke.strokeWidth = (2f + 2f * flick) * density
+        c.drawLine(cx + ux * GameEngine.TOWER_RADIUS * scale, cy + uy * GameEngine.TOWER_RADIUS * scale, tx, ty, stroke)
+        stroke.color = Palette.TEXT; stroke.alpha = (230 * flick).toInt(); stroke.strokeWidth = 1f * density
+        c.drawLine(cx + ux * GameEngine.TOWER_RADIUS * scale, cy + uy * GameEngine.TOWER_RADIUS * scale, tx, ty, stroke)
+        fill.color = Palette.GOLD; fill.alpha = (230 * flick).toInt()
+        c.drawCircle(cx + ux * GameEngine.TOWER_RADIUS * scale * 1.25f, cy + uy * GameEngine.TOWER_RADIUS * scale * 1.25f, 5f * density * flick, fill)
+        fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
     }
 
+    /** The tower is a plain filled circle with a thin outline ring. */
     private fun drawTower(c: Canvas) {
         val e = engine
         val cx = sx(e.towerX); val cy = sy(e.towerY); val r = GameEngine.TOWER_RADIUS * scale
-        // decagon body + hexagon core: on-brand, avoids circle/square/triangle/diamond
-        shapes.outline(c, MobShape.DECAGON, cx, cy, r * 1.5f, Palette.STEEL)
-        fill.color = Palette.BG_PANEL; fill.alpha = 255; c.drawCircle(cx, cy, r, fill)
-        shapes.outline(c, MobShape.HEXAGON, cx, cy, r, Palette.STEEL_LIGHT)
-        val pulse = 0.6f + 0.4f * sin(e.time * 3f)
-        fill.color = Palette.CORAL; fill.alpha = (255 * pulse).toInt(); c.drawCircle(cx, cy, r * 0.35f, fill)
-        fill.alpha = 255
+        fill.color = Palette.STEEL_LIGHT; fill.alpha = 255; c.drawCircle(cx, cy, r, fill)
+        stroke.color = Palette.TEXT; stroke.alpha = 255; stroke.strokeWidth = 1.5f * density
+        c.drawCircle(cx, cy, r, stroke)
+        stroke.strokeWidth = 2f * density
     }
 
     private fun drawFx(c: Canvas) {
@@ -392,17 +406,17 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         for (i in 0 until PER_PAGE) {
             val u = ups.getOrNull(page * PER_PAGE + i) ?: continue
             val r = upBtns[i]
-            val open = e.isRunUpgradeOpen(u); val maxed = e.isRunUpgradeMaxed(u)
-            val cost = e.runUpgradeCost(u)
-            button(c, r, "", open && !maxed && e.cash >= cost)
-            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.textSize = 11.5f * density
-            c.drawText(u.label, r.centerX(), r.top + r.height() * 0.32f, text)
-            text.color = Palette.STEEL_LIGHT; text.textSize = 10.5f * density
-            val lv = "Lv ${e.permanentLevel(u)}" + if (e.runLevel(u) > 0) "+${e.runLevel(u)}" else ""
-            c.drawText(lv + "  " + u.formatEnhanced(e.totalLevel(u), e.stats.enhancement, showBase = false), r.centerX(), r.top + r.height() * 0.58f, text)
-            text.color = Palette.TEXT_DIM
-            c.drawText(when { !open -> "wave ${u.gateWave}"; maxed -> "MAX"; else -> "$" + NumberFormat.compact(cost) },
-                r.centerX(), r.top + r.height() * 0.86f, text)
+            val cell = RunShop.cell(e, u)
+            // Unaffordable-but-open cells are faded, not disabled; locked and maxed ones are drawn inert.
+            button(c, r, "", cell.tappable && !cell.dim)
+            val fade = if (cell.dim) 110 else 255
+            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.alpha = fade; text.textSize = 11.5f * density
+            c.drawText(cell.title, r.centerX(), r.top + r.height() * 0.32f, text)
+            text.color = Palette.STEEL_LIGHT; text.alpha = fade; text.textSize = 10.5f * density
+            c.drawText(cell.value, r.centerX(), r.top + r.height() * 0.58f, text)
+            text.color = if (cell.tappable) Palette.TEXT else Palette.TEXT_DIM; text.alpha = fade
+            c.drawText(cell.button, r.centerX(), r.top + r.height() * 0.86f, text)
+            text.alpha = 255
             text.textAlign = Paint.Align.LEFT
         }
         } // end if (!collapsed)
@@ -469,7 +483,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun drawUltimatesOver(c: Canvas) {
         val e = engine
         stroke.color = Palette.CORAL; stroke.alpha = 200; stroke.strokeWidth = 4f * density
-        for (dw in e.deathWaves) c.drawLine(0f, sy(dw.y), w, sy(dw.y), stroke)
+        for (dw in e.deathWaves) c.drawCircle(sx(e.towerX), sy(e.towerY), dw.r * scale, stroke)
         stroke.strokeWidth = 2f * density
         stroke.color = Palette.TEXT; stroke.alpha = 230
         for (m in e.missiles) c.drawLine(sx(m.x), sy(m.y), sx(m.x - m.vx * 0.03f), sy(m.y - m.vy * 0.03f), stroke)
@@ -506,13 +520,54 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downAt = System.currentTimeMillis(); downX = ev.x; downY = ev.y }
+            MotionEvent.ACTION_DOWN -> { downAt = System.currentTimeMillis(); downX = ev.x; downY = ev.y; startHold(ev.x, ev.y) }
+            MotionEvent.ACTION_MOVE -> heldBtn?.let { if (!it.contains(ev.x, ev.y)) endHold() }
+            MotionEvent.ACTION_CANCEL -> endHold()
             MotionEvent.ACTION_UP -> {
                 val held = System.currentTimeMillis() - downAt
-                synchronized(engine) { tap(ev.x, ev.y, held) }
+                val swallow = endHold()          // a hold that auto-repeated must not also count as a tap
+                if (!swallow) synchronized(engine) { tap(ev.x, ev.y, held) }
             }
         }
         return true
+    }
+
+    // ---- press-and-hold auto-repeat on the in-run upgrade bar (250 ms delay, then 50 buys/s) ----
+    private var heldBtn: RectF? = null
+    private var holdRepeater: HoldRepeater? = null
+    private val holdTick = object : Runnable {
+        override fun run() {
+            val r = holdRepeater ?: return
+            val before = r.count
+            synchronized(engine) { r.advance(SystemClock.uptimeMillis()) }
+            if (r.count > before && r.shouldHaptic()) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (r.active) postDelayed(this, r.intervalMs)
+            else {
+                if (r.stopReason == HoldStep.BROKE) listener?.onMessage(RunShop.NOT_ENOUGH_CASH)   // once per hold
+                heldBtn = null
+            }
+        }
+    }
+
+    private fun startHold(x: Float, y: Float) {
+        val e = engine
+        if (e.gameOver || e.paused) return
+        val i = upBtns.indexOfFirst { it.contains(x, y) }
+        if (i < 0) return
+        val u = synchronized(e) { tabUpgrades().getOrNull(page * PER_PAGE + i) } ?: return
+        heldBtn = upBtns[i]
+        holdRepeater = HoldRepeater { RunShop.holdStep(e, u, e.save.bulkTier(RunShop.panelOf(u.tab))) }.also { it.press(SystemClock.uptimeMillis()) }
+        removeCallbacks(holdTick); postDelayed(holdTick, HoldRepeater.INITIAL_DELAY_MS)
+    }
+
+    /** Stops any hold; true when it had already repeated (the release then is not a tap). */
+    private fun endHold(): Boolean {
+        val r = holdRepeater ?: return false
+        removeCallbacks(holdTick)
+        val swallow = r.release() || r.repeating
+        if (r.stopReason == HoldStep.BROKE && !r.active && heldBtn != null) { /* toast already shown by the tick */ }
+        holdRepeater = null; heldBtn = null
+        return swallow
     }
 
     private fun tap(x: Float, y: Float, heldMs: Long) {
@@ -539,7 +594,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             else -> {
                 tabBtns.forEachIndexed { i, r -> if (r.contains(x, y)) { tab = WorkshopTab.entries[i]; page = 0 } }
                 upBtns.forEachIndexed { i, r ->
-                    if (r.contains(x, y)) tabUpgrades().getOrNull(page * PER_PAGE + i)?.let { e.buyRunUpgrade(it) }
+                    if (r.contains(x, y)) tabUpgrades().getOrNull(page * PER_PAGE + i)?.let { u ->
+                        val out = RunShop.buy(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
+                        out.message?.let { msg -> post { listener?.onMessage(msg) } }
+                    }
                 }
             }
         }

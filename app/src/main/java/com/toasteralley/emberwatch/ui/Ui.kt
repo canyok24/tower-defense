@@ -41,6 +41,15 @@ fun Context.label(text: CharSequence, sizeSp: Float = 15f, color: Int = Palette.
  *  [danger] paints the button coral (destructive actions such as debug Reset All). */
 fun Context.emberButton(text: CharSequence, enabled: Boolean = true, dim: Boolean = false, danger: Boolean = false, onClick: () -> Unit) = Button(this).apply {
     this.text = text; isAllCaps = false; textSize = 15f
+    setPadding(dp(14), dp(8), dp(14), dp(8))
+    minHeight = dp(44); minimumHeight = dp(44)
+    minWidth = dp(72); minimumWidth = dp(72)
+    styleEmber(enabled, dim, danger)
+    setOnClickListener { if (isEnabled) onClick() }
+}
+
+/** (Re)applies the enabled / dim / danger look of an [emberButton]; used for in-place row updates. */
+fun Button.styleEmber(enabled: Boolean, dim: Boolean = false, danger: Boolean = false) {
     isEnabled = enabled
     isClickable = enabled
     setTextColor(if (enabled) Palette.TEXT else Palette.TEXT_DIM)
@@ -54,20 +63,23 @@ fun Context.emberButton(text: CharSequence, enabled: Boolean = true, dim: Boolea
         enabled -> Palette.STEEL_LIGHT
         else -> Palette.STEEL
     }
-    background = roundedBg(bg, stroke, dp(10).toFloat())
-    if (dim && enabled) alpha = 0.6f
-    setPadding(dp(14), dp(8), dp(14), dp(8))
-    minHeight = dp(44); minimumHeight = dp(44)
-    minWidth = dp(72); minimumWidth = dp(72)
-    setOnClickListener { if (isEnabled) onClick() }
+    background = roundedBg(bg, stroke, context.dp(10).toFloat())
+    alpha = if (dim && enabled) 0.6f else 1f
 }
 
 /** A card row: title + description on the left, an optional action button on the right.
  *  The WHOLE card is tappable (not just the small action button) so a long title cannot
  *  push the button off-screen and swallow the only click target. [tag] and
  *  contentDescription are the title, so tests and a11y can find the row. */
-fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean = false, danger: Boolean = false, onClick: () -> Unit): View =
-    LinearLayout(this).apply {
+fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean = false, danger: Boolean = false,
+                hold: Hold? = null, onHoldStep: () -> Unit = {}, onHoldEnd: () -> Unit = {}, onClick: () -> Unit): View {
+    /** A shop button that already shows "Lv 12 / 50" (or MAX) makes the title's own level suffix redundant. */
+    fun shownTitle(title: String, action: String?) =
+        if (action != null && (action.startsWith("Lv ") || action == "MAX")) title.replace(Regex("""\s+Lv \d+/\d+$"""), "") else title
+    val titleView = label(shownTitle(title, action), 16f, Palette.TEXT, bold = true).apply { setHorizontallyScrolling(false) }
+    val descView = label(desc, 13f, Palette.TEXT_DIM).apply { setHorizontallyScrolling(false); visibility = if (desc.isEmpty()) View.GONE else View.VISIBLE }
+    var button: Button? = null
+    val card = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         background = roundedBg(Palette.BG_PANEL, 0xFF223040.toInt(), dp(12).toFloat())
         setPadding(dp(14), dp(12), dp(12), dp(12))
@@ -80,12 +92,28 @@ fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, 
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            // A shop button that already shows "Lv 12 / 50" (or MAX) makes the title's own level suffix redundant.
-            val shown = if (action != null && (action.startsWith("Lv ") || action == "MAX")) title.replace(Regex("""\s+Lv \d+/\d+$"""), "") else title
-            addView(label(shown, 16f, Palette.TEXT, bold = true).apply { setHorizontallyScrolling(false) })
-            if (desc.isNotEmpty()) addView(label(desc, 13f, Palette.TEXT_DIM).apply { setHorizontallyScrolling(false) })
+            addView(titleView); addView(descView)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (action != null) addView(emberButton(action, enabled, dim, danger, onClick).apply { tag = "rowButton" }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(10) })
+        if (action != null) {
+            button = emberButton(action, enabled, dim, danger, onClick).apply { tag = "rowButton" }
+            addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(10) })
+        }
         if (enabled) setOnClickListener { onClick() }
     }
+    if (hold != null) {
+        /** In-place update after an auto-repeat buy: only this row's views change. */
+        val apply = { s: RowSpec ->
+            titleView.text = shownTitle(s.title, s.action)
+            descView.text = s.desc; descView.visibility = if (s.desc.isEmpty()) View.GONE else View.VISIBLE
+            card.tag = s.title; card.contentDescription = s.title
+            card.isClickable = s.enabled; card.isFocusable = s.enabled
+            button?.let { b -> b.text = s.action ?: b.text; b.styleEmber(s.enabled, s.dim, danger) }
+            card.setOnClickListener(if (s.enabled) View.OnClickListener { onClick() } else null)
+            card.isClickable = s.enabled
+        }
+        val touch = HoldTouch(card, hold, apply, onHoldStep, onHoldEnd, { msg -> android.widget.Toast.makeText(applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show() })
+        card.setOnTouchListener(touch)
+        button?.setOnTouchListener(touch)
+    }
+    return card
+}

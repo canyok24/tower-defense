@@ -28,11 +28,11 @@ enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon
     SHIELD("SHIELD", BulkPanel.SHIELD, R.drawable.ic_nav_shield, "Shield upgrades"),
     LEDGER("LEDGER", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Ledger upgrades"),
     ULTIMATES("ULTIMATES", BulkPanel.ULTIMATES, R.drawable.ic_nav_ultimates, "Ultimate weapons"),
-    ENHANCEMENTS("ENHANCEMENTS", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Enhancements");
+    ENHANCEMENTS("EMBERFORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Emberforge");
 }
 
 /**
- * Bottom bar with the five progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS.
+ * Bottom bar with the five progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE (enum key ENHANCEMENTS).
  * Each cell is an icon over a one-line label (auto-shrinks and ellipsizes on narrow phones), at least
  * 48 dp tall. Tags: "navBar" for the bar, "nav:ASSAULT" etc. per tab.
  */
@@ -55,14 +55,14 @@ class ProgressionBar(private val activity: Activity, private val onTab: (NavTab)
 
     private fun cell(t: NavTab) = LinearLayout(activity).apply {
         orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-        tag = "nav:${t.label}"; contentDescription = t.description
+        tag = "nav:${t.name}"; contentDescription = t.description
         minimumHeight = activity.dp(56)
         isClickable = true; isFocusable = true
         setPadding(activity.dp(1), activity.dp(2), activity.dp(1), activity.dp(2))
         addView(ImageView(activity).apply { setImageResource(t.icon); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
             LayoutParams(activity.dp(30), activity.dp(30)))
         addView(TextView(activity).apply {
-            text = t.label; tag = "navLabel:${t.label}"
+            text = t.label; tag = "navLabel:${t.name}"
             setTextColor(Palette.STEEL_LIGHT); typeface = android.graphics.Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             textSize = 10f
@@ -100,7 +100,7 @@ class ProgressionPanel(
     private val ticker = object : Runnable {
         override fun run() {
             if (!isOpen || current != BulkPanel.RESEARCH) return
-            EmberwatchApp.instance.tickResearch(); rebuild(); handler.postDelayed(this, 1000)
+            if (EmberwatchApp.instance.tickResearch()) onPurchase(); rebuild(); handler.postDelayed(this, 1000)
         }
     }
     val isOpen get() = visibility == View.VISIBLE
@@ -157,20 +157,27 @@ class ProgressionPanel(
 
     fun selectResearchTab(t: ResearchTab) { researchTab = t; researchQuery = ""; scroll.scrollTo(0, 0); rebuild() }
 
+    /** Header balance line only (cheap): refreshed after every auto-repeat buy while a button is held. */
+    private fun updateBalance() {
+        val p = current ?: return
+        val save = EmberwatchApp.instance.save
+        balance.text = when (p) {
+            BulkPanel.ULTIMATES -> "Mithril ${save.mithril}"
+            BulkPanel.RESEARCH -> "Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems}"
+            BulkPanel.ENHANCEMENTS -> "Ember ${NumberFormat.compact(save.ember)} · Emberforge Lv ${save.enhancement}"
+            else -> "Ember ${NumberFormat.compact(save.ember)}"
+        }
+    }
+
     fun rebuild() {
         val p = current ?: return
         val app = EmberwatchApp.instance
         val save = app.save
         title.text = when (p) {
             BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Ledger"
-            BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "Enhancements"; BulkPanel.RESEARCH -> "Research Bay"
+            BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "Emberforge"; BulkPanel.RESEARCH -> "Research Bay"
         }
-        balance.text = when (p) {
-            BulkPanel.ULTIMATES -> "Mithril ${save.mithril}"
-            BulkPanel.RESEARCH -> "Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems}"
-            BulkPanel.ENHANCEMENTS -> "Ember ${NumberFormat.compact(save.ember)} · Enhancement Lv ${save.enhancement}"
-            else -> "Ember ${NumberFormat.compact(save.ember)}"
-        }
+        updateBalance()
         selectorHost.removeAllViews()
         selectorHost.addView(activity.bulkSelector(save.bulkTier(p)) { setTier(it) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -179,8 +186,10 @@ class ProgressionPanel(
         val sink = object : RowSink {
             override fun note(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, activity.dp(8), 0, 0) }) }
             override fun section(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM, bold = true).apply { setPadding(0, activity.dp(16), 0, 0) }) }
-            override fun row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean, onClick: () -> Unit) {
-                list.addView(activity.row(title, desc, action, enabled, dim) { onClick(); persist(); onPurchase(); rebuild() })
+            override fun row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean, hold: Hold?, onClick: () -> Unit) {
+                list.addView(activity.row(title, desc, action, enabled, dim, hold = hold,
+                    onHoldStep = { updateBalance() },
+                    onHoldEnd = { persist(); onPurchase(); rebuild() }) { onClick(); persist(); onPurchase(); rebuild() })
             }
             override fun progress(fraction: Double) {
                 list.addView(ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {

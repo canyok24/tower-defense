@@ -72,8 +72,9 @@ abstract class ListScreenActivity : AppCompatActivity() {
 
     protected fun section(text: String) { list.addView(label(text, 13f, Palette.TEXT_DIM, bold = true).apply { setPadding(0, dp(16), 0, 0) }) }
     protected fun note(text: String) { list.addView(label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, dp(8), 0, 0) }) }
-    protected fun addRow(title: String, desc: String, action: String?, enabled: Boolean = true, dim: Boolean = false, danger: Boolean = false, onClick: () -> Unit = {}) =
-        list.addView(row(title, desc, action, enabled, dim, danger) { onClick(); app.persist(); build() })
+    protected fun addRow(title: String, desc: String, action: String?, enabled: Boolean = true, dim: Boolean = false, danger: Boolean = false,
+                         hold: com.toasteralley.emberwatch.ui.Hold? = null, onClick: () -> Unit = {}) =
+        list.addView(row(title, desc, action, enabled, dim, danger, hold, onHoldEnd = { app.persist(); build() }) { onClick(); app.persist(); build() })
     /** Segmented x1/x10/x25/x50/x100/Max toggle for [panel]; the choice is saved per panel. */
     protected fun addBulkSelector(panel: com.toasteralley.emberwatch.core.BulkPanel) {
         list.addView(bulkSelector(save.bulkTier(panel)) { save.setBulkTier(panel, it); app.persist(); build() },
@@ -83,7 +84,7 @@ abstract class ListScreenActivity : AppCompatActivity() {
     protected val sink: RowSink = object : RowSink {
         override fun note(text: String) { this@ListScreenActivity.note(text) }
         override fun section(text: String) { this@ListScreenActivity.section(text) }
-        override fun row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean, onClick: () -> Unit) { addRow(title, desc, action, enabled, dim, onClick = onClick) }
+        override fun row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean, hold: com.toasteralley.emberwatch.ui.Hold?, onClick: () -> Unit) { addRow(title, desc, action, enabled, dim, hold = hold, onClick = onClick) }
         override fun progress(fraction: Double) {
             list.addView(android.widget.ProgressBar(this@ListScreenActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 1000; progress = (fraction * 1000).toInt().coerceIn(0, 1000)

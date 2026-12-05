@@ -62,8 +62,8 @@ class WorkshopTest {
             Upgrade.RANGE to 90, Upgrade.MULTISHOT to 110, Upgrade.RAPID_FIRE to 60, Upgrade.BOUNCE_SHOT to 60,
             Upgrade.SUPER_CRIT to 95, Upgrade.REND_ARMOR to 60)
         for ((u, m) in expect) assertEquals(u.name, m, u.maxLevel)
-        assertEquals(40.0, Upgrade.ATTACK_SPEED.value(1000), 1e-9)
-        assertEquals(1.0 + 0.039 * 500, Upgrade.ATTACK_SPEED.value(500), 1e-9)
+        assertEquals(1000.0, Upgrade.ATTACK_SPEED.value(1000), 1e-9)
+        assertEquals(Math.pow(1000.0, 0.5), Upgrade.ATTACK_SPEED.value(500), 1e-9)
         assertEquals(0.90, Upgrade.CRIT_CHANCE.value(90), 1e-9); assertEquals(0.89, Upgrade.CRIT_CHANCE.value(89), 1e-9)
         assertEquals(1.5 + 0.08 * 175, Upgrade.CRIT_FACTOR.value(175), 1e-9)
         assertEquals(2.4, Upgrade.RANGE.value(90), 1e-9); assertTrue(Upgrade.RANGE.value(89) < 2.4)
@@ -82,12 +82,13 @@ class WorkshopTest {
 
     @Test fun highFireRateFiresSeveralShotsPerStep() {
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; workshop[Upgrade.DAMAGE.name] = 0 }
-        assertEquals(40.0, TowerStats.resolve(s).fireRate, 1e-9)
+        assertEquals(1000.0, TowerStats.resolve(s).fireRate, 1e-9)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.6f); m.hp = 1e300
         repeat(600) { e.step() }                               // 10 s
-        assertTrue("shots=${e.shotsFired}", e.shotsFired in 380..420)
-        // with research on top the per-step loop still keeps up (60/s ceiling -> 1 shot per step)
+        // 1000 shots/s in batches (floor(accum) per tick): ~10,000 shots in 10 s
+        assertTrue("shots=${e.shotsFired}", e.shotsFired in 9_900..10_100)
+        // with research on top the rate stays under the tower ceiling
         val r = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; research[ResearchProject.LAB_ATTACK_SPEED.name] = ResearchProject.LAB_ATTACK_SPEED.maxLevel }
         assertTrue(TowerStats.resolve(r).fireRate <= TowerStats.MAX_FIRE_RATE)
     }
@@ -248,12 +249,12 @@ class WorkshopTest {
         e.hurtTower(e.maxHealth * 0.3, piercing = false)           // 0.2 absorbed, 0.1 through
         assertFalse(e.wallUp)
         assertEquals(hp0 - e.maxHealth * 0.1, e.health, 1e-9)
-        assertTrue(e.wallLineY < e.towerLineY)
+        assertTrue(e.wallRadius > GameEngine.TOWER_RADIUS)
         // contact mobs stop at the wall while it stands
         val e2 = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 2)
         val m = e2.spawnMob(MobShape.ARROWHEAD, 0.5f, e2.worldH * 0.5f)
         repeat(60 * 20) { e2.step() }
-        if (m.alive && m.engaged && e2.wallUp) assertTrue(m.y <= e2.wallLineY)
+        if (m.alive && m.engaged && e2.wallUp) assertTrue(kotlin.math.hypot(m.x - e2.towerX, m.y - e2.towerY) >= e2.wallRadius + m.radius - 1e-3f)
     }
 
     @Test fun platingAndCounterfire() {

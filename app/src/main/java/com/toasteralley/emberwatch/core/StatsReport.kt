@@ -153,7 +153,7 @@ object StatsReport {
                 add("Damage per Ember earned", if (r.emberEarned > 0) n(total / r.emberEarned) else "—")
                 for ((u, k) in Stats.UPGRADE_DAMAGE) { val d = r.damageByKind[k.ordinal]; if (d > 0) add("  ${u.label} damage share", "${n(d)}${share(d, total)}") }
                 for (u in Ultimate.entries) if (r.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(r.damagePerActivation(u)))
-                add("Enhancement level", "${ctx.enhancementLevel} (x${"%.2f".format(Enhancement.multiplier(ctx.enhancementLevel))})")
+                add("Emberforge level", "${ctx.enhancementLevel} (x${"%.2f".format(Enhancement.multiplier(ctx.enhancementLevel))})")
             },
             sec(TRENDS) { seriesTrend(r.series, this); vsBest(r, ctx.bestRun, this) },
             sec(STAGES) {
@@ -287,7 +287,7 @@ object StatsReport {
                 add("Rush time saved", dur(l.rushTimeSavedMs))
                 add("Auto-research queued", n(l.autoQueued))
                 add("Mastery levels completed", n(l.masteryLevels))
-                add("Enhancement levels bought", n(l.enhancementLevelsBought))
+                add("Emberforge levels bought", n(l.enhancementLevelsBought))
                 for (t in WorkshopTab.entries) add("  Workshop ${t.label} levels bought", n(l.workshopLevelsBought[t.ordinal]))
                 for (t in WorkshopTab.entries) add("  In-run ${t.label} upgrades", n(l.boughtByTab[t.ordinal]))
             },
@@ -300,7 +300,7 @@ object StatsReport {
                 }
                 add("Best-return upgrade", l.bestReturnUpgrade()?.let { "${it.first.label} (${n(it.second)} dmg / Ember)" } ?: "—")
                 for (u in Ultimate.entries) if (l.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(l.damagePerActivation(u)))
-                add("Enhancement level", "${ctx.enhancementLevel} (x${"%.2f".format(Enhancement.multiplier(ctx.enhancementLevel))})")
+                add("Emberforge level", "${ctx.enhancementLevel} (x${"%.2f".format(Enhancement.multiplier(ctx.enhancementLevel))})")
             },
             sec(TRENDS) {
                 val h = l.history

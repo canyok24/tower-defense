@@ -145,7 +145,7 @@ class RobolectricMenuTest {
             "Research" to MasteryActivity::class.java,
             "Ultimates" to UltimatesActivity::class.java,
             "Gem Perks" to PerksActivity::class.java,
-            "Enhancement" to EnhancementActivity::class.java,
+            "Emberforge" to EnhancementActivity::class.java,
             "Store" to StoreActivity::class.java,
             "Settings" to SettingsActivity::class.java,
         )

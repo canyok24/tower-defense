@@ -64,17 +64,29 @@ class PerksActivity : ListScreenActivity() {
         if (!Gates.open(Gates.PERKS_WAVE, save, app.bypassGates)) { note("Locked: reach wave ${Gates.PERKS_WAVE}."); return }
         note("Gems come from Spiral Boss kills and first-time milestones (every 10 best-wave).")
         for (p in DiamondPerk.entries) {
-            val lvl = save.level(p); val cost = p.cost(lvl); val maxed = lvl >= p.maxLevel
-            addRow("${p.label}  Lv $lvl/${p.maxLevel}", p.description, if (maxed) "MAX" else "$cost Gems", !maxed && save.gems >= cost) {
-                if (save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1; save.lifetime.gemsSpentPerks += cost }
+            fun spec(): RowSpec {
+                val lvl = save.level(p); val cost = p.cost(lvl); val maxed = lvl >= p.maxLevel
+                return RowSpec("${p.label}  Lv $lvl/${p.maxLevel}", p.description, if (maxed) "MAX" else "$cost Gems", !maxed && save.gems >= cost)
             }
+            fun buy() {
+                val lvl = save.level(p); val cost = p.cost(lvl)
+                if (lvl < p.maxLevel && save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1; save.lifetime.gemsSpentPerks += cost }
+            }
+            val hold = Hold("Gems", {
+                val lvl = save.level(p)
+                if (lvl >= p.maxLevel) com.toasteralley.emberwatch.core.HoldStep.MAXED
+                else if (save.gems < p.cost(lvl)) com.toasteralley.emberwatch.core.HoldStep.BROKE
+                else { buy(); if (save.level(p) >= p.maxLevel) com.toasteralley.emberwatch.core.HoldStep.MAXED else com.toasteralley.emberwatch.core.HoldStep.CONTINUE }
+            }, ::spec)
+            val s = spec()
+            addRow(s.title, s.desc, s.action, s.enabled, hold = hold) { buy() }
         }
     }
 }
 
 /** 4. Enhancement window: global multiplier over everything (also the ENHANCEMENTS tab pop-up). */
 class EnhancementActivity : ListScreenActivity() {
-    override val screenTitle = "Enhancement"
+    override val screenTitle = "Emberforge"
     override fun buildRows() {
         addBulkSelector(BulkPanel.ENHANCEMENTS)
         EnhancementRows.build(sink)
@@ -151,7 +163,7 @@ class StoreActivity : ListScreenActivity() {
     override fun buildRows() {
         val owned = app.owned
         val now = System.currentTimeMillis()
-        note("All packs are permanent and stack multiplicatively with each other and with research and enhancement. " +
+        note("All packs are permanent and stack multiplicatively with each other and with research and Emberforge. " +
             "Current pack multiplier: x${"%.1f".format(EmberMultipliers.packs(owned))} · total Ember multiplier x${c(app.displayEmberMultiplier(now))}")
         for (p in Products.ALL) {
             val has = p.id in owned

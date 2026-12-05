@@ -53,9 +53,11 @@ data class TowerStats(
 
     companion object {
         const val BASE_PROJECTILE_SPEED = 1.1
+        /** Range Overdrive stops growing here: the field's diagonal is about 2.3, so this already covers all of it. */
+        const val MAX_RANGE = 4.0
         const val RAPID_FIRE_SECONDS = 2f
-        /** Tower fire-rate ceiling after research (workshop alone reaches 40/s). */
-        const val MAX_FIRE_RATE = 60.0
+        /** Tower fire-rate ceiling after research and Fire Rate extensions (workshop alone reaches 1000/s). */
+        const val MAX_FIRE_RATE = 1500.0
 
         /**
          * Resolution: workshop level = permanent + [runLevels] (in-run, indexed by
@@ -92,10 +94,13 @@ data class TowerStats(
             // Same multipliers for Hull Integrity and Core Repair (research, perk, enhancement).
             val healthMult = 1.08.pow(p(DiamondPerk.MULT_HEALTH)) *
                 ResearchProject.LAB_HEALTH.effect(r(ResearchProject.LAB_HEALTH)) * enh
-            val health = mastered(Upgrade.HULL_INTEGRITY, lv(Upgrade.HULL_INTEGRITY), Mastery.HULL_INTEGRITY_MASTERY) * healthMult
+            // Overdrive research (completed levels only): 100^(L/1000) per line, existing caps still clamp below.
+            fun od(rp: ResearchProject) = Overdrive.of(save, rp)
+            val health = mastered(Upgrade.HULL_INTEGRITY, lv(Upgrade.HULL_INTEGRITY), Mastery.HULL_INTEGRITY_MASTERY) * healthMult *
+                od(ResearchProject.OD_HULL)
             val dmg = mastered(Upgrade.DAMAGE, lv(Upgrade.DAMAGE), Mastery.DAMAGE_MASTERY) *
                 1.08.pow(p(DiamondPerk.MULT_DAMAGE)) *
-                ResearchProject.LAB_DAMAGE.effect(r(ResearchProject.LAB_DAMAGE)) * enh
+                ResearchProject.LAB_DAMAGE.effect(r(ResearchProject.LAB_DAMAGE)) * enh * od(ResearchProject.OD_DAMAGE)
             val rawCritChance = Upgrade.CRIT_CHANCE.value(lv(Upgrade.CRIT_CHANCE)) *
                 (1 + 0.04 * p(DiamondPerk.MULT_CRIT_RATE)) + 0.005 * p(DiamondPerk.ADV_CRIT_RATE) +
                 m(Mastery.CRIT_CHANCE_MASTERY)
@@ -118,11 +123,14 @@ data class TowerStats(
             val velocityToRate = if (lightSpeed) 1 + 0.03 * velocityLvl else 1.0
             val fireRate = WorkshopLabs.extendedValue(Upgrade.ATTACK_SPEED, lv(Upgrade.ATTACK_SPEED)) *
                 ResearchProject.LAB_ATTACK_SPEED.effect(r(ResearchProject.LAB_ATTACK_SPEED)) * velocityToRate *
-                (1 + m(Mastery.ATTACK_SPEED_MASTERY))
+                (1 + m(Mastery.ATTACK_SPEED_MASTERY)) * od(ResearchProject.OD_FIRE_RATE)
+            val odRange = od(ResearchProject.OD_RANGE)
+            val baseRange = v(Upgrade.RANGE)
+            val range = if (odRange == 1.0) baseRange else (baseRange * odRange).coerceAtMost(maxOf(baseRange, MAX_RANGE))
             return TowerStats(
                 maxHealth = health,
                 damage = dmg,
-                defense = chance(v(Upgrade.BARRIER) + m(Mastery.BARRIER_MASTERY), EnhancementCaps.BARRIER),
+                defense = chance(v(Upgrade.BARRIER) * od(ResearchProject.OD_BARRIER) + m(Mastery.BARRIER_MASTERY), EnhancementCaps.BARRIER),
                 defenseAbs = mag(v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY))),
                 fireRate = fireRate.coerceAtMost(MAX_FIRE_RATE),
                 critChance = mag(rawCritChance),
@@ -134,7 +142,7 @@ data class TowerStats(
                 lightSpeed = lightSpeed,
                 startingCash = mag(ResearchProject.STARTING_CASH.effect(r(ResearchProject.STARTING_CASH))),
                 enhancement = enh,
-                range = v(Upgrade.RANGE),
+                range = range,
                 damagePerMeter = mag(v(Upgrade.FIRESTRIKE)),
                 multishotChance = chance(v(Upgrade.MULTISHOT), EnhancementCaps.MULTISHOT_CHANCE),
                 multishotTargets = mx(s2(Upgrade.MULTISHOT), v(Upgrade.CHAIN_BARRAGE)).toInt(),
@@ -151,7 +159,7 @@ data class TowerStats(
                 splashRadius = (0.12 + 0.002 * lv(Upgrade.SPLASH)).toFloat(),
                 trueDamage = chance(v(Upgrade.TRUE_DAMAGE), EnhancementCaps.TRUE_DAMAGE),
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
-                regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)),
+                regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)) * od(ResearchProject.OD_REPAIR),
                 thorns = mag(v(Upgrade.COUNTERFIRE)),
                 lifesteal = chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL),
                 knockbackChance = chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE),
@@ -167,9 +175,9 @@ data class TowerStats(
                 mineDamage = dmg * mx(s2(Upgrade.CHARGES), v(Upgrade.CHARGE_YIELD)),
                 mineRadius = v(Upgrade.CHARGE_BLAST).toFloat(),
                 chargeDropChance = chance(v(Upgrade.CHARGE_DROP), EnhancementCaps.PARCEL),
-                emberGain = factor(v(Upgrade.BOUNTY_GAIN) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))),
-                tribute = factor(v(Upgrade.TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))),
-                interest = chance(v(Upgrade.INTEREST), EnhancementCaps.INTEREST) + m(Mastery.INTEREST_MASTERY),
+                emberGain = factor(v(Upgrade.BOUNTY_GAIN) * od(ResearchProject.OD_EMBER) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))),
+                tribute = factor(v(Upgrade.TRIBUTE) * od(ResearchProject.OD_TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))),
+                interest = chance(v(Upgrade.INTEREST) * od(ResearchProject.OD_INTEREST), EnhancementCaps.INTEREST) + m(Mastery.INTEREST_MASTERY),
                 waveStipend = mag(v(Upgrade.WAVE_STIPEND)),
                 waveEmber = mag(v(Upgrade.WAVE_BOUNTY)),
                 interestCapWaveCash = mag(v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY))),

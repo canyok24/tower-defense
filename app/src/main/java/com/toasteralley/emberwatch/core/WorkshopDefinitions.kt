@@ -35,7 +35,7 @@ enum class Upgrade(
     // ------------------------------------------------------------------ ASSAULT
     DAMAGE(WorkshopTab.ASSAULT, "Damage", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (cap 40/s at L1000)", 1000, 30.0, 1.15, 20.0, 1.18,
+    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (1/s at L0 up to 1000/s at L1000)", 1000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
@@ -110,7 +110,7 @@ enum class Upgrade(
     /** Primary effect at TOTAL level [l] (units in [format]). */
     fun value(l: Int): Double = when (this) {
         DAMAGE -> 10.0 * (1 + 0.25 * l) * 1.012.pow(l)
-        ATTACK_SPEED -> (1.0 + 0.039 * l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)
+        ATTACK_SPEED -> fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)
         CRIT_CHANCE -> (0.01 * l).coerceAtMost(0.90)
         CRIT_FACTOR -> 1.5 + 0.08 * l
         RANGE -> (1.2 + 1.2 * l / 90.0).coerceAtMost(2.4)
@@ -315,8 +315,14 @@ enum class Upgrade(
             return poly * kotlin.math.exp(PLATING_KICKER * over * over)
         }
         val PLATING_KICKER = kotlin.math.ln(2.15e7 / (0.6 * 6000 * (1 + 6000 / 40.0).pow(1.5)))
-        /** Workshop Fire Rate reaches this at L1000 (1 + 0.039 x 1000 = 40). */
-        const val MAX_WORKSHOP_FIRE_RATE = 40.0
+        /** Workshop Fire Rate reaches this at L1000 (1000x the base 1 shot/s). */
+        const val MAX_WORKSHOP_FIRE_RATE = 1000.0
+        /**
+         * Fire Rate (shots/s) at total level [l]: the larger of the old linear ramp (1 + 0.039 l, so early levels
+         * never get weaker) and a geometric ramp 1000^(l/1000), which is what takes it from 1/s to 1000/s.
+         * L1 1.04, L100 4.9, L250 10.8, L500 31.6, L750 177.8, L1000 1000.
+         */
+        fun fireRateAt(l: Int): Double = maxOf(1.0 + 0.039 * l, 1000.0.pow(l / 1000.0))
         fun ofTab(t: WorkshopTab) = entries.filter { it.tab == t && !it.retired }
         fun orbCount(l: Int) = ((l + 9) / 10).coerceAtMost(4)
         fun freeUpgradeFor(t: WorkshopTab) = when (t) {

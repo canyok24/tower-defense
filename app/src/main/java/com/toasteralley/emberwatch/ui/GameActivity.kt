@@ -72,7 +72,12 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     private var finished = false
     private var lastReward: com.toasteralley.emberwatch.core.StageReward? = null
     private val banker = object : Runnable {
-        override fun run() { bank(); handler.postDelayed(this, 5000) }
+        override fun run() {
+            bank()
+            // A finished Research Bay level (e.g. an Overdrive line) applies to the live run immediately.
+            if (app.tickResearch()) synchronized(engine) { engine.refreshFromSave(app.emberMultiplier()) }
+            handler.postDelayed(this, 5000)
+        }
     }
 
     // ---- Stats panel / Live stats ----
@@ -169,7 +174,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         item("Research", MasteryActivity::class.java)
         item("Ultimates", UltimatesActivity::class.java)
         item("Gem Perks", PerksActivity::class.java)
-        item("Enhancement", EnhancementActivity::class.java)
+        item("Emberforge", EnhancementActivity::class.java)
         item("Store", StoreActivity::class.java)
         item("Settings", SettingsActivity::class.java)
         list.addView(emberButton("Abandon run") { onQuit() }.apply { tag = "Abandon run" },
@@ -347,6 +352,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     }
 
     override fun onStatsRequested() { openStats() }
+    override fun onMessage(msg: String) { android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show() }
     override fun onCloseRequested() { closeStats() }
     override fun runPage(): StatsPage = synchronized(engine) {
         val r = engine.runStats

@@ -39,7 +39,7 @@ class DebugMenuActivity : ListScreenActivity() {
         list.addView(
             row(
                 "Reset All",
-                "Shop, Ultimates, Enhancement and Research Bay back to starting levels. Currencies, stages, history, perks, Mastery and research slots are kept.",
+                "Shop, Ultimates, Emberforge and Research Bay back to starting levels. Currencies, stages, history, perks, Mastery and research slots are kept.",
                 "Reset All",
                 enabled = true,
                 danger = true,
@@ -55,7 +55,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Open Research", "Mastery tab (endgame)", "Open") { startActivity(Intent(this, MasteryActivity::class.java)) }
         addRow("Open Ultimates", "Ultimate Weapons and Mithril", "Open") { startActivity(Intent(this, UltimatesActivity::class.java)) }
         addRow("Open Gem Perks", "Gem purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
-        addRow("Open Enhancement", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
+        addRow("Open Emberforge", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
         addRow("Open Store", "Ember packs and Mithril", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
         addRow("Open Stats", "Full-screen stats: lifetime and history", "Open") { startActivity(Intent(this, com.toasteralley.emberwatch.ui.StatsActivity::class.java)) }
         addRow("Open Settings", "Restore purchases / reset", "Open") { startActivity(Intent(this, SettingsActivity::class.java)) }
@@ -64,9 +64,9 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Bypass progression gates", "Opens every menu, research gate and stage", if (save.debugBypassGates) "ON" else "OFF") {
             save.debugBypassGates = !save.debugBypassGates
         }
-        addRow("Enhancement level", "${save.enhancement} (cap ${Enhancement.ENHANCEMENT_CAP}; may exceed cap to test enemy pools: " +
+        addRow("Emberforge level", "${save.enhancement} (cap ${Enhancement.ENHANCEMENT_CAP}; may exceed cap to test enemy pools: " +
             "${EnemyPool.DANGEROUS_UNLOCK_LEVEL}+ dangerous, ${EnemyPool.ALL_UNLOCK_LEVEL}+ all)", "Set") {
-            DebugTools.askNumber(this, "Enhancement level (0-100000)") { save.enhancement = it.toInt().coerceIn(0, 100_000); app.persist(); build() }
+            DebugTools.askNumber(this, "Emberforge level (0-100000)") { save.enhancement = it.toInt().coerceIn(0, 100_000); app.persist(); build() }
         }
         addRow("Stage ${save.selectedStage} best cleared wave", "${Stages.best(save, save.selectedStage)} (pays milestones up to it)", "Set") {
             DebugTools.askNumber(this, "Waves cleared on stage ${save.selectedStage}") {
@@ -209,7 +209,7 @@ class DebugMenuActivity : ListScreenActivity() {
     private fun showResetAllDialog() {
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Reset all progression?")
-            .setMessage("This resets every workshop row, locks all Ultimate weapons, clears Enhancement and Research Bay, cancels in-progress research, and returns Auto Restart, Chrono Leap, Rift Odds and Ghost Garrison toggles to their defaults. Ember, Gems, Mithril, stages, history, perks, Mastery and research slots are kept.")
+            .setMessage("This resets every workshop row, locks all Ultimate weapons, clears Emberforge and Research Bay, cancels in-progress research, and returns Auto Restart, Chrono Leap, Rift Odds and Ghost Garrison toggles to their defaults. Ember, Gems, Mithril, stages, history, perks, Mastery and research slots are kept.")
             .setPositiveButton("Reset All") { _, _ -> confirmResetAll() }
             .setNegativeButton("Cancel", null)
             .show()
@@ -225,7 +225,7 @@ class DebugMenuActivity : ListScreenActivity() {
         ProgressionReset.resetPermanentProgression(save)
         app.persist()
         build()
-        toast("Shop, Ultimates, Enhancement and Research Bay reset")
+        toast("Shop, Ultimates, Emberforge and Research Bay reset")
     }
 
 }
