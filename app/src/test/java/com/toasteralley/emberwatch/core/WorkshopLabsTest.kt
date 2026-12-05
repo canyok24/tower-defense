@@ -20,6 +20,8 @@ class WorkshopLabsTest {
         assertEquals(Upgrade.entries.size, WorkshopLabs.PROJECTS.size)
         assertFalse(WorkshopLabs.isExtension(ResearchProject.GAME_SPEED))
         assertFalse(WorkshopLabs.isExtension(ResearchProject.LIGHT_SPEED_SHOTS))
+        assertTrue(ResearchProject.BOUNTY_GAIN_EXT.isRetired)
+        assertFalse(ResearchProject.TRIBUTE_EXT.isRetired)
         // Tab name stays LEDGER; "Utility" is The Tower's name only.
         for (u in Upgrade.entries) {
             assertFalse(u.label, u.label.contains("Utility"))
@@ -37,6 +39,11 @@ class WorkshopLabsTest {
             assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
             s.research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
+            if (u == Upgrade.BOUNTY_GAIN) {
+                assertEquals("Ember Gain is hard-capped; Extension is ignored", u.maxLevel, cap)
+                s.research.remove(WorkshopLabs.project(u).name)
+                continue
+            }
             assertTrue("${u.name} cap $cap vs ${u.maxLevel}", cap > u.maxLevel)
             assertEquals(u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u), cap)
             val atBase = WorkshopLabs.extendedValue(u, u.maxLevel)

@@ -30,9 +30,11 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_938 + 9 * 1000, total)   // Ember Gain lab line 50→100 in 1.3.18; + nine Overdrive lines (1.3.16)
+        assertEquals(2_838 + 9 * 1000, total)   // Ember Gain Extension retired in 1.3.18 (−100); + nine Overdrive lines
         assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
-        assertFalse(ResearchProject.BAY_EXPANSION in ResearchProject.entries.filter { !it.isRetired })
+        val listed = ResearchProject.entries.filter { !it.isRetired }
+        assertFalse(ResearchProject.BAY_EXPANSION in listed)
+        assertFalse(ResearchProject.BOUNTY_GAIN_EXT in listed)
     }
 
     @Test fun gameSpeedFoldedInUnchanged() {
@@ -193,7 +195,13 @@ class ResearchBayOverhaulTest {
             val before = Upgrade.entries.associateWith { u -> u.maxLevel + old * WorkshopLabs.legacyExtrasPerLevel(u) }
             SaveMigrations.migrateResearchV11(s)
             SaveMigrations.normalize(s)
-            for (u in Upgrade.entries) assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
+            for (u in Upgrade.entries) {
+                if (u == Upgrade.BOUNTY_GAIN) {
+                    assertEquals("Ember Gain stays hard-capped at 1000", 1000, WorkshopLabs.effectiveMax(u, s))
+                } else {
+                    assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
+                }
+            }
             if (old == 10) for (u in Upgrade.entries) assertEquals(WorkshopLabs.lineLevels(u), s.level(WorkshopLabs.project(u)))
         }
         val dmg = WorkshopLabs.project(Upgrade.DAMAGE)

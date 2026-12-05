@@ -98,6 +98,7 @@ object SaveMigrations {
         val ok = ArrayList<ActiveResearch>()
         val needSlot = ArrayList<ActiveResearch>()
         for (a in save.activeResearch) {
+            if (a.project.isRetired) continue   // Ember Gain Extension / Bay Expansion: drop in-flight timers, no refund
             if (!seenLines.add(a.project)) continue
             if (a.slot in 0 until save.researchSlotsUnlocked && used.add(a.slot)) ok += a else needSlot += a
         }

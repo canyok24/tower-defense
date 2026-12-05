@@ -49,7 +49,8 @@ object WorkshopLabs {
     }
 
     fun extraLevels(u: Upgrade, researchLevel: Int): Int =
-        researchLevel.coerceIn(0, lineLevels(u)) * extrasPerLevel(u)
+        if (u == Upgrade.BOUNTY_GAIN) 0
+        else researchLevel.coerceIn(0, lineLevels(u)) * extrasPerLevel(u)
 
     fun extraLevels(u: Upgrade, save: SaveData): Int = extraLevels(u, save.level(project(u)))
 

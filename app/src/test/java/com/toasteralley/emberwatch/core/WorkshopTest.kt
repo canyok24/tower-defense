@@ -111,16 +111,24 @@ class WorkshopTest {
         assertEquals(e201, u.emberCost(201), 0.0)
         assertEquals(c201, u.cashCost(201), 0.0)
         assertTrue(u.emberCost(1000).isFinite() && u.cashCost(1000).isFinite())
-        val ext = 1000 + WorkshopLabs.lineLevels(u) *
-            WorkshopLabs.extrasPerLevel(u)
-        assertTrue(u.emberCost(ext).isFinite() && u.cashCost(ext).isFinite())
-        assertTrue(u.value(ext) > 100.0)
-        // Existing saves keep their level and can buy past the old cap of 100.
+        // Existing saves keep their level and can buy past the old cap of 100, but never past 1000.
         val s = SaveData().apply { workshop[u.name] = 100; ember = 1e12 }
         assertEquals(100, s.level(u))
         assertEquals(1000, WorkshopLabs.effectiveMax(u, s))
         assertTrue(Workshop.canBuy(u, s, bypass = true))
-        // Tribute is unchanged.
+        // Already-researched Ember Gain Extension is ignored (no cap raise, no Ember refund).
+        val extended = SaveData().apply {
+            workshop[u.name] = 1000
+            research[ResearchProject.BOUNTY_GAIN_EXT.name] = WorkshopLabs.lineLevels(u)
+            ember = 1e300
+        }
+        assertEquals(1000, WorkshopLabs.effectiveMax(u, extended))
+        assertEquals(0, WorkshopLabs.extraLevels(u, extended))
+        assertFalse(Workshop.canBuy(u, extended, bypass = true))
+        assertEquals(100.0, u.value(WorkshopLabs.effectiveMax(u, extended)), 0.0)
+        // Tribute Extension is untouched and still raises its cap.
+        val tribute = SaveData().apply { research[ResearchProject.TRIBUTE_EXT.name] = WorkshopLabs.lineLevels(Upgrade.TRIBUTE) }
+        assertTrue(WorkshopLabs.effectiveMax(Upgrade.TRIBUTE, tribute) > Upgrade.TRIBUTE.maxLevel)
         assertEquals(100, Upgrade.TRIBUTE.maxLevel)
         assertEquals(1.0 + 0.03 * 100, Upgrade.TRIBUTE.value(100), 0.0)
     }

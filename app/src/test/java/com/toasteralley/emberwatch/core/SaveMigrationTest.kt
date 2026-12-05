@@ -135,4 +135,23 @@ class WorkshopMigrationTest {
         assertEquals(6, s.level(ResearchProject.BOUNTY_BONUS)); assertFalse("COIN_BONUS" in s.research)
         assertEquals("Ember Gain", Upgrade.BOUNTY_GAIN.label)
     }
+
+    @Test fun emberGainHardCapClampsLevelAndIgnoresExtension() {
+        val s = SaveData().apply {
+            workshop[Upgrade.BOUNTY_GAIN.name] = 1500
+            research[ResearchProject.BOUNTY_GAIN_EXT.name] = 50
+            research[ResearchProject.TRIBUTE_EXT.name] = 10
+            activeResearch += ActiveResearch(ResearchProject.BOUNTY_GAIN_EXT, 51, 10, 20)
+            ember = 0.0
+        }
+        SaveMigrations.normalize(s)
+        assertEquals(1000, s.level(Upgrade.BOUNTY_GAIN))
+        assertEquals(50, s.level(ResearchProject.BOUNTY_GAIN_EXT))   // kept in the save, ignored
+        assertEquals(10, s.level(ResearchProject.TRIBUTE_EXT))
+        assertTrue(s.activeResearch.none { it.project == ResearchProject.BOUNTY_GAIN_EXT })
+        assertEquals(0.0, s.ember, 0.0)                             // no refund
+        assertEquals(1000, WorkshopLabs.effectiveMax(Upgrade.BOUNTY_GAIN, s))
+        assertTrue(WorkshopLabs.effectiveMax(Upgrade.TRIBUTE, s) > Upgrade.TRIBUTE.maxLevel)
+        assertTrue(ResearchBay(s).start(ResearchProject.BOUNTY_GAIN_EXT) is ResearchBay.StartResult.Blocked)
+    }
 }
