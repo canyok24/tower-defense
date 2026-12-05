@@ -15,7 +15,12 @@ import com.toasteralley.emberwatch.core.UltimateNames
 import com.toasteralley.emberwatch.core.Ultimates
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
+import com.toasteralley.emberwatch.core.ProgressionReset
+import com.toasteralley.emberwatch.core.RunRegistry
+import com.toasteralley.emberwatch.core.RunSettlement
+import com.toasteralley.emberwatch.service.BackgroundPlayService
 import com.toasteralley.emberwatch.ui.ListScreenActivity
+import com.toasteralley.emberwatch.ui.row
 import com.toasteralley.emberwatch.ui.EnhancementActivity
 import com.toasteralley.emberwatch.ui.MasteryActivity
 import com.toasteralley.emberwatch.ui.PerksActivity
@@ -30,6 +35,17 @@ class DebugMenuActivity : ListScreenActivity() {
     override val screenTitle = "Management Override"
 
     override fun buildRows() {
+        section("DANGER")
+        list.addView(
+            row(
+                "Reset All",
+                "Shop, Ultimates, Enhancement and Research Bay back to starting levels. Currencies, stages, history, perks, Mastery and research slots are kept.",
+                "Reset All",
+                enabled = true,
+                danger = true,
+            ) { showResetAllDialog() },
+        )
+
         note("Debug builds only. Release builds do not contain this screen.")
 
         section("OPEN SCREENS")
@@ -189,4 +205,27 @@ class DebugMenuActivity : ListScreenActivity() {
             toast("Mithril set to ${save.mithril}")
         }
     }
+
+    private fun showResetAllDialog() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Reset all progression?")
+            .setMessage("This resets every workshop row, locks all Ultimate weapons, clears Enhancement and Research Bay, cancels in-progress research, and returns Auto Restart, Chrono Leap, Rift Odds and Ghost Garrison toggles to their defaults. Ember, Gems, Mithril, stages, history, perks, Mastery and research slots are kept.")
+            .setPositiveButton("Reset All") { _, _ -> confirmResetAll() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun confirmResetAll() {
+        if (RunRegistry.isParked) {
+            RunRegistry.reclaim()?.let { h ->
+                RunSettlement.settle(save, h.engine, System.currentTimeMillis())
+                BackgroundPlayService.stop(this)
+            }
+        }
+        ProgressionReset.resetPermanentProgression(save)
+        app.persist()
+        build()
+        toast("Shop, Ultimates, Enhancement and Research Bay reset")
+    }
+
 }

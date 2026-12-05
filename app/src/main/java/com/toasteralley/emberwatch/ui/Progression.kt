@@ -45,6 +45,14 @@ class ProgressionBar(private val activity: Activity, private val onTab: (NavTab)
         for (t in NavTab.entries) addView(cell(t), LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }
 
+    /**
+     * Pads tab content for system bars / cutouts while the bar's background
+     * still spans the full width (and down into the gesture inset).
+     */
+    fun applyEdgeInsets(left: Int, right: Int, bottom: Int) {
+        setPadding(activity.dp(2) + left, activity.dp(4), activity.dp(2) + right, activity.dp(2) + bottom)
+    }
+
     private fun cell(t: NavTab) = LinearLayout(activity).apply {
         orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
         tag = "nav:${t.label}"; contentDescription = t.description

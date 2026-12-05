@@ -82,6 +82,18 @@ class ProgressionUiTest {
         for (i in 0 until bar.childCount) { val w = bar.getChildAt(i).width; assertTrue("cell $i has width", w > 0); total += w }
         assertTrue("five cells share the width", total <= bar.width)
         assertTrue("home content scrolls above the bar", a.v("homeScroll") is android.widget.ScrollView)
+        assertEquals("bar starts at the left edge", 0, loc[0])
+        assertEquals("bar background spans the window", a.window.decorView.width, bar.width)
+    }
+
+    @Test(timeout = 60_000) @Config(qualifiers = "w360dp-h780dp-port-xhdpi") fun homeBarSpansTheFullWindowWidth() {
+        val a = menu()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val bar = a.v("navBar") as LinearLayout
+        val loc = IntArray(2); bar.getLocationInWindow(loc)
+        assertEquals(0, loc[0])
+        assertEquals(a.window.decorView.width, bar.width)
+        assertTrue(bar.width > 0)
     }
 
     @Test(timeout = 60_000) fun everyTabOpensItsOwnPanelAsAPopUp() {
@@ -222,8 +234,20 @@ class ProgressionUiTest {
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val decor = g.window.decorView
+        val dw = if (decor.width > 0) decor.width else g.resources.displayMetrics.widthPixels
+        val dh = if (decor.height > 0) decor.height else g.resources.displayMetrics.heightPixels
+        decor.measure(
+            View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dh, View.MeasureSpec.EXACTLY),
+        )
+        decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
         val bar = g.v("navBar") as LinearLayout
         assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
+        val loc = IntArray(2); bar.getLocationInWindow(loc)
+        assertEquals("pause bar starts at the left edge", 0, loc[0])
+        assertEquals("pause bar spans the window", decor.width, bar.width)
         val p = g.panel()
         for (t in NavTab.entries) {
             g.v("nav:${t.label}").performClick()

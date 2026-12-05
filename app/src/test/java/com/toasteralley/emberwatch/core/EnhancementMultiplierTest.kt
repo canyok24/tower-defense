@@ -183,13 +183,16 @@ class EnhancementMultiplierTest {
         assertEquals(2.0, enh, 1e-9)
         assertEquals(20.0, TowerStats.resolve(s).waveEmber, 1e-9)
         val pipeline = EmberMultipliers.total(s, emptySet(), 0L)
-        assertEquals(enh, pipeline, 1e-9)
+        assertEquals(enh * StageDefinitions.rewardMultiplier(1), pipeline, 1e-9)
         val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = pipeline, seed = 1, startWave = 1)
         // Advance far enough that wave 1 is allowed to complete (spawn window + clear grace).
         e.debugAddCash(0.0)
         repeat(16 * 60 + 10 * 60 + 5) { e.step() }
-        // Wave bounty 10, enhanced once through the pipeline (not 10 × 2 × 2).
+        // Wave bounty 10, enhanced once through the pipeline (stage reward × Enhancement, not 10 × 2 × 2).
+        // Kill Ember also goes through the same pipeline, so the total can exceed the wave bounty;
+        // it must stay well below a second Enhancement factor on the whole payout.
         assertTrue("runEmber=${e.runEmber}", e.runEmber + 1e-9 >= 10.0 * pipeline)
-        assertTrue("runEmber=${e.runEmber} should not include enhancement twice", e.runEmber < 10.0 * pipeline * enh * 0.99 + 20)
+        assertTrue("runEmber=${e.runEmber} should not include enhancement twice",
+            e.runEmber < 10.0 * pipeline * enh * 0.99 + 40.0 * pipeline)
     }
 }

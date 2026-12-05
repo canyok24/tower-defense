@@ -1,5 +1,6 @@
 package com.toasteralley.emberwatch.core
 
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,8 +12,12 @@ class StageTest {
         assertEquals(5, StageDefinitions.STAGE_COUNT)
         assertEquals(listOf(0, 500, 600, 650, 750), StageDefinitions.ALL.map { it.unlockWave })
         assertEquals(listOf(10_000, 12_500, 15_000, 17_500, 20_000), StageDefinitions.ALL.map { it.fullRewardWave })
+        assertEquals(listOf(1.6, 2.9, 4.1, 5.8, 7.9), StageDefinitions.ALL.map { it.bountyMult })
+        assertEquals(doubleArrayOf(1.6, 2.9, 4.1, 5.8, 7.9).toList(), StageDefinitions.REWARD_MULTIPLIER.toList())
         for (d in StageDefinitions.ALL) {
-            assertEquals(Math.pow(2.2, d.number - 1.0), d.bountyMult, 1e-9); assertEquals(Math.pow(4.0, d.number - 1.0), d.hpMult, 1e-9)
+            assertEquals(StageDefinitions.rewardMultiplier(d.number), d.bountyMult, 0.0)
+            assertEquals("Reward multiplier ×%.1f".format(Locale.US, d.bountyMult), StageDefinitions.rewardMultiplierLabel(d.number))
+            assertEquals(Math.pow(4.0, d.number - 1.0), d.hpMult, 1e-9)
             assertEquals(Math.pow(3.0, d.number - 1.0), d.damageMult, 1e-9); assertEquals(1 + 0.03 * (d.number - 1), d.speedMult, 1e-9)
         }
         val s1 = StageDefinitions.get(1); val s2 = StageDefinitions.get(2)
@@ -77,6 +82,26 @@ class StageTest {
         assertTrue(m5.speed > m1.speed)
         val s = SaveData().apply { selectedStage = 5 }
         assertEquals(StageDefinitions.get(5).bountyMult, EmberMultipliers.total(s, emptySet(), 0), 1e-9)
+    }
+
+    @Test fun stageRewardMultiplierStacksOnTopOfShopEmberGain() {
+        val s = SaveData().apply { selectedStage = 1 }
+        val baseGain = TowerStats.resolve(s).emberGain
+        s.workshop[Upgrade.BOUNTY_GAIN.name] = 10
+        val shopGain = TowerStats.resolve(s).emberGain
+        assertTrue("permanent Ember Gain raises emberGain", shopGain > baseGain)
+        val run = IntArray(Upgrade.entries.size)
+        run[Upgrade.BOUNTY_GAIN.ordinal] = 8
+        val withRun = TowerStats.resolve(s, run)
+        assertTrue("in-run Ember Gain stacks on the workshop level", withRun.emberGain > shopGain)
+        val stage1 = EmberMultipliers.total(s, emptySet(), 0)
+        assertEquals(1.6, stage1, 1e-9)
+        assertEquals(1.6 * withRun.emberGain, stage1 * withRun.emberGain, 1e-12)
+        s.selectedStage = 2
+        val stage2 = EmberMultipliers.total(s, emptySet(), 0)
+        assertEquals(2.9, stage2, 1e-9)
+        assertEquals(2.9 / 1.6, stage2 / stage1, 1e-12)
+        assertEquals(2.9 * withRun.emberGain, stage2 * withRun.emberGain, 1e-12)
     }
 
     @Test fun savesAboveFiveClampToFive() {

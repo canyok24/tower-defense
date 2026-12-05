@@ -14,6 +14,9 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.toasteralley.emberwatch.BuildConfig
 import com.toasteralley.emberwatch.EmberwatchApp
@@ -29,8 +32,8 @@ import com.toasteralley.emberwatch.debug.DebugTools
 import kotlinx.coroutines.launch
 
 /**
- * Hub: title, balances, an always-visible single-stage selector (up/down arrows; only the
- * selected stage is shown, with best wave and a Milestones link), and a single Battle button
+ * Hub: title, an always-visible single-stage selector (up/down arrows; only the
+ * selected stage is shown, with its reward multiplier, best wave and a Milestones link), and a single Battle button
  * that starts the selected unlocked stage immediately.
  * The gear opens Settings as a pop-up panel on this screen. A Research Bay button under Battle
  * opens the Research Bay pop-up. A bottom bar (always visible) has five tabs, left to right:
@@ -54,7 +57,6 @@ class MainMenuActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.menu_background)
-            setPadding(dp(20), dp(8), dp(20), dp(4))
         }
         val top = FrameLayout(this)
         val gear = ImageButton(this).apply {
@@ -78,8 +80,8 @@ class MainMenuActivity : AppCompatActivity() {
         root.addView(top)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         // The content scrolls on short phones; the bottom bar below it never does.
-        root.addView(ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; tag = "homeScroll"; addView(content) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val homeScroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; tag = "homeScroll"; addView(content) }
+        root.addView(homeScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         progressionBar = ProgressionBar(this) { progressionPanel.open(it.panel) }
         root.addView(progressionBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val frame = FrameLayout(this)
@@ -89,7 +91,17 @@ class MainMenuActivity : AppCompatActivity() {
         progressionPanel = ProgressionPanel(this, onClosed = { build() })
         frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(frame)
-        edgeToEdge(root)
+        // Do not edgeToEdge(root): that would inset the whole column and pinch the
+        // bottom bar. Pad the gear row and the scrolling content; the bar stays
+        // full-bleed and pads its own tab content for cutouts / gesture insets.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            top.setPadding(dp(20) + i.left, dp(8) + i.top, dp(20) + i.right, 0)
+            homeScroll.setPadding(dp(20) + i.left, 0, dp(20) + i.right, 0)
+            progressionBar.applyEdgeInsets(i.left, i.right, i.bottom)
+            insets
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (settingsPanel.isOpen) { settingsPanel.close(); return }
@@ -110,18 +122,13 @@ class MainMenuActivity : AppCompatActivity() {
     private fun build() {
         content.removeAllViews()
         val title = label(getString(R.string.menu_title), 40f, Palette.CORAL, bold = true).apply {
-            gravity = Gravity.CENTER; letterSpacing = 0.12f; setPadding(0, dp(24), 0, 0)
+            gravity = Gravity.CENTER; letterSpacing = 0.12f; setPadding(0, dp(24), 0, dp(16))
             tag = "title"
             setOnClickListener {
                 if (DebugGate.canOpen(BuildConfig.DEBUG && DebugTools.AVAILABLE, gesture.onTitleTap())) DebugTools.openMenu(this@MainMenuActivity)
             }
         }
         content.addView(title)
-        content.addView(label(getString(R.string.menu_subtitle), 15f, Palette.STEEL_LIGHT).apply { gravity = Gravity.CENTER })
-        val now = System.currentTimeMillis()
-        content.addView(label("Best wave ${save.bestWave} · Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems} · Mithril ${save.mithril}\n" +
-            "Ember multiplier x${NumberFormat.compact(app.displayEmberMultiplier(now))}",
-            13f, Palette.TEXT_DIM).apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(16)) })
         addStageSelector()
         val unlocked = Stages.isUnlocked(save, save.selectedStage, app.bypassGates)
         content.addView(emberButton(if (unlocked) getString(R.string.battle) else "Locked", unlocked) { battle() }.apply {
@@ -173,6 +180,10 @@ class MainMenuActivity : AppCompatActivity() {
                 isSelected = true
                 alpha = if (unlocked) 1f else 0.45f
             })
+            addView(label(StageDefinitions.rewardMultiplierLabel(s), 13f, if (unlocked) Palette.STEEL_LIGHT else Palette.TEXT_DIM).apply {
+                gravity = Gravity.CENTER; tag = "stageReward"
+                alpha = if (unlocked) 1f else 0.45f
+            })
         }
         row.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val arrows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
@@ -180,13 +191,13 @@ class MainMenuActivity : AppCompatActivity() {
         arrows.addView(stageArrow("▼", "stageDown", "Previous stage", enabled = s > 1) { selectStage(s - 1) })
         row.addView(arrows)
         content.addView(row, LinearLayout.LayoutParams(dp(260), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(6); gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL
         })
 
         val info = if (!unlocked) {
             "Stage $s unlocks at wave ${def.unlockWave} on Stage ${s - 1} (best ${Stages.best(save, s - 1)})"
         } else buildString {
-            append("best wave ${Stages.best(save, s)} / ${def.fullRewardWave} · HP x${NumberFormat.compact(def.hpMult)}, Ember x${NumberFormat.compact(def.bountyMult)}")
+            append("best wave ${Stages.best(save, s)} / ${def.fullRewardWave} · HP x${NumberFormat.compact(def.hpMult)}")
         }
         content.addView(label(info, 12f, if (unlocked) Palette.TEXT_DIM else Palette.CORAL).apply {
             gravity = Gravity.CENTER; tag = "stageInfo"; setPadding(0, dp(6), 0, 0)

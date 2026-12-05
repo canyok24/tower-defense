@@ -191,4 +191,49 @@ class MainMenuReworkTest {
         assertTrue("card fits the screen", a.v("progressionCard").height <= a.window.decorView.height)
         assertTrue("list is longer than the viewport, so it scrolls", content.height > scroll.height)
     }
+
+
+    @Test(timeout = 60_000) fun homeHasNoTaglineOrGlobalStatLine() {
+        val a = menu()
+        val texts = textsOf(a.window.decorView)
+        val joined = texts.joinToString("\n")
+        assertFalse("tagline removed", texts.any { it == a.getString(com.toasteralley.emberwatch.R.string.menu_subtitle) })
+        assertFalse("global Best wave line removed (stageInfo still uses lowercase 'best wave')\n$joined",
+            texts.any { it.startsWith("Best wave") })
+        assertFalse("global Ember/Gems/Mithril line removed\n$joined",
+            texts.any { it.contains(" · Ember ") && it.contains(" · Gems ") && it.contains(" · Mithril ") })
+        assertFalse("global Ember multiplier line removed\n$joined",
+            texts.any { it.contains("Ember multiplier") })
+        assertTrue(texts.any { it == "RESEARCH BAY" || it.startsWith("RESEARCH BAY") })
+        assertNotNull(a.v("battle"))
+        assertNotNull(a.v("navBar"))
+    }
+
+    @Test(timeout = 60_000) fun stageRewardMultiplierShowsUnderTheNameEvenWhenLocked() {
+        val a = menu()
+        assertEquals(StageDefinitions.rewardMultiplierLabel(1), (a.v("stageReward") as TextView).text.toString())
+        assertEquals(1f, a.v("stageReward").alpha)
+        val unlockedInfo = (a.v("stageInfo") as TextView).text.toString()
+        assertTrue(unlockedInfo, unlockedInfo.contains("best wave"))
+        assertFalse("duplicate Ember x dropped from stageInfo: $unlockedInfo", unlockedInfo.contains("Ember x"))
+
+        a.v("stageUp").performClick(); a.v("stageUp").performClick()
+        assertEquals(3, save.selectedStage)
+        assertEquals(StageDefinitions.rewardMultiplierLabel(3), (a.v("stageReward") as TextView).text.toString())
+        assertEquals("Reward multiplier ×4.1", (a.v("stageReward") as TextView).text.toString())
+        assertTrue("locked reward line is dimmed", a.v("stageReward").alpha < 1f)
+        val lockedInfo = (a.v("stageInfo") as TextView).text.toString()
+        assertTrue(lockedInfo, lockedInfo.contains("unlocks at wave"))
+        assertFalse(lockedInfo.contains("Ember x"))
+    }
+
+    private fun textsOf(root: View): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(v: View) {
+            if (v is TextView) out += v.text.toString()
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root); return out
+    }
+
 }

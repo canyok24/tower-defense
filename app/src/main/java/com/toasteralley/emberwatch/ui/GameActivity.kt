@@ -12,6 +12,7 @@ import android.widget.ScrollView
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -54,6 +55,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     private lateinit var engine: GameEngine
     private lateinit var view: GameView
     private lateinit var pausePanel: LinearLayout
+    private lateinit var pauseProgressionBar: ProgressionBar
     private lateinit var rootFrame: FrameLayout
     private lateinit var progressionPanel: ProgressionPanel
     private lateinit var autoPanel: LinearLayout
@@ -114,6 +116,11 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         rootFrame = root
         root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(pausePanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        ViewCompat.setOnApplyWindowInsetsListener(pausePanel) { _, insets ->
+            val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            pauseProgressionBar.applyEdgeInsets(i.left, i.right, i.bottom)
+            insets
+        }
         statsPanel = StatsPanelView(this, this).apply { visibility = android.view.View.GONE }
         root.addView(statsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onPurchase = { synchronized(engine) { engine.refreshFromSave(app.emberMultiplier()) } },
@@ -176,7 +183,8 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             background = roundedBg(0xFF22384A.toInt(), Palette.STEEL_LIGHT, dp(12).toFloat())
             setOnClickListener { progressionPanel.open(BulkPanel.RESEARCH) }
         }, LinearLayout.LayoutParams(dp(280), dp(48)).apply { topMargin = dp(8); bottomMargin = dp(8) })
-        addView(ProgressionBar(this@GameActivity) { progressionPanel.open(it.panel) },
+        pauseProgressionBar = ProgressionBar(this@GameActivity) { progressionPanel.open(it.panel) }
+        addView(pauseProgressionBar,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 

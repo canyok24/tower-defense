@@ -2,6 +2,7 @@ package com.toasteralley.emberwatch.core
 
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import java.util.Locale
 
 /** Reward granted the first time a stage's best wave reaches a milestone. */
 data class StageReward(
@@ -38,7 +39,7 @@ data class StageDef(
  *  fullRewardWave(n) = 10,000 + 2,500 x (n-1)                (stage 1: 10,000 ... stage 5: 20,000)
  *  hpMult(n)         = 4^(n-1)       damageMult(n) = 3^(n-1)
  *  speedMult(n)      = 1 + 0.03 x (n-1)                      (stage 5: x1.12)
- *  bountyMult(n)       = 2.2^(n-1)                             (stage 5: ~23.4)
+ *  bountyMult(n)       = REWARD_MULTIPLIER[n-1]                 (1.6, 2.9, 4.1, 5.8, 7.9)
  *
  * Milestones: 11 per stage at these fractions of fullRewardWave
  *   (10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 7500, 10000) / 10,000
@@ -47,6 +48,22 @@ data class StageDef(
  * (+14.4% per fully completed stage, ~x1.96 across all 5).
  */
 object StageDefinitions {
+    /**
+     * Ember reward multiplier for each stage (index 0 = Stage 1). Multiplies Ember
+     * earned on that stage, on top of shop multipliers (Ember Gain including the
+     * in-run cash purchase, packs, research, Enhancement, and milestone bonuses).
+     *
+     * 1.3.15 replaced the previous 2.2^(n-1) curve
+     * (×1.0, ×2.2, ×4.84, ×10.648, ×23.4256).
+     */
+    val REWARD_MULTIPLIER: DoubleArray = doubleArrayOf(1.6, 2.9, 4.1, 5.8, 7.9)
+
+    fun rewardMultiplier(n: Int): Double =
+        REWARD_MULTIPLIER[(n - 1).coerceIn(0, REWARD_MULTIPLIER.lastIndex)]
+
+    fun rewardMultiplierLabel(n: Int): String =
+        "Reward multiplier ×${"%.1f".format(Locale.US, rewardMultiplier(n))}"
+
     /**
      * Initial build ships 5 stages. 24 stages are planned for a later update: raising this constant is
      * all that is needed (same formulas); saves keep per-stage progress for stages above the count.
@@ -74,7 +91,7 @@ object StageDefinitions {
             hpMult = 4.0.pow(n - 1),
             damageMult = 3.0.pow(n - 1),
             speedMult = 1 + 0.03 * (n - 1),
-            bountyMult = 2.2.pow(n - 1),
+            bountyMult = rewardMultiplier(n),
             milestones = MILESTONE_FRACTIONS.indices.map { i ->
                 StageMilestone(
                     wave = (full.toLong() * MILESTONE_FRACTIONS[i] / 10_000).toInt(),

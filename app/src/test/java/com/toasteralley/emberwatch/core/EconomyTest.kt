@@ -23,11 +23,13 @@ class EconomyTest {
     @Test fun totalMultiplierStacksEverything() {
         val s = SaveData()
         val now = 1_000_000L
-        assertEquals(360.0, EmberMultipliers.total(s, Products.IDS.toSet(), now), 1e-9)
+        val stage1 = StageDefinitions.rewardMultiplier(1)
+        assertEquals(1.6, stage1, 0.0)
+        assertEquals(360.0 * stage1, EmberMultipliers.total(s, Products.IDS.toSet(), now), 1e-9)
         s.research[ResearchProject.BOUNTY_BONUS.name] = 5
         s.enhancement = 10
-        // 1.3.5: rewarded-ad 1.5x boost is gone; packs × research × enhancement (stage 1 × milestones 1).
-        assertEquals(360.0 * 1.2 * 2.0, EmberMultipliers.total(s, Products.IDS.toSet(), now), 1e-6)
+        // packs × Ember Ledger research × enhancement × stage 1 reward multiplier (milestones 1).
+        assertEquals(360.0 * 1.2 * 2.0 * stage1, EmberMultipliers.total(s, Products.IDS.toSet(), now), 1e-6)
     }
 
     @Test fun emberPackIsStillNoAdsProductId() {
