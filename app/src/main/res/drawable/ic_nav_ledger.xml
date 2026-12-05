@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_nav_ledger: generated vector icon (48x48). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M5,17 L24,6 L43,17 Z" android:strokeColor="#8FB3CC" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M24,15.2 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" android:strokeColor="#8FB3CC" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M7,20 L41,20" android:strokeColor="#8FB3CC" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M11,23 L11,34 M19,23 L19,34 M29,23 L29,34 M37,23 L37,34" android:strokeColor="#8FB3CC" android:strokeWidth="2.2" android:strokeLineCap="butt" android:strokeLineJoin="round" />
+    <path android:pathData="M7,36.5 L41,36.5" android:strokeColor="#8FB3CC" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M5,40 L43,40" android:strokeColor="#8FB3CC" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M3,43.6 L45,43.6" android:strokeColor="#8FB3CC" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

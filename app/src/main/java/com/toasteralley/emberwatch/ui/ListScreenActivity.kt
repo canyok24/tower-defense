@@ -74,5 +74,21 @@ abstract class ListScreenActivity : AppCompatActivity() {
     protected fun note(text: String) { list.addView(label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, dp(8), 0, 0) }) }
     protected fun addRow(title: String, desc: String, action: String?, enabled: Boolean = true, onClick: () -> Unit = {}) =
         list.addView(row(title, desc, action, enabled) { onClick(); app.persist(); build() })
+    /** Segmented x1/x10/x25/x50/x100/Max toggle for [panel]; the choice is saved per panel. */
+    protected fun addBulkSelector(panel: com.toasteralley.emberwatch.core.BulkPanel) {
+        list.addView(bulkSelector(save.bulkTier(panel)) { save.setBulkTier(panel, it); app.persist(); build() },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+    }
+    /** Rows go into this screen's list; clicks persist and rebuild. */
+    protected val sink: RowSink = object : RowSink {
+        override fun note(text: String) { this@ListScreenActivity.note(text) }
+        override fun section(text: String) { this@ListScreenActivity.section(text) }
+        override fun row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit) { addRow(title, desc, action, enabled, onClick) }
+        override fun progress(fraction: Double) {
+            list.addView(android.widget.ProgressBar(this@ListScreenActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 1000; progress = (fraction * 1000).toInt().coerceIn(0, 1000)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
+        }
+    }
     protected fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }

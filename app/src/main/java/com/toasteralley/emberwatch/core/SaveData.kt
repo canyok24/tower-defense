@@ -58,6 +58,12 @@ class SaveData {
     var runPanelCollapsed: Boolean = false
     /** Lifetime statistics (additive JSON key "lifetimeStats"; older saves load as zeros). */
     var lifetime: LifetimeStats = LifetimeStats()
+    /** Auto Restart on/off (only matters once the AUTO_RESTART research is level 1+). Default ON. Additive key "autoRestart". */
+    var autoRestart: Boolean = true
+    /** Bulk-buy tier per panel ([BulkPanel] name -> [BulkTier] name). Additive key "bulkTiers"; missing = x1. */
+    val bulkTiers: MutableMap<String, String> = mutableMapOf()
+    fun bulkTier(p: BulkPanel): BulkTier = BulkTier.parse(bulkTiers[p.name])
+    fun setBulkTier(p: BulkPanel, t: BulkTier) { bulkTiers[p.name] = t.name }
     /** Settings → Live stats. ON (default): the run keeps going behind the Stats panel and while backgrounded. */
     var liveStats: Boolean = true
     /**

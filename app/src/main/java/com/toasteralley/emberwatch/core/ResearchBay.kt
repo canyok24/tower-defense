@@ -102,6 +102,38 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     fun start(p: ResearchProject, bypass: Boolean = false, slot: Int? = null): StartResult =
         startAt(p, bypass, slot, clock.now())
 
+    /**
+     * Bulk research: how many consecutive levels of [p] [tier] would fund right now. Every level's own
+     * Ember cost (after Research Discount) is summed against current Ember, stopping at the first level
+     * that does not fit or at the line's cap; [Quote.durationMs] is the sum of each level's own time
+     * (after Research Speed). A line still runs as ONE timer in ONE slot: the batch is a single
+     * [ActiveResearch] whose target level is current + n.
+     */
+    data class Quote(val levels: Int, val cost: Double, val durationMs: Long) { val any get() = levels > 0 }
+
+    fun quote(p: ResearchProject, tier: BulkTier): Quote {
+        val lvl = save.level(p)
+        val q = BulkBuy.quote(lvl, p.maxLevel, save.ember, tier) { cost(p, it) }
+        var d = 0L
+        for (i in 0 until q.levels) d = satAdd(d, duration(p, lvl + i))
+        return Quote(q.levels, q.cost, d)
+    }
+
+    /** Same checks as [start] for the first level; then funds up to [tier] levels as one timer. */
+    fun startBulk(p: ResearchProject, tier: BulkTier, bypass: Boolean = false, slot: Int? = null): StartResult {
+        val r = check(p, bypass, slot)
+        if (r != StartResult.Ok) return r
+        val q = quote(p, tier)
+        if (q.levels < 1) return StartResult.Blocked("Need Ember")
+        val s = slot ?: freeSlot()!!
+        val lvl = save.level(p)
+        val at = clock.now()
+        save.ember -= q.cost
+        save.lifetime.spendEmber(EmberSpend.RESEARCH, q.cost)
+        save.activeResearch += ActiveResearch(p, lvl + q.levels, at, satAdd(at, q.durationMs), s)
+        return StartResult.Ok
+    }
+
     private fun startAt(p: ResearchProject, bypass: Boolean, slot: Int?, at: Long, auto: Boolean = false): StartResult {
         val r = check(p, bypass, slot)
         if (r != StartResult.Ok) return r
@@ -194,7 +226,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
 
     private fun finish(a: ActiveResearch) {
         save.activeResearch.remove(a)
-        save.lifetime.researchLevels++
+        save.lifetime.researchLevels += (a.targetLevel - save.level(a.project)).coerceAtLeast(1)
         save.lifetime.researchTimeMs += durationOf(a)
         save.research[a.project.name] = maxOf(save.level(a.project), a.targetLevel).coerceAtMost(a.project.maxLevel)
     }

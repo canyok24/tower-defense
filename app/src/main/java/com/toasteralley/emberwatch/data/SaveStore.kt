@@ -3,6 +3,7 @@ package com.toasteralley.emberwatch.data
 import android.content.Context
 import android.util.Log
 import com.toasteralley.emberwatch.core.ActiveResearch
+import com.toasteralley.emberwatch.core.BulkTier
 import com.toasteralley.emberwatch.core.ActiveMastery
 import com.toasteralley.emberwatch.core.Mastery
 import com.toasteralley.emberwatch.core.LegacyFields
@@ -75,6 +76,8 @@ class SaveStore(context: Context) {
             // Statistics (additive within save v11: missing keys load as zeros / defaults).
             put("lifetimeStats", d.lifetime.toJson())
             put("liveStats", d.liveStats)
+            put("autoRestart", d.autoRestart)
+            put("bulkTiers", JSONObject(d.bulkTiers as Map<*, *>))
             d.pendingLifetime?.let { put("pendingLifetime", it) }
         }
 
@@ -146,6 +149,8 @@ class SaveStore(context: Context) {
             speedIndex = j.optInt("speedIndex", 0); runPanelCollapsed = j.optBoolean("runPanelCollapsed", false)
             lifetime = runCatching { LifetimeStats.fromJson(j.optJSONObject("lifetimeStats")) }.getOrElse { LifetimeStats() }
             liveStats = j.optBoolean("liveStats", true)
+            autoRestart = j.optBoolean("autoRestart", true)
+            j.optJSONObject("bulkTiers")?.let { o -> o.keys().forEach { k -> bulkTiers[k] = BulkTier.parse(o.optString(k)).name } }
             pendingLifetime = j.optString("pendingLifetime", "").takeIf { it.isNotEmpty() }
         }
     }

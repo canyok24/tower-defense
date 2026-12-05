@@ -141,54 +141,54 @@ class MainMenuReworkTest {
         assertNull("milestones never start a run", shadowOf(a).nextStartedActivity)
         assertTrue((a.v("stageInfo") as TextView).text.contains("best wave"))
     }
-    @Test(timeout = 60_000) fun workshopPanelOpensOnHomeHasAllTabsBuysAndCloses() {
+    private fun MainMenuActivity.panel() = v("progressionPanel") as com.toasteralley.emberwatch.ui.ProgressionPanel
+
+    @Test(timeout = 60_000) fun assaultShieldLedgerPanelsOpenFromTheBarBuyAndClose() {
         save.ember = 1e12
         val a = menu()
-        val panel = a.v("workshopPanel") as com.toasteralley.emberwatch.ui.WorkshopPanel
+        val panel = a.panel()
         assertEquals(View.GONE, panel.visibility)
-        a.v("workshop").performClick()
-        assertEquals(View.VISIBLE, panel.visibility)
-        assertNull("pop-up, not a new screen", shadowOf(a).nextStartedActivity)
-        for (label in listOf("ASSAULT", "SHIELD", "LEDGER")) assertNotNull(label, panel.findViewWithTag<View>("workshopTab:$label"))
-        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER"), com.toasteralley.emberwatch.core.WorkshopTab.entries.map { it.label })
-        // Buy one permanent level on each tab: Ember goes down by the row's cost and the save persists.
-        for (tab in com.toasteralley.emberwatch.core.WorkshopTab.entries) {
-            panel.findViewWithTag<View>("workshopTab:${tab.label}").performClick()
-            assertEquals(tab, panel.tab)
+        val tabs = mapOf("ASSAULT" to com.toasteralley.emberwatch.core.WorkshopTab.ASSAULT, "SHIELD" to com.toasteralley.emberwatch.core.WorkshopTab.SHIELD,
+            "LEDGER" to com.toasteralley.emberwatch.core.WorkshopTab.LEDGER)
+        for ((label, tab) in tabs) {
+            a.v("nav:$label").performClick()
+            assertEquals(View.VISIBLE, panel.visibility)
+            assertNull("pop-up, not a new screen", shadowOf(a).nextStartedActivity)
             val u = com.toasteralley.emberwatch.core.Upgrade.ofTab(tab).first {
                 com.toasteralley.emberwatch.core.Workshop.canBuy(it, save, EmberwatchApp.instance.bypassGates)
             }
             val before = save.ember; val lvl = save.level(u); val cost = u.emberCost(lvl)
-            val row = panel.findViewWithTag<View>("${u.label}  Lv $lvl/${u.maxLevel}")
+            val cap = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(u, save)
+            val row = panel.findViewWithTag<View>("${u.label}  Lv $lvl/$cap")
             assertNotNull("row for ${u.label}", row)
             row.performClick()
             assertEquals(lvl + 1, save.level(u))
             assertEquals(before - cost, save.ember, 1e-6)
             val disk = SaveStore(ctx).load()
             assertEquals(lvl + 1, disk.level(u)); assertEquals(save.ember, disk.ember, 1e-6)
-            assertNotNull("row refreshed", panel.findViewWithTag<View>("${u.label}  Lv ${lvl + 1}/${u.maxLevel}"))
+            assertNotNull("row refreshed", panel.findViewWithTag<View>("${u.label}  Lv ${lvl + 1}/$cap"))
+            a.v("progressionClose").performClick(); assertEquals(View.GONE, panel.visibility)
         }
         // enhanced value text is the same as the Workshop screen's
         save.enhancement = 3
-        panel.selectTab(com.toasteralley.emberwatch.core.WorkshopTab.ASSAULT)
+        a.v("nav:ASSAULT").performClick()
         val texts = mutableListOf<String>()
         fun walk(v: View) { if (v is TextView) texts += v.text.toString(); if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
         walk(panel)
         assertTrue(texts.joinToString("\n"), texts.any { Regex("[x×]\\d+\\.\\d{2} = ").containsMatchIn(it) })
-        // closes: X, back, tap outside
-        a.v("workshopClose").performClick(); assertEquals(View.GONE, panel.visibility)
-        a.v("workshop").performClick(); a.onBackPressedDispatcher.onBackPressed(); assertEquals(View.GONE, panel.visibility); assertFalse(a.isFinishing)
-        a.v("workshop").performClick(); a.v("workshopCard").performClick(); assertEquals(View.VISIBLE, panel.visibility)
+        // closes: X (above), back, tap outside; a tap on the card does not close
+        a.onBackPressedDispatcher.onBackPressed(); assertEquals(View.GONE, panel.visibility); assertFalse(a.isFinishing)
+        a.v("nav:ASSAULT").performClick(); a.v("progressionCard").performClick(); assertEquals(View.VISIBLE, panel.visibility)
         panel.performClick(); assertEquals(View.GONE, panel.visibility)
     }
 
-    @Test(timeout = 60_000) @Config(qualifiers = "w320dp-h480dp-port") fun workshopPanelScrollsOnSmallPortraitPhone() {
+    @Test(timeout = 60_000) @Config(qualifiers = "w320dp-h480dp-port") fun panelScrollsOnSmallPortraitPhone() {
         val a = menu()
-        a.v("workshop").performClick()
-        val scroll = a.v("workshopScroll") as android.widget.ScrollView
+        a.v("nav:ASSAULT").performClick()
+        val scroll = a.v("progressionScroll") as android.widget.ScrollView
         val content = scroll.getChildAt(0)
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertTrue("card fits the screen", a.v("workshopCard").height <= a.window.decorView.height)
+        assertTrue("card fits the screen", a.v("progressionCard").height <= a.window.decorView.height)
         assertTrue("list is longer than the viewport, so it scrolls", content.height > scroll.height)
     }
 }

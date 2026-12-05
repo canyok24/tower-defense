@@ -32,8 +32,9 @@ import kotlinx.coroutines.launch
  * Hub: title, balances, an always-visible single-stage selector (up/down arrows; only the
  * selected stage is shown, with best wave and a Milestones link), and a single Battle button
  * that starts the selected unlocked stage immediately.
- * The gear opens Settings as a pop-up panel on this screen. A Workshop button under Battle
- * opens the ASSAULT / SHIELD / LEDGER pop-up.
+ * The gear opens Settings as a pop-up panel on this screen. A Research Bay button under Battle
+ * opens the Research Bay pop-up. A bottom bar (always visible) has five tabs, left to right:
+ * ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS; each opens its panel as a pop-up with a bulk-buy selector.
  *
  * Hidden management override (debug builds only): hold the gear icon for 2 s, then tap
  * the EMBERWATCH title 5 times within 3 s.
@@ -45,7 +46,8 @@ class MainMenuActivity : AppCompatActivity() {
     private lateinit var content: LinearLayout
     private var gearDownAt = 0L
     private lateinit var settingsPanel: SettingsPanel
-    private lateinit var workshopPanel: WorkshopPanel
+    private lateinit var progressionBar: ProgressionBar
+    private lateinit var progressionPanel: ProgressionPanel
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,19 +77,23 @@ class MainMenuActivity : AppCompatActivity() {
         top.addView(gear, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END))
         root.addView(top)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        // The content scrolls on short phones; the bottom bar below it never does.
+        root.addView(ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; tag = "homeScroll"; addView(content) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        progressionBar = ProgressionBar(this) { progressionPanel.open(it.panel) }
+        root.addView(progressionBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val frame = FrameLayout(this)
         frame.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         settingsPanel = SettingsPanel(this) { build() }
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        workshopPanel = WorkshopPanel(this) { build() }
-        frame.addView(workshopPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        progressionPanel = ProgressionPanel(this, onClosed = { build() })
+        frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(frame)
         edgeToEdge(root)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (settingsPanel.isOpen) { settingsPanel.close(); return }
-                if (workshopPanel.isOpen) { workshopPanel.close(); return }
+                if (progressionPanel.isOpen) { progressionPanel.close(); return }
                 isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true
             }
         })
@@ -127,12 +133,15 @@ class MainMenuActivity : AppCompatActivity() {
                 dp(12).toFloat(),
             )
         }, LinearLayout.LayoutParams(dp(280), dp(60)).apply { topMargin = dp(16) })
-        // Secondary, outline-only: keeps Battle and the stage selector as the focus.
-        content.addView(label("Workshop", 15f, Palette.STEEL_LIGHT, bold = true).apply {
-            gravity = Gravity.CENTER; tag = "workshop"; contentDescription = "Open Workshop"
-            background = roundedBg(0x00000000, Palette.STEEL, dp(10).toFloat())
-            setOnClickListener { workshopPanel.open() }
-        }, LinearLayout.LayoutParams(dp(180), dp(44)).apply { topMargin = dp(12) })
+        // Research Bay: its own clearly visible button right under Battle (not a bar tab).
+        val running = save.activeResearch.size
+        content.addView(label("RESEARCH BAY" + if (running > 0) "  ·  $running running" else "", 16f, Palette.TEXT, bold = true).apply {
+            gravity = Gravity.CENTER; tag = "research"; contentDescription = "Open Research Bay"
+            letterSpacing = 0.06f
+            isClickable = true; isFocusable = true
+            background = roundedBg(0xFF22384A.toInt(), Palette.STEEL_LIGHT, dp(12).toFloat())
+            setOnClickListener { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.RESEARCH) }
+        }, LinearLayout.LayoutParams(dp(280), dp(52)).apply { topMargin = dp(12) })
     }
 
     /** Battle starts the selected unlocked stage at once: no dialog, no stage or wave sheet. */

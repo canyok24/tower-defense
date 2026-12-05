@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_nav_shield: generated vector icon (48x48). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M24,2.6 L42,8.2 C42.8,23.5 37.6,36.2 24,45.4 C10.4,36.2 5.2,23.5 6,8.2 Z" android:strokeColor="#FFE27A" android:strokeWidth="1.4" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="8" android:startY="4" android:endX="40" android:endY="46">
+                <item android:offset="0" android:color="#FFF1A8" />
+                <item android:offset="0.35" android:color="#F2C230" />
+                <item android:offset="0.7" android:color="#C98F10" />
+                <item android:offset="1" android:color="#8A5A00" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M24,6 L38.6,10.6 C39.2,23 35.2,33.4 24,41.4 C12.8,33.4 8.8,23 9.4,10.6 Z" android:strokeColor="#8A5A00" android:strokeWidth="1" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="12" android:startY="8" android:endX="36" android:endY="42">
+                <item android:offset="0" android:color="#FFE680" />
+                <item android:offset="0.5" android:color="#E3A91A" />
+                <item android:offset="1" android:color="#A06A06" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M24,6 L24,41.4" android:strokeColor="#FFF3B8" android:strokeWidth="1.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0.8" />
+    <path android:pathData="M10,20 L38,20" android:strokeColor="#FFF3B8" android:strokeWidth="1.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0.8" />
+    <path android:pathData="M24,6 L38.6,10.6 C38.9,14.5 38.6,17 38.3,20 L24,20 Z" android:fillAlpha="0.28" android:fillColor="#FFF6C8" />
+    <path android:pathData="M24,15.6 L25.12,18.46 L28.18,18.64 L25.81,20.59 L26.59,23.56 L24,21.9 L21.41,23.56 L22.19,20.59 L19.82,18.64 L22.88,18.46 Z" android:fillAlpha="0.9" android:fillColor="#7A4C00" />
+</vector>

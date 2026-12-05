@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import androidx.appcompat.app.AlertDialog
 import com.toasteralley.emberwatch.BuildConfig
 import com.toasteralley.emberwatch.EmberwatchApp
+import com.toasteralley.emberwatch.core.AutoRestart
 import com.toasteralley.emberwatch.core.LifetimeStats
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.SaveData
@@ -39,6 +40,11 @@ object SettingsRows {
             if (save.liveStats) "Turn off" else "Turn on") {
             save.liveStats = !save.liveStats; app.persist(); s.rebuild()
         }
+        if (AutoRestart.isUnlocked(save)) {
+            s.row("Auto restart: ${if (save.autoRestart) "ON" else "OFF"}",
+                "After the tower falls, the run restarts on the same stage in ${AutoRestart.delayText(AutoRestart.delayMs(save)!!)} (Cancel or Restart now on the results screen).",
+                if (save.autoRestart) "Turn off" else "Turn on") { save.autoRestart = !save.autoRestart; app.persist(); s.rebuild() }
+        } else s.note("Auto restart is locked: research AUTO RESTART in the Research Bay (MAIN tab).")
         s.row("Reset statistics", "Clears lifetime stats, history and the Enemy Codex. Progress is untouched.", "Reset") {
             AlertDialog.Builder(a).setTitle("Reset statistics?")
                 .setMessage("Lifetime totals, records, run history and the Enemy Codex are cleared.")

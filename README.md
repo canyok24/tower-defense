@@ -8,8 +8,19 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.11**
+- **Bulk buy.** Every upgrade panel has a segmented **x1 / x10 / x25 / x50 / x100 / Max** toggle at the top (ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS and the Research Bay). One tap on a row buys up to that many levels, stopping at the first level you cannot afford or at the line's cap. The cost label shows what the tap will do: `+37 • 1.2B` (levels bought • total price). The choice is remembered per panel (saved). Max buys as many as you can afford. Math: each level's own price is summed in a capped loop (never more than 100,000 steps, totals checked finite), so Max at high levels cannot freeze or overflow.
+- **Research bulk.** A bulk research tap funds N consecutive levels of one line at once: the total Ember of all N levels is paid up front, and the line runs as ONE timer in ONE slot whose duration is the sum of each level's own time (after Research Speed). When it finishes, all N levels land together. Capped at the line's max level; a line that is already running cannot be started again. Auto-research still queues one level at a time.
+- **Home screen bottom bar (always visible).** Five tabs, left to right: **ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS**, each with its own vector icon (ASSAULT: belt-fed light machine gun, SHIELD: golden heater shield, LEDGER: line-art bank, ULTIMATES: radiant burst with crossed lightning, ENHANCEMENTS: glowing gold-purple upward chevrons with sparkles). Each opens its panel as a pop-up. Labels shrink and ellipsize so five tabs fit a 320 dp phone; every tab is at least 48 dp tall. The old Workshop button is replaced by the bar.
+- **Research button.** A clearly visible **RESEARCH BAY** button sits right under Battle (not a bar tab) and opens the Research Bay pop-up.
+- **In battle.** The same Research button and five-tab bar are at the bottom of the in-run pause overlay (gear), so every panel is reachable during a run; purchases apply to the live run when you resume. The old pause-menu rows stay.
+- **Enhancements tab.** Shows your Enhancement level and multiplier (`×N.NN`), what it multiplies (Workshop / LEDGER / defense stats, crits, ultimate damage, all Ember income), the next milestone, and lets you buy levels with the bulk tiers, paid in Ember. Before 1.3.11 Enhancement lived only on the in-run pause menu ("Enhancement") and the debug override; it was not on the home screen. Those entry points are kept.
+- **Auto Restart research (idle game).** New 10-level MAIN-tab line, **AUTO RESTART**, unlocked at best wave 15. Level 0 = locked. Once level 1 is researched, when the tower falls the run restarts on the **same stage** after a delay (table below). The results screen shows **"Auto restart in 0:25"** with **Cancel** and **Restart now**. A switch in **Settings** and on the Research row turns it on/off (default ON once unlocked; OFF never restarts). Works with Live stats: the countdown keeps running while the app is in the background, the new run keeps stepping headless, and every auto-restarted run is recorded in History / lifetime stats like any other. With Live stats OFF a backgrounded restart holds the new run paused until you return.
+- Save: still v11. Additive keys `autoRestart` (default true) and `bulkTiers` (default x1) load from older saves with no migration needed.
+- Settings pop-up and screen now include "Live stats", "Reset statistics" (from the 1.3.10 stats system) and the Auto restart switch.
+
 **1.3.10**
-- **Research Bay overhaul (save v11).** 67 lines and 2,673 levels across MAIN, ASSAULT, SHIELD and LEDGER tabs, plus search. Five slots (slot 1 free; slots 2–5 cost 50 / 200 / 700 / 1,500 Gems). Gem rush finishes a slot's remaining time; per-slot auto-research queues the next level when one finishes, including while the app is closed. Research Speed and Research Discount are 99-level MAIN labs. Workshop lines use a deep cost/duration curve (10 minutes scaling to 7 days). Bay Expansion is retired; a v10 → v11 migration maps old extension levels, unlocks slots from the old Bay Expansion level, and refunds an in-flight Bay Expansion. Game Speed is unchanged as a 14-level project.
+- **Research Bay overhaul (save v11).** 67 lines and 2,673 levels (68 / 2,683 with Auto Restart in 1.3.11) across MAIN, ASSAULT, SHIELD and LEDGER tabs, plus search. Five slots (slot 1 free; slots 2–5 cost 50 / 200 / 700 / 1,500 Gems). Gem rush finishes a slot's remaining time; per-slot auto-research queues the next level when one finishes, including while the app is closed. Research Speed and Research Discount are 99-level MAIN labs. Workshop lines use a deep cost/duration curve (10 minutes scaling to 7 days). Bay Expansion is retired; a v10 → v11 migration maps old extension levels, unlocks slots from the old Bay Expansion level, and refunds an in-flight Bay Expansion. Game Speed is unchanged as a 14-level project.
 - **Boss Frequency** (5 levels on MAIN, unlocked at best wave 10): L0 stays every 10 waves; L1–L5 are every 9, 8, 7, 6 or 5 waves. More bosses mean more Ember, Gems and cash; bosses no longer drop Mithril.
 - **Boss look and movement.** The Spiral Boss is drawn as one plain, thick circle outline (no fill, glow, pulse, rotation, inner shape, hit flash or shield ring); its shape key stays `SPIRAL`. Every mob travels the straight line from its spawn to the tower (no zigzag or weave). Dash/pause is kept on Heptagon, Chevron and Clover, and only varies speed along that line.
 - **Mithril scarcity.** Farmable Mithril is 1 each time a run clears a multiple of 100 waves (50 per 5,000 waves), independent of stage and Boss Frequency. Boss kills no longer grant Mithril (the one-time First Spiral Boss achievement is unchanged). Each stage has its own 12-wave Mithril milestone table (5,922 across five stages), plus stage-clear and achievement awards. Existing saves are settled once on load; already-paid amounts are not clawed back.
@@ -69,7 +80,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 **Tower stats:** health, attack, defense (damage reduction %), attack speed, crit chance and crit factor, plus super crits from Gem Perks.
 
-**Main menu.** Title, balances, a Settings gear (top right), an up/down **stage selector** (only the current stage is shown), a **Battle** button, and a **Workshop** button. Battle starts the selected unlocked stage immediately (no pop-up or wave sheet); if the selected stage is locked, Battle is disabled and the unlock condition is shown. The gear opens Settings as a pop-up (Restore purchases, Reset progress, Live stats, Reset statistics); Workshop opens an ASSAULT / SHIELD / LEDGER pop-up. Both close with X, back, or a tap outside. A **Milestones** link under the selector shows that stage's Gem, Ember and Mithril tables. Research Bay, Research (Mastery), Ultimates, Gem Perks, Enhancement, Store and the full Workshop / Settings screens are also on the **in-run pause menu** (or the debug override's "Open …" rows). The hidden debug gesture is unchanged: hold the gear for 2 s, then tap the EMBERWATCH title 5 times within 3 s.
+**Main menu.** Title, balances, a Settings gear (top right), an up/down **stage selector** (only the current stage is shown), a **Battle** button, a **Research Bay** button, and a five-tab bottom bar (ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS). Battle starts the selected unlocked stage immediately (no pop-up or wave sheet); if the selected stage is locked, Battle is disabled and the unlock condition is shown. The gear opens Settings as a pop-up (Restore purchases, Reset progress, Live stats, Reset statistics); each bar tab and Research Bay open a pop-up with the bulk-buy selector. All close with X, back, or a tap outside. A **Milestones** link under the selector shows that stage's Gem, Ember and Mithril tables. The same Research button and five-tab bar are at the bottom of the **in-run pause overlay**, which also lists Research Bay, Research (Mastery), Ultimates, Gem Perks, Enhancement, Store and the full Workshop / Settings screens (or the debug override's "Open …" rows). The hidden debug gesture is unchanged: hold the gear for 2 s, then tap the EMBERWATCH title 5 times within 3 s.
 
 **Progression menus (each is its own screen)**
 1. **Workshop.** Three tabs, ASSAULT (20 upgrades), SHIELD (19) and LEDGER (16). Ember buys permanent levels between runs; Cash buys temporary levels of the same upgrades during a run. See [Workshop](#workshop-assault--shield--ledger).
@@ -137,11 +148,11 @@ The total cost from 0 to 1,000 is about 1.1e23. Even L5000 (about 4e81) is still
 app/src/main/java/com/toasteralley/emberwatch/
   core/      pure Kotlin (unit-tested): shapes, behaviours, wave rules, GameEngine,
              WorkshopDefinitions (all 3 tabs), StageDefinitions, StageMithril,
-             Perks/Ultimates/Enhancement/Research formulas, ResearchBay,
+             Perks/Ultimates/Enhancement/Research formulas, ResearchBay, BulkBuy, AutoRestart,
              Ember multipliers, Stats (This Run / Lifetime / History),
              save migrations, Products, SaveData, DebugGate + SecretGesture
   game/      GameView (SurfaceView loop + rendering + input), ShapeRenderer (Path cache)
-  ui/        main menu (Battle, up/down stage selector, Settings and Workshop pop-ups),
+  ui/        main menu (Battle, up/down stage selector, Research button, five-tab bottom bar, Settings and progression pop-ups),
              game screen (in-run pause menu, Stats panel), the progression screens,
              Store, Settings, StatsActivity
   billing/   BillingManager (PBL 8.3.0), EntitlementStore
@@ -338,9 +349,28 @@ Save v4 renames the Shield keys (HEALTH → HULL_INTEGRITY, HEALTH_REGEN → COR
 
 Timers run on the real wall clock (they keep going while the app is closed). Costs are Ember + real time only. Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Ember Ledger, Ember Siphon) pay only their former Bounty cost, now billed as Ember.
 
+**Auto Restart (1.3.11).** MAIN tab, gate wave 15, 10 levels. Level 0 is locked. The delay is the wait between the tower falling and the next run starting on the same stage:
+
+| Level | Restart delay | Research time (this level) | Ember cost (this level) |
+|------:|---------------|----------------------------|-------------------------|
+| 1 | 60 min | 2 h | 1,000,000 |
+| 2 | 35 min | 3 h 24 min | 2,000,000 |
+| 3 | 20 min | 5 h 48 min | 4,000,000 |
+| 4 | 12 min | 9 h 52 min | 8,000,000 |
+| 5 | 6 min | 16 h 48 min | 16,000,000 |
+| 6 | 4 min | 1 d 4 h 35 min | 32,000,000 |
+| 7 | 2 min | 2 d 0 h 39 min | 64,000,000 |
+| 8 | 75 s | 3 d 10 h 50 min | 128,000,000 |
+| 9 | 45 s | 5 d 20 h 59 min | 256,000,000 |
+| 10 | 25 s | **10 d exactly** | 512,000,000 |
+
+Research time is geometric from 2 h to 10 days (ratio 120 over nine steps, rounded to the minute, last level exactly 10 days; Research Speed shortens it). Ember cost doubles each level (before Research Discount), between Boss Frequency's first level and Game Speed's last. Source: `core/AutoRestart.kt`.
+
+**Bulk research.** The x1 / x10 / x25 / x50 / x100 / Max toggle also applies to research rows: a tap funds that many consecutive levels of one line as a single timer (sum of costs paid now, sum of durations as the timer).
+
 **Overhaul (save v11).**
 - **Tabs:** MAIN (Game Speed, Research Speed, Research Discount, classic projects), ASSAULT, SHIELD, LEDGER, plus SEARCH.
-- **67 lines, 2,673 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 413 (classic 196, Game Speed 14, Boss Frequency 5, meta labs 99 + 99).
+- **68 lines, 2,683 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 423 (classic 196, Game Speed 14, Boss Frequency 5, Auto Restart 10, meta labs 99 + 99).
 - **Workshop line cost:** `floor(1000 × 1e9^(L / maxLevel))` Ember (finite, escalating). Duration: 10 min growing geometrically to 7 days on the last level.
 - **Slots:** 5. Slot 1 is free. Slots 2/3/4/5 cost **50 / 200 / 700 / 1,500 Gems** (2,450 total). One project per slot, one level of a line at a time. Bay Expansion is retired.
 - **Rush:** finishes the slot's entire remaining time for `ceil(4 × hours^0.95)` Gems, min 1, cap 750. That is 4 for 1 h, 82 for 1 day, 521 for 7 days.
@@ -564,7 +594,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - 20 shapes with no forbidden ones, combo counts (≥ 2,000 base, ≥ 5,000 with extras) and tier ranking
 - cost curves
 - Ember-multiplier stacking (all packs = 360x, times research × enhancement) and v9 dropping a leftover rewarded-boost field harmlessly
-- Main menu has exactly one visible Battle button; the in-run pause menu opens Workshop, Research Bay, Research, Ultimates, Perks, Enhancement, Store and Settings and leaves the run paused
+- Main menu has exactly one visible Battle button; the in-run pause menu opens Workshop, Research Bay, Research, Ultimates, Perks, Enhancement, Store and Settings (and has the Research button and five-tab bar) and leaves the run paused
 - research timers on a fake clock, plus gates, slots and bypass
 - Light Speed conversion into fire rate and instant hits
 - Startup robustness (Robolectric, real activities + real resources + real `EmberwatchApp.onCreate`): a fresh install, v1 / v5 / v6 saves (including a v6 save with a stored speed index of 1, 2 or 3, i.e. the old 2x / 3x / 5x slots, which always becomes 1x), unknown research keys, and corrupt JSON all load and launch the main menu, every list screen and the game screen within a timeout
@@ -577,10 +607,13 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Mithril: IAP ids (`stones_*` unchanged), consumable grant once per purchase token, event awards once (best-wave milestones, stage milestones, stage clear, achievements); farmable rate is 1 Mithril per 100 waves cleared in a run (50 per 5,000), independent of Boss Frequency; boss kills no longer pay Mithril
 - save migration v5 → v6 refunding the Diamonds spent on the removed UWs (and not refunding twice)
 - simulation smoke tests: a fresh run falls, upgraded runs go further, and god mode runs endless waves from wave 990
-- Research Bay overhaul: 67 lines / 2,673 levels, five Gem slots, rush and auto-research, Research Speed / Discount, v11 migration (extensions, Bay Expansion refund)
+- Research Bay overhaul: 68 lines / 2,683 levels, five Gem slots, rush and auto-research, Research Speed / Discount, v11 migration (extensions, Bay Expansion refund)
 - Boss Frequency intervals, Mithril scarcity (1 per 100 waves, no Mithril on boss kill), per-stage Mithril milestone tables and save settlement
 - straight-line movement (dash/pause only on Heptagon, Chevron and Clover)
-- the main-menu up/down stage selector (no wrap, locked stages disable Battle, selection persists), Settings and Workshop pop-ups
+- the main-menu up/down stage selector (no wrap, locked stages disable Battle, selection persists), Settings pop-up and the ASSAULT / SHIELD / LEDGER panels
+- bulk buy (`BulkBuyTest`): x1/x10/x25/x50/x100/Max, affordability stop, cap stop, no overflow, closed-form cross-check, Workshop / Ultimates / Enhancement / Research bulk, per-panel tier persistence
+- bottom bar (`ProgressionUiTest`): five tabs in order with icons, fits a 320 dp phone, every panel opens from Home and from the in-run pause overlay, Research button, Enhancements panel (level, ×multiplier, buy with tiers)
+- Auto Restart (`AutoRestartTest`, `AutoRestartGameTest`): delay table, unlock gating, toggle off prevents restart, countdown restarts on the same stage, Cancel / Restart now, History records every run, backgrounded restart with Live stats ON / OFF
 - Stats: counters, persistence (no NaN, bounded history), Live stats pause/refresh, headless background runner, snapshot/recovery, all 11 sections and round-4 subgroups, Ember sources summing to total Ember, Robolectric panel tests
 
 ## Stats

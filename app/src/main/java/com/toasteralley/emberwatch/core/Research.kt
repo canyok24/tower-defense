@@ -47,6 +47,9 @@ enum class ResearchProject(
     /** 5 levels: L1 = boss every 9 waves … L5 = every 5. L0 (unresearched) stays every 10. */
     BOSS_FREQUENCY("Boss Frequency",
         "Each level makes the Spiral Boss appear one wave sooner (L0 = every 10 waves, L5 = every 5).", 5, 10),
+    /** 10 levels (L0 = locked): restart the run on the same stage after the tower falls; see [AutoRestart]. */
+    AUTO_RESTART("Auto Restart",
+        "Restarts the run on the same stage by itself after the tower falls. Level 1 waits 60 min; level 10 waits 25 s.", 10, 15),
     // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Damage Extension",
         "Raises the Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
@@ -186,6 +189,7 @@ enum class ResearchProject(
         this == RESEARCH_SPEED -> floor(20_000.0 * 1.17.pow(level))
         this == RESEARCH_DISCOUNT -> floor(25_000.0 * 1.17.pow(level))
         this == BOSS_FREQUENCY -> BossFrequency.emberCost(level)
+        this == AUTO_RESTART -> AutoRestart.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
     }
@@ -200,6 +204,7 @@ enum class ResearchProject(
         this == BAY_EXPANSION -> (12 + 12 * level) * HOUR
         this == GAME_SPEED -> GameSpeeds.durationMs(level + 2)
         this == BOSS_FREQUENCY -> BossFrequency.durationMs(level)
+        this == AUTO_RESTART -> AutoRestart.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
             .toLong().coerceIn(10 * MIN, MAX_LINE_MS)

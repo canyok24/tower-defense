@@ -1,0 +1,196 @@
+package com.toasteralley.emberwatch.ui
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.annotation.DrawableRes
+import com.toasteralley.emberwatch.EmberwatchApp
+import com.toasteralley.emberwatch.R
+import com.toasteralley.emberwatch.core.BulkPanel
+import com.toasteralley.emberwatch.core.NumberFormat
+import com.toasteralley.emberwatch.core.Palette
+import com.toasteralley.emberwatch.core.ResearchTab
+import com.toasteralley.emberwatch.core.WorkshopTab
+
+/** The five bottom-bar tabs, left to right. Research is deliberately NOT a tab: it has its own button. */
+enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon: Int, val description: String) {
+    ASSAULT("ASSAULT", BulkPanel.ASSAULT, R.drawable.ic_nav_assault, "Assault upgrades"),
+    SHIELD("SHIELD", BulkPanel.SHIELD, R.drawable.ic_nav_shield, "Shield upgrades"),
+    LEDGER("LEDGER", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Ledger upgrades"),
+    ULTIMATES("ULTIMATES", BulkPanel.ULTIMATES, R.drawable.ic_nav_ultimates, "Ultimate weapons"),
+    ENHANCEMENTS("ENHANCEMENTS", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Enhancements");
+}
+
+/**
+ * Bottom bar with the five progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS.
+ * Each cell is an icon over a one-line label (auto-shrinks and ellipsizes on narrow phones), at least
+ * 48 dp tall. Tags: "navBar" for the bar, "nav:ASSAULT" etc. per tab.
+ */
+@SuppressLint("ViewConstructor")
+class ProgressionBar(private val activity: Activity, private val onTab: (NavTab) -> Unit) : LinearLayout(activity) {
+    init {
+        orientation = HORIZONTAL; tag = "navBar"
+        setBackgroundColor(Palette.BG_PANEL)
+        setPadding(activity.dp(2), activity.dp(4), activity.dp(2), activity.dp(2))
+        for (t in NavTab.entries) addView(cell(t), LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
+    private fun cell(t: NavTab) = LinearLayout(activity).apply {
+        orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        tag = "nav:${t.label}"; contentDescription = t.description
+        minimumHeight = activity.dp(56)
+        isClickable = true; isFocusable = true
+        setPadding(activity.dp(1), activity.dp(2), activity.dp(1), activity.dp(2))
+        addView(ImageView(activity).apply { setImageResource(t.icon); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+            LayoutParams(activity.dp(30), activity.dp(30)))
+        addView(TextView(activity).apply {
+            text = t.label; tag = "navLabel:${t.label}"
+            setTextColor(Palette.STEEL_LIGHT); typeface = android.graphics.Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            textSize = 10f
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        setOnClickListener { onTab(t) }
+    }
+}
+
+/**
+ * One pop-up for every progression panel (ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS, RESEARCH).
+ * Header with title and balance, the bulk-buy selector, a scrolling list of the same rows the full screens
+ * use ([WorkshopRows], [UltimatesRows], [EnhancementRows], [ResearchRows]). The selected tier is remembered
+ * per panel in the save. Used on the Home screen and inside a run (from the pause overlay).
+ * Closes with X, back (host calls [close]) or a tap outside the card. The Research panel refreshes each second.
+ */
+@SuppressLint("ViewConstructor")
+class ProgressionPanel(
+    private val activity: Activity,
+    /** Runs after every purchase (the run re-reads the save); persistence is [persist]. */
+    private val onPurchase: () -> Unit = {},
+    private val persist: () -> Unit = { EmberwatchApp.instance.persist() },
+    private val onClosed: () -> Unit = {},
+) : FrameLayout(activity) {
+    var current: BulkPanel? = null
+        private set
+    private var researchTab = ResearchTab.MAIN
+    private var researchQuery = ""
+    private val title = activity.label("", 20f, Palette.CORAL, bold = true)
+    private val balance = activity.label("", 13f, Palette.TEXT_DIM)
+    private val selectorHost = LinearLayout(activity)
+    private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, activity.dp(8)) }
+    private val scroll = ScrollView(activity).apply { addView(list); tag = "progressionScroll" }
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (!isOpen || current != BulkPanel.RESEARCH) return
+            EmberwatchApp.instance.tickResearch(); rebuild(); handler.postDelayed(this, 1000)
+        }
+    }
+    val isOpen get() = visibility == View.VISIBLE
+
+    init {
+        tag = "progressionPanel"
+        visibility = View.GONE
+        setBackgroundColor(0xB30B0E13.toInt())
+        isClickable = true
+        setOnClickListener { close() }
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; tag = "progressionCard"; isClickable = true
+            background = roundedBg(Palette.BG_PANEL, Palette.STEEL, activity.dp(14).toFloat())
+            setPadding(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(12))
+            addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                addView(LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(title); addView(balance)
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(activity.label("✕", 20f, Palette.TEXT).apply {
+                    tag = "progressionClose"; contentDescription = "Close"
+                    gravity = Gravity.CENTER; minWidth = activity.dp(48); minHeight = activity.dp(48)
+                    setOnClickListener { close() }
+                })
+            })
+            addView(selectorHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(4) })
+            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        addView(card, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+            val m = activity.dp(12); setMargins(m, activity.dp(28), m, activity.dp(28))
+        })
+    }
+
+    fun open(p: BulkPanel) {
+        current = p
+        if (p == BulkPanel.RESEARCH) { EmberwatchApp.instance.tickResearch(); researchQuery = "" }
+        scroll.scrollTo(0, 0)
+        rebuild(); visibility = View.VISIBLE
+        handler.removeCallbacks(ticker)
+        if (p == BulkPanel.RESEARCH) handler.postDelayed(ticker, 1000)
+    }
+
+    fun close() {
+        if (!isOpen) return
+        handler.removeCallbacks(ticker)
+        visibility = View.GONE; current = null; onClosed()
+    }
+
+    fun setTier(t: com.toasteralley.emberwatch.core.BulkTier) {
+        val p = current ?: return
+        EmberwatchApp.instance.save.setBulkTier(p, t); persist(); rebuild()
+    }
+
+    fun selectResearchTab(t: ResearchTab) { researchTab = t; researchQuery = ""; scroll.scrollTo(0, 0); rebuild() }
+
+    fun rebuild() {
+        val p = current ?: return
+        val app = EmberwatchApp.instance
+        val save = app.save
+        title.text = when (p) {
+            BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Ledger"
+            BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "Enhancements"; BulkPanel.RESEARCH -> "Research Bay"
+        }
+        balance.text = when (p) {
+            BulkPanel.ULTIMATES -> "Mithril ${save.mithril}"
+            BulkPanel.RESEARCH -> "Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems}"
+            BulkPanel.ENHANCEMENTS -> "Ember ${NumberFormat.compact(save.ember)} · Enhancement Lv ${save.enhancement}"
+            else -> "Ember ${NumberFormat.compact(save.ember)}"
+        }
+        selectorHost.removeAllViews()
+        selectorHost.addView(activity.bulkSelector(save.bulkTier(p)) { setTier(it) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val y = scroll.scrollY
+        list.removeAllViews()
+        val sink = object : RowSink {
+            override fun note(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, activity.dp(8), 0, 0) }) }
+            override fun section(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM, bold = true).apply { setPadding(0, activity.dp(16), 0, 0) }) }
+            override fun row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit) {
+                list.addView(activity.row(title, desc, action, enabled) { onClick(); persist(); onPurchase(); rebuild() })
+            }
+            override fun progress(fraction: Double) {
+                list.addView(ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 1000; progress = (fraction * 1000).toInt().coerceIn(0, 1000)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(8)))
+            }
+        }
+        when (p) {
+            BulkPanel.ASSAULT -> WorkshopRows.build(WorkshopTab.ASSAULT, sink)
+            BulkPanel.SHIELD -> WorkshopRows.build(WorkshopTab.SHIELD, sink)
+            BulkPanel.LEDGER -> WorkshopRows.build(WorkshopTab.LEDGER, sink)
+            BulkPanel.ULTIMATES -> UltimatesRows.build(sink)
+            BulkPanel.ENHANCEMENTS -> EnhancementRows.build(sink)
+            BulkPanel.RESEARCH -> ResearchRows.build(sink, researchTab, researchQuery) {
+                list.addView(ResearchRows.tabStrip(activity, researchTab, researchQuery,
+                    { selectResearchTab(it) }, { researchQuery = it; rebuild() }))
+            }
+        }
+        scroll.post { scroll.scrollTo(0, y) }
+    }
+}

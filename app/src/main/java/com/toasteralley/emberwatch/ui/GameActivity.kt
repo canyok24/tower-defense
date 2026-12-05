@@ -17,6 +17,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.toasteralley.emberwatch.BuildConfig
 import com.toasteralley.emberwatch.EmberwatchApp
+import com.toasteralley.emberwatch.core.AutoRestart
+import com.toasteralley.emberwatch.core.BulkPanel
+import com.toasteralley.emberwatch.core.Clock
+import com.toasteralley.emberwatch.core.SystemClock
 import com.toasteralley.emberwatch.core.DebugGate
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.GameEngine
@@ -45,6 +49,18 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     private lateinit var engine: GameEngine
     private lateinit var view: GameView
     private lateinit var pausePanel: LinearLayout
+    private lateinit var rootFrame: FrameLayout
+    private lateinit var progressionPanel: ProgressionPanel
+    private lateinit var autoPanel: LinearLayout
+    private lateinit var autoText: android.widget.TextView
+    /** Pending Auto Restart after the tower fell; null when locked, switched off, cancelled or already restarted. */
+    private var countdown: AutoRestart.Countdown? = null
+    /** Clock for the restart countdown (tests inject a fake one). */
+    internal var restartClock: Clock = SystemClock
+    private var isStopped = true
+    private val autoTicker = object : Runnable {
+        override fun run() { pollAutoRestart(); if (countdown != null) handler.postDelayed(this, 250) }
+    }
     private val handler = Handler(Looper.getMainLooper())
     private var finished = false
     private var lastReward: com.toasteralley.emberwatch.core.StageReward? = null
@@ -82,29 +98,27 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             hide(WindowInsetsCompat.Type.navigationBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        engine = GameEngine(
-            save = save,
-            ultimates = com.toasteralley.emberwatch.core.UltimateLoadout.from(save),
-            emberMultiplier = app.emberMultiplier(),
-            stage = save.selectedStage,
-            enhancementLevel = save.enhancement,
-            startWave = DebugGate.startWave(BuildConfig.DEBUG, save),
-            godMode = DebugGate.godMode(BuildConfig.DEBUG, save),
-            bypassGates = app.bypassGates,
-        )
+        engine = newEngine(save.selectedStage)
         view = GameView(this, engine).also { it.listener = this }
         pausePanel = buildPausePanel()
         val root = FrameLayout(this)
+        rootFrame = root
         root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(pausePanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         statsPanel = StatsPanelView(this, this).apply { visibility = android.view.View.GONE }
         root.addView(statsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        progressionPanel = ProgressionPanel(this, onPurchase = { synchronized(engine) { engine.refreshFromSave(app.emberMultiplier()) } },
+            persist = { persist() })
+        root.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        autoPanel = buildAutoPanel()
+        root.addView(autoPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(48) })
         setContentView(root)
         edgeToEdge(statsPanel)
         StatsSession.current = engine.runStats
         save.lifetime.markPlayed()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (progressionPanel.isOpen) { progressionPanel.close(); return }
                 if (panelState.isOpen) { closeStats(); return }
                 synchronized(engine) {
                     if (engine.gameOver) { onReturnToMenu(); return }
@@ -144,7 +158,16 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         list.addView(emberButton("Abandon run") { onQuit() }.apply { tag = "Abandon run" },
             LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
         addView(ScrollView(this@GameActivity).apply { addView(list) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Same access points as the Home screen: Research button, then the five-tab bar at the bottom.
+        addView(label("RESEARCH BAY", 15f, Palette.TEXT, bold = true).apply {
+            gravity = Gravity.CENTER; tag = "research"; contentDescription = "Open Research Bay"
+            isClickable = true; isFocusable = true
+            background = roundedBg(0xFF22384A.toInt(), Palette.STEEL_LIGHT, dp(12).toFloat())
+            setOnClickListener { progressionPanel.open(BulkPanel.RESEARCH) }
+        }, LinearLayout.LayoutParams(dp(280), dp(48)).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        addView(ProgressionBar(this@GameActivity) { progressionPanel.open(it.panel) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     private fun resumeRun() {
@@ -174,6 +197,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
 
     override fun onStart() {
         super.onStart()
+        isStopped = false
         stopHeadless()
     }
 
@@ -182,6 +206,12 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         bank()
         if (!finished) snapshotRun()
         persist()
+        isStopped = true
+        startHeadlessIfBackgrounded()
+    }
+
+    /** Live stats ON + app backgrounded + run in progress: step the run headless and tally what it earns. */
+    private fun startHeadlessIfBackgrounded() {
         val over = synchronized(engine) { engine.gameOver }
         if (!finished && !over && !LiveStatsPolicy.pauseWhenBackgrounded(save.liveStats)) {
             synchronized(engine) { bgTally.begin(engine.runStats.wavesCleared, engine.runStats.emberEarned, System.currentTimeMillis()) }
@@ -191,6 +221,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     }
 
     override fun onDestroy() {
+        cancelAutoRestart()
         stopHeadless()
         handler.removeCallbacks(statsTicker)
         if (StatsSession.current === engine.runStats) StatsSession.current = null
@@ -297,11 +328,13 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         }
         lastReward?.stones?.takeIf { it > 0 }?.let { android.widget.Toast.makeText(this, "Mithril +$it", android.widget.Toast.LENGTH_SHORT).show() }
         persist()
+        if (synchronized(engine) { engine.gameOver }) beginAutoRestart()
     }
 
     override fun onRunEnded() { endRun() }
 
     override fun onReturnToMenu() {
+        cancelAutoRestart()
         endRun()
         lastReward?.takeIf { it.diamonds > 0 || it.ember > 0 }?.let {
             android.widget.Toast.makeText(this, "Stage ${engine.stage} milestones: +${it.diamonds} ◆, +${it.ember} Ember" +
@@ -311,8 +344,91 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     }
 
     override fun onQuit() {
+        cancelAutoRestart()
         synchronized(engine) { engine.paused = false }
         endRun(); finish()
+    }
+
+    // ---- Auto Restart ----
+    private fun newEngine(stage: Int) = GameEngine(
+        save = save,
+        ultimates = com.toasteralley.emberwatch.core.UltimateLoadout.from(save),
+        emberMultiplier = app.emberMultiplier(),
+        stage = stage,
+        enhancementLevel = save.enhancement,
+        startWave = DebugGate.startWave(BuildConfig.DEBUG, save),
+        godMode = DebugGate.godMode(BuildConfig.DEBUG, save),
+        bypassGates = app.bypassGates,
+    )
+
+    private fun buildAutoPanel(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        tag = "autoRestartPanel"; visibility = android.view.View.GONE
+        background = roundedBg(0xE6141A22.toInt(), Palette.STEEL_LIGHT, dp(12).toFloat())
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        autoText = label("", 17f, Palette.TEXT, bold = true).apply { tag = "autoRestartText"; gravity = Gravity.CENTER }
+        addView(autoText)
+        addView(LinearLayout(this@GameActivity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            addView(emberButton("Cancel") { cancelAutoRestart() }.apply { tag = "autoRestartCancel"; contentDescription = "Cancel auto restart"; minHeight = dp(48); minimumHeight = dp(48) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
+            addView(emberButton("Restart now") { restartNow() }.apply { tag = "autoRestartNow"; contentDescription = "Restart now"; minHeight = dp(48); minimumHeight = dp(48) })
+        })
+    }
+
+    /** The tower fell: if Auto Restart is researched and on, show "Auto restart in m:ss" with Cancel / Restart now. */
+    private fun beginAutoRestart() {
+        countdown = AutoRestart.begin(save, restartClock)
+        val c = countdown ?: return
+        autoText.text = c.text()
+        autoPanel.visibility = android.view.View.VISIBLE
+        handler.removeCallbacks(autoTicker); handler.post(autoTicker)
+    }
+
+    fun cancelAutoRestart() {
+        countdown?.cancel(); countdown = null
+        handler.removeCallbacks(autoTicker)
+        if (::autoPanel.isInitialized) autoPanel.visibility = android.view.View.GONE
+    }
+
+    /** Fires the restart when the countdown is due; otherwise refreshes the label. */
+    fun pollAutoRestart() {
+        val c = countdown ?: return
+        if (c.poll()) restartRun() else autoText.text = c.text()
+    }
+
+    fun restartNow() { val c = countdown ?: return; if (c.fireNow()) restartRun() }
+
+    /** Pending Auto Restart label ("Auto restart in 0:25"), or null when none is pending. */
+    fun autoRestartText(): String? = countdown?.text()
+
+    /**
+     * Starts a fresh run on the SAME stage in this activity (works while the app is backgrounded, where a new
+     * activity could not be launched). The old run was already recorded by [endRun]; the new one gets its own
+     * [RunStats], so each auto-restarted run lands in History like any other.
+     */
+    private fun restartRun() {
+        countdown = null
+        handler.removeCallbacks(autoTicker)
+        autoPanel.visibility = android.view.View.GONE
+        if (panelState.isOpen) closeStats()
+        stopHeadless()
+        val stage = engine.stage
+        view.pause(pauseEngine = false)
+        rootFrame.removeView(view)
+        if (StatsSession.current === engine.runStats) StatsSession.current = null
+        engine = newEngine(stage)
+        finished = false; lastReward = null
+        view = GameView(this, engine).also { it.listener = this }
+        rootFrame.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        StatsSession.current = engine.runStats
+        save.lifetime.markPlayed()
+        if (isStopped) {
+            // Backgrounded: Live stats ON keeps stepping the new run headless; OFF holds it paused.
+            if (LiveStatsPolicy.pauseWhenBackgrounded(save.liveStats)) synchronized(engine) { engine.paused = true }
+            else startHeadlessIfBackgrounded()
+        }
+        syncPausePanel()
     }
 
     override fun debugAvailable() = BuildConfig.DEBUG && DebugTools.AVAILABLE
