@@ -166,7 +166,7 @@ class ProgressionUiTest {
         val cap = WorkshopLabs.effectiveMax(u, save)
         val expected = (0 until 10).sumOf { u.emberCost(it) }
         val row = a.v("${u.label}  Lv 0/$cap")
-        assertTrue(row.texts().joinToString("|"), row.texts().any { it == "+10" })
+        assertTrue(row.texts().joinToString("|"), row.texts().any { it == "Lv 0 / $cap" })
         assertFalse("no cost on the button", row.texts().any { it.contains("•") || it.contains("Ember") })
         val before = save.ember
         row.performClick()
@@ -273,7 +273,7 @@ class ProgressionUiTest {
                 assertNotNull("${u.label} in ${tab.label}", row)
                 val btn = row.buttons().single()
                 assertTrue("${u.label} should be enabled at wave 0", btn.isEnabled)
-                assertTrue("${u.label} ${btn.text}", btn.text.toString().startsWith("+"))
+                assertEquals("${u.label} ${btn.text}", "Lv 0 / $cap", btn.text.toString())
                 seen += u.label
             }
             a.v("progressionClose").performClick()
@@ -298,7 +298,7 @@ class ProgressionUiTest {
                 val st = u.stat(i)
                 val row = a.v("${st.label}  Lv 0/${st.maxLevel}")
                 assertTrue(st.label, row.buttons().single().isEnabled)
-                assertTrue(row.buttons().single().text.toString().startsWith("+"))
+                assertEquals("Lv 0 / ${st.maxLevel}", row.buttons().single().text.toString())
             }
         }
         a.v("progressionClose").performClick()

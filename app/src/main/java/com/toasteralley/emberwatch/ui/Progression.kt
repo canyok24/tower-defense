@@ -171,8 +171,8 @@ class ProgressionPanel(
         val sink = object : RowSink {
             override fun note(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, activity.dp(8), 0, 0) }) }
             override fun section(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM, bold = true).apply { setPadding(0, activity.dp(16), 0, 0) }) }
-            override fun row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit) {
-                list.addView(activity.row(title, desc, action, enabled) { onClick(); persist(); onPurchase(); rebuild() })
+            override fun row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean, onClick: () -> Unit) {
+                list.addView(activity.row(title, desc, action, enabled, dim) { onClick(); persist(); onPurchase(); rebuild() })
             }
             override fun progress(fraction: Double) {
                 list.addView(ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {

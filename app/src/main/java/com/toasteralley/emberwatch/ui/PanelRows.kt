@@ -38,15 +38,25 @@ interface RowSink {
     fun note(text: String)
     fun section(text: String)
     /** [onClick] performs the buy; the host persists and rebuilds afterwards. */
-    fun row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit)
+    /** [enabled] = tappable; [dim] = tappable but faded (cannot afford yet). */
+    fun row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean = false, onClick: () -> Unit)
     fun progress(fraction: Double) {}
 }
 
 /** Cost label for Research bulk buy: "+37 • 1.2e9" (levels it funds, then the total Ember). */
 internal fun bulkLabel(levels: Int, cost: Double) = "+$levels • ${c(cost)}"
 
-/** Workshop / Ultimates / Enhancement buy button: levels only, no currency amount. */
-internal fun bulkLevelsLabel(levels: Int) = "+$levels"
+/**
+ * Workshop / Ultimates / Enhancement buy button text: the row's CURRENT level counting up toward its max
+ * ("Lv 12 / 50", or "MAX" when full). Never blank, never a currency amount; the cost is deducted on tap.
+ */
+internal fun levelLabel(level: Int, max: Int): String = if (level >= max) "MAX" else "Lv $level / $max"
+
+/** Toast shown when a shop button is tapped without enough currency (the button is dimmed, not dead). */
+private fun notEnough(currency: String) {
+    val app = EmberwatchApp.instance
+    android.widget.Toast.makeText(app, "Not enough $currency", android.widget.Toast.LENGTH_SHORT).show()
+}
 
 /**
  * Segmented bulk-buy toggle (x1, x10, x25, x50, x100, Max). One tap on a row buys up to that many levels.
@@ -91,8 +101,8 @@ object WorkshopRows {
             val q = BulkBuy.workshopQuote(u, save, app.bypassGates, tier)
             val enh = s.enhancement
             out.row("${u.label}  Lv $lvl/$cap", "${u.description}\n${u.formatEnhanced(lvl, enh)} → ${if (maxed) "max" else u.formatEnhanced(lvl + maxOf(q.levels, 1), enh)}",
-                when { maxed -> "MAX"; q.any -> bulkLevelsLabel(q.levels); else -> "—" }, q.any) {
-                BulkBuy.buyWorkshop(u, save, app.bypassGates, tier)
+                levelLabel(lvl, cap), !maxed, dim = !q.any) {
+                if (!q.any) notEnough("Ember") else BulkBuy.buyWorkshop(u, save, app.bypassGates, tier)
             }
         }
     }
@@ -112,14 +122,19 @@ object UltimatesRows {
             out.section(u.label.uppercase())
             if (!Ultimates.isUnlocked(save, u)) {
                 val cost = next ?: 0
-                out.row("${u.label} (locked)", u.description, "Unlock", next != null && save.mithril >= cost) { Ultimates.unlock(save, u) }
+                val can = next != null && save.mithril >= cost
+                out.row("${u.label} (locked)", u.description, levelLabel(0, 1), true, dim = !can) {
+                    if (!can) notEnough("Mithril") else Ultimates.unlock(save, u)
+                }
                 continue
             }
             for (i in 0 until 3) {
                 val st = u.stat(i); val l = Ultimates.level(save, u, i); val maxed = l >= st.maxLevel
                 val q = BulkBuy.ultimateQuote(save, u, i, tier)
                 out.row("${st.label}  Lv $l/${st.maxLevel}", "${st.format(l)} → ${if (maxed) "max" else st.format(l + maxOf(q.levels, 1))}",
-                    when { maxed -> "MAX"; q.any -> bulkLevelsLabel(q.levels); else -> "—" }, q.any) { BulkBuy.buyUltimate(save, u, i, tier) }
+                    levelLabel(l, st.maxLevel), !maxed, dim = !q.any) {
+                    if (!q.any) notEnough("Mithril") else BulkBuy.buyUltimate(save, u, i, tier)
+                }
             }
         }
         out.section("ULTIMATE WEAPON PLUS")
@@ -127,8 +142,10 @@ object UltimatesRows {
         val pc = Ultimates.nextPlusCost(save)
         for (u in Ultimate.entries) {
             val has = Ultimates.hasPlus(save, u)
-            out.row(u.plusLabel, u.plusDescription, if (has) "OWNED" else "Unlock",
-                !has && pc != null && save.mithril >= pc) { Ultimates.buyPlus(save, u) }
+            val can = !has && pc != null && save.mithril >= pc
+            out.row(u.plusLabel, u.plusDescription, levelLabel(if (has) 1 else 0, 1), !has, dim = !can) {
+                if (!can) notEnough("Mithril") else Ultimates.buyPlus(save, u)
+            }
         }
     }
 }
@@ -156,8 +173,8 @@ object EnhancementRows {
         out.row("Level $lvl / ${Enhancement.ENHANCEMENT_CAP}",
             "×${"%.2f".format(Enhancement.multiplier(lvl))} → ${if (maxed) "cap reached" else "×${"%.2f".format(Enhancement.multiplier(after))}"}" +
                 (if (!maxed && ((lvl + 1)..after).any { it % Enhancement.MILESTONE_EVERY == 0 }) "  ★ milestone" else ""),
-            when { maxed -> "CAP"; q.any -> bulkLevelsLabel(q.levels); else -> "—" }, q.any) {
-            BulkBuy.buyEnhancement(save, tier)
+            levelLabel(lvl, Enhancement.ENHANCEMENT_CAP), !maxed, dim = !q.any) {
+            if (!q.any) notEnough("Ember") else BulkBuy.buyEnhancement(save, tier)
         }
         out.section("NEXT MILESTONES")
         var m = (lvl / Enhancement.MILESTONE_EVERY + 1) * Enhancement.MILESTONE_EVERY

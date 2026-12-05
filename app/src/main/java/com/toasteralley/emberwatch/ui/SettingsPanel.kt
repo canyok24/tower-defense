@@ -113,7 +113,7 @@ class SettingsPanel(private val activity: Activity, private val onClosed: () -> 
     fun rebuild() {
         list.removeAllViews()
         SettingsRows.build(activity, object : SettingsRows.Sink {
-            override fun row(title: String, desc: String, action: String, onClick: () -> Unit) { list.addView(activity.row(title, desc, action, true, onClick)) }
+            override fun row(title: String, desc: String, action: String, onClick: () -> Unit) { list.addView(activity.row(title, desc, action, true, onClick = onClick)) }
             override fun note(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, activity.dp(8), 0, 0) }) }
             override fun rebuild() = this@SettingsPanel.rebuild()
         })

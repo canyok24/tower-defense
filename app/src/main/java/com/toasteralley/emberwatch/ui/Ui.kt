@@ -37,12 +37,14 @@ fun Context.label(text: CharSequence, sizeSp: Float = 15f, color: Int = Palette.
     if (bold) typeface = Typeface.DEFAULT_BOLD
 }
 
-fun Context.emberButton(text: CharSequence, enabled: Boolean = true, onClick: () -> Unit) = Button(this).apply {
+/** [dim] keeps an enabled (tappable) button visibly faded, e.g. a shop row you cannot afford yet; its text stays readable. */
+fun Context.emberButton(text: CharSequence, enabled: Boolean = true, dim: Boolean = false, onClick: () -> Unit) = Button(this).apply {
     this.text = text; isAllCaps = false; textSize = 15f
     isEnabled = enabled
     isClickable = enabled
     setTextColor(if (enabled) Palette.TEXT else Palette.TEXT_DIM)
     background = roundedBg(if (enabled) 0xFF22384A.toInt() else Palette.BG_PANEL, if (enabled) Palette.STEEL_LIGHT else Palette.STEEL, dp(10).toFloat())
+    if (dim && enabled) alpha = 0.6f
     setPadding(dp(14), dp(8), dp(14), dp(8))
     minHeight = dp(44); minimumHeight = dp(44)
     minWidth = dp(72); minimumWidth = dp(72)
@@ -53,7 +55,7 @@ fun Context.emberButton(text: CharSequence, enabled: Boolean = true, onClick: ()
  *  The WHOLE card is tappable (not just the small action button) so a long title cannot
  *  push the button off-screen and swallow the only click target. [tag] and
  *  contentDescription are the title, so tests and a11y can find the row. */
-fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit): View =
+fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean = false, onClick: () -> Unit): View =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         background = roundedBg(Palette.BG_PANEL, 0xFF223040.toInt(), dp(12).toFloat())
@@ -67,10 +69,12 @@ fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, 
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label(title, 16f, Palette.TEXT, bold = true).apply { setHorizontallyScrolling(false) })
+            // A shop button that already shows "Lv 12 / 50" (or MAX) makes the title's own level suffix redundant.
+            val shown = if (action != null && (action.startsWith("Lv ") || action == "MAX")) title.replace(Regex("""\s+Lv \d+/\d+$"""), "") else title
+            addView(label(shown, 16f, Palette.TEXT, bold = true).apply { setHorizontallyScrolling(false) })
             if (desc.isNotEmpty()) addView(label(desc, 13f, Palette.TEXT_DIM).apply { setHorizontallyScrolling(false) })
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (action != null) addView(emberButton(action, enabled, onClick), LinearLayout.LayoutParams(
+        if (action != null) addView(emberButton(action, enabled, dim, onClick).apply { tag = "rowButton" }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(10) })
         if (enabled) setOnClickListener { onClick() }
     }
