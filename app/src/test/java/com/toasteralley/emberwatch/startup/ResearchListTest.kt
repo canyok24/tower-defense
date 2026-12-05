@@ -13,6 +13,7 @@ import com.toasteralley.emberwatch.ui.GameActivity
 import com.toasteralley.emberwatch.ui.MainMenuActivity
 import com.toasteralley.emberwatch.ui.ProgressionPanel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -70,11 +71,28 @@ class ResearchListTest {
                 val row = rows.firstOrNull { (it.tag as String) == line.label || (it.tag as String).startsWith("${line.label}  Lv ") }
                 assertNotNull("$where / ${t.label}: '${line.label}' is not listed", row)
                 val text = row!!.texts()
+                val btn = row.button()
+                assertNotNull("$where / ${line.label}: has a level button", btn)
+                val b = btn!!.text.toString()
+                val maxed = save.level(line) >= line.maxLevel
+                assertTrue("$where / ${line.label}: button is Lv N / max (was '$b')", b == "MAX" || Regex("""Lv \d+ / \d+""").matches(b))
+                for (bad in listOf("+", "•", "Ember", "Need", "Gems", "Research"))
+                    assertFalse("$where / ${line.label}: button '$b' contains '$bad'", b.contains(bad))
+                assertFalse("$where / ${line.label}: no Next-cost in the row ('$text')", Regex("""Next:.*Ember""").containsMatchIn(text) || Regex("""\+\d+\s*•""").containsMatchIn(text))
                 val gateOpen = save.bestWave >= line.gateWave
                 if (!gateOpen) {
                     assertTrue("$where / ${line.label}: locked shows its unlock condition ('$text')", text.contains("Unlocks at best wave ${line.gateWave}"))
-                    assertTrue("$where / ${line.label}: locked shows current level ('$text')", Regex("""Lv \d+ / \d+""").containsMatchIn(text) || Regex("""Lv \d+/\d+""").containsMatchIn(text))
-                } else if (row.button()?.isEnabled == true) startable++
+                    assertTrue("$where / ${line.label}: locked shows current level on the button", b.startsWith("Lv "))
+                    assertTrue("$where / ${line.label}: locked is dimmed / not tappable", !btn.isEnabled || btn.alpha < 1f)
+                    assertFalse("$where / ${line.label}: locked is not a start button", btn.isEnabled && btn.alpha == 1f)
+                } else {
+                    if (maxed) assertEquals("MAX", b)
+                    else {
+                        assertTrue("$where / ${line.label}: tappable when not maxed", btn.isEnabled)
+                        assertTrue("$where / ${line.label}: time is shown ('$text')", text.contains("Next:") || text.contains("Running →") || text.contains("Complete"))
+                    }
+                    if (btn.isEnabled) startable++
+                }
                 listed++
             }
             assertTrue("$where / ${t.label}: list is non-empty", expected.all { e -> rows.any { (it.tag as String).startsWith(e.label) } })

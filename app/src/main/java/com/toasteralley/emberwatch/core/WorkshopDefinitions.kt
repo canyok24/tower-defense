@@ -42,8 +42,8 @@ enum class Upgrade(
     RANGE(WorkshopTab.ASSAULT, "Range", "Targeting distance from the tower (cap 2.4 at L90)", 90, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Multishot", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     RAPID_FIRE(WorkshopTab.ASSAULT, "Rapid Fire", "Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10, retired = true),
-    BOUNCE_SHOT(WorkshopTab.ASSAULT, "Bounce Shot", "Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
-    SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
+    BOUNCE_SHOT(WorkshopTab.ASSAULT, "Bounce Shot", "Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
+    SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25, retired = true),
     REND_ARMOR(WorkshopTab.ASSAULT, "Rend Armor", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
@@ -269,7 +269,7 @@ enum class Upgrade(
             BURN -> "${pct(primary)}/s ${"%.1f".format(secondary)}s"
             IMPACT -> "%.3f".format(primary)
             WAVE_STIPEND, WAVE_BOUNTY -> NumberFormat.compact(primary)
-            CORE_REPAIR -> NumberFormat.compact(primary) + "/s (max 2.8%/s)"
+            CORE_REPAIR -> NumberFormat.compact(primary) + "/s"
             REPULSE -> pct(primary)
             SATELLITES -> "${primary.toInt()} satellites x%.2f".format(secondary)
             PULSE -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)

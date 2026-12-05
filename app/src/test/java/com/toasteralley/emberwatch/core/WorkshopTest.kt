@@ -10,7 +10,7 @@ class WorkshopTest {
 
     @Test fun tabsHaveExactlyTheListedUpgrades() {
         assertEquals(listOf("Damage", "Fire Rate", "Range",
-            "Bounce Shot", "Super Crit", "Firestrike", "Chain Barrage", "Firestorm", "Ricochet",
+            "Firestrike", "Chain Barrage", "Firestorm", "Ricochet",
             "Echo Reach", "Crit Surge", "Shred Armor", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Plating", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse", "Last Stand", "Fortification", "Reconstruction", "Charges",
@@ -19,7 +19,7 @@ class WorkshopTest {
             "Enemy Degrade Chance", "Recovery Amount", "Max Recovery",
             "Wave Stipend", "Wave Ember", "Parcel Chance", "Interest Cap", "Boss Parcel",
             "Enemy Force Skip", "Enemy Bulk Skip"), names(WorkshopTab.LEDGER))
-        assertEquals(15, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
+        assertEquals(13, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
         assertEquals(19, Upgrade.ofTab(WorkshopTab.SHIELD).size)
         assertEquals(16, Upgrade.ofTab(WorkshopTab.LEDGER).size)
         assertEquals("LEDGER", WorkshopTab.LEDGER.label)
@@ -121,7 +121,7 @@ class WorkshopTest {
         for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue(v > prev && v.isFinite()); prev = v }
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(30 * Math.pow(1.15, 4500.0)), u.emberCost(4500), 0.0)
-        assertTrue(u.format(1000).contains("/s") && u.format(1000).endsWith("(max 2.8%/s)"))
+        assertTrue(u.format(1000).contains("/s") && !u.format(1000).contains("max"))
         // research / perk / enhancement scale regen exactly like max health
         val base = SaveData().apply { workshop[u.name] = 200; workshop[Upgrade.HULL_INTEGRITY.name] = 200 }
         val boosted = SaveData().apply { workshop[u.name] = 200; workshop[Upgrade.HULL_INTEGRITY.name] = 200; research[ResearchProject.LAB_HEALTH.name] = 10 }
@@ -279,15 +279,16 @@ class WorkshopTest {
         assertTrue(e.health - hp <= e.maxHealth * 0.10 + 1e-6 + e.maxHealth * 0.0)
     }
     @Test fun retiredAssaultUpgradesStayInTheSaveButLeaveTheShop() {
-        val retired = listOf(Upgrade.CRIT_CHANCE, Upgrade.CRIT_FACTOR, Upgrade.MULTISHOT, Upgrade.RAPID_FIRE, Upgrade.REND_ARMOR)
+        val retired = listOf(Upgrade.CRIT_CHANCE, Upgrade.CRIT_FACTOR, Upgrade.MULTISHOT, Upgrade.RAPID_FIRE, Upgrade.REND_ARMOR, Upgrade.BOUNCE_SHOT, Upgrade.SUPER_CRIT)
         for (u in retired) {
             assertTrue(u.retired)
             assertFalse(Upgrade.ofTab(WorkshopTab.ASSAULT).contains(u))
         }
         assertEquals("Fire Rate", Upgrade.ATTACK_SPEED.label)
         assertFalse(Upgrade.ATTACK_SPEED.retired)
-        assertTrue(Upgrade.BOUNCE_SHOT in Upgrade.ofTab(WorkshopTab.ASSAULT))
-        assertTrue(Upgrade.SUPER_CRIT in Upgrade.ofTab(WorkshopTab.ASSAULT))
+        assertTrue(Upgrade.RICOCHET in Upgrade.ofTab(WorkshopTab.ASSAULT))
+        assertTrue(Upgrade.ECHO_REACH in Upgrade.ofTab(WorkshopTab.ASSAULT))
+        assertTrue(Upgrade.CRIT_SURGE in Upgrade.ofTab(WorkshopTab.ASSAULT))
         val save = SaveData().apply {
             ember = 1e15
             workshop[Upgrade.CRIT_CHANCE.name] = 40

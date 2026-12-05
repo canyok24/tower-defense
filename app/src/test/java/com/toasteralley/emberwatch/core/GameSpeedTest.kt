@@ -23,7 +23,7 @@ class GameSpeedTest {
             for (n in 1..(1 + k)) assertTrue(GameSpeeds.isUnlocked(s, n))
             if (k < 14) assertFalse(GameSpeeds.isUnlocked(s, k + 2))
         }
-        assertEquals("Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Ember",
+        assertEquals("Game Speed — up to 5x; next: 6x, 8 days",
             GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 4 }))
         assertTrue(GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 14 }).contains("up to 15x"))
     }

@@ -76,12 +76,18 @@ class DebugMenuActivity : ListScreenActivity() {
                 if (m > 0) toast("Mithril +$m")
             }
         }
-        addRow("Unlock all stages", "Grants permanent access to all ${StageDefinitions.STAGE_COUNT} stages (no rewards)", "Unlock") {
-            save.legacyUnlockedStage = StageDefinitions.STAGE_COUNT
-        }
+        unlockRow("Unlock all stages", "Grants permanent access to all ${StageDefinitions.STAGE_COUNT} stages (no rewards). Lock drops the debug grant; stages you have actually cleared stay open.",
+            "all stages", unlocked = save.legacyUnlockedStage >= StageDefinitions.STAGE_COUNT,
+            unlock = { save.legacyUnlockedStage = StageDefinitions.STAGE_COUNT },
+            lock = {
+                save.legacyUnlockedStage = 1
+                save.selectedStage = Stages.highestUnlocked(save).coerceAtLeast(1)
+            })
         section("RESEARCH TAB (MASTERY)")
-        addRow("Unlock Research tab", "Opens the Research tab without maxing the Workshop (${com.toasteralley.emberwatch.core.MasteryLab.lockedText(save)})",
-            if (save.debugResearchTabUnlocked) "ON" else "OFF") { save.debugResearchTabUnlocked = !save.debugResearchTabUnlocked }
+        unlockRow("Unlock Research tab", "Opens the Research tab without maxing the Workshop (${com.toasteralley.emberwatch.core.MasteryLab.lockedText(save)})",
+            "Research tab", unlocked = save.debugResearchTabUnlocked,
+            unlock = { save.debugResearchTabUnlocked = true },
+            lock = { save.debugResearchTabUnlocked = false })
         addRow("Complete Mastery research now", "${save.activeMastery.size} running", "Finish") { com.toasteralley.emberwatch.core.MasteryLab(save).completeAllNow() }
         addRow("Set any Mastery level", "Pick a Mastery and set its level", "Pick") {
             val ms = com.toasteralley.emberwatch.core.Mastery.entries
@@ -104,28 +110,36 @@ class DebugMenuActivity : ListScreenActivity() {
             GameSpeeds.unlockAll(save)
             toast("All research maxed, including all game speeds")
         }
-        addRow("Unlock Light Speed Shots only", "Level 1 of the flagship research", "Unlock") {
-            save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
-        }
+        unlockRow("Unlock Light Speed Shots only", "Level 1 of the flagship research. Lock cancels a running timer and returns the line to L0.",
+            "Light Speed Shots", unlocked = save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1,
+            unlock = {
+                save.activeResearch.removeAll { it.project == ResearchProject.LIGHT_SPEED_SHOTS }
+                save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
+            },
+            lock = {
+                save.activeResearch.removeAll { it.project == ResearchProject.LIGHT_SPEED_SHOTS }
+                save.research.remove(ResearchProject.LIGHT_SPEED_SHOTS.name)
+            })
         val speedsDone = GameSpeeds.unlockedCount(save)
-        addRow(
-            "Unlock all game speeds",
-            if (GameSpeeds.allUnlocked(save)) "Game Speed level 14 (up to 15x). 1x is always free."
-            else "Game Speed level $speedsDone/14 (up to ${1 + speedsDone}x). Tap this row or Unlock.",
-            if (GameSpeeds.allUnlocked(save)) "Done" else "Unlock",
-            true,
-        ) {
-            GameSpeeds.unlockAll(save)
-            toast("All game speeds unlocked")
-        }
+        unlockRow("Unlock all game speeds",
+            if (GameSpeeds.allUnlocked(save)) "Game Speed level 14 (up to 15x). 1x is always free. Lock returns to 1x only."
+            else "Game Speed level $speedsDone/14 (up to ${1 + speedsDone}x).",
+            "all game speeds", unlocked = GameSpeeds.allUnlocked(save),
+            unlock = { GameSpeeds.unlockAll(save); toast("All game speeds unlocked") },
+            lock = { GameSpeeds.lockAll(save) })
         section(UltimateNames.TAB.uppercase() + " (STONES)")
         addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
         for (u in Ultimate.entries) {
             val on = Ultimates.isUnlocked(save, u)
-            addRow("${u.label}: ${if (on) "unlocked" else "locked"}", "Toggle without spending Mithril (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})",
-                if (on) "Lock" else "Unlock") { if (on) save.uwUnlockOrder.remove(u.name) else save.uwUnlockOrder += u.name }
+            unlockRow(u.label, "Toggle without spending Mithril" + if (on) " (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})" else "",
+                u.label, unlocked = on,
+                unlock = { if (u.name !in save.uwUnlockOrder) save.uwUnlockOrder += u.name },
+                lock = { save.uwUnlockOrder.remove(u.name); save.uwPlus.remove(u.name) })
         }
-        addRow("Unlock all Ultimates", "All nine, free", "Unlock") { Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } }
+        unlockRow("Unlock all Ultimates", "All nine, free. Lock also clears Plus (stats are kept).",
+            "all Ultimates", unlocked = Ultimate.entries.all { Ultimates.isUnlocked(save, it) },
+            unlock = { Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } },
+            lock = { save.uwUnlockOrder.clear(); save.uwPlus.clear() })
         addRow("Set an Ultimate stat level", "Pick a UW stat and set its level", "Pick") {
             val opts = Ultimate.entries.flatMap { u -> (0 until 3).map { u to it } }
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Ultimate stat")
@@ -139,9 +153,10 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Max all Ultimate stats", "Every stat of every UW to its cap", "Max") {
             Ultimate.entries.forEach { u -> for (i in 0 until 3) save.uwStats["${u.name}.$i"] = u.stat(i).maxLevel }
         }
-        addRow("Unlock all Ultimate Weapon Plus", "All nine Plus abilities, free (also unlocks all nine UWs)", "Unlock") {
-            Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name }
-        }
+        unlockRow("Unlock all Ultimate Weapon Plus", "All nine Plus abilities, free (also unlocks all nine UWs). Lock clears Plus only; the weapons stay unlocked.",
+            "all Plus", unlocked = Ultimate.entries.all { Ultimates.hasPlus(save, it) },
+            unlock = { Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name } },
+            lock = { save.uwPlus.clear() })
         addRow("Reset Ultimates", "Locks all UWs, clears stats and Plus (Mithril unchanged)", "Reset") {
             save.uwUnlockOrder.clear(); save.uwStats.clear(); save.uwPlus.clear()
         }
@@ -163,7 +178,10 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Reset workshop", "All permanent workshop levels to 0", "Reset") { save.workshop.clear() }
         addRow("Max all gem perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
         addRow("Finish all research slots", "${save.activeResearch.size} running", "Finish") { ResearchBay(save).completeAllNow() }
-        addRow("Unlock all research slots", "${ResearchBay(save).slotsUnlocked}/5 unlocked", "Unlock") { ResearchBay(save).unlockAllSlots() }
+        unlockRow("Unlock all research slots", "${ResearchBay(save).slotsUnlocked}/5 unlocked. Lock returns to the free first slot and cancels research in the paid slots.",
+            "all research slots", unlocked = ResearchBay(save).slotsUnlocked >= ResearchBay.MAX_SLOTS,
+            unlock = { ResearchBay(save).unlockAllSlots() },
+            lock = { ResearchBay(save).lockExtraSlots() })
         addRow("Grant Gems", "+1,000 Gems (rush / slots testing)", "+1000") { save.gems += 1000 }
 
         section("BALANCES")
@@ -195,6 +213,16 @@ class DebugMenuActivity : ListScreenActivity() {
             addRow(p.title, if (app.billing.isPurchased(p.id)) "Purchased on Play" else "Debug grant", if (has) "Revoke" else "Grant") {
                 app.billing.debugGrant(p.id, !has)
             }
+        }
+    }
+
+    /**
+     * A two-state Unlock / Lock row. The button shows a locked padlock + "Unlock <thing>" or an open padlock +
+     * "Lock <thing>" (coral) from the current save, and updates immediately on press (rebuild + persist).
+     */
+    private fun unlockRow(title: String, desc: String, thing: String, unlocked: Boolean, unlock: () -> Unit, lock: () -> Unit) {
+        addRow(title, desc, if (unlocked) "🔓 Lock $thing" else "🔒 Unlock $thing", enabled = true, danger = unlocked) {
+            if (unlocked) lock() else unlock()
         }
     }
 

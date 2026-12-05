@@ -64,7 +64,7 @@ fun Button.styleEmber(enabled: Boolean, dim: Boolean = false, danger: Boolean = 
         else -> Palette.STEEL
     }
     background = roundedBg(bg, stroke, context.dp(10).toFloat())
-    alpha = if (dim && enabled) 0.6f else 1f
+    alpha = if (dim) 0.6f else 1f
 }
 
 /** A card row: title + description on the left, an optional action button on the right.
@@ -75,7 +75,12 @@ fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, 
                 hold: Hold? = null, onHoldStep: () -> Unit = {}, onHoldEnd: () -> Unit = {}, onClick: () -> Unit): View {
     /** A shop button that already shows "Lv 12 / 50" (or MAX) makes the title's own level suffix redundant. */
     fun shownTitle(title: String, action: String?) =
-        if (action != null && (action.startsWith("Lv ") || action == "MAX")) title.replace(Regex("""\s+Lv \d+/\d+$"""), "") else title
+        if (action != null && (action.startsWith("Lv ") || action == "MAX")) {
+            when {
+                title.startsWith("Level ") && title.contains(" / ") -> "Emberforge"
+                else -> title.replace(Regex("""\s+Lv \d+/\d+$"""), "")
+            }
+        } else title
     val titleView = label(shownTitle(title, action), 16f, Palette.TEXT, bold = true).apply { setHorizontallyScrolling(false) }
     val descView = label(desc, 13f, Palette.TEXT_DIM).apply { setHorizontallyScrolling(false); visibility = if (desc.isEmpty()) View.GONE else View.VISIBLE }
     var button: Button? = null

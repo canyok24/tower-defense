@@ -16,7 +16,6 @@ import com.toasteralley.emberwatch.core.BulkBuy
 import com.toasteralley.emberwatch.core.BulkPanel
 import com.toasteralley.emberwatch.core.BulkTier
 import com.toasteralley.emberwatch.core.EmberMultipliers
-import com.toasteralley.emberwatch.core.EnemyPool
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.Gates
@@ -99,18 +98,13 @@ object WorkshopRows {
         val app = EmberwatchApp.instance
         val save = app.save
         val tier = save.bulkTier(panelOf(t))
-        val s = com.toasteralley.emberwatch.core.TowerStats.resolve(save)
-        out.note(when (t) {
-            WorkshopTab.ASSAULT -> "DMG ${c(s.damage)} · ${"%.2f".format(s.fireRate)}/s · Crit ${"%.1f".format(s.critChance * 100)}% x${"%.2f".format(s.critFactor)} · Range ${"%.2f".format(s.range)}"
-            WorkshopTab.SHIELD -> "Hull ${c(s.maxHealth)} · Repair ${c(s.effectiveRegen())}/s · Barrier ${"%.1f".format(s.defense * 100)}% · Plating -${c(s.defenseAbs)} · Fortification ${c(s.wallMaxHp)}"
-            WorkshopTab.LEDGER -> "Ember x${"%.2f".format(s.emberGain)} · Cash x${"%.2f".format(s.tribute)} · Interest ${"%.1f".format(s.interest * 100)}%"
-        } + "\nPermanent levels (Ember). In runs, the same upgrades can be raised temporarily with Cash.")
         for (u in Upgrade.ofTab(t)) {
             fun spec(): RowSpec {
                 val lvl = save.level(u)
                 val cap = WorkshopLabs.effectiveMax(u, save)
                 val q = BulkBuy.workshopQuote(u, save, app.bypassGates, tier)
-                return RowSpec("${u.label}  Lv $lvl/$cap", "${u.description}\n${u.label} ${u.formatEnhanced(lvl, Enhancement.multiplier(save.enhancement))}",
+                // Name + current value + Lv N / max. The title still carries "Lv n/cap" as the view tag (stripped from the shown name).
+                return RowSpec("${u.label}  Lv $lvl/$cap", u.formatEnhanced(lvl, Enhancement.multiplier(save.enhancement), showBase = false),
                     levelLabel(lvl, cap), lvl < cap, dim = !q.any)
             }
             val hold = shopHold("Ember", ::spec, { save.level(u) >= WorkshopLabs.effectiveMax(u, save) },
@@ -129,15 +123,12 @@ object UltimatesRows {
         val save = app.save
         val tier = save.bulkTier(BulkPanel.ULTIMATES)
         val next = Ultimates.nextUnlockCost(save)
-        out.note("Mithril ${save.mithril} · unlocked ${Ultimates.unlockedCount(save)}/9" +
-            (if (next != null) " · next unlock available" else " · Ultimate Weapon Plus available") +
-            "\nUnlocked weapons fire automatically during runs. Earn Mithril from events or buy them in the Store.")
         for (u in Ultimate.entries) {
             out.section(u.label.uppercase())
             if (!Ultimates.isUnlocked(save, u)) {
                 val cost = next ?: 0
                 val can = next != null && save.mithril >= cost
-                out.row("${u.label} (locked)", u.description, levelLabel(0, 1), true, dim = !can) {
+                out.row("${u.label} (locked)", "", levelLabel(0, 1), true, dim = !can) {
                     if (!can) notEnough("Mithril") else Ultimates.unlock(save, u)
                 }
                 continue
@@ -146,7 +137,7 @@ object UltimatesRows {
                 val st = u.stat(i)
                 fun spec(): RowSpec {
                     val l = Ultimates.level(save, u, i)
-                    return RowSpec("${st.label}  Lv $l/${st.maxLevel}", "${st.label} ${st.format(l)}", levelLabel(l, st.maxLevel), l < st.maxLevel,
+                    return RowSpec("${st.label}  Lv $l/${st.maxLevel}", st.format(l), levelLabel(l, st.maxLevel), l < st.maxLevel,
                         dim = !BulkBuy.ultimateQuote(save, u, i, tier).any)
                 }
                 val hold = shopHold("Mithril", ::spec, { Ultimates.level(save, u, i) >= st.maxLevel },
@@ -162,7 +153,7 @@ object UltimatesRows {
         for (u in Ultimate.entries) {
             val has = Ultimates.hasPlus(save, u)
             val can = !has && pc != null && save.mithril >= pc
-            out.row(u.plusLabel, u.plusDescription, levelLabel(if (has) 1 else 0, 1), !has, dim = !can) {
+            out.row(u.plusLabel, if (has) "On" else "Off", levelLabel(if (has) 1 else 0, 1), !has, dim = !can) {
                 if (!can) notEnough("Mithril") else Ultimates.buyPlus(save, u)
             }
         }
@@ -175,22 +166,11 @@ object EnhancementRows {
         val app = EmberwatchApp.instance
         val save = app.save
         val tier = save.bulkTier(BulkPanel.ENHANCEMENTS)
-        val lvl = save.enhancement
-        out.note("Emberforge Lv $lvl · ×${"%.2f".format(Enhancement.multiplier(lvl))}\n" +
-            "A global multiplier over Workshop, LEDGER and defense stats, crit bonuses, ultimate damage and all Ember income. " +
-            "Chances and percents still respect their caps. Milestone bonus (+5%, compounding) every ${Enhancement.MILESTONE_EVERY} levels. Current cap: ${Enhancement.ENHANCEMENT_CAP}.")
-        val maxed = lvl >= Enhancement.ENHANCEMENT_CAP
         val q = BulkBuy.enhancementQuote(save, tier)
-        val pool = EnemyPool.allowedTiers(lvl)
-        out.note("Enemy pool: " + pool.joinToString { it.name.lowercase().replace('_', '-') } +
-            when {
-                lvl < EnemyPool.DANGEROUS_UNLOCK_LEVEL -> " · dangerous shapes join at level ${EnemyPool.DANGEROUS_UNLOCK_LEVEL}"
-                lvl < EnemyPool.ALL_UNLOCK_LEVEL -> " · boss-level & endgame shapes join at level ${EnemyPool.ALL_UNLOCK_LEVEL}"
-                else -> ""
-            })
         fun spec(): RowSpec {
             val l = save.enhancement
-            return RowSpec("Level $l / ${Enhancement.ENHANCEMENT_CAP}", "Multiplier ×${"%.2f".format(Enhancement.multiplier(l))}",
+            // Tag stays "Level n / cap" so existing tests can find the row; the shown name is Emberforge (no duplicated level).
+            return RowSpec("Level $l / ${Enhancement.ENHANCEMENT_CAP}", "×${"%.2f".format(Enhancement.multiplier(l))}",
                 levelLabel(l, Enhancement.ENHANCEMENT_CAP), l < Enhancement.ENHANCEMENT_CAP, dim = !BulkBuy.enhancementQuote(save, tier).any)
         }
         val hold = shopHold("Ember", ::spec, { save.enhancement >= Enhancement.ENHANCEMENT_CAP },
@@ -198,9 +178,6 @@ object EnhancementRows {
         out.row(spec(), hold) {
             if (!q.any) notEnough("Ember") else BulkBuy.buyEnhancement(save, tier)
         }
-        out.section("NEXT MILESTONES")
-        var m = (lvl / Enhancement.MILESTONE_EVERY + 1) * Enhancement.MILESTONE_EVERY
-        repeat(2) { out.note("Level $m: ×${"%.2f".format(Enhancement.multiplier(m))}"); m += Enhancement.MILESTONE_EVERY }
     }
 }
 
@@ -255,8 +232,10 @@ object ResearchRows {
         fun spec(p: ResearchProject): RowSpec {
             val lvl = save.level(p)
             val title = "${p.label}  Lv $lvl/${p.maxLevel}"
+            val button = levelLabel(lvl, p.maxLevel)
             if (!bay.gateOpen(p, bypass))
-                return RowSpec(title, "Unlocks at best wave ${p.gateWave} (your best: ${save.bestWave})\n${p.description}", null, false)
+                return RowSpec(title, "Unlocks at best wave ${p.gateWave} (your best: ${save.bestWave})\n${p.description}",
+                    button, enabled = false, dim = true)
             val running = save.activeResearch.firstOrNull { it.project == p }
             val maxed = lvl >= p.maxLevel
             val can = bay.canAdd(p, tier, bypass)
@@ -264,8 +243,15 @@ object ResearchRows {
             val enh = Enhancement.multiplier(save.enhancement)
             val shown = p.formatEnhanced(lvl, enh)
             val q = bay.quote(p, tier)
-            val next = if (q.levels > 1) "\nNext ×${q.levels}: ${c(q.cost)} Ember · ${NumberFormat.duration(q.durationMs)} total"
-                       else "\nNext: ${c(q.cost)} Ember · ${NumberFormat.duration(q.durationMs)}"
+            // Time only: no Ember cost on the button or in the row. Bulk tiers still sum the per-level times.
+            val next = when {
+                maxed -> "\nComplete"
+                q.levels > 1 -> "\nNext ×${q.levels}: ${NumberFormat.duration(q.durationMs)}"
+                q.levels == 1 || can == ResearchBay.StartResult.Blocked("Need Ember") ->
+                    "\nNext: ${NumberFormat.duration(if (q.levels == 1) q.durationMs else bay.duration(p, running?.targetLevel ?: lvl))}"
+                else -> ""
+            }
+            val runningLine = if (running != null) "\nRunning → Lv ${running.targetLevel} · ${NumberFormat.duration(bay.remainingMs(running))} left" else ""
             val desc = (when (p) {
                 ResearchProject.GAME_SPEED -> com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
                 ResearchProject.BOSS_FREQUENCY -> com.toasteralley.emberwatch.core.BossFrequency.rowDescription(save)
@@ -273,19 +259,9 @@ object ResearchRows {
                 ResearchProject.GHOST_GARRISON -> BackgroundPlay.rowDescription(save)
                 ResearchProject.CHRONO_LEAP, ResearchProject.RIFT_ODDS -> RiftLeap.rowDescription(p, lvl)
                 else -> p.description + cap
-            }) + (if (shown.isNotEmpty()) "\n$shown" else "") +
-                (if (running != null) "\nRunning → Lv ${running.targetLevel}" else "") +
-                if (maxed) "\nComplete" else if (q.any) next else ""
-            // Out of Ember: the button still shows what the next level costs, dimmed but tappable ("Not enough Ember" toast).
+            }) + (if (shown.isNotEmpty()) "\n$shown" else "") + runningLine + next
             val broke = !maxed && can == ResearchBay.StartResult.Blocked("Need Ember")
-            val action = when {
-                maxed -> "DONE"
-                broke -> bulkLabel(1, bay.cost(p, running?.targetLevel ?: lvl))
-                can is ResearchBay.StartResult.Blocked -> can.reason
-                q.any -> bulkLabel(q.levels, q.cost)
-                else -> "Need Ember"
-            }
-            return RowSpec(title, desc, action, can == ResearchBay.StartResult.Ok || broke, dim = broke)
+            return RowSpec(title, desc, button, enabled = !maxed && (can == ResearchBay.StartResult.Ok || broke), dim = broke)
         }
 
         fun hold(p: ResearchProject) = Hold("Ember", {

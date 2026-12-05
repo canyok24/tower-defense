@@ -254,6 +254,13 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
 
     /** Management override: unlock every slot for free. */
     fun unlockAllSlots() { save.researchSlotsUnlocked = MAX_SLOTS }
+    /** Debug: back to the free first slot, cancelling anything in the paid slots. */
+    fun lockExtraSlots() {
+        save.activeResearch.removeAll { it.slot >= 1 }
+        save.researchAutoSlots.removeAll { it >= 1 }
+        save.researchSlotsUnlocked = 1
+    }
+
 
     private fun finish(a: ActiveResearch) {
         save.activeResearch.remove(a)

@@ -125,8 +125,8 @@ class ProgressionUiTest {
         val a = menu(); val p = a.panel()
         a.v("nav:ENHANCEMENTS").performClick()
         val t = p.texts()
-        assertTrue(t.joinToString("\n"), t.any { it.contains("Emberforge Lv 0") && it.contains("×1.00") })
-        assertTrue("says what it multiplies", t.any { it.contains("global multiplier") && it.contains("Ember income") })
+        assertTrue(t.joinToString("\n"), t.any { it.contains("Emberforge Lv 0") })
+        assertTrue(t.joinToString("\n"), t.any { it == "×1.00" || it.contains("×1.00") })
         // buy one level at x1
         a.v("Level 0 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
         assertEquals(1, save.enhancement)
@@ -137,7 +137,7 @@ class ProgressionUiTest {
         val cost = (1 until 11).sumOf { Enhancement.cost(it) }
         a.v("Level 1 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
         assertEquals(11, save.enhancement); assertEquals(before - cost, save.ember, before * 1e-9)
-        assertTrue(p.texts().any { it.contains("Emberforge Lv 11") && it.contains("×${"%.2f".format(Enhancement.multiplier(11))}") })
+        assertTrue(p.texts().any { it.contains("Emberforge Lv 11") }); assertTrue(p.texts().any { it.contains("×${"%.2f".format(Enhancement.multiplier(11))}") })
         assertEquals(11, SaveStore(ctx).load().enhancement)
         // Max buys all it can afford, never past the cap
         a.v("bulk:Max").performClick()
@@ -198,7 +198,11 @@ class ProgressionUiTest {
         a.v("research").performClick(); a.v("bulk:x10").performClick()
         val cap = com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.maxLevel
         val row = a.v("${com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.label}  Lv 0/$cap")
-        assertTrue(row.texts().any { it.startsWith("+10 • ") })
+        val btn = row.buttons().single { it.tag == "rowButton" }
+        assertEquals("Lv 0 / $cap", btn.text.toString())
+        assertFalse("no cost or +N on the button (was '${btn.text}')", btn.text.contains("+") || btn.text.contains("•") || btn.text.contains("Ember"))
+        assertFalse("no Next-cost in the row", row.texts().any { it.contains("•") || Regex("""Next:.*Ember""").containsMatchIn(it) })
+        assertTrue("time is shown", row.texts().any { "Next" in it && "×10" in it })
         row.performClick()
         assertEquals(1, save.activeResearch.size); assertEquals(10, save.activeResearch[0].targetLevel)
         assertTrue(p.texts().any { it.contains("→ Lv 10") })
@@ -287,11 +291,12 @@ class ProgressionUiTest {
         val tags = a.panel().tags()
         assertTrue(tags.any { it.startsWith("Fire Rate  Lv") })
         assertFalse(tags.any { it.startsWith("Attack Speed") })
-        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor")) {
+        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Bounce Shot", "Super Crit")) {
             assertFalse(n, tags.any { it == n || it.startsWith("$n  Lv") || it.startsWith("$n (") })
         }
-        assertTrue(tags.any { it.startsWith("Bounce Shot  Lv") })
-        assertTrue(tags.any { it.startsWith("Super Crit  Lv") })
+        assertTrue(tags.any { it.startsWith("Ricochet  Lv") })
+        assertTrue(tags.any { it.startsWith("Echo Reach  Lv") })
+        assertTrue(tags.any { it.startsWith("Crit Surge  Lv") })
     }
 
     @Test(timeout = 60_000) fun everyShopRowIsBuyableWhenAffordableWithoutCostText() {
@@ -340,7 +345,7 @@ class ProgressionUiTest {
         a.v("progressionClose").performClick()
 
         a.v("nav:ASSAULT").performClick()
-        for (u in listOf(Upgrade.BOUNCE_SHOT, Upgrade.SUPER_CRIT)) {
+        for (u in listOf(Upgrade.RICOCHET, Upgrade.CRIT_SURGE)) {
             val cap = WorkshopLabs.effectiveMax(u, save)
             val before = save.ember
             val cost = u.emberCost(0)
@@ -350,7 +355,7 @@ class ProgressionUiTest {
         }
     }
 
-    @Test(timeout = 60_000) fun inGamePauseAssaultHidesRetiredAndBuysBounceShot() {
+    @Test(timeout = 60_000) fun inGamePauseAssaultHidesRetiredAndBuysRicochet() {
         save.ember = 1e15; save.bestWave = 0
         val g = game()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
@@ -359,14 +364,14 @@ class ProgressionUiTest {
         g.v("nav:ASSAULT").performClick()
         val tags = g.panel().tags()
         assertTrue(tags.any { it.startsWith("Fire Rate  Lv") })
-        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Attack Speed")) {
+        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Attack Speed", "Bounce Shot", "Super Crit")) {
             assertFalse(n, tags.any { it == n || it.startsWith("$n  Lv") })
         }
-        val u = Upgrade.BOUNCE_SHOT
+        val u = Upgrade.RICOCHET
         val cap = WorkshopLabs.effectiveMax(u, save)
         g.v("${u.label}  Lv 0/$cap").performClick()
         assertEquals(1, save.level(u))
         val stats = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.TowerStats>(engine, "stats")
-        assertTrue(stats.bounceChance > 0)
+        assertTrue(stats.bounces >= 2)
     }
 }

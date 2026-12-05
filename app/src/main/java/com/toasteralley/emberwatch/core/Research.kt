@@ -401,8 +401,7 @@ object GameSpeeds {
         val current = 1 + lvl
         if (lvl >= MAX_LEVEL) return "Game Speed — up to ${current}x (complete). 1x is always free."
         val next = current + 1
-        return "Game Speed — up to ${current}x; next: ${next}x, ${formatDays(durationDays(next))}, " +
-            "${formatEmber(emberCost(next))} Ember"
+        return "Game Speed — up to ${current}x; next: ${next}x, ${formatDays(durationDays(next))}"
     }
 
     fun level(save: SaveData) = save.level(PROJECT).coerceIn(0, MAX_LEVEL)
@@ -414,6 +413,12 @@ object GameSpeeds {
     fun unlockAll(save: SaveData) {
         save.research[PROJECT.name] = MAX_LEVEL
         save.activeResearch.removeAll { it.project == PROJECT }
+    }
+    /** Debug: drop Game Speed back to L0 (only 1x, which is always free) and cancel a running timer. */
+    fun lockAll(save: SaveData) {
+        save.research.remove(PROJECT.name)
+        save.activeResearch.removeAll { it.project == PROJECT }
+        save.speedIndex = 0
     }
     fun allUnlocked(save: SaveData) = level(save) >= MAX_LEVEL
     /** How many speeds above 1x are researched (0..14). */

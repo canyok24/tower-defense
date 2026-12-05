@@ -141,11 +141,16 @@ class MasteryActivity : ListScreenActivity() {
         for (m in com.toasteralley.emberwatch.core.Mastery.of(cat)) {
             val lvl = save.level(m); val maxed = lvl >= m.maxLevel
             val check = lab.check(m, dbg)
-            val desc = m.description + "\nNow ${m.format(lvl)}" + if (maxed) " · Complete" else
-                " → ${m.format(lvl + 1)} · ${c(m.emberCost(lvl))} Ember · ${NumberFormat.duration(m.durationMs(lvl))}"
-            addRow("${m.label}  Lv $lvl/${m.maxLevel}", desc,
-                when { maxed -> "DONE"; check is com.toasteralley.emberwatch.core.MasteryLab.StartResult.Blocked -> check.reason; else -> "Research" },
-                check == com.toasteralley.emberwatch.core.MasteryLab.StartResult.Ok) { lab.start(m, dbg) }
+            val broke = check is com.toasteralley.emberwatch.core.MasteryLab.StartResult.Blocked && check.reason == "Need Ember"
+            val desc = m.description + "\nNow ${m.format(lvl)}" + if (maxed) "\nComplete"
+                else "\nNext: ${NumberFormat.duration(m.durationMs(lvl))}"
+            addRow("${m.label}  Lv $lvl/${m.maxLevel}", desc, levelLabel(lvl, m.maxLevel),
+                enabled = !maxed && (check == com.toasteralley.emberwatch.core.MasteryLab.StartResult.Ok || broke),
+                dim = broke) {
+                if (broke) {
+                    android.widget.Toast.makeText(this, "Not enough Ember", android.widget.Toast.LENGTH_SHORT).show()
+                } else lab.start(m, dbg)
+            }
         }
     }
 }

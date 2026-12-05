@@ -255,7 +255,10 @@ class ShopButtonsTest {
             a.v("nav:$t").performClick()
             val rows = a.panel().rowCards()
             assertTrue(t, rows.isNotEmpty())
-            for (r in rows) assertFalse("$t / ${r.tag}: no → preview", r.allText().contains("→"))
+            for (r in rows) {
+                assertFalse("$t / ${r.tag}: no → preview", r.allText().contains("→"))
+                assertFalse("$t / ${r.tag}: no description / cap notes", r.allText().contains("per shot") || r.allText().contains("cap ") || r.allText().contains("Permanent levels"))
+            }
             a.v("progressionClose").performClick()
         }
         // counting 1, 2, 3 at x1 on a workshop row

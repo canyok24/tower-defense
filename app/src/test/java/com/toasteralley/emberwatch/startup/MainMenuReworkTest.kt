@@ -175,7 +175,11 @@ class MainMenuReworkTest {
         val texts = mutableListOf<String>()
         fun walk(v: View) { if (v is TextView) texts += v.text.toString(); if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
         walk(panel)
-        assertTrue(texts.joinToString("\n"), texts.any { Regex("[x×]\\d+\\.\\d{2} = ").containsMatchIn(it) })
+        val dmg = com.toasteralley.emberwatch.core.Upgrade.DAMAGE
+        val enh = com.toasteralley.emberwatch.core.Enhancement.multiplier(3)
+        val compact = dmg.formatEnhanced(save.level(dmg), enh, showBase = false)
+        assertTrue("compact enhanced Damage value `$compact`\n" + texts.joinToString("\n"), texts.any { it == compact || compact in it })
+        assertFalse("no enhancement breakdown\n" + texts.joinToString("\n"), texts.any { Regex("[x×]\\d+\\.\\d{2} = ").containsMatchIn(it) })
         // closes: X (above), back, tap outside; a tap on the card does not close
         a.onBackPressedDispatcher.onBackPressed(); assertEquals(View.GONE, panel.visibility); assertFalse(a.isFinishing)
         a.v("nav:ASSAULT").performClick(); a.v("progressionCard").performClick(); assertEquals(View.VISIBLE, panel.visibility)
