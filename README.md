@@ -8,6 +8,15 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.18** (versionCode 22)
+- **Ember Gain to 1,000 levels.** The LEDGER workshop row and the in-run Cash purchase (same `Upgrade.BOUNTY_GAIN` definition) now cap at **1,000**, with multiplier `max(1 + 0.03·L, 100^(L/1000))` — the linear floor means no existing level is weaker than 1.3.17 — reaching **exactly ×100 at L1000**. Existing saves keep their levels and can buy onward. Ember Gain Overdrive research and stage reward multipliers still stack on top as before. The Research Bay extension follows the 1,000-cap tier (100 lab levels × 5 extras = +500, shop cap 1,500 when fully researched).
+
+  | L1 | L100 | L250 | L500 | L750 | L1000 |
+  |---:|-----:|-----:|-----:|-----:|------:|
+  | ×1.03 | ×4 | ×8.50 | ×16 | ×31.6 | ×100 |
+
+  Costs stay `100 × 1.16^L` Ember and `50 × 1.20^L` Cash exactly through L200 (every level that was already purchasable with a full Ember Gain Extension), then soften to ×1.05 / ×1.06 per level so L1000 stays finite and reachable.
+
 **1.3.17** (versionCode 21)
 - **Decluttered upgrade rows.** On every Workshop and in-run Cash bar row, and on ULTIMATES and Emberforge, a row shows only the name, the current value, and the `Lv N / max` button (for example `Damage` + `57`, `Fire Rate` + `89.74/s`, `Range` + `1.20`). Descriptions, cap notes, enhancement `×1.30 =` breakdowns and the old stat-summary / explanation paragraphs are gone. The panel header still shows the Ember (or Mithril / Emberforge) balance.
 - **Bounce Shot and Super Crit retired from the ASSAULT shop.** Ricochet, Echo Reach and Crit Surge were already in the tab (bounce count, bounce range, and super-crit multiplier). Bounce Shot (bounce *chance*) and Super Crit (super-crit *chance*) are now retired like Crit Chance: hidden from the Workshop, pause overlay and in-run Cash bar; enum keys and existing save levels still apply; no levels were transferred. Research Bay extension lines are unchanged.
@@ -301,7 +310,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 
 - **Between runs, Ember buys permanent levels.**
 - **During a run, Cash buys temporary in-run levels of the same upgrades.** The in-run panel (bottom of the screen) has the same three tabs, can be collapsed or expanded (the choice is remembered), pages through each tab 6 at a time, and shows `Lv permanent+run`, the current effect and the Cash price. In-run levels reset when the run ends and stack on top of permanent levels; the effect is evaluated at the **total** level, and permanent + in-run can never exceed the upgrade's effective cap (its workshop max plus any Research Bay Extension levels).
-- Every upgrade's Ember cost curve, cash cost curve, max level, gate and effect formula live in one data file: `core/WorkshopDefinitions.kt`. Costs are `floor(base × growth^level)` — the Ember curve uses the permanent level, the cash curve uses the in-run level. All curves are monotonic and finite up to max level. Where `growth^L` would overflow a double before max level, the curve keeps the original exponential exactly up to a threshold and continues with a softer per-level growth (see the cost columns): Damage Ember exact to L5000 (~1e286, ~1e303 at L10,000), Damage cash exact to L2500; Hull Integrity Ember exact to L5000, cash to L2500; Core Repair Ember exact to L4500, cash to L2500; Plating Ember exact to L4500, cash to L2500; Fire Rate softens after L300.
+- Every upgrade's Ember cost curve, cash cost curve, max level, gate and effect formula live in one data file: `core/WorkshopDefinitions.kt`. Costs are `floor(base × growth^level)` — the Ember curve uses the permanent level, the cash curve uses the in-run level. All curves are monotonic and finite up to max level. Where `growth^L` would overflow a double before max level, the curve keeps the original exponential exactly up to a threshold and continues with a softer per-level growth (see the cost columns): Damage Ember exact to L5000 (~1e286, ~1e303 at L10,000), Damage cash exact to L2500; Hull Integrity Ember exact to L5000, cash to L2500; Core Repair Ember exact to L4500, cash to L2500; Plating Ember exact to L4500, cash to L2500; Fire Rate softens after L300; Ember Gain softens after L200.
 - In-run Cash upgrades are gated by your best wave reached (bypassed by the debug override). Permanent Ember buys on the Workshop panels are not wave-gated.
 - Emberforge still multiplies damage, health and Ember income on top. **Ember Gain** is a separate multiplicative factor in the Ember pipeline (`ember = base × packs × research × siphon × enhancement × stage × Ember Gain`), **Tribute** a separate factor in the cash pipeline (`cash = base × Tribute`). Menus show the Ember multiplier including your permanent Ember Gain.
 - **Super Crit** combines multiplicatively with the Gem Perk super crit: chance `1 − (1 − perk)(1 − workshop)`, factor `perkFactor × workshopFactor`.
@@ -366,7 +375,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
-| **Ember Gain** | Multiplies ALL Ember income: kills, wave rewards, bosses | `1.0 + 0.03 * l` | 100 | 100 × 1.16^L | 50 × 1.20^L | — |
+| **Ember Gain** | Multiplies ALL Ember income: kills, wave rewards, bosses (×100 at L1000) | `max(1 + 0.03 l, 100^(l/1000))` | 1000 | 100 × 1.16^L, ×1.05/level after L200 | 50 × 1.20^L, ×1.06/level after L200 | — |
 | **Tribute** | Multiplies ALL cash income: kills and wave rewards | `1.0 + 0.03 * l` | 100 | 60 × 1.15^L | 30 × 1.18^L | — |
 | **Interest Per Wave** | Cash interest on held cash after each wave (cap 10%, max 40x wave cash) | `(0.002 * l).coerceAtMost(0.10)` | 50 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
 | **Free Assault** | Chance an in-run ASSAULT purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
@@ -719,6 +728,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 
 ## Tests
 `./gradlew testDebugUnitTest` covers:
+- 1.3.18: Ember Gain workshop/in-run cap is 1,000 with `max(1 + 0.03·L, 100^(L/1000))` exactly ×100 at L1000, monotonic, no level weaker than the 1.3.17 linear formula, and Ember/Cash costs unchanged through L200
 - 1.3.17: Research Bay and Mastery line buttons show only `Lv N / max` (no `+`, no Ember cost) with time kept in the row, locked lines dimmed, unaffordable rows tappable; every Management Override Unlock row toggles to Lock and back, persists, and reverts cleanly; upgrade rows show only name + current value + level button; Bounce Shot and Super Crit retired from the ASSAULT shop (Ricochet, Echo Reach and Crit Surge already existed)
 - 1.3.16: radial seek (spawns on all four sides, straight charge unaffected by scrambled spawn coordinates), contact damage and the 1 s / 1.5 s cooldowns, no kamikaze, radial knockback, Death Wave ring, the splash + split ConcurrentModification regression, Fire Rate curve values and the 1000/s cap, batched fire (no projectile objects, DPS ≈ 1000 × per-shot damage), the 10,000-tick / 200-enemy perf test, Run shop cells at cash 0 / low / rich / maxed (no `+`, no `→`, no cost, `Lv N / max`), `Lv` counting 1, 2, 3 at x1 on every row, hold-to-repeat cadence and stop conditions on a fake clock (250 ms, 20 ms, maxed, broke with one toast, release, drag off, catch-up, haptic throttle), real touch holds on Workshop / Emberforge / Research rows, the Research Bay listing every line on a fresh / reset / mid-progress save, and the Overdrive lines (×100 exactly at L1000, effect only after completion, caps, exact 24 h / 100 d time sums, `addLevels` extending a batch)
 - Ghost Garrison: locked / toggled-off / unlocked gating of the pause, the 30 min to unlimited limits and the pause when they run out, toggle and level persistence (old saves load ON), Research Bay flow and wave-12 gate, the engine advancing while the host owns it (fake clock and a real thread), Auto Restart in the background (same stage, settled once, History), the game screen parking and re-adopting a run, manifest service type and permissions, and the notification
@@ -734,7 +744,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Enemy Degrade lowering the stat wave (and HP) while rewards stay at the current wave
 - Ember Gain in the Ember pipeline and Tribute in the cash pipeline
 - Last Stand (0 at L0, ~30% at max, leaves 1% HP), the Fortification absorbing damage before the tower, Plating floor and Counterfire, Max Recovery capping Recovery
-- Assault max levels and caps (Damage 10,000, Fire Rate 1000 = 1000/s, Range 90 = 2.4, Bounce Shot 60, Super Crit 95); retired lines (Crit Chance, Crit Factor, Multishot, Rapid Fire, Rend Armor, Bounce Shot, Super Crit) still load and apply, exact cost curves below the softening thresholds, batched fire above 60/s
+- Assault max levels and caps (Damage 10,000, Fire Rate 1000 = 1000/s, Range 90 = 2.4, Bounce Shot 60, Super Crit 95); Ember Gain 1000 = ×100; retired lines (Crit Chance, Crit Factor, Multishot, Rapid Fire, Rend Armor, Bounce Shot, Super Crit) still load and apply, exact cost curves below the softening thresholds, batched fire above 60/s
 - Hull Integrity (12 at L0, slow middle, steeper past L7000), Core Repair (= 1% of Hull Integrity at the same level, scaled by research, capped at 2.8% of max HP/s in stats and in the engine) and Plating (~2.15e7 at L6000) curves: monotonic, finite to L10,000, finite costs
 - no retired Shield label in any upgrade label, description, value text or research name
 - number formatting (K/M/B/T/aa…/zz, rounding edges, ∞)

@@ -17,6 +17,7 @@ enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD")
  * Max levels keep every cost finite. Damage (max 10,000) uses 25 x 1.14^L bounty exactly up to L5000
  * (~1e286), then x1.008 per level (~1e303 at L10000); its cash curve 15 x 1.16^L softens to x1.03
  * from L2500 (1.16^L alone would overflow a double near L4760). Fire Rate softens after L300.
+ * Ember Gain softens after L200 (the old base cap plus a full Extension).
  */
 enum class Upgrade(
     val tab: WorkshopTab,
@@ -83,7 +84,8 @@ enum class Upgrade(
     CHARGE_BLAST(WorkshopTab.SHIELD, "Charge Blast", "Charge explosion radius", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
 
     // ------------------------------------------------------------------ LEDGER
-    BOUNTY_GAIN(WorkshopTab.LEDGER, "Ember Gain", "Multiplies ALL Ember income: kills, wave rewards, bosses", 100, 100.0, 1.16, 50.0, 1.20),
+    BOUNTY_GAIN(WorkshopTab.LEDGER, "Ember Gain", "Multiplies ALL Ember income: kills, wave rewards, bosses (×100 at L1000)", 1000, 100.0, 1.16, 50.0, 1.20,
+        bountySoftFrom = 200, bountySoftGrowth = 1.05, cashSoftFrom = 200, cashSoftGrowth = 1.06),
     TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards", 100, 60.0, 1.15, 30.0, 1.18),
     INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
     FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance an in-run ASSAULT purchase is free (cap 25%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
@@ -155,7 +157,8 @@ enum class Upgrade(
         FORTIFICATION -> (0.05 * l).coerceAtMost(2.0)                                // x tower max health
         RECONSTRUCTION -> (30.0 - 0.4 * l).coerceAtLeast(8.0)                        // seconds to rebuild
         CHARGES -> if (l == 0) 0.0 else (10.0 - 0.1 * l).coerceAtLeast(2.0)    // seconds between mines
-        BOUNTY_GAIN, TRIBUTE -> 1.0 + 0.03 * l
+        BOUNTY_GAIN -> maxOf(1.0 + 0.03 * l, 100.0.pow(l / 1000.0))
+        TRIBUTE -> 1.0 + 0.03 * l
         INTEREST -> (0.002 * l).coerceAtMost(0.10)
         FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (0.005 * l).coerceAtMost(0.25)
         ENEMY_DEGRADE -> (0.01 * l).coerceAtMost(0.5)

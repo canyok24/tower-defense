@@ -30,8 +30,8 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_888 + 9 * 1000, total)   // + the nine Overdrive lines (1.3.16)
-        assertEquals(2_260, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
+        assertEquals(2_938 + 9 * 1000, total)   // Ember Gain lab line 50→100 in 1.3.18; + nine Overdrive lines (1.3.16)
+        assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
         assertFalse(ResearchProject.BAY_EXPANSION in ResearchProject.entries.filter { !it.isRetired })
     }
 

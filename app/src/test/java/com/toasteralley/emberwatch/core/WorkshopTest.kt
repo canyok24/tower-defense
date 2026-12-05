@@ -80,6 +80,51 @@ class WorkshopTest {
         assertTrue(Upgrade.DAMAGE.value(10_000).isFinite())
     }
 
+    @Test fun emberGainReachesExactly100AtLevel1000AndNeverWeakensPriorLevels() {
+        val u = Upgrade.BOUNTY_GAIN
+        assertEquals(1000, u.maxLevel)
+        assertEquals(100.0, u.value(1000), 0.0)
+        assertEquals(1.0, u.value(0), 0.0)
+        assertEquals(1.03, u.value(1), 1e-12)
+        assertEquals(4.0, u.value(100), 0.0)
+        assertEquals(8.5, u.value(250), 1e-12)
+        assertEquals(16.0, u.value(500), 0.0)
+        assertEquals(Math.pow(100.0, 0.75), u.value(750), 1e-12)
+        // In-run Cash Ember Gain shares this definition (same enum, same cap and curve).
+        assertEquals(u, Upgrade.entries.first { it.label == "Ember Gain" })
+        for (l in 0..1000) {
+            val v = u.value(l)
+            val legacy = 1.0 + 0.03 * l
+            val power = Math.pow(100.0, l / 1000.0)
+            assertTrue("L$l $v < legacy $legacy", v + 1e-12 >= legacy)
+            assertTrue("L$l $v < power $power", v + 1e-12 >= power)
+            assertEquals("L$l", maxOf(legacy, power), v, 1e-12)
+            if (l > 0) assertTrue("not monotonic at L$l", v + 1e-15 >= u.value(l - 1))
+        }
+        // Costs through L200 (old shop cap + full Extension) stay on the 1.3.17 curve.
+        for (l in listOf(0, 1, 99, 100, 199, 200)) {
+            assertEquals("ember L$l", kotlin.math.floor(100 * Math.pow(1.16, l.toDouble())), u.emberCost(l), 0.0)
+            assertEquals("cash L$l", kotlin.math.floor(50 * Math.pow(1.20, l.toDouble())), u.cashCost(l), 0.0)
+        }
+        val e201 = kotlin.math.floor(100 * Math.pow(1.16, 200.0) * Math.pow(1.05, 1.0))
+        val c201 = kotlin.math.floor(50 * Math.pow(1.20, 200.0) * Math.pow(1.06, 1.0))
+        assertEquals(e201, u.emberCost(201), 0.0)
+        assertEquals(c201, u.cashCost(201), 0.0)
+        assertTrue(u.emberCost(1000).isFinite() && u.cashCost(1000).isFinite())
+        val ext = 1000 + WorkshopLabs.lineLevels(u) *
+            WorkshopLabs.extrasPerLevel(u)
+        assertTrue(u.emberCost(ext).isFinite() && u.cashCost(ext).isFinite())
+        assertTrue(u.value(ext) > 100.0)
+        // Existing saves keep their level and can buy past the old cap of 100.
+        val s = SaveData().apply { workshop[u.name] = 100; ember = 1e12 }
+        assertEquals(100, s.level(u))
+        assertEquals(1000, WorkshopLabs.effectiveMax(u, s))
+        assertTrue(Workshop.canBuy(u, s, bypass = true))
+        // Tribute is unchanged.
+        assertEquals(100, Upgrade.TRIBUTE.maxLevel)
+        assertEquals(1.0 + 0.03 * 100, Upgrade.TRIBUTE.value(100), 0.0)
+    }
+
     @Test fun highFireRateFiresSeveralShotsPerStep() {
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; workshop[Upgrade.DAMAGE.name] = 0 }
         assertEquals(1000.0, TowerStats.resolve(s).fireRate, 1e-9)
