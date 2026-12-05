@@ -179,6 +179,17 @@ class GameEngine(
     private var spawnInterval = 1f
     private var overtime = 0f
     private var bossPending = false
+    /** True when the current wave is a boss wave that has not yet spawned. */
+    val bossIncoming: Boolean get() = bossPending
+    /**
+     * Test hook: when non-null, a rift roll uses this instead of [rng] (sticky).
+     * A leap still requires both research lines to be at least rank 1.
+     */
+    internal var testForceLeap: Boolean? = null
+    /** Test hook: when non-null, the rolled leap size is this, clamped to 1..max (sticky). */
+    internal var testForceLeapSize: Int? = null
+    private var pendingRiftLeap = 0
+    fun takeRiftLeap(): Int { val n = pendingRiftLeap; pendingRiftLeap = 0; return n }
     var bossAlive = false; private set
 
     // ultimates
@@ -306,8 +317,19 @@ class GameEngine(
     }
 
     private fun completeWave() {
-        earnEmber(WaveRules.bountyScale(wave) * 4, EmberSource.WAVES)
-        earnCash(WaveRules.cashScale(wave) * 3)
+        val completed = wave
+        settleWave(completed)
+        startWave(maybeRiftLeap(completed))
+    }
+
+    /**
+     * Ordinary (non-boss) clear rewards for wave [w]: wave Ember and cash, interest,
+     * recovery, the +1 Ember every 5 waves, and the Mithril stone every 100.
+     * Boss bounty and boss gems are not granted here — they only come from a boss kill.
+     */
+    private fun settleWave(w: Int) {
+        earnEmber(WaveRules.bountyScale(w) * 4, EmberSource.WAVES)
+        earnCash(WaveRules.cashScale(w) * 3)
         // waveEmber is already enhancement-scaled; the income pipeline also includes
         // Enhancement, so divide it out once and keep a single application.
         if (stats.waveEmber > 0) {
@@ -317,7 +339,7 @@ class GameEngine(
         if (stats.waveStipend > 0) earnCash(stats.waveStipend)
         // Interest Per Wave: on held cash, capped at a multiple of the wave's base cash.
         if (stats.interest > 0) {
-            val cap = WaveRules.cashScale(wave) * stats.interestCapWaveCash
+            val cap = WaveRules.cashScale(w) * stats.interestCapWaveCash
             val g = minOf(cash * stats.interest, cap)
             runStats.r4.noteInterest(capped = cash * stats.interest >= cap)
             cash += g; runStats.interestEarned += g; runStats.cashEarned += g
@@ -333,15 +355,39 @@ class GameEngine(
         }
         applyRecovery(false)
         if (stats.parcelChance > 0 && rng.nextDouble() < stats.parcelChance) applyRecovery(true)
-        if (wave % 5 == 0) earnEmber(1.0, EmberSource.WAVES)
+        if (w % 5 == 0) earnEmber(1.0, EmberSource.WAVES)
         // Farmable Mithril: 1 for each cleared multiple of 100 (reaching the next wave), not boss kills.
-        if (wave > 0 && wave % GameEvents.FARM_WAVE_STEP == 0) stoneEvents += GameEvent.WaveCleared(wave)
+        if (w > 0 && w % GameEvents.FARM_WAVE_STEP == 0) stoneEvents += GameEvent.WaveCleared(w)
         if (Stats.enabled) {
             runStats.closeWave(health, time, System.currentTimeMillis() - runStats.startMs)
             val si = (speed - 1).coerceIn(0, Stats.SPEED_COUNT - 1)
             if (runStats.wavesCleared > 0) { /* highest wave at this speed is recorded at run end too */ }
         }
-        startWave(wave + 1)
+    }
+
+    /** After actually clearing [completed], maybe jump ahead. Returns the wave to start. */
+    private fun maybeRiftLeap(completed: Int): Int {
+        val next = completed + 1
+        if (!RiftLeap.unlocked(save)) return next
+        val max = RiftLeap.maxWaves(save.level(ResearchProject.CHRONO_LEAP))
+        val chance = RiftLeap.chance(save.level(ResearchProject.RIFT_ODDS))
+        if (max < 1 || chance <= 0.0) return next
+        val hit = when (testForceLeap) {
+            true -> true
+            false -> false
+            null -> rng.nextDouble() < chance
+        }
+        if (!hit) return next
+        val rolled = testForceLeapSize?.coerceIn(1, max) ?: RiftLeap.rollSize(max, rng)
+        val land = RiftLeap.destination(completed, rolled, stageDef.fullRewardWave)
+        val jumped = RiftLeap.jumpedCount(completed, land)
+        if (jumped <= 0) return next
+        for (w in (completed + 1) until land) settleWave(w)
+        runStats.riftLeaps++
+        runStats.wavesLeapt += jumped
+        if (jumped > runStats.largestLeap) runStats.largestLeap = jumped
+        pendingRiftLeap += jumped
+        return land
     }
 
     /** Ember pipeline: base x emberMultiplier (packs, research, enhancement, stage, siphon) x Ember Gain. */
@@ -1092,6 +1138,12 @@ class GameEngine(
     fun debugJumpToWave(n: Int) {
         mobs.clear(); shots.clear(); enemyShots.clear(); bossAlive = false
         startWave(n.coerceAtLeast(1))
+    }
+    /** Settle the current wave immediately (tests). */
+    fun debugFinishWave() {
+        mobs.clear(); shots.clear(); enemyShots.clear()
+        toSpawn = 0; bossAlive = false; overtime = WAVE_OVERTIME
+        completeWave()
     }
     fun debugSpawnBoss() { spawnBoss() }
     fun debugAddCash(v: Double) { cash += v }

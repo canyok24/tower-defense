@@ -16,7 +16,7 @@ enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD")
  *
  * Max levels keep every cost finite. Damage (max 10,000) uses 25 x 1.14^L bounty exactly up to L5000
  * (~1e286), then x1.008 per level (~1e303 at L10000); its cash curve 15 x 1.16^L softens to x1.03
- * from L2500 (1.16^L alone would overflow a double near L4760). Attack Speed softens after L300.
+ * from L2500 (1.16^L alone would overflow a double near L4760). Fire Rate softens after L300.
  */
 enum class Upgrade(
     val tab: WorkshopTab,
@@ -29,20 +29,22 @@ enum class Upgrade(
     /** Above these levels the curve continues with a softer growth so costs stay finite to max level. */
     val bountySoftFrom: Int = Int.MAX_VALUE, val bountySoftGrowth: Double = bountyGrowth,
     val cashSoftFrom: Int = Int.MAX_VALUE, val cashSoftGrowth: Double = cashGrowth,
+    /** Hidden from the Workshop shop (panels, screen, in-run bar). Levels still load and apply. */
+    val retired: Boolean = false,
 ) {
     // ------------------------------------------------------------------ ASSAULT
     DAMAGE(WorkshopTab.ASSAULT, "Damage", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    ATTACK_SPEED(WorkshopTab.ASSAULT, "Attack Speed", "Shots per second (cap 40/s at L1000)", 1000, 30.0, 1.15, 20.0, 1.18,
+    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (cap 40/s at L1000)", 1000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
-    CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5),
-    CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5),
+    CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
+    CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
     RANGE(WorkshopTab.ASSAULT, "Range", "Targeting distance from the tower (cap 2.4 at L90)", 90, 40.0, 1.17, 25.0, 1.20),
-    MULTISHOT(WorkshopTab.ASSAULT, "Multishot", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8),
-    RAPID_FIRE(WorkshopTab.ASSAULT, "Rapid Fire", "Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    MULTISHOT(WorkshopTab.ASSAULT, "Multishot", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
+    RAPID_FIRE(WorkshopTab.ASSAULT, "Rapid Fire", "Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10, retired = true),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Bounce Shot", "Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
-    REND_ARMOR(WorkshopTab.ASSAULT, "Rend Armor", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
+    REND_ARMOR(WorkshopTab.ASSAULT, "Rend Armor", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
     CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Extra targets when Multishot fires", 8, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
@@ -313,9 +315,9 @@ enum class Upgrade(
             return poly * kotlin.math.exp(PLATING_KICKER * over * over)
         }
         val PLATING_KICKER = kotlin.math.ln(2.15e7 / (0.6 * 6000 * (1 + 6000 / 40.0).pow(1.5)))
-        /** Workshop Attack Speed reaches this at L1000 (1 + 0.039 x 1000 = 40). */
+        /** Workshop Fire Rate reaches this at L1000 (1 + 0.039 x 1000 = 40). */
         const val MAX_WORKSHOP_FIRE_RATE = 40.0
-        fun ofTab(t: WorkshopTab) = entries.filter { it.tab == t }
+        fun ofTab(t: WorkshopTab) = entries.filter { it.tab == t && !it.retired }
         fun orbCount(l: Int) = ((l + 9) / 10).coerceAtMost(4)
         fun freeUpgradeFor(t: WorkshopTab) = when (t) {
             WorkshopTab.ASSAULT -> FREE_ASSAULT; WorkshopTab.SHIELD -> FREE_SHIELD; WorkshopTab.LEDGER -> FREE_LEDGER
@@ -331,7 +333,8 @@ object Workshop {
 
     fun canBuy(u: Upgrade, save: SaveData, bypass: Boolean): Boolean {
         val l = save.level(u)
-        return gateOpen(u, save, bypass) && l < WorkshopLabs.effectiveMax(u, save) && save.ember >= u.emberCost(l)
+        // Permanent Ember buys are not wave-gated: every shop row is purchasable if you can afford it.
+        return !u.retired && l < WorkshopLabs.effectiveMax(u, save) && save.ember >= u.emberCost(l)
     }
 
     fun buy(u: Upgrade, save: SaveData, bypass: Boolean): Boolean {

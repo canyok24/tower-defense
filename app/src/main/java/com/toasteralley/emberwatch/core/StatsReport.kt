@@ -127,6 +127,9 @@ object StatsReport {
                 add("Last Stand / Death Defy saves", n(r.lastStandSaves))
                 add("Near-misses (survived under 10% health)", n(r.nearMisses))
                 add("Waves cleared", n(r.wavesCleared.toLong()))
+                add("Rift leaps", n(r.riftLeaps.toLong()))
+                add("Waves leapt", n(r.wavesLeapt.toLong()))
+                add("Largest leap", n(r.largestLeap.toLong()))
                 add("Current / end wave", "${if (ctx.inProgress) ctx.wave else r.endWave}")
                 add("Status", if (ctx.inProgress) "in progress" else if (r.died) "destroyed" else "quit")
             },
@@ -262,6 +265,9 @@ object StatsReport {
                 add("Last Stand / Death Defy saves", n(l.lastStandSaves))
                 add("Near-misses (survived under 10% health)", n(l.nearMisses))
                 add("Waves cleared", n(l.wavesCleared))
+                add("Rift leaps", n(l.riftLeaps))
+                add("Waves leapt", n(l.wavesLeapt))
+                add("Largest leap", n(l.largestLeap.toLong()))
                 add("Runs destroyed / quit", "${n(l.deaths)} / ${n(l.quits)}")
             },
             sec(ECONOMY) {

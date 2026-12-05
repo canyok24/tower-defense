@@ -133,9 +133,12 @@ class ProgressionUiTest {
         assertTrue(save.ember < Enhancement.cost(save.enhancement) || save.enhancement == Enhancement.ENHANCEMENT_CAP)
     }
 
-    @Test(timeout = 60_000) fun enhancementsPanelBelowItsGateExplainsTheLock() {
+    @Test(timeout = 60_000) fun enhancementsPanelIsBuyableBeforeTheOldWaveGate() {
+        save.ember = 1e15; save.bestWave = 0
         val a = menu(); a.v("nav:ENHANCEMENTS").performClick()
-        assertTrue(a.panel().texts().any { it.startsWith("Locked: reach wave") })
+        assertFalse(a.panel().texts().any { it.contains("Locked: reach wave") })
+        a.v("Level 0 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
+        assertEquals(1, save.enhancement)
     }
 
     @Test(timeout = 60_000) fun bulkSelectorHasSixSegmentsInOrderAndRememberedPerPanel() {
@@ -163,7 +166,8 @@ class ProgressionUiTest {
         val cap = WorkshopLabs.effectiveMax(u, save)
         val expected = (0 until 10).sumOf { u.emberCost(it) }
         val row = a.v("${u.label}  Lv 0/$cap")
-        assertTrue(row.texts().joinToString("|"), row.texts().any { it.startsWith("+10 • ") })
+        assertTrue(row.texts().joinToString("|"), row.texts().any { it == "+10" })
+        assertFalse("no cost on the button", row.texts().any { it.contains("•") || it.contains("Ember") })
         val before = save.ember
         row.performClick()
         assertEquals(10, save.level(u)); assertEquals(before - expected, save.ember, 1e-3)
@@ -222,5 +226,111 @@ class ProgressionUiTest {
         g.v("Level 0 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
         assertEquals(10, save.enhancement)
         assertEquals(10, ReflectionHelpers.getField<Int>(engine, "enhancementLevel"))
+    }
+
+    private fun View.buttons(): List<android.widget.Button> {
+        val out = mutableListOf<android.widget.Button>()
+        fun walk(v: View) {
+            if (v is android.widget.Button) out += v
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(this); return out
+    }
+    private fun View.tags(): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(v: View) {
+            (v.tag as? String)?.let { out += it }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(this); return out
+    }
+
+    @Test(timeout = 60_000) fun assaultShopHidesRetiredNamesAndShowsFireRate() {
+        save.ember = 1e15
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val tags = a.panel().tags()
+        assertTrue(tags.any { it.startsWith("Fire Rate  Lv") })
+        assertFalse(tags.any { it.startsWith("Attack Speed") })
+        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor")) {
+            assertFalse(n, tags.any { it == n || it.startsWith("$n  Lv") || it.startsWith("$n (") })
+        }
+        assertTrue(tags.any { it.startsWith("Bounce Shot  Lv") })
+        assertTrue(tags.any { it.startsWith("Super Crit  Lv") })
+    }
+
+    @Test(timeout = 60_000) fun everyShopRowIsBuyableWhenAffordableWithoutCostText() {
+        save.ember = 1e30; save.mithril = 10_000_000L; save.bestWave = 0
+        val a = menu(); val p = a.panel()
+        val seen = mutableListOf<String>()
+        for (tab in WorkshopTab.entries) {
+            a.v("nav:${tab.label}").performClick()
+            assertFalse("no cost on ${tab.label} buttons", p.buttons().any {
+                val t = it.text.toString(); t.contains("•") || t.contains("Ember") || t.contains("Need")
+            })
+            for (u in Upgrade.ofTab(tab)) {
+                val cap = WorkshopLabs.effectiveMax(u, save)
+                val row = p.findViewWithTag<View>("${u.label}  Lv 0/$cap")
+                assertNotNull("${u.label} in ${tab.label}", row)
+                val btn = row.buttons().single()
+                assertTrue("${u.label} should be enabled at wave 0", btn.isEnabled)
+                assertTrue("${u.label} ${btn.text}", btn.text.toString().startsWith("+"))
+                seen += u.label
+            }
+            a.v("progressionClose").performClick()
+        }
+        assertEquals("no duplicate stat names across tabs", seen.size, seen.toSet().size)
+
+        a.v("nav:ENHANCEMENTS").performClick()
+        assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("•") || t.contains("Ember") || t.contains("Need") })
+        val erow = a.v("Level 0 / ${Enhancement.ENHANCEMENT_CAP}")
+        assertTrue(erow.buttons().single().isEnabled)
+        a.v("progressionClose").performClick()
+
+        a.v("nav:ULTIMATES").performClick()
+        assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("•") || t.contains("Mithril") || t.contains("Need") })
+        for (u in com.toasteralley.emberwatch.core.Ultimate.entries) {
+            val row = a.v("${u.label} (locked)")
+            assertTrue(u.label, row.buttons().single().isEnabled)
+            row.performClick()
+        }
+        for (u in com.toasteralley.emberwatch.core.Ultimate.entries) {
+            for (i in 0 until 3) {
+                val st = u.stat(i)
+                val row = a.v("${st.label}  Lv 0/${st.maxLevel}")
+                assertTrue(st.label, row.buttons().single().isEnabled)
+                assertTrue(row.buttons().single().text.toString().startsWith("+"))
+            }
+        }
+        a.v("progressionClose").performClick()
+
+        a.v("nav:ASSAULT").performClick()
+        for (u in listOf(Upgrade.BOUNCE_SHOT, Upgrade.SUPER_CRIT)) {
+            val cap = WorkshopLabs.effectiveMax(u, save)
+            val before = save.ember
+            val cost = u.emberCost(0)
+            a.v("${u.label}  Lv 0/$cap").performClick()
+            assertEquals(u.label, 1, save.level(u))
+            assertEquals(u.label, before - cost, save.ember, 1e-6)
+        }
+    }
+
+    @Test(timeout = 60_000) fun inGamePauseAssaultHidesRetiredAndBuysBounceShot() {
+        save.ember = 1e15; save.bestWave = 0
+        val g = game()
+        val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
+        synchronized(engine) { engine.paused = true }
+        g.onPausedChanged(true)
+        g.v("nav:ASSAULT").performClick()
+        val tags = g.panel().tags()
+        assertTrue(tags.any { it.startsWith("Fire Rate  Lv") })
+        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Attack Speed")) {
+            assertFalse(n, tags.any { it == n || it.startsWith("$n  Lv") })
+        }
+        val u = Upgrade.BOUNCE_SHOT
+        val cap = WorkshopLabs.effectiveMax(u, save)
+        g.v("${u.label}  Lv 0/$cap").performClick()
+        assertEquals(1, save.level(u))
+        val stats = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.TowerStats>(engine, "stats")
+        assertTrue(stats.bounceChance > 0)
     }
 }

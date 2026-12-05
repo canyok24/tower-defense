@@ -44,6 +44,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fun debugAvailable(): Boolean
         /** Player tapped the outlined chart icon next to pause. */
         fun onStatsRequested() {}
+        /** A Chrono Leap rift just jumped [waves] waves. */
+        fun onRiftLeap(waves: Int) {}
     }
 
     companion object {
@@ -135,7 +137,13 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val t0 = System.nanoTime()
             val dt = (t0 - last) / 1e9f; last = t0
             var over = false
-            synchronized(engine) { engine.advance(dt, STEP_BUDGET_NS); over = engine.gameOver }
+            var leap = 0
+            synchronized(engine) {
+                engine.advance(dt, STEP_BUDGET_NS)
+                over = engine.gameOver
+                leap = engine.takeRiftLeap()
+            }
+            if (leap > 0) post { listener?.onRiftLeap(leap) }
             if (over && !gameOverReported) { gameOverReported = true; post { listener?.onRunEnded() } }
             draw()
             // Always sleep a little, even when the frame ran long: the engine monitor is unfair, and a thread that

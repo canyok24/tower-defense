@@ -67,7 +67,7 @@ object BulkBuy {
 
     // ---- Workshop (Ember) ----
     fun workshopQuote(u: Upgrade, save: SaveData, bypass: Boolean, tier: BulkTier): Quote {
-        if (!Workshop.gateOpen(u, save, bypass)) return Quote.NONE
+        if (u.retired) return Quote.NONE
         return quote(save.level(u), WorkshopLabs.effectiveMax(u, save), save.ember, tier) { u.emberCost(it) }
     }
 

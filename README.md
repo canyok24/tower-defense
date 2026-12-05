@@ -8,6 +8,12 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.12**
+- **ASSAULT shop.** Crit Chance, Crit Factor, Multishot, Rapid Fire and Rend Armor are retired from the Workshop shop (home-screen and in-run pause panels, the Workshop screen, and the in-run upgrade bar). They are not old-name duplicates: each still drives a real combat mechanic, and existing save levels keep applying. New buys of those five are no longer offered. **Attack Speed** is renamed **Fire Rate** everywhere it is shown (enum key unchanged). Bounce Shot and Super Crit stay in the shop.
+- **Every remaining shop row is purchasable** from the bottom-bar panels, including before its old wave gate: a wave lock no longer hides the buy button on permanent Ember / Enhancement / Ultimates rows. Ultimates still need their Mithril unlock tap on the same row, then levels. In-run Cash upgrades keep their wave gates.
+- **Cost text is gone** from Workshop, Ultimates and Enhancement buy buttons (no "next upgrade costs X", no "+37 • 1.2B"). The button shows only levels gained (e.g. `+37`); the cost is deducted automatically. The button is dimmed when you cannot afford one level or the stat is maxed. Research Bay rows still show Ember cost and time.
+- **Chrono Leap and Rift Odds** (MAIN tab, gate wave 20, 100 ranks each). A rift only opens when both lines are at least rank 1. After a wave is actually played and cleared, Rift Odds is the chance a rift opens (0.8% per rank, 80% at rank 100). Chrono Leap is the *maximum* jump size (rank 1 allows 1 wave, rank 50 allows 25, rank 100 allows 50). Each trigger rolls a size k from 1 to that maximum with a power-law P(k) ∝ k^{-1.49}, so short jumps are the norm and long ones are rare (see the table under [Research Bay](#research-bay)). Jumped waves grant ordinary (non-boss) wave Ember, cash, interest, recovery, the +1 Ember every 5 waves, and the Mithril stone every 100 waves, and they count toward best wave. Boss waves in the jumped range are skipped (no boss fight, bounty, or boss gems). If the landing wave itself is a boss wave, the player arrives there and must fight that boss. Leaps never pass the stage's full-reward cap. A brief **RIFT LEAP +N** toast shows the waves jumped. Run and lifetime stats track leaps triggered, waves leapt, and the largest leap. Research time is 1 hour at rank 1, rising geometrically to exactly 100 days at rank 100; Ember costs start at 750,000 and end at 6 billion. Bulk tiers apply. Save keys are additive (`CHRONO_LEAP`, `RIFT_ODDS`); no version bump.
+
 **1.3.11**
 - **Bulk buy.** Every upgrade panel has a segmented **x1 / x10 / x25 / x50 / x100 / Max** toggle at the top (ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS and the Research Bay). One tap on a row buys up to that many levels, stopping at the first level you cannot afford or at the line's cap. The cost label shows what the tap will do: `+37 • 1.2B` (levels bought • total price). The choice is remembered per panel (saved). Max buys as many as you can afford. Math: each level's own price is summed in a capped loop (never more than 100,000 steps, totals checked finite), so Max at high levels cannot freeze or overflow.
 - **Research bulk.** A bulk research tap funds N consecutive levels of one line at once: the total Ember of all N levels is paid up front, and the line runs as ONE timer in ONE slot whose duration is the sum of each level's own time (after Research Speed). When it finishes, all N levels land together. Capped at the line's max level; a line that is already running cannot be started again. Auto-research still queues one level at a time.
@@ -250,8 +256,8 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 
 - **Between runs, Ember buys permanent levels.**
 - **During a run, Cash buys temporary in-run levels of the same upgrades.** The in-run panel (bottom of the screen) has the same three tabs, can be collapsed or expanded (the choice is remembered), pages through each tab 6 at a time, and shows `Lv permanent+run`, the current effect and the Cash price. In-run levels reset when the run ends and stack on top of permanent levels; the effect is evaluated at the **total** level, and permanent + in-run can never exceed the upgrade's effective cap (its workshop max plus any Research Bay Extension levels).
-- Every upgrade's Ember cost curve, cash cost curve, max level, gate and effect formula live in one data file: `core/WorkshopDefinitions.kt`. Costs are `floor(base × growth^level)` — the Ember curve uses the permanent level, the cash curve uses the in-run level. All curves are monotonic and finite up to max level. Where `growth^L` would overflow a double before max level, the curve keeps the original exponential exactly up to a threshold and continues with a softer per-level growth (see the cost columns): Damage Ember exact to L5000 (~1e286, ~1e303 at L10,000), Damage cash exact to L2500; Hull Integrity Ember exact to L5000, cash to L2500; Core Repair Ember exact to L4500, cash to L2500; Plating Ember exact to L4500, cash to L2500; Attack Speed softens after L300.
-- Gates use your best wave reached (bypassed by the debug override).
+- Every upgrade's Ember cost curve, cash cost curve, max level, gate and effect formula live in one data file: `core/WorkshopDefinitions.kt`. Costs are `floor(base × growth^level)` — the Ember curve uses the permanent level, the cash curve uses the in-run level. All curves are monotonic and finite up to max level. Where `growth^L` would overflow a double before max level, the curve keeps the original exponential exactly up to a threshold and continues with a softer per-level growth (see the cost columns): Damage Ember exact to L5000 (~1e286, ~1e303 at L10,000), Damage cash exact to L2500; Hull Integrity Ember exact to L5000, cash to L2500; Core Repair Ember exact to L4500, cash to L2500; Plating Ember exact to L4500, cash to L2500; Fire Rate softens after L300.
+- In-run Cash upgrades are gated by your best wave reached (bypassed by the debug override). Permanent Ember buys on the Workshop panels are not wave-gated.
 - Enhancement still multiplies damage, health and Ember income on top. **Ember Gain** is a separate multiplicative factor in the Ember pipeline (`ember = base × packs × research × siphon × enhancement × stage × Ember Gain`), **Tribute** a separate factor in the cash pipeline (`cash = base × Tribute`). Menus show the Ember multiplier including your permanent Ember Gain.
 - **Super Crit** combines multiplicatively with the Gem Perk super crit: chance `1 − (1 − perk)(1 − workshop)`, factor `perkFactor × workshopFactor`.
 - **Enemy Degrade Chance** works like the classic "skip a level" upgrade in reverse: each spawning enemy has the shown chance to be built with the stats (HP, damage, speed, veteran traits) of a wave **1..N waves lower**, N = `1 + l/10` (6 at max). Ember and cash rewards still use the current wave. Bosses are never degraded.
@@ -261,26 +267,21 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 - **Interest:** after each wave you get `min(cash × Interest, Interest Cap × that wave's base cash)` (Interest Cap starts at 40 at L0).
 - Rendering stays cheap: Satellites are small circles, Charges are small crosses, the Fortification is a bar and the Pulse is an expanding ring (only tower-side effects are round; no mob is a circle). Mobs are drawn as outline-only cutouts (no fills).
 
-- **Attack Speed** is `1 + 0.039 × l`, reaching **40 shots/s at L1000** (the old 12/s cap is gone). Research can push the tower to at most 60/s. The fixed 1/60 s simulation fires several shots per step when needed (up to 4 per step = 240/s with Rapid Fire's ×3 burst), so Light Speed, Rapid Fire and Multishot keep working at 40/s+.
+- **Fire Rate** is `1 + 0.039 × l`, reaching **40 shots/s at L1000** (the old 12/s cap is gone). Research can push the tower to at most 60/s. The fixed 1/60 s simulation fires several shots per step when needed (up to 4 per step = 240/s with a Rapid Fire burst, if that workshop line has levels from an older save).
 - **Hull Integrity** (max health) is shaped like The Tower's Health curve: `12 × (1 + l/10)^3 × exp(1.13 × max(0, (l − 7000)/1000)^2)`. Relative per-level gains shrink slowly through the middle and steepen again past L7000. Values: L0 12 · L1000 ~1.24e7 · L3000 ~3.27e8 · L5000 ~1.51e9 · L7000 ~4.13e9 · L8000 ~1.91e10 · L10000 ~3.1e14. Hull Integrity Research, the Gem Perk and Enhancement still multiply it.
 - **Core Repair** is a flat HP/s: `0.01 × HullIntegrity(l)` (0 at L0), i.e. 1% of the Hull Integrity value at the same level, multiplied by the same research / perk / Enhancement multipliers as max health, with a **ceiling of 2.8% of current max health per second** (effective regen = `min(flat, 0.028 × maxHP)`; the UI shows `X/s (max 2.8%/s)`). Max level 10,000; old Health Regen levels (≤ 50) carry over 1:1.
 - **Plating** (flat block) is shaped like The Tower's Defense Absolute: `0.6 × l × (1 + l/40)^1.5 × exp(K × max(0, (l − 5000)/1000)^2)`, K ≈ 1.169. Values: L1 0.62 · L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · **L6000 ~2.15e7** · L8000 ~5.1e11 · L10000 ~1.2e20. At least 10% of every hit still gets through.
 - **Early balance:** Hull Integrity starts at 12 instead of 100, so all enemy damage is scaled by 0.12 (`GameEngine.ENEMY_DAMAGE_SCALE`). Counterfire reflects in the old units and Drain heals in the new ones, so both keep their old strength. A fresh tower still reaches wave 11 in the simulation test.
 
-### ASSAULT (20)
+### ASSAULT (15)
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
 | **Damage** | Damage per shot | `10.0 * (1 + 0.25 * l) * 1.012.pow(l)` | 10,000 | 25 × 1.14^L, ×1.008/level after L5000 | 15 × 1.16^L, ×1.03/level after L2500 | — |
-| **Attack Speed** | Shots per second (cap 40/s at L1000) | `(1.0 + 0.039 * l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)` | 1000 | 30 × 1.15^L, ×1.05/level after L300 | 20 × 1.18^L, ×1.06/level after L300 | — |
-| **Crit Chance** | Chance for a critical hit (cap 90%) | `(0.01 * l).coerceAtMost(0.90)` | 90 | 60 × 1.18^L | 40 × 1.20^L | wave 5 |
-| **Crit Factor** | Critical damage multiplier | `1.5 + 0.08 * l` | 175 | 50 × 1.16^L | 30 × 1.18^L | wave 5 |
+| **Fire Rate** | Shots per second (cap 40/s at L1000) | `(1.0 + 0.039 * l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)` | 1000 | 30 × 1.15^L, ×1.05/level after L300 | 20 × 1.18^L, ×1.06/level after L300 | — |
 | **Range** | Targeting distance from the tower (cap 2.4 at L90) | `(1.2 + 1.2 * l / 90.0).coerceAtMost(2.4)` | 90 | 40 × 1.17^L | 25 × 1.20^L | — |
-| **Multishot** | Chance to fire at extra targets (cap 50%, up to +3 targets) | `(0.5 * l / 110.0).coerceAtMost(0.5)` · secondary `(1 + 2 * l / 110).coerceAtMost(3).toDouble()` | 110 | 120 × 1.20^L | 60 × 1.22^L | wave 8 |
-| **Rapid Fire** | Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3) | `(0.25 * l / 60.0).coerceAtMost(0.25)` · secondary `(2.0 + l / 60.0).coerceAtMost(3.0)` | 60 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
 | **Bounce Shot** | Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces) | `(0.5 * l / 60.0).coerceAtMost(0.5)` · secondary `(1 + 2 * l / 60).coerceAtMost(3).toDouble()` | 60 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
 | **Super Crit** | Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk | `(0.4 * l / 95.0).coerceAtMost(0.4)` · secondary `1.5 + 0.05 * l` | 95 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
-| **Rend Armor** | Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total) | `(0.2 * l / 60.0).coerceAtMost(0.2)` · secondary `(2.0 * l / 60.0).coerceAtMost(2.0)` | 60 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 | **Firestrike** | Bonus damage per distance from the tower (L0 = 0, no change) | `0.80 * l / 100.0` (capped by distance 1) | 100 | 80 × 1.18^L | 40 × 1.20^L | wave 5 |
 | **Chain Barrage** | Extra Multishot targets (L0 = 1, same as old Multishot L0; existing Multishot levels still apply) | `1 + l` | 8 | 150 × 1.22^L | 70 × 1.24^L | wave 8 |
 | **Firestorm** | Rapid Fire burst duration (L0 = 2 s, the old fixed duration) | `2.0 + 0.1 * l` | 35 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
@@ -366,11 +367,82 @@ Timers run on the real wall clock (they keep going while the app is closed). Cos
 
 Research time is geometric from 2 h to 10 days (ratio 120 over nine steps, rounded to the minute, last level exactly 10 days; Research Speed shortens it). Ember cost doubles each level (before Research Discount), between Boss Frequency's first level and Game Speed's last. Source: `core/AutoRestart.kt`.
 
+**Chrono Leap and Rift Odds (1.3.12).** MAIN tab, gate wave 20, 100 ranks each. Both must be at least rank 1 or no rift opens. After a wave is actually played and cleared, Rift Odds is rolled (jumped waves do not roll again). On a hit, Chrono Leap supplies the *maximum* jump size and a power-law roll picks k in 1..max.
+
+| Rank | Chrono Leap max waves | Rift Odds | Research time (this rank) | Ember cost (this rank) |
+|-----:|----------------------:|----------:|---------------------------|------------------------|
+| 1 | 1 | 0.8% | 1 h | 750,000 |
+| 25 | 13 | 20% | 6 h 36 min | 6,626,205 |
+| 50 | 25 | 40% | 1 d 23 h 6 min | 64,105,262 |
+| 75 | 38 | 60% | 14 d 13 min | 620,186,725 |
+| 100 | 50 | 80% | **100 d exactly** | 6,000,000,000 |
+
+Research time is geometric from 1 hour to 100 days (ratio 2,400 over 99 steps, last rank exactly 100 days; Research Speed shortens it). Ember cost is geometric from 750,000 to 6 billion (ratio 8,000 over 99 steps, last rank exact). Bulk tiers apply.
+
+Leap size distribution at the rank-100 cap of 50, P(k) ∝ k^{-1.49} (α was tuned so that exact 50-wave leaps average about 10 per 10,000 played waves at 80% Rift Odds). Every k from 1 to 50 has a strictly positive probability and can be rolled. P(1–3) = 65.9% — short leaps are the norm. P(k ≥ 10) = 16.1%. Percentages and expected counts use 3 significant figures. The "per 10,000 waves" column is 10,000 × 80% × P(k) at max Rift Odds:
+
+| k | P(k) | Per 10,000 played waves |
+|--:|-----:|------------------------:|
+| 1 | 42.5% | 3,400 |
+| 2 | 15.1% | 1,210 |
+| 3 | 8.27% | 661 |
+| 4 | 5.38% | 431 |
+| 5 | 3.86% | 309 |
+| 6 | 2.94% | 235 |
+| 7 | 2.34% | 187 |
+| 8 | 1.92% | 153 |
+| 9 | 1.61% | 129 |
+| 10 | 1.37% | 110 |
+| 11 | 1.19% | 95.4 |
+| 12 | 1.05% | 83.8 |
+| 13 | 0.930% | 74.4 |
+| 14 | 0.833% | 66.6 |
+| 15 | 0.751% | 60.1 |
+| 16 | 0.682% | 54.6 |
+| 17 | 0.624% | 49.9 |
+| 18 | 0.573% | 45.8 |
+| 19 | 0.528% | 42.3 |
+| 20 | 0.489% | 39.2 |
+| 21 | 0.455% | 36.4 |
+| 22 | 0.425% | 34.0 |
+| 23 | 0.397% | 31.8 |
+| 24 | 0.373% | 29.8 |
+| 25 | 0.351% | 28.1 |
+| 26 | 0.331% | 26.5 |
+| 27 | 0.313% | 25.0 |
+| 28 | 0.296% | 23.7 |
+| 29 | 0.281% | 22.5 |
+| 30 | 0.267% | 21.4 |
+| 31 | 0.255% | 20.4 |
+| 32 | 0.243% | 19.4 |
+| 33 | 0.232% | 18.6 |
+| 34 | 0.222% | 17.8 |
+| 35 | 0.213% | 17.0 |
+| 36 | 0.204% | 16.3 |
+| 37 | 0.196% | 15.7 |
+| 38 | 0.188% | 15.0 |
+| 39 | 0.181% | 14.5 |
+| 40 | 0.174% | 13.9 |
+| 41 | 0.168% | 13.4 |
+| 42 | 0.162% | 13.0 |
+| 43 | 0.156% | 12.5 |
+| 44 | 0.151% | 12.1 |
+| 45 | 0.146% | 11.7 |
+| 46 | 0.141% | 11.3 |
+| 47 | 0.137% | 11.0 |
+| 48 | 0.133% | 10.6 |
+| 49 | 0.129% | 10.3 |
+| 50 | 0.125% | 10.0 |
+
+At max ranks, the expected number of exact 50-wave leaps in 10,000 played (cleared) waves is 10,000 × 80% × P(k=50) ≈ **10**. A seeded statistical test in `RiftLeapTest` checks the 8–12 band around that target, and that every k in 1..50 is reachable. The run RNG (seeded per run) draws both the trigger and the size, so a given seed is reproducible.
+
+Boss waves between the cleared wave and the landing wave are skipped: no boss spawns, no boss kill, no boss bounty or boss gems. Those skipped boss waves still grant ordinary (non-boss) wave Ember and the other non-boss clear rewards listed above. If the landing wave itself is a boss wave, the player lands on it and must fight that boss. Leaps clamp to the stage's `fullRewardWave` (stage 1: 10,000) and do not fire once that cap has been cleared. A **RIFT LEAP +N** toast shows the waves actually jumped. Stats (run and lifetime) record leaps triggered, waves leapt, and the largest leap. Source: `core/RiftLeap.kt`.
+
 **Bulk research.** The x1 / x10 / x25 / x50 / x100 / Max toggle also applies to research rows: a tap funds that many consecutive levels of one line as a single timer (sum of costs paid now, sum of durations as the timer).
 
 **Overhaul (save v11).**
-- **Tabs:** MAIN (Game Speed, Research Speed, Research Discount, classic projects), ASSAULT, SHIELD, LEDGER, plus SEARCH.
-- **68 lines, 2,683 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 423 (classic 196, Game Speed 14, Boss Frequency 5, Auto Restart 10, meta labs 99 + 99).
+- **Tabs:** MAIN (Game Speed, Research Speed, Research Discount, Boss Frequency, Auto Restart, Chrono Leap, Rift Odds, classic projects), ASSAULT, SHIELD, LEDGER, plus SEARCH.
+- **70 lines, 2,883 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 623 (classic 196, Game Speed 14, Boss Frequency 5, Auto Restart 10, Chrono Leap 100, Rift Odds 100, meta labs 99 + 99).
 - **Workshop line cost:** `floor(1000 × 1e9^(L / maxLevel))` Ember (finite, escalating). Duration: 10 min growing geometrically to 7 days on the last level.
 - **Slots:** 5. Slot 1 is free. Slots 2/3/4/5 cost **50 / 200 / 700 / 1,500 Gems** (2,450 total). One project per slot, one level of a line at a time. Bay Expansion is retired.
 - **Rush:** finishes the slot's entire remaining time for `ceil(4 × hours^0.95)` Gems, min 1, cap 750. That is 4 for 1 h, 82 for 1 day, 521 for 7 days.
@@ -421,7 +493,7 @@ A separate **Research** screen (from the pause menu), independent of the **Resea
 | Category | Item | Effect | Max | Ember cost (level L) | Duration (level L) |
 |---|---|---|---|---|---|
 | Assault | **Damage Mastery** | +2% to how much each Damage level adds (per mastery level) | 50 | 1e+15 × 1.45^L | 4 h × 1.10^L (max 14 days) |
-| Assault | **Attack Speed Mastery** | +1% fire rate per level (tower ceiling 60/s still applies) | 30 | 8e+14 × 1.45^L | 4 h × 1.12^L (max 14 days) |
+| Assault | **Fire Rate Mastery** | +1% fire rate per level (tower ceiling 60/s still applies) | 30 | 8e+14 × 1.45^L | 4 h × 1.12^L (max 14 days) |
 | Assault | **Crit Chance Mastery** | +0.5% crit chance per level | 20 | 8e+14 × 1.50^L | 6 h × 1.12^L (max 14 days) |
 | Assault | **Crit Factor Mastery** | +2% critical bonus per level | 50 | 8e+14 × 1.45^L | 4 h × 1.10^L (max 14 days) |
 | Assault | **Super Crit Mastery** | +2% super crit bonus per level (deeper super crits) | 50 | 2e+15 × 1.45^L | 6 h × 1.10^L (max 14 days) |
@@ -586,7 +658,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Enemy Degrade lowering the stat wave (and HP) while rewards stay at the current wave
 - Ember Gain in the Ember pipeline and Tribute in the cash pipeline
 - Last Stand (0 at L0, ~30% at max, leaves 1% HP), the Fortification absorbing damage before the tower, Plating floor and Counterfire, Max Recovery capping Recovery
-- Assault max levels and caps (Damage 10,000, Attack Speed 1000 = 40/s, Crit Chance 90 = 90%, Crit Factor 175, Range 90 = 2.4, Multishot 110, Rapid Fire / Bounce / Rend 60, Super Crit 95), exact cost curves below the softening thresholds, several shots per step at 40/s
+- Assault max levels and caps (Damage 10,000, Fire Rate 1000 = 40/s, Range 90 = 2.4, Bounce Shot 60, Super Crit 95); retired lines (Crit Chance, Crit Factor, Multishot, Rapid Fire, Rend Armor) still load and apply, exact cost curves below the softening thresholds, several shots per step at 40/s
 - Hull Integrity (12 at L0, slow middle, steeper past L7000), Core Repair (= 1% of Hull Integrity at the same level, scaled by research, capped at 2.8% of max HP/s in stats and in the engine) and Plating (~2.15e7 at L6000) curves: monotonic, finite to L10,000, finite costs
 - no retired Shield label in any upgrade label, description, value text or research name
 - number formatting (K/M/B/T/aa…/zz, rounding edges, ∞)
@@ -607,13 +679,14 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Mithril: IAP ids (`stones_*` unchanged), consumable grant once per purchase token, event awards once (best-wave milestones, stage milestones, stage clear, achievements); farmable rate is 1 Mithril per 100 waves cleared in a run (50 per 5,000), independent of Boss Frequency; boss kills no longer pay Mithril
 - save migration v5 → v6 refunding the Diamonds spent on the removed UWs (and not refunding twice)
 - simulation smoke tests: a fresh run falls, upgraded runs go further, and god mode runs endless waves from wave 990
-- Research Bay overhaul: 68 lines / 2,683 levels, five Gem slots, rush and auto-research, Research Speed / Discount, v11 migration (extensions, Bay Expansion refund)
+- Research Bay overhaul: 70 lines / 2,883 levels (including Auto Restart, Chrono Leap and Rift Odds), five Gem slots, rush and auto-research, Research Speed / Discount, v11 migration (extensions, Bay Expansion refund)
 - Boss Frequency intervals, Mithril scarcity (1 per 100 waves, no Mithril on boss kill), per-stage Mithril milestone tables and save settlement
 - straight-line movement (dash/pause only on Heptagon, Chevron and Clover)
 - the main-menu up/down stage selector (no wrap, locked stages disable Battle, selection persists), Settings pop-up and the ASSAULT / SHIELD / LEDGER panels
 - bulk buy (`BulkBuyTest`): x1/x10/x25/x50/x100/Max, affordability stop, cap stop, no overflow, closed-form cross-check, Workshop / Ultimates / Enhancement / Research bulk, per-panel tier persistence
 - bottom bar (`ProgressionUiTest`): five tabs in order with icons, fits a 320 dp phone, every panel opens from Home and from the in-run pause overlay, Research button, Enhancements panel (level, ×multiplier, buy with tiers)
 - Auto Restart (`AutoRestartTest`, `AutoRestartGameTest`): delay table, unlock gating, toggle off prevents restart, countdown restarts on the same stage, Cancel / Restart now, History records every run, backgrounded restart with Live stats ON / OFF
+- Chrono Leap / Rift Odds (`RiftLeapTest`): rank tables (max waves, chance, 1 h / 100 d), unlock when both ≥ 1, leap over a boss skips it and still pays ordinary wave Ember, landing exactly on a boss wave fights it, stage-cap clamp, largest-leap stat + lifetime fold, seeded power-law bounds (full P(k) for k = 1..50, P(k≥10), expected exact-50 leaps ≈ 10 per 10,000 played waves at max ranks, 8–12 band; every k in 1..50 is reachable)
 - Stats: counters, persistence (no NaN, bounded history), Live stats pause/refresh, headless background runner, snapshot/recovery, all 11 sections and round-4 subgroups, Ember sources summing to total Ember, Robolectric panel tests
 
 ## Stats

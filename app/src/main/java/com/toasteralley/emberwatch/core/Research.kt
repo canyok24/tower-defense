@@ -50,11 +50,17 @@ enum class ResearchProject(
     /** 10 levels (L0 = locked): restart the run on the same stage after the tower falls; see [AutoRestart]. */
     AUTO_RESTART("Auto Restart",
         "Restarts the run on the same stage by itself after the tower falls. Level 1 waits 60 min; level 10 waits 25 s.", 10, 15),
+    /** 100 ranks: maximum waves a rift can jump (L1 = 1 … L100 = 50). See [RiftLeap]. */
+    CHRONO_LEAP("Chrono Leap",
+        "The maximum waves a rift can jump when it opens. Rank 1 allows 1 wave; rank 100 allows 50. Each rift rolls a size up to that maximum; short jumps are much more common than long ones.", 100, RiftLeap.GATE_WAVE),
+    /** 100 ranks: chance a rift opens after a cleared wave (0.8% per rank, 80% at 100). See [RiftLeap]. */
+    RIFT_ODDS("Rift Odds",
+        "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 80%.", 100, RiftLeap.GATE_WAVE),
     // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Damage Extension",
         "Raises the Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    ATTACK_SPEED_EXT("Attack Speed Extension",
-        "Raises the Attack Speed workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    ATTACK_SPEED_EXT("Fire Rate Extension",
+        "Raises the Fire Rate workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     CRIT_CHANCE_EXT("Crit Chance Extension",
         "Raises the Crit Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     CRIT_FACTOR_EXT("Crit Factor Extension",
@@ -190,6 +196,7 @@ enum class ResearchProject(
         this == RESEARCH_DISCOUNT -> floor(25_000.0 * 1.17.pow(level))
         this == BOSS_FREQUENCY -> BossFrequency.emberCost(level)
         this == AUTO_RESTART -> AutoRestart.emberCost(level)
+        this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
     }
@@ -205,6 +212,7 @@ enum class ResearchProject(
         this == GAME_SPEED -> GameSpeeds.durationMs(level + 2)
         this == BOSS_FREQUENCY -> BossFrequency.durationMs(level)
         this == AUTO_RESTART -> AutoRestart.durationMs(level)
+        this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
             .toLong().coerceIn(10 * MIN, MAX_LINE_MS)
@@ -236,6 +244,8 @@ enum class ResearchProject(
         RESEARCH_SPEED -> 1 + 0.02 * level.coerceIn(0, 99)
         RESEARCH_DISCOUNT -> 1 - 0.003 * level.coerceIn(0, 99)
         BOSS_FREQUENCY -> BossFrequency.interval(level).toDouble()
+        CHRONO_LEAP -> RiftLeap.maxWaves(level).toDouble()
+        RIFT_ODDS -> RiftLeap.chance(level)
         else -> level.toDouble()               // workshop cap-extension level
     }
 

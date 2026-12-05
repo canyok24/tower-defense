@@ -9,8 +9,8 @@ class WorkshopTest {
     private fun names(t: WorkshopTab) = Upgrade.ofTab(t).map { it.label }
 
     @Test fun tabsHaveExactlyTheListedUpgrades() {
-        assertEquals(listOf("Damage", "Attack Speed", "Crit Chance", "Crit Factor", "Range", "Multishot", "Rapid Fire",
-            "Bounce Shot", "Super Crit", "Rend Armor", "Firestrike", "Chain Barrage", "Firestorm", "Ricochet",
+        assertEquals(listOf("Damage", "Fire Rate", "Range",
+            "Bounce Shot", "Super Crit", "Firestrike", "Chain Barrage", "Firestorm", "Ricochet",
             "Echo Reach", "Crit Surge", "Shred Armor", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Plating", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse", "Last Stand", "Fortification", "Reconstruction", "Charges",
@@ -19,7 +19,7 @@ class WorkshopTest {
             "Enemy Degrade Chance", "Recovery Amount", "Max Recovery",
             "Wave Stipend", "Wave Ember", "Parcel Chance", "Interest Cap", "Boss Parcel",
             "Enemy Force Skip", "Enemy Bulk Skip"), names(WorkshopTab.LEDGER))
-        assertEquals(20, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
+        assertEquals(15, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
         assertEquals(19, Upgrade.ofTab(WorkshopTab.SHIELD).size)
         assertEquals(16, Upgrade.ofTab(WorkshopTab.LEDGER).size)
         assertEquals("LEDGER", WorkshopTab.LEDGER.label)
@@ -276,5 +276,38 @@ class WorkshopTest {
         val hp = e.health
         repeat(60 * 40) { if (e.wave == 1) e.step() }
         assertTrue(e.health - hp <= e.maxHealth * 0.10 + 1e-6 + e.maxHealth * 0.0)
+    }
+    @Test fun retiredAssaultUpgradesStayInTheSaveButLeaveTheShop() {
+        val retired = listOf(Upgrade.CRIT_CHANCE, Upgrade.CRIT_FACTOR, Upgrade.MULTISHOT, Upgrade.RAPID_FIRE, Upgrade.REND_ARMOR)
+        for (u in retired) {
+            assertTrue(u.retired)
+            assertFalse(Upgrade.ofTab(WorkshopTab.ASSAULT).contains(u))
+        }
+        assertEquals("Fire Rate", Upgrade.ATTACK_SPEED.label)
+        assertFalse(Upgrade.ATTACK_SPEED.retired)
+        assertTrue(Upgrade.BOUNCE_SHOT in Upgrade.ofTab(WorkshopTab.ASSAULT))
+        assertTrue(Upgrade.SUPER_CRIT in Upgrade.ofTab(WorkshopTab.ASSAULT))
+        val save = SaveData().apply {
+            ember = 1e15
+            workshop[Upgrade.CRIT_CHANCE.name] = 40
+            workshop[Upgrade.CRIT_FACTOR.name] = 10
+            workshop[Upgrade.MULTISHOT.name] = 20
+            workshop[Upgrade.RAPID_FIRE.name] = 15
+            workshop[Upgrade.REND_ARMOR.name] = 30
+        }
+        val stats = TowerStats.resolve(save)
+        assertEquals(0.40, stats.critChance, 1e-9)
+        assertEquals(1.5 + 0.08 * 10, stats.critFactor, 1e-9)
+        assertEquals(Upgrade.MULTISHOT.value(20), stats.multishotChance, 1e-9)
+        assertEquals(Upgrade.RAPID_FIRE.value(15), stats.rapidChance, 1e-9)
+        assertEquals(Upgrade.REND_ARMOR.value(30), stats.rendPerHit, 1e-9)
+        assertEquals(0, BulkBuy.buyWorkshop(Upgrade.CRIT_CHANCE, save, true, BulkTier.MAX))
+        assertEquals(40, save.level(Upgrade.CRIT_CHANCE))
+        val labels = Upgrade.ofTab(WorkshopTab.ASSAULT).map { it.label } +
+            Upgrade.ofTab(WorkshopTab.SHIELD).map { it.label } +
+            Upgrade.ofTab(WorkshopTab.LEDGER).map { it.label }
+        assertEquals(labels.size, labels.toSet().size)
+        assertFalse("Attack Speed" in labels)
+        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor")) assertFalse(n in labels)
     }
 }

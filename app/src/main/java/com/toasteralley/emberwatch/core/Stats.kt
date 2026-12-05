@@ -351,6 +351,9 @@ class RunStats {
     var endWave: Int = 1
     var endEnemy: String = ""
     var wavesCleared: Int = 0
+    var riftLeaps: Int = 0
+    var wavesLeapt: Int = 0
+    var largestLeap: Int = 0
     // Economy
     var cashEarned: Double = 0.0
     var cashSpent: Double = 0.0
@@ -518,6 +521,9 @@ class LifetimeStats {
     var lowestHealth: Double = Double.POSITIVE_INFINITY
     var lowestHealthPct: Double = 1.0
     var wavesCleared: Long = 0
+    var riftLeaps: Long = 0
+    var wavesLeapt: Long = 0
+    var largestLeap: Int = 0
     var cashEarned: Double = 0.0
     var cashSpent: Double = 0.0
     var interestEarned: Double = 0.0
@@ -670,6 +676,9 @@ class LifetimeStats {
         if (run.lowestHealth < lowestHealth) lowestHealth = run.lowestHealth
         if (run.lowestHealthPct < lowestHealthPct) lowestHealthPct = run.lowestHealthPct
         wavesCleared += run.wavesCleared.toLong()
+        riftLeaps += run.riftLeaps.toLong()
+        wavesLeapt += run.wavesLeapt.toLong()
+        if (run.largestLeap > largestLeap) largestLeap = run.largestLeap
         cashEarned += run.cashEarned; cashSpent += run.cashSpent; interestEarned += run.interestEarned
         freeUpgrades += run.freeUpgrades
         for (i in boughtByTab.indices) boughtByTab[i] += run.boughtByTab[i]
@@ -742,6 +751,7 @@ class LifetimeStats {
         if (lowestHealth.isFinite()) pd("lowestHealth", lowestHealth)
         pd("lowestHealthPct", lowestHealthPct)
         pd("wavesCleared", wavesCleared)
+        pd("riftLeaps", riftLeaps); pd("wavesLeapt", wavesLeapt); pd("largestLeap", largestLeap)
         pd("cashEarned", cashEarned); pd("cashSpent", cashSpent); pd("interestEarned", interestEarned)
         pd("freeUpgrades", freeUpgrades); pd("boughtByTab", arrL(boughtByTab))
         pd("runsPlayed", runsPlayed); pd("deaths", deaths); pd("quits", quits)
@@ -807,6 +817,9 @@ class LifetimeStats {
             if (j.has("lowestHealth")) s.lowestHealth = j.optDouble("lowestHealth", 0.0)
             s.lowestHealthPct = j.optDouble("lowestHealthPct", 1.0)
             s.wavesCleared = j.optLong("wavesCleared")
+            s.riftLeaps = j.optLong("riftLeaps")
+            s.wavesLeapt = j.optLong("wavesLeapt")
+            s.largestLeap = j.optInt("largestLeap")
             s.cashEarned = j.optDouble("cashEarned", 0.0); s.cashSpent = j.optDouble("cashSpent", 0.0); s.interestEarned = j.optDouble("interestEarned", 0.0)
             s.freeUpgrades = j.optLong("freeUpgrades"); lArr("boughtByTab", s.boughtByTab)
             s.runsPlayed = j.optLong("runsPlayed"); s.deaths = j.optLong("deaths"); s.quits = j.optLong("quits")

@@ -21,6 +21,7 @@ import com.toasteralley.emberwatch.core.Gates
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.ResearchBay
+import com.toasteralley.emberwatch.core.RiftLeap
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.ResearchTab
 import com.toasteralley.emberwatch.core.Ultimate
@@ -41,8 +42,11 @@ interface RowSink {
     fun progress(fraction: Double) {}
 }
 
-/** Cost label for a bulk buy: "+37 • 1.2e9" (levels it buys, then the total price). */
+/** Cost label for Research bulk buy: "+37 • 1.2e9" (levels it funds, then the total Ember). */
 internal fun bulkLabel(levels: Int, cost: Double) = "+$levels • ${c(cost)}"
+
+/** Workshop / Ultimates / Enhancement buy button: levels only, no currency amount. */
+internal fun bulkLevelsLabel(levels: Int) = "+$levels"
 
 /**
  * Segmented bulk-buy toggle (x1, x10, x25, x50, x100, Max). One tap on a row buys up to that many levels.
@@ -82,13 +86,12 @@ object WorkshopRows {
         } + "\nPermanent levels (Ember). In runs, the same upgrades can be raised temporarily with Cash.")
         for (u in Upgrade.ofTab(t)) {
             val lvl = save.level(u)
-            if (!Workshop.gateOpen(u, save, app.bypassGates)) { out.row(u.label, "Locked: reach wave ${u.gateWave}", null, true) {}; continue }
             val cap = WorkshopLabs.effectiveMax(u, save)
             val maxed = lvl >= cap
             val q = BulkBuy.workshopQuote(u, save, app.bypassGates, tier)
             val enh = s.enhancement
             out.row("${u.label}  Lv $lvl/$cap", "${u.description}\n${u.formatEnhanced(lvl, enh)} → ${if (maxed) "max" else u.formatEnhanced(lvl + maxOf(q.levels, 1), enh)}",
-                when { maxed -> "MAX"; q.any -> bulkLabel(q.levels, q.cost); else -> "Need ${c(u.emberCost(lvl))}" }, q.any) {
+                when { maxed -> "MAX"; q.any -> bulkLevelsLabel(q.levels); else -> "—" }, q.any) {
                 BulkBuy.buyWorkshop(u, save, app.bypassGates, tier)
             }
         }
@@ -101,23 +104,22 @@ object UltimatesRows {
         val app = EmberwatchApp.instance
         val save = app.save
         val tier = save.bulkTier(BulkPanel.ULTIMATES)
-        if (!Gates.open(Gates.ULTIMATES_WAVE, save, app.bypassGates)) { out.note("Locked: reach wave ${Gates.ULTIMATES_WAVE}."); return }
         val next = Ultimates.nextUnlockCost(save)
         out.note("Mithril ${save.mithril} · unlocked ${Ultimates.unlockedCount(save)}/9" +
-            (next?.let { " · next unlock costs $it Mithril (price set by unlock order)" } ?: " · Ultimate Weapon Plus available") +
+            (if (next != null) " · next unlock available" else " · Ultimate Weapon Plus available") +
             "\nUnlocked weapons fire automatically during runs. Earn Mithril from events or buy them in the Store.")
         for (u in Ultimate.entries) {
             out.section(u.label.uppercase())
             if (!Ultimates.isUnlocked(save, u)) {
                 val cost = next ?: 0
-                out.row("${u.label} (locked)", u.description, "Unlock $cost", next != null && save.mithril >= cost) { Ultimates.unlock(save, u) }
+                out.row("${u.label} (locked)", u.description, "Unlock", next != null && save.mithril >= cost) { Ultimates.unlock(save, u) }
                 continue
             }
             for (i in 0 until 3) {
                 val st = u.stat(i); val l = Ultimates.level(save, u, i); val maxed = l >= st.maxLevel
                 val q = BulkBuy.ultimateQuote(save, u, i, tier)
                 out.row("${st.label}  Lv $l/${st.maxLevel}", "${st.format(l)} → ${if (maxed) "max" else st.format(l + maxOf(q.levels, 1))}",
-                    when { maxed -> "MAX"; q.any -> bulkLabel(q.levels, q.cost); else -> "Need ${st.cost(l)}" }, q.any) { BulkBuy.buyUltimate(save, u, i, tier) }
+                    when { maxed -> "MAX"; q.any -> bulkLevelsLabel(q.levels); else -> "—" }, q.any) { BulkBuy.buyUltimate(save, u, i, tier) }
             }
         }
         out.section("ULTIMATE WEAPON PLUS")
@@ -125,7 +127,7 @@ object UltimatesRows {
         val pc = Ultimates.nextPlusCost(save)
         for (u in Ultimate.entries) {
             val has = Ultimates.hasPlus(save, u)
-            out.row(u.plusLabel, u.plusDescription, if (has) "OWNED" else "${pc ?: 0} Mithril",
+            out.row(u.plusLabel, u.plusDescription, if (has) "OWNED" else "Unlock",
                 !has && pc != null && save.mithril >= pc) { Ultimates.buyPlus(save, u) }
         }
     }
@@ -137,11 +139,10 @@ object EnhancementRows {
         val app = EmberwatchApp.instance
         val save = app.save
         val tier = save.bulkTier(BulkPanel.ENHANCEMENTS)
-        if (!Gates.open(Gates.ENHANCEMENT_WAVE, save, app.bypassGates)) { out.note("Locked: reach wave ${Gates.ENHANCEMENT_WAVE}."); return }
         val lvl = save.enhancement
         out.note("Enhancement Lv $lvl · ×${"%.2f".format(Enhancement.multiplier(lvl))}\n" +
             "A global multiplier over Workshop, LEDGER and defense stats, crit bonuses, ultimate damage and all Ember income. " +
-            "Chances and percents still respect their caps. Milestone bonus (+5%, compounding) every ${Enhancement.MILESTONE_EVERY} levels. Current cap: ${Enhancement.ENHANCEMENT_CAP}. Paid in Ember.")
+            "Chances and percents still respect their caps. Milestone bonus (+5%, compounding) every ${Enhancement.MILESTONE_EVERY} levels. Current cap: ${Enhancement.ENHANCEMENT_CAP}.")
         val maxed = lvl >= Enhancement.ENHANCEMENT_CAP
         val q = BulkBuy.enhancementQuote(save, tier)
         val after = lvl + maxOf(q.levels, 1)
@@ -155,7 +156,7 @@ object EnhancementRows {
         out.row("Level $lvl / ${Enhancement.ENHANCEMENT_CAP}",
             "×${"%.2f".format(Enhancement.multiplier(lvl))} → ${if (maxed) "cap reached" else "×${"%.2f".format(Enhancement.multiplier(after))}"}" +
                 (if (!maxed && ((lvl + 1)..after).any { it % Enhancement.MILESTONE_EVERY == 0 }) "  ★ milestone" else ""),
-            when { maxed -> "CAP"; q.any -> bulkLabel(q.levels, q.cost); else -> "Need ${c(Enhancement.cost(lvl))}" }, q.any) {
+            when { maxed -> "CAP"; q.any -> bulkLevelsLabel(q.levels); else -> "—" }, q.any) {
             BulkBuy.buyEnhancement(save, tier)
         }
         out.section("NEXT MILESTONES")
@@ -230,6 +231,7 @@ object ResearchRows {
                 ResearchProject.GAME_SPEED -> com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
                 ResearchProject.BOSS_FREQUENCY -> com.toasteralley.emberwatch.core.BossFrequency.rowDescription(save)
                 ResearchProject.AUTO_RESTART -> AutoRestart.rowDescription(save)
+                ResearchProject.CHRONO_LEAP, ResearchProject.RIFT_ODDS -> RiftLeap.rowDescription(p, lvl)
                 else -> p.description + cap
             }) + (if (shown.isNotEmpty()) "\n$shown" else "") + if (maxed) "\nComplete" else next
             out.row("${p.label}  Lv $lvl/${p.maxLevel}", desc,
