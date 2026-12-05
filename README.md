@@ -8,6 +8,9 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.14**
+- **Ghost Garrison** (new Research Bay line, MAIN tab, gate wave 12, 5 levels): the run no longer pauses when you leave the app (home button, app switch, screen off). The game hands the live run to a foreground service that keeps stepping the *same* engine at a fixed 1/60 s timestep with rendering off; coming back re-attaches the view to the live run. Level 1 allows 30 min away, level 2 2 h, level 3 6 h, level 4 12 h, level 5 no limit; when the time away runs out the run pauses (nothing is lost) and the notification says so. A **Background play ON/OFF** toggle (save key `backgroundPlay`, default ON once unlocked) is in Settings and on the research row. Locked or switched off, leaving the app behaves exactly as before. Works with **Auto Restart**: a tower that falls while you are away is settled (rewards, History, lifetime stats), the Auto Restart countdown runs and the next run starts on the same stage in the background. Android shows an ongoing "Emberwatch is running" notification (stage, wave, time left; tap to return) the whole time. New permissions: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS` (asked once on Android 13+), `WAKE_LOCK`. See [Ghost Garrison](#ghost-garrison-background-play) and the Play Console note under [Publishing](#publishing-on-google-play-console).
+
 **1.3.13**
 - **Fix: blank, dead shop buttons.** On ASSAULT, SHIELD, LEDGER, ULTIMATES and ENHANCEMENTS (home bottom bar and the in-run pause overlay), 1.3.12 showed a faint, disabled "—" (or "Unlock") on every row you could not afford yet, so most rows looked empty and could not be tapped. Cause: the button label and the enabled state were both derived from "can I afford at least one level?", and 1.3.12 had also dropped the cost text that used to fill the button.
 - **Every shop row now has a tappable button showing its level.** The button reads the row's current level counting up toward its max: `Lv 12 / 50`, or `MAX` when full (Enhancements: `Lv N / 1000`; a locked Ultimate or an unbought Ultimate Weapon Plus: `Lv 0 / 1`). It never shows a cost or the bulk amount; tapping buys at the selected x1 / x10 / x25 / x50 / x100 / Max tier and deducts Ember (or Mithril) automatically. If you cannot afford it the button is only dimmed, stays readable and tappable (a short "Not enough Ember / Mithril" toast shows). The row title no longer repeats the level. Research rows are unchanged (they still show cost and time).
@@ -228,6 +231,7 @@ Outputs:
 6. **App content:**
    - *Ads:* declare **No ads**. This build contains no ad SDK and shows no ads.
    - *Data safety:* Purchase history goes through Google Play. Data is encrypted in transit. The game itself has no accounts and sends nothing to its own servers.
+   - *Foreground service declaration (required, Android 14+ / targetSdk 34+):* the app declares one foreground service of type `specialUse` (`BackgroundPlayService`, subtype text in the manifest `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`). In *App content → Foreground service permissions* choose **Other (special use)**, describe it as: "Optional in-game feature unlocked through research (Ghost Garrison). While the player has left the app, it keeps the player's current game run simulating; an ongoing notification with a tap-to-return action is shown the whole time, the player can turn it off in Settings, and it stops by itself when the run ends or its time limit is used up." Add a short screen recording that shows unlocking the research, leaving the app, and the notification. Without this declaration Play review rejects the release. `POST_NOTIFICATIONS` needs no declaration; `WAKE_LOCK` is a normal permission.
    - *Content rating:* fill in the IARC questionnaire (simple shape violence, in-app purchases).
    - *Target audience:* 13+ is recommended. Choosing under-13 brings Families policy restrictions.
    - *Privacy policy URL:* required because of IAP.
@@ -372,6 +376,25 @@ Timers run on the real wall clock (they keep going while the app is closed). Cos
 
 Research time is geometric from 2 h to 10 days (ratio 120 over nine steps, rounded to the minute, last level exactly 10 days; Research Speed shortens it). Ember cost doubles each level (before Research Discount), between Boss Frequency's first level and Game Speed's last. Source: `core/AutoRestart.kt`.
 
+### Ghost Garrison (background play)
+MAIN tab, gate wave 12, 5 levels. Source: `core/BackgroundPlay.kt` (research and gating), `core/BackgroundRunHost.kt` (the host that steps the engine and settles runs), `service/BackgroundPlayService.kt` (foreground service and notification).
+
+| Level | Max time away | Research time | Ember |
+|---|---|---|---|
+| 1 | 30 min | 1 h | 1,000,000 |
+| 2 | 2 h | 2 h 55 min | 3,000,000 |
+| 3 | 6 h | 8 h 29 min | 9,000,000 |
+| 4 | 12 h | 1 d 0 h 43 min | 27,000,000 |
+| 5 | no limit | **3 d exactly** | 81,000,000 |
+
+Research time is geometric from 1 h to 3 days (rounded to the minute); Ember triples each level (before Research Discount). Bulk tiers apply.
+
+**How it works.** When the game screen stops while a run is live (and Ghost Garrison is unlocked and ON), it hands the engine to a `BackgroundRunHost` and starts `BackgroundPlayService`. The host owns the engine until the player returns, so the run survives even if Android destroys the Activity (the notification, or the Battle button on the same stage, picks it up again; Battle on a *different* stage ends the parked run as abandoned). Every 5 s the host banks Ember and writes the crash-recovery snapshot. A run you paused by hand stays paused. If the tower falls, the host settles the run exactly once; with Auto Restart active it runs the countdown and starts the next run on the same stage, otherwise the notification reads "Your run is over".
+
+**Battery and system impact.** The simulation runs on one low-rate background thread (it wakes about 40 times a second to advance the game in real time; nothing is drawn). While it runs the service holds a *partial* wake lock (CPU only, screen can sleep) that is renewed every 2 s with a 10-minute timeout, so a dead service can never hold it, and it is released when the run pauses, ends or you return. Expect roughly the drain of a light background app; level limits cap it, and Settings → Background play → OFF disables it. Android 12+ only lets an app start a foreground service from the foreground, so the service is started as the screen stops; if Android refuses, the run still continues in the same process (as Live stats does) but may be frozen by the system, and nothing crashes.
+
+**Live stats.** Settings → Live stats (default ON) already kept a run stepping in-process while backgrounded, with no service. Ghost Garrison takes over when it is active; with it locked or OFF, Live stats behaves as before.
+
 **Chrono Leap and Rift Odds (1.3.12).** MAIN tab, gate wave 20, 100 ranks each. Both must be at least rank 1 or no rift opens. After a wave is actually played and cleared, Rift Odds is rolled (jumped waves do not roll again). On a hit, Chrono Leap supplies the *maximum* jump size and a power-law roll picks k in 1..max.
 
 | Rank | Chrono Leap max waves | Rift Odds | Research time (this rank) | Ember cost (this rank) |
@@ -447,7 +470,7 @@ Boss waves between the cleared wave and the landing wave are skipped: no boss sp
 
 **Overhaul (save v11).**
 - **Tabs:** MAIN (Game Speed, Research Speed, Research Discount, Boss Frequency, Auto Restart, Chrono Leap, Rift Odds, classic projects), ASSAULT, SHIELD, LEDGER, plus SEARCH.
-- **70 lines, 2,883 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 623 (classic 196, Game Speed 14, Boss Frequency 5, Auto Restart 10, Chrono Leap 100, Rift Odds 100, meta labs 99 + 99).
+- **71 lines, 2,888 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 628 (classic 196, Game Speed 14, Boss Frequency 5, Auto Restart 10, Ghost Garrison 5, Chrono Leap 100, Rift Odds 100, meta labs 99 + 99).
 - **Workshop line cost:** `floor(1000 × 1e9^(L / maxLevel))` Ember (finite, escalating). Duration: 10 min growing geometrically to 7 days on the last level.
 - **Slots:** 5. Slot 1 is free. Slots 2/3/4/5 cost **50 / 200 / 700 / 1,500 Gems** (2,450 total). One project per slot, one level of a line at a time. Bay Expansion is retired.
 - **Rush:** finishes the slot's entire remaining time for `ceil(4 × hours^0.95)` Gems, min 1, cap 750. That is 4 for 1 h, 82 for 1 day, 521 for 7 days.
@@ -651,6 +674,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 
 ## Tests
 `./gradlew testDebugUnitTest` covers:
+- Ghost Garrison: locked / toggled-off / unlocked gating of the pause, the 30 min to unlimited limits and the pause when they run out, toggle and level persistence (old saves load ON), Research Bay flow and wave-12 gate, the engine advancing while the host owns it (fake clock and a real thread), Auto Restart in the background (same stage, settled once, History), the game screen parking and re-adopting a run, manifest service type and permissions, and the notification
 - the Enhancement formula (2.0 at L10, 100 at L1000, monotonic, milestone jumps), the cap of 1,000, and a cost curve that stays finite and increasing through L6000
 - the enemy pool per Enhancement level at the boundaries 0/1/1000/1001/3000/3001/5000/5001, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
 - the Spiral Boss being bigger than the largest normal mob (any size tier), slower and tankier, and its reward going into the banked Ember
@@ -684,7 +708,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Mithril: IAP ids (`stones_*` unchanged), consumable grant once per purchase token, event awards once (best-wave milestones, stage milestones, stage clear, achievements); farmable rate is 1 Mithril per 100 waves cleared in a run (50 per 5,000), independent of Boss Frequency; boss kills no longer pay Mithril
 - save migration v5 → v6 refunding the Diamonds spent on the removed UWs (and not refunding twice)
 - simulation smoke tests: a fresh run falls, upgraded runs go further, and god mode runs endless waves from wave 990
-- Research Bay overhaul: 70 lines / 2,883 levels (including Auto Restart, Chrono Leap and Rift Odds), five Gem slots, rush and auto-research, Research Speed / Discount, v11 migration (extensions, Bay Expansion refund)
+- Research Bay overhaul: 71 lines / 2,888 levels (including Auto Restart, Ghost Garrison, Chrono Leap and Rift Odds), five Gem slots, rush and auto-research, Research Speed / Discount, v11 migration (extensions, Bay Expansion refund)
 - Boss Frequency intervals, Mithril scarcity (1 per 100 waves, no Mithril on boss kill), per-stage Mithril milestone tables and save settlement
 - straight-line movement (dash/pause only on Heptagon, Chevron and Clover)
 - the main-menu up/down stage selector (no wrap, locked stages disable Battle, selection persists), Settings pop-up and the ASSAULT / SHIELD / LEDGER panels

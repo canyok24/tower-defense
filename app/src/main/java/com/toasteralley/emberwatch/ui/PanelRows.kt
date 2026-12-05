@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.AutoRestart
+import com.toasteralley.emberwatch.core.BackgroundPlay
 import com.toasteralley.emberwatch.core.BulkBuy
 import com.toasteralley.emberwatch.core.BulkPanel
 import com.toasteralley.emberwatch.core.BulkTier
@@ -248,6 +249,7 @@ object ResearchRows {
                 ResearchProject.GAME_SPEED -> com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
                 ResearchProject.BOSS_FREQUENCY -> com.toasteralley.emberwatch.core.BossFrequency.rowDescription(save)
                 ResearchProject.AUTO_RESTART -> AutoRestart.rowDescription(save)
+                ResearchProject.GHOST_GARRISON -> BackgroundPlay.rowDescription(save)
                 ResearchProject.CHRONO_LEAP, ResearchProject.RIFT_ODDS -> RiftLeap.rowDescription(p, lvl)
                 else -> p.description + cap
             }) + (if (shown.isNotEmpty()) "\n$shown" else "") + if (maxed) "\nComplete" else next
@@ -258,6 +260,11 @@ object ResearchRows {
                 out.row("Auto restart: ${if (save.autoRestart) "ON" else "OFF"}",
                     "When the tower falls, restart this stage after ${AutoRestart.delayText(AutoRestart.delayMs(save)!!)}. Cancel or Restart now from the results screen.",
                     if (save.autoRestart) "Turn off" else "Turn on", true) { save.autoRestart = !save.autoRestart }
+            }
+            if (p == ResearchProject.GHOST_GARRISON && BackgroundPlay.isUnlocked(save)) {
+                out.row("Ghost Garrison: ${if (save.backgroundPlay) "ON" else "OFF"}",
+                    "When you leave the app mid-run it keeps playing for up to ${BackgroundPlay.limitText(BackgroundPlay.limitMs(save)!!)}. Off: leaving the app pauses the run.",
+                    if (save.backgroundPlay) "Turn off" else "Turn on", true) { save.backgroundPlay = !save.backgroundPlay }
             }
         }
         val lines = ResearchProject.entries.filter { !it.isRetired }

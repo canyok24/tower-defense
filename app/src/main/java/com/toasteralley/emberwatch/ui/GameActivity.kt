@@ -37,6 +37,11 @@ import com.toasteralley.emberwatch.core.StatsRecovery
 import com.toasteralley.emberwatch.core.StatsReport
 import com.toasteralley.emberwatch.core.StatsSession
 import com.toasteralley.emberwatch.core.BackgroundTally
+import com.toasteralley.emberwatch.core.BackgroundPlay
+import com.toasteralley.emberwatch.core.BackgroundRunHost
+import com.toasteralley.emberwatch.core.RunRegistry
+import com.toasteralley.emberwatch.core.RunSettlement
+import com.toasteralley.emberwatch.service.BackgroundPlayService
 import com.toasteralley.emberwatch.core.addRunEndEmber
 import com.toasteralley.emberwatch.debug.DebugTools
 import com.toasteralley.emberwatch.debug.InGameDebug
@@ -98,7 +103,11 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             hide(WindowInsetsCompat.Type.navigationBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        engine = newEngine(save.selectedStage)
+        // A run parked with the Ghost Garrison host (we were destroyed while away) is picked up again.
+        val parked = RunRegistry.reclaim()
+        val adopt = parked?.takeIf { it.engine.stage == save.selectedStage }
+        if (parked != null && adopt == null) abandonParked(parked)
+        engine = adopt?.engine ?: newEngine(save.selectedStage)
         view = GameView(this, engine).also { it.listener = this }
         pausePanel = buildPausePanel()
         val root = FrameLayout(this)
@@ -115,7 +124,8 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         setContentView(root)
         edgeToEdge(statsPanel)
         StatsSession.current = engine.runStats
-        save.lifetime.markPlayed()
+        if (adopt != null) { applyHandoff(adopt); BackgroundPlayService.stop(this) } else save.lifetime.markPlayed()
+        if (BackgroundPlay.isActive(save)) BackgroundPlayService.requestNotificationPermission(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (progressionPanel.isOpen) { progressionPanel.close(); return }
@@ -191,7 +201,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     override fun onPause() {
         super.onPause()
         // Live stats ON: the run keeps going (headless after onStop). OFF: pause as before.
-        view.pause(pauseEngine = LiveStatsPolicy.pauseWhenBackgrounded(save.liveStats) || finished)
+        view.pause(pauseEngine = BackgroundPlay.pauseWhenBackgrounded(save) || finished)
         handler.removeCallbacks(banker); bank()
     }
 
@@ -199,6 +209,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         super.onStart()
         isStopped = false
         stopHeadless()
+        returnFromGarrison()
     }
 
     override fun onStop() {
@@ -212,6 +223,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
 
     /** Live stats ON + app backgrounded + run in progress: step the run headless and tally what it earns. */
     private fun startHeadlessIfBackgrounded() {
+        if (BackgroundPlay.isActive(save)) { parkInGarrison(); return }
         val over = synchronized(engine) { engine.gameOver }
         if (!finished && !over && !LiveStatsPolicy.pauseWhenBackgrounded(save.liveStats)) {
             synchronized(engine) { bgTally.begin(engine.runStats.wavesCleared, engine.runStats.emberEarned, System.currentTimeMillis()) }
@@ -224,7 +236,8 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         cancelAutoRestart()
         stopHeadless()
         handler.removeCallbacks(statsTicker)
-        if (StatsSession.current === engine.runStats) StatsSession.current = null
+        // A run parked with the Ghost Garrison host keeps its stats session; the host still owns the engine.
+        if (!RunRegistry.isParked && StatsSession.current === engine.runStats) StatsSession.current = null
         super.onDestroy()
     }
 
@@ -241,6 +254,63 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         synchronized(engine) {
             StatsRecovery.snapshot(save, engine.runStats, System.currentTimeMillis(), engine.time, engine.cash, engine.wave)
         }
+    }
+
+    // ---- Ghost Garrison (background play) ----
+
+    /**
+     * The app is leaving the screen with Ghost Garrison active: hand the live run (or a pending Auto Restart
+     * countdown) to a [BackgroundRunHost] that keeps stepping the same engine, and start the foreground service
+     * that keeps the process alive. A run the player paused by hand stays paused.
+     */
+    private fun parkInGarrison() {
+        val c = countdown
+        val pending = finished && c != null && !c.cancelled
+        val live = !finished && synchronized(engine) { !engine.paused }
+        if (!live && !pending) return
+        val limit = BackgroundPlay.limitMs(save) ?: return
+        handler.removeCallbacks(autoTicker); countdown = null
+        RunRegistry.park(BackgroundRunHost(
+            save = save, engine = engine, engineFactory = { st -> app.newEngine(st) }, persist = { app.persist() },
+            clock = restartClock, limitMs = limit, initialCountdown = if (pending) c else null,
+            finished = finished, lastReward = lastReward))
+        BackgroundPlayService.start(this)
+    }
+
+    /** Back on screen: take the run back from the host (it may be a brand-new Auto Restart run) and show it. */
+    private fun returnFromGarrison() {
+        val h = RunRegistry.reclaim() ?: return
+        BackgroundPlayService.stop(this)
+        applyHandoff(h)
+    }
+
+    private fun applyHandoff(h: BackgroundRunHost.Handoff) {
+        finished = h.finished; lastReward = h.lastReward
+        if (h.engine !== engine) {
+            view.pause(pauseEngine = false)
+            rootFrame.removeView(view)
+            engine = h.engine
+            view = GameView(this, engine).also { it.listener = this }
+            rootFrame.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            StatsSession.current = engine.runStats
+        }
+        val c = h.countdown
+        if (finished && c != null && !c.cancelled && !c.fired) {
+            countdown = c
+            autoText.text = c.text()
+            autoPanel.visibility = android.view.View.VISIBLE
+            handler.removeCallbacks(autoTicker); handler.post(autoTicker)
+        }
+        syncPausePanel()
+    }
+
+    /** A parked run for a different stage than the player now picked: end it as an abandoned run. */
+    private fun abandonParked(h: BackgroundRunHost.Handoff) {
+        BackgroundPlayService.stop(this)
+        synchronized(h.engine) { h.engine.paused = false }
+        RunSettlement.settle(save, h.engine, System.currentTimeMillis())
+        if (StatsSession.current === h.engine.runStats) StatsSession.current = null
+        app.persist()
     }
 
     // ---- Stats panel ----
@@ -299,11 +369,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
 
     /** Applies Mithril events raised by the engine (boss kills) and shows a small "Mithril +N" toast. */
     private fun drainStoneEvents() {
-        val events = synchronized(engine) { engine.stoneEvents.toList().also { engine.stoneEvents.clear() } }
-        if (events.isEmpty()) return
-        var n = GameEvents.handleAll(save, events)
-        if (events.any { it is GameEvent.BossKill }) n += GameEvents.handle(save, GameEvent.Achievement(GameAchievement.FIRST_BOSS))
-        if (n > 0 && !finished) synchronized(engine) { engine.runStats.mithrilEarned += n }
+        val n = RunSettlement.drainStones(save, engine, countInRun = !finished)
         if (n > 0) { persist(); android.widget.Toast.makeText(this, "Mithril +$n", android.widget.Toast.LENGTH_SHORT).show() }
     }
 
@@ -312,20 +378,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         drainStoneEvents()                    // in-run Mithril counts toward this run's stats
         finished = true
         stopHeadless()
-        synchronized(engine) {
-            save.ember += engine.takeUnbankedEmber()
-            save.gems += engine.runGems
-            val wasCleared = com.toasteralley.emberwatch.core.Stages.isComplete(save, engine.stage)
-            lastReward = RunRewards.applyRunEnd(save, engine.wave, engine.stage)
-            val newlyCleared = !wasCleared && com.toasteralley.emberwatch.core.Stages.isComplete(save, engine.stage)
-            val finalEmber = com.toasteralley.emberwatch.core.StageDefinitions.get(engine.stage).milestones.lastOrNull()?.reward?.ember ?: 0L
-            val r = engine.runStats
-            lastReward?.let { rw ->
-                r.gemsEarned += rw.diamonds; val (ms, clear) = com.toasteralley.emberwatch.core.EmberSplit.of(rw.ember, newlyCleared, finalEmber)
-                r.addRunEndEmber(ms, clear); r.mithrilEarned += rw.stones.toLong()
-            }
-            StatsRecovery.endRun(save, r, System.currentTimeMillis(), engine.time, engine.cash, engine.wave, died = engine.gameOver)
-        }
+        lastReward = RunSettlement.settle(save, engine, System.currentTimeMillis())
         lastReward?.stones?.takeIf { it > 0 }?.let { android.widget.Toast.makeText(this, "Mithril +$it", android.widget.Toast.LENGTH_SHORT).show() }
         persist()
         if (synchronized(engine) { engine.gameOver }) beginAutoRestart()
@@ -354,16 +407,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     }
 
     // ---- Auto Restart ----
-    private fun newEngine(stage: Int) = GameEngine(
-        save = save,
-        ultimates = com.toasteralley.emberwatch.core.UltimateLoadout.from(save),
-        emberMultiplier = app.emberMultiplier(),
-        stage = stage,
-        enhancementLevel = save.enhancement,
-        startWave = DebugGate.startWave(BuildConfig.DEBUG, save),
-        godMode = DebugGate.godMode(BuildConfig.DEBUG, save),
-        bypassGates = app.bypassGates,
-    )
+    private fun newEngine(stage: Int) = app.newEngine(stage)
 
     private fun buildAutoPanel(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL

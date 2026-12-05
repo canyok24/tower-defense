@@ -30,7 +30,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_883, total)
+        assertEquals(2_888, total)
         assertEquals(2_260, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
         assertFalse(ResearchProject.BAY_EXPANSION in ResearchProject.entries.filter { !it.isRetired })
     }

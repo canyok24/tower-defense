@@ -56,6 +56,9 @@ enum class ResearchProject(
     /** 100 ranks: chance a rift opens after a cleared wave (0.8% per rank, 80% at 100). See [RiftLeap]. */
     RIFT_ODDS("Rift Odds",
         "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 80%.", 100, RiftLeap.GATE_WAVE),
+    /** 5 levels (L0 = locked): the run keeps playing after you leave the app, up to a longer time away per level. See [BackgroundPlay]. */
+    GHOST_GARRISON("Ghost Garrison",
+        "Your garrison keeps fighting while you are away: the run no longer pauses when you leave the app. Level 1 allows 30 min away; level 5 has no limit.", 5, BackgroundPlay.GATE_WAVE),
     // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Damage Extension",
         "Raises the Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
@@ -196,6 +199,7 @@ enum class ResearchProject(
         this == RESEARCH_DISCOUNT -> floor(25_000.0 * 1.17.pow(level))
         this == BOSS_FREQUENCY -> BossFrequency.emberCost(level)
         this == AUTO_RESTART -> AutoRestart.emberCost(level)
+        this == GHOST_GARRISON -> BackgroundPlay.emberCost(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
@@ -212,6 +216,7 @@ enum class ResearchProject(
         this == GAME_SPEED -> GameSpeeds.durationMs(level + 2)
         this == BOSS_FREQUENCY -> BossFrequency.durationMs(level)
         this == AUTO_RESTART -> AutoRestart.durationMs(level)
+        this == GHOST_GARRISON -> BackgroundPlay.durationMs(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))

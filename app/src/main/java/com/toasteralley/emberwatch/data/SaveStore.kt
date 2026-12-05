@@ -77,6 +77,7 @@ class SaveStore(context: Context) {
             put("lifetimeStats", d.lifetime.toJson())
             put("liveStats", d.liveStats)
             put("autoRestart", d.autoRestart)
+            put("backgroundPlay", d.backgroundPlay)
             put("bulkTiers", JSONObject(d.bulkTiers as Map<*, *>))
             d.pendingLifetime?.let { put("pendingLifetime", it) }
         }
@@ -150,6 +151,7 @@ class SaveStore(context: Context) {
             lifetime = runCatching { LifetimeStats.fromJson(j.optJSONObject("lifetimeStats")) }.getOrElse { LifetimeStats() }
             liveStats = j.optBoolean("liveStats", true)
             autoRestart = j.optBoolean("autoRestart", true)
+            backgroundPlay = j.optBoolean("backgroundPlay", true)
             j.optJSONObject("bulkTiers")?.let { o -> o.keys().forEach { k -> bulkTiers[k] = BulkTier.parse(o.optString(k)).name } }
             pendingLifetime = j.optString("pendingLifetime", "").takeIf { it.isNotEmpty() }
         }

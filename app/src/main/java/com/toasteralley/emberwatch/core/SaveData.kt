@@ -60,6 +60,8 @@ class SaveData {
     var lifetime: LifetimeStats = LifetimeStats()
     /** Auto Restart on/off (only matters once the AUTO_RESTART research is level 1+). Default ON. Additive key "autoRestart". */
     var autoRestart: Boolean = true
+    /** Ghost Garrison on/off (only matters once the GHOST_GARRISON research is level 1+). Default ON. Additive key "backgroundPlay". */
+    var backgroundPlay: Boolean = true
     /** Bulk-buy tier per panel ([BulkPanel] name -> [BulkTier] name). Additive key "bulkTiers"; missing = x1. */
     val bulkTiers: MutableMap<String, String> = mutableMapOf()
     fun bulkTier(p: BulkPanel): BulkTier = BulkTier.parse(bulkTiers[p.name])

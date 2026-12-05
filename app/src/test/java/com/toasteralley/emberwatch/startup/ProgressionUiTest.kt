@@ -202,6 +202,17 @@ class ProgressionUiTest {
         assertNotNull(a.panel().findViewWithTag<View>("Auto restart: OFF"))
     }
 
+    @Test(timeout = 60_000) fun ghostGarrisonRowAndToggleAppearInResearchMainTab() {
+        save.ember = 1e12; save.bestWave = 100
+        val a = menu(); a.v("research").performClick()
+        assertNotNull(a.panel().findViewWithTag<View>("Ghost Garrison  Lv 0/5"))
+        assertNull("toggle hidden while locked", a.panel().findViewWithTag<View>("Ghost Garrison: ON"))
+        save.research["GHOST_GARRISON"] = 2
+        a.panel().rebuild()
+        a.v("Ghost Garrison: ON").performClick(); assertFalse(save.backgroundPlay)
+        assertNotNull(a.panel().findViewWithTag<View>("Ghost Garrison: OFF"))
+    }
+
     // ---- during battle ----
     private fun game(): GameActivity = Robolectric.buildActivity(GameActivity::class.java).setup().get()
 

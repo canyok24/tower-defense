@@ -42,6 +42,18 @@ class EmberwatchApp : Application() {
     }
 
     fun persist() = saveStore.save(save)
+
+    /** A fresh run on [stage] with the player's current loadout. Used by the game screen and by the Ghost Garrison host. */
+    fun newEngine(stage: Int) = com.toasteralley.emberwatch.core.GameEngine(
+        save = save,
+        ultimates = com.toasteralley.emberwatch.core.UltimateLoadout.from(save),
+        emberMultiplier = emberMultiplier(),
+        stage = stage,
+        enhancementLevel = save.enhancement,
+        startWave = DebugGate.startWave(BuildConfig.DEBUG, save),
+        godMode = DebugGate.godMode(BuildConfig.DEBUG, save),
+        bypassGates = bypassGates,
+    )
     val owned: Set<String> get() = billing.owned.value
     val bypassGates: Boolean get() = DebugGate.bypassGates(BuildConfig.DEBUG, save)
     /** Ember multiplier passed to the engine (Ember Gain is applied by the engine from workshop levels). */

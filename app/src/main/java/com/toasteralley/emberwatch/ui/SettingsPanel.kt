@@ -12,6 +12,8 @@ import androidx.appcompat.app.AlertDialog
 import com.toasteralley.emberwatch.BuildConfig
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.AutoRestart
+import com.toasteralley.emberwatch.core.BackgroundPlay
+import com.toasteralley.emberwatch.service.BackgroundPlayService
 import com.toasteralley.emberwatch.core.LifetimeStats
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.SaveData
@@ -45,6 +47,16 @@ object SettingsRows {
                 "After the tower falls, the run restarts on the same stage in ${AutoRestart.delayText(AutoRestart.delayMs(save)!!)} (Cancel or Restart now on the results screen).",
                 if (save.autoRestart) "Turn off" else "Turn on") { save.autoRestart = !save.autoRestart; app.persist(); s.rebuild() }
         } else s.note("Auto restart is locked: research AUTO RESTART in the Research Bay (MAIN tab).")
+        if (BackgroundPlay.isUnlocked(save)) {
+            s.row("Background play: ${if (save.backgroundPlay) "ON" else "OFF"}",
+                "Ghost Garrison: when you leave the app the run keeps playing for up to ${BackgroundPlay.limitText(BackgroundPlay.limitMs(save)!!)} " +
+                    "with a small \"Emberwatch is running\" notification (uses battery). Off: leaving the app pauses the run.",
+                if (save.backgroundPlay) "Turn off" else "Turn on") {
+                save.backgroundPlay = !save.backgroundPlay; app.persist()
+                if (save.backgroundPlay) BackgroundPlayService.requestNotificationPermission(a)
+                s.rebuild()
+            }
+        } else s.note("Background play is locked: research GHOST GARRISON in the Research Bay (MAIN tab).")
         s.row("Reset statistics", "Clears lifetime stats, history and the Enemy Codex. Progress is untouched.", "Reset") {
             AlertDialog.Builder(a).setTitle("Reset statistics?")
                 .setMessage("Lifetime totals, records, run history and the Enemy Codex are cleared.")

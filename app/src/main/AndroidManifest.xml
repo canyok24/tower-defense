@@ -4,6 +4,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Ghost Garrison (background play): foreground service + its notification + a short partial wake lock. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- com.android.vending.BILLING is added automatically by the Billing Library. -->
 
     <application
@@ -42,5 +47,14 @@
         <activity android:name=".ui.StoreActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.StatsActivity" android:exported="false" android:screenOrientation="portrait" />
+
+        <service
+            android:name=".service.BackgroundPlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the player's current tower-defense run simulating (an unlocked in-game feature, Ghost Garrison) while the app is not on screen; a notification with a tap-to-return action is shown the whole time." />
+        </service>
     </application>
 </manifest>
