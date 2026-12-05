@@ -28,6 +28,40 @@ private fun c(v: Double) = NumberFormat.compact(v)
  * 1. Workshop: four tabs, ASSAULT / SHIELD / LEDGER (Ember buys permanent levels here; the in-run
  * panel sells temporary levels of the same upgrades for Cash) and ULTIMATES (Mithril).
  */
+/**
+ * Permanent Workshop rows for one tab (stat summary, levels, enhanced "base xN.NN = total" values,
+ * Ember costs, caps, gates). Shared by [WorkshopActivity] and the main-menu [WorkshopPanel].
+ */
+object WorkshopRows {
+    interface Sink {
+        fun note(text: String)
+        /** [onClick] performs the buy; the host persists and rebuilds afterwards. */
+        fun row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit)
+    }
+
+    fun build(t: WorkshopTab, out: Sink) {
+        val app = com.toasteralley.emberwatch.EmberwatchApp.instance
+        val save = app.save
+        val s = TowerStats.resolve(save)
+        out.note(when (t) {
+            WorkshopTab.ASSAULT -> "DMG ${c(s.damage)} · ${"%.2f".format(s.fireRate)}/s · Crit ${"%.1f".format(s.critChance * 100)}% x${"%.2f".format(s.critFactor)} · Range ${"%.2f".format(s.range)}"
+            WorkshopTab.SHIELD -> "Hull ${c(s.maxHealth)} · Repair ${c(s.effectiveRegen())}/s · Barrier ${"%.1f".format(s.defense * 100)}% · Plating -${c(s.defenseAbs)} · Fortification ${c(s.wallMaxHp)}"
+            WorkshopTab.LEDGER -> "Ember x${"%.2f".format(s.emberGain)} · Cash x${"%.2f".format(s.tribute)} · Interest ${"%.1f".format(s.interest * 100)}%"
+        } + "\nPermanent levels (Ember). In runs, the same upgrades can be raised temporarily with Cash.")
+        for (u in Upgrade.ofTab(t)) {
+            val lvl = save.level(u)
+            if (!Workshop.gateOpen(u, save, app.bypassGates)) { out.row(u.label, "Locked: reach wave ${u.gateWave}", null, true) {}; continue }
+            val maxed = lvl >= u.maxLevel
+            val cost = u.emberCost(lvl)
+            val enh = s.enhancement
+            out.row("${u.label}  Lv $lvl/${u.maxLevel}", "${u.description}\n${u.formatEnhanced(lvl, enh)} → ${if (maxed) "max" else u.formatEnhanced(lvl + 1, enh)}",
+                if (maxed) "MAX" else "${c(cost)} Ember", Workshop.canBuy(u, save, app.bypassGates)) {
+                Workshop.buy(u, save, app.bypassGates)
+            }
+        }
+    }
+}
+
 open class WorkshopActivity : ListScreenActivity() {
     override val screenTitle = "Workshop"
     private var tab: WorkshopTab? = WorkshopTab.ASSAULT     // null = ULTIMATES tab
@@ -46,23 +80,10 @@ open class WorkshopActivity : ListScreenActivity() {
             addView(emberButton(UltimateNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { textSize = 12f }, lp())
         })
         val t = tab ?: return ultimateRows()
-        val s = TowerStats.resolve(save)
-        note(when (t) {
-            WorkshopTab.ASSAULT -> "DMG ${c(s.damage)} · ${"%.2f".format(s.fireRate)}/s · Crit ${"%.1f".format(s.critChance * 100)}% x${"%.2f".format(s.critFactor)} · Range ${"%.2f".format(s.range)}"
-            WorkshopTab.SHIELD -> "Hull ${c(s.maxHealth)} · Repair ${c(s.effectiveRegen())}/s · Barrier ${"%.1f".format(s.defense * 100)}% · Plating -${c(s.defenseAbs)} · Fortification ${c(s.wallMaxHp)}"
-            WorkshopTab.LEDGER -> "Ember x${"%.2f".format(s.emberGain)} · Cash x${"%.2f".format(s.tribute)} · Interest ${"%.1f".format(s.interest * 100)}%"
-        } + "\nPermanent levels (Ember). In runs, the same upgrades can be raised temporarily with Cash.")
-        for (u in Upgrade.ofTab(t)) {
-            val lvl = save.level(u)
-            if (!Workshop.gateOpen(u, save, app.bypassGates)) { addRow(u.label, "Locked: reach wave ${u.gateWave}", null); continue }
-            val maxed = lvl >= u.maxLevel
-            val cost = u.emberCost(lvl)
-            val enh = s.enhancement
-            addRow("${u.label}  Lv $lvl/${u.maxLevel}", "${u.description}\n${u.formatEnhanced(lvl, enh)} → ${if (maxed) "max" else u.formatEnhanced(lvl + 1, enh)}",
-                if (maxed) "MAX" else "${c(cost)} Ember", Workshop.canBuy(u, save, app.bypassGates)) {
-                Workshop.buy(u, save, app.bypassGates)
-            }
-        }
+        WorkshopRows.build(t, object : WorkshopRows.Sink {
+            override fun note(text: String) { this@WorkshopActivity.note(text) }
+            override fun row(title: String, desc: String, action: String?, enabled: Boolean, onClick: () -> Unit) { addRow(title, desc, action, enabled, onClick) }
+        })
     }
 
     /** ULTIMATES tab: nine Mithril Ultimate Weapons, three stats each, then Ultimate Weapon Plus. */
@@ -256,27 +277,14 @@ class StoreActivity : ListScreenActivity() {
     }
 }
 
-/** Settings. */
+/** Settings as a full screen (pause menu, debug menu). Rows are shared with the main-menu pop-up ([SettingsPanel]). */
 class SettingsActivity : ListScreenActivity() {
     override val screenTitle = "Settings"
     override fun buildRows() {
-        addRow("Restore purchases", "Re-sync owned packs from Google Play", "Restore") { app.billing.restorePurchasesAsync(true) }
-        addRow("Reset progress", "Wipes Ember, upgrades, research and waves. Purchases are never wiped.", "Reset") {
-            AlertDialog.Builder(this).setTitle("Reset all progress?")
-                .setMessage("Your store purchases stay owned.")
-                .setPositiveButton("Reset") { _, _ -> resetProgress(); app.persist(); build() }
-                .setNegativeButton("Cancel", null).show()
-        }
-        note("Emberwatch ${BuildConfig.VERSION_NAME}")
-    }
-    private fun resetProgress() {
-        val fresh = SaveData()
-        save.ember = fresh.ember; save.gems = 0; save.bestWave = 0; save.totalRuns = 0
-        save.selectedStage = 1; save.legacyUnlockedStage = 1
-        save.stageBestWave.clear(); save.stageMilestonesClaimed.clear()
-        save.workshop.clear(); save.perks.clear(); save.research.clear()
-        save.masteries.clear(); save.activeMastery.clear()
-        // Mithril, Ultimates and Mithril event awards are kept: Mithril can be bought with real money.
-        save.activeResearch.clear(); save.enhancement = 0
+        SettingsRows.build(this, object : SettingsRows.Sink {
+            override fun row(title: String, desc: String, action: String, onClick: () -> Unit) { addRow(title, desc, action) { onClick() } }
+            override fun note(text: String) { this@SettingsActivity.note(text) }
+            override fun rebuild() { build() }
+        })
     }
 }

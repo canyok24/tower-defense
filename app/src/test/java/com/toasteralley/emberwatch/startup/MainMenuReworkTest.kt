@@ -1,0 +1,157 @@
+package com.toasteralley.emberwatch.startup
+
+import android.content.Context
+import android.view.View
+import android.widget.TextView
+import androidx.test.core.app.ApplicationProvider
+import com.toasteralley.emberwatch.EmberwatchApp
+import com.toasteralley.emberwatch.core.SaveData
+import com.toasteralley.emberwatch.core.StageDefinitions
+import com.toasteralley.emberwatch.core.Upgrade
+import com.toasteralley.emberwatch.core.Workshop
+import com.toasteralley.emberwatch.core.WorkshopTab
+import com.toasteralley.emberwatch.data.SaveStore
+import com.toasteralley.emberwatch.ui.GameActivity
+import com.toasteralley.emberwatch.ui.MainMenuActivity
+import com.toasteralley.emberwatch.ui.WorkshopPanel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.util.ReflectionHelpers
+
+/** 1.3.8: Battle starts at once; stage chips above it; Settings and Workshop are pop-ups on the menu. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = EmberwatchApp::class)
+class MainMenuReworkTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    private val save get() = EmberwatchApp.instance.save
+
+    @Before fun freshSave() {
+        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData())
+    }
+    private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
+    private fun MainMenuActivity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
+    private fun unlockStage2() { save.stageBestWave[1] = StageDefinitions.get(2).unlockWave }
+
+    @Test(timeout = 60_000) fun battleLaunchesGameDirectlyWithTheSelectedStageAndNoDialog() {
+        unlockStage2()
+        val a = menu()
+        a.v("stage:2").performClick()
+        a.v("battle").performClick()
+        assertNull("no dialog after Battle", ShadowDialog.getLatestDialog()?.takeIf { it.isShowing })
+        val started = shadowOf(a).nextStartedActivity
+        assertNotNull("Battle must start a run", started)
+        assertEquals(GameActivity::class.java.name, started.component!!.className)
+        assertEquals(2, save.selectedStage)
+        val g = Robolectric.buildActivity(GameActivity::class.java, started).setup().get()
+        assertEquals(2, ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine").stage)
+    }
+
+    @Test(timeout = 60_000) fun stageSelectionPersistsInTheSave() {
+        unlockStage2()
+        val a = menu()
+        a.v("stage:2").performClick()
+        assertTrue(a.v("stage:2").isSelected); assertFalse(a.v("stage:1").isSelected)
+        val disk = SaveStore(ctx).load()
+        assertEquals(2, disk.selectedStage)
+        ReflectionHelpers.setField(EmberwatchApp.instance, "save", disk)
+        assertTrue(menu().v("stage:2").isSelected)
+    }
+
+    @Test(timeout = 60_000) fun lockedStagesCannotBeSelectedAndExplainTheirUnlock() {
+        val a = menu()
+        assertTrue(a.v("stage:3").alpha < 1f)
+        a.v("stage:3").performClick()
+        assertEquals(1, save.selectedStage)
+        assertTrue(a.v("stage:1").isSelected)
+        val note = (a.v("stageInfo") as TextView).text.toString()
+        assertTrue(note, note.contains("Stage 3 unlocks at wave ${StageDefinitions.get(3).unlockWave}"))
+        assertNull(ShadowDialog.getLatestDialog()?.takeIf { it.isShowing })
+        a.v("battle").performClick()
+        assertEquals(1, save.selectedStage)
+    }
+
+    @Test(timeout = 60_000) fun settingsOpensAsPopUpOnTheSameActivityAndCloses() {
+        val a = menu()
+        val panel = a.v("settingsPanel")
+        assertEquals(View.GONE, panel.visibility)
+        a.v("gear").performClick()
+        assertEquals(View.VISIBLE, panel.visibility)
+        assertNull("no new screen", shadowOf(a).nextStartedActivity)
+        for (row in listOf("Restore purchases", "Reset progress")) assertNotNull(row, panel.findViewWithTag<View>(row))
+        // 1.3.8 Settings does not include the later Live stats / Reset statistics rows
+        assertNull(panel.findViewWithTag("Live stats: ON"))
+        assertNull(panel.findViewWithTag("Reset statistics"))
+        a.v("settingsClose").performClick(); assertEquals(View.GONE, panel.visibility)
+        a.v("gear").performClick(); a.onBackPressedDispatcher.onBackPressed()
+        assertEquals(View.GONE, panel.visibility); assertFalse(a.isFinishing)
+        a.v("gear").performClick()
+        a.v("settingsCard").performClick(); assertEquals(View.VISIBLE, panel.visibility)
+        panel.performClick(); assertEquals(View.GONE, panel.visibility)
+    }
+
+    @Test(timeout = 60_000) fun milestonesStayReachableFromTheMenu() {
+        val a = menu()
+        a.v("milestones").performClick()
+        val d = ShadowDialog.getLatestDialog()
+        assertNotNull(d); assertTrue(d.isShowing)
+        assertNull("milestones never start a run", shadowOf(a).nextStartedActivity)
+        assertTrue((a.v("stageInfo") as TextView).text.contains("best wave"))
+    }
+
+    @Test(timeout = 60_000) fun workshopPanelOpensOnHomeHasAllTabsBuysAndCloses() {
+        save.ember = 1e12
+        val a = menu()
+        val panel = a.v("workshopPanel") as WorkshopPanel
+        assertEquals(View.GONE, panel.visibility)
+        a.v("workshop").performClick()
+        assertEquals(View.VISIBLE, panel.visibility)
+        assertNull("pop-up, not a new screen", shadowOf(a).nextStartedActivity)
+        for (label in listOf("ASSAULT", "SHIELD", "LEDGER")) assertNotNull(label, panel.findViewWithTag<View>("workshopTab:$label"))
+        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER"), WorkshopTab.entries.map { it.label })
+        for (tab in WorkshopTab.entries) {
+            panel.findViewWithTag<View>("workshopTab:${tab.label}").performClick()
+            assertEquals(tab, panel.tab)
+            val u = Upgrade.ofTab(tab).first { Workshop.canBuy(it, save, EmberwatchApp.instance.bypassGates) }
+            val before = save.ember; val lvl = save.level(u); val cost = u.emberCost(lvl)
+            val row = panel.findViewWithTag<View>("${u.label}  Lv $lvl/${u.maxLevel}")
+            assertNotNull("row for ${u.label}", row)
+            row.performClick()
+            assertEquals(lvl + 1, save.level(u))
+            assertEquals(before - cost, save.ember, 1e-6)
+            val disk = SaveStore(ctx).load()
+            assertEquals(lvl + 1, disk.level(u)); assertEquals(save.ember, disk.ember, 1e-6)
+            assertNotNull("row refreshed", panel.findViewWithTag<View>("${u.label}  Lv ${lvl + 1}/${u.maxLevel}"))
+        }
+        save.enhancement = 3
+        panel.selectTab(WorkshopTab.ASSAULT)
+        val texts = mutableListOf<String>()
+        fun walk(v: View) { if (v is TextView) texts += v.text.toString(); if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
+        walk(panel)
+        assertTrue(texts.joinToString("\n"), texts.any { Regex("[x×]\\d+\\.\\d{2} = ").containsMatchIn(it) })
+        a.v("workshopClose").performClick(); assertEquals(View.GONE, panel.visibility)
+        a.v("workshop").performClick(); a.onBackPressedDispatcher.onBackPressed(); assertEquals(View.GONE, panel.visibility); assertFalse(a.isFinishing)
+        a.v("workshop").performClick(); a.v("workshopCard").performClick(); assertEquals(View.VISIBLE, panel.visibility)
+        panel.performClick(); assertEquals(View.GONE, panel.visibility)
+    }
+
+    @Test(timeout = 60_000) @Config(qualifiers = "w320dp-h480dp-port") fun workshopPanelScrollsOnSmallPortraitPhone() {
+        val a = menu()
+        a.v("workshop").performClick()
+        val scroll = a.v("workshopScroll") as android.widget.ScrollView
+        val content = scroll.getChildAt(0)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue("card fits the screen", a.v("workshopCard").height <= a.window.decorView.height)
+        assertTrue("list is longer than the viewport, so it scrolls", content.height > scroll.height)
+    }
+}

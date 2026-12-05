@@ -1,0 +1,99 @@
+package com.toasteralley.emberwatch.ui
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import androidx.appcompat.app.AlertDialog
+import com.toasteralley.emberwatch.BuildConfig
+import com.toasteralley.emberwatch.EmberwatchApp
+import com.toasteralley.emberwatch.core.Palette
+import com.toasteralley.emberwatch.core.SaveData
+
+/** The Settings rows, shared by [SettingsActivity] and the main-menu pop-up [SettingsPanel]. */
+object SettingsRows {
+    interface Sink {
+        fun row(title: String, desc: String, action: String, onClick: () -> Unit)
+        fun note(text: String)
+        fun rebuild()
+    }
+
+    fun build(a: Activity, s: Sink) {
+        val app = EmberwatchApp.instance
+        val save = app.save
+        s.row("Restore purchases", "Re-sync owned packs from Google Play", "Restore") { app.billing.restorePurchasesAsync(true) }
+        s.row("Reset progress", "Wipes Ember, upgrades, research and waves. Purchases are never wiped.", "Reset") {
+            AlertDialog.Builder(a).setTitle("Reset all progress?")
+                .setMessage("Your store purchases stay owned.")
+                .setPositiveButton("Reset") { _, _ -> resetProgress(save); app.persist(); s.rebuild() }
+                .setNegativeButton("Cancel", null).show()
+        }
+        s.note("Emberwatch ${BuildConfig.VERSION_NAME}")
+    }
+
+    fun resetProgress(save: SaveData) {
+        val fresh = SaveData()
+        save.ember = fresh.ember; save.gems = 0; save.bestWave = 0; save.totalRuns = 0
+        save.selectedStage = 1; save.legacyUnlockedStage = 1
+        save.stageBestWave.clear(); save.stageMilestonesClaimed.clear()
+        save.workshop.clear(); save.perks.clear(); save.research.clear()
+        save.masteries.clear(); save.activeMastery.clear()
+        // Mithril, Ultimates and Mithril event awards are kept: Mithril can be bought with real money.
+        save.activeResearch.clear(); save.enhancement = 0
+    }
+}
+
+/**
+ * Settings as a pop-up panel over the main menu: dimmed scrim, outlined card, X in the corner.
+ * Closes with the X, back (host calls [close]) or a tap outside the card.
+ */
+@SuppressLint("ViewConstructor")
+class SettingsPanel(private val activity: Activity, private val onClosed: () -> Unit = {}) : FrameLayout(activity) {
+    private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, activity.dp(8)) }
+    private val card: LinearLayout
+    val isOpen get() = visibility == View.VISIBLE
+
+    init {
+        tag = "settingsPanel"
+        visibility = View.GONE
+        setBackgroundColor(0xB30B0E13.toInt())
+        isClickable = true
+        setOnClickListener { close() }                                // tap outside the card
+        card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "settingsCard"
+            isClickable = true                                        // taps on the card don't close
+            background = roundedBg(Palette.BG_PANEL, Palette.STEEL, activity.dp(14).toFloat())
+            setPadding(activity.dp(16), activity.dp(10), activity.dp(16), activity.dp(14))
+            addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                addView(activity.label("Settings", 20f, Palette.CORAL, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(activity.label("✕", 20f, Palette.TEXT).apply {
+                    tag = "settingsClose"; contentDescription = "Close settings"
+                    gravity = Gravity.CENTER; minWidth = activity.dp(44); minHeight = activity.dp(44)
+                    setOnClickListener { close() }
+                })
+            })
+            addView(ScrollView(activity).apply { addView(list) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        addView(card, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
+            val m = activity.dp(20); setMargins(m, activity.dp(48), m, activity.dp(48))
+        })
+    }
+
+    fun open() { rebuild(); visibility = View.VISIBLE }
+    fun close() { if (!isOpen) return; visibility = View.GONE; onClosed() }
+
+    fun rebuild() {
+        list.removeAllViews()
+        SettingsRows.build(activity, object : SettingsRows.Sink {
+            override fun row(title: String, desc: String, action: String, onClick: () -> Unit) { list.addView(activity.row(title, desc, action, true, onClick)) }
+            override fun note(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, activity.dp(8), 0, 0) }) }
+            override fun rebuild() = this@SettingsPanel.rebuild()
+        })
+    }
+}
