@@ -11,7 +11,7 @@ class WorkshopLabsTest {
         for (u in Upgrade.entries) {
             val p = WorkshopLabs.project(u)
             assertEquals("${u.name} extension label", u.label + " Extension", p.label)
-            assertEquals(WorkshopLabs.EXTENSION_LEVELS, p.maxLevel)
+            assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
             assertTrue("${u.name} base cap", u.maxLevel > 0)
             assertTrue("${u.name} extras per level", WorkshopLabs.extrasPerLevel(u) > 0)
             assertEquals(u, WorkshopLabs.upgradeOf(p))
@@ -35,10 +35,10 @@ class WorkshopLabsTest {
         val s = SaveData()
         for (u in Upgrade.entries) {
             assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
-            s.research[WorkshopLabs.project(u).name] = WorkshopLabs.EXTENSION_LEVELS
+            s.research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
             assertTrue("${u.name} cap $cap vs ${u.maxLevel}", cap > u.maxLevel)
-            assertEquals(u.maxLevel + WorkshopLabs.EXTENSION_LEVELS * WorkshopLabs.extrasPerLevel(u), cap)
+            assertEquals(u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u), cap)
             val atBase = WorkshopLabs.extendedValue(u, u.maxLevel)
             val past = WorkshopLabs.extendedValue(u, cap)
             assertTrue("${u.name} base value finite", atBase.isFinite())
@@ -160,7 +160,7 @@ class WorkshopLabsTest {
                 assertTrue("${u.name} bounty L$l", u.emberCost(l).isFinite())
                 assertTrue("${u.name} cash L$l", u.cashCost(l).isFinite())
             }
-            val ext = u.maxLevel + WorkshopLabs.EXTENSION_LEVELS * WorkshopLabs.extrasPerLevel(u)
+            val ext = u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u)
             assertTrue("${u.name} bounty ext", u.emberCost(ext).isFinite())
             assertTrue("${u.name} cash ext", u.cashCost(ext).isFinite())
         }

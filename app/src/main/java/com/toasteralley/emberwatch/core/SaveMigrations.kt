@@ -53,7 +53,62 @@ object SaveMigrations {
     }
 
     /** Everything that must hold for any loaded save, whatever its version. */
-    fun normalize(save: SaveData): SaveData = clampSpeed(clampStages(clampWorkshop(save)))
+    fun normalize(save: SaveData): SaveData {
+        clampResearch(clampSpeed(clampStages(clampWorkshop(save))))
+        StageMithril.settle(save)
+        return save
+    }
+
+    /**
+     * v10 -> v11 Research Bay overhaul.
+     *  - Each 10-level Workshop Extension becomes a deep line; the old level maps to the smallest
+     *    deep level with at least the same extra Workshop levels ([WorkshopLabs.migrateLegacyLevel]).
+     *  - A running Extension timer keeps its times; its target maps the same way.
+     *  - Old slots (2 base + Bay Expansion levels) become unlocked Gem slots, so nobody loses a slot.
+     *  - A running Bay Expansion timer is refunded (Ember) and dropped.
+     *  - Running timers are assigned slots 0, 1, … in order.
+     *  - Game Speed keeps its level, timer and per-level times.
+     */
+    fun migrateResearchV11(save: SaveData) {
+        for ((u, p) in WorkshopLabs.PROJECTS) {
+            val old = save.research[p.name] ?: continue
+            save.research[p.name] = WorkshopLabs.migrateLegacyLevel(u, old)
+        }
+        val bayLevel = (save.research[ResearchProject.BAY_EXPANSION.name] ?: 0).coerceIn(0, 2)
+        save.researchSlotsUnlocked = maxOf(save.researchSlotsUnlocked, 2 + bayLevel).coerceIn(1, ResearchBay.MAX_SLOTS)
+        val kept = ArrayList<ActiveResearch>()
+        for (a in save.activeResearch) {
+            if (a.project == ResearchProject.BAY_EXPANSION) {
+                save.ember += ResearchProject.BAY_EXPANSION.emberCost((a.targetLevel - 1).coerceAtLeast(0))
+                continue
+            }
+            val u = WorkshopLabs.upgradeOf(a.project)
+            kept += if (u != null) a.copy(targetLevel = WorkshopLabs.migrateLegacyLevel(u, a.targetLevel)) else a
+        }
+        save.activeResearch.clear()
+        kept.forEachIndexed { i, a -> save.activeResearch += a.copy(slot = i) }
+    }
+
+    /** Slots in 1..5; every running timer has a distinct unlocked slot; at most one timer per line. */
+    fun clampResearch(save: SaveData): SaveData {
+        save.researchSlotsUnlocked = maxOf(save.researchSlotsUnlocked, save.activeResearch.size).coerceIn(1, ResearchBay.MAX_SLOTS)
+        save.researchAutoSlots.retainAll { it in 0 until ResearchBay.MAX_SLOTS }
+        val seenLines = HashSet<ResearchProject>()
+        val used = HashSet<Int>()
+        val ok = ArrayList<ActiveResearch>()
+        val needSlot = ArrayList<ActiveResearch>()
+        for (a in save.activeResearch) {
+            if (!seenLines.add(a.project)) continue
+            if (a.slot in 0 until save.researchSlotsUnlocked && used.add(a.slot)) ok += a else needSlot += a
+        }
+        for (a in needSlot) {
+            val free = (0 until save.researchSlotsUnlocked).firstOrNull { it !in used } ?: break
+            used += free; ok += a.copy(slot = free)
+        }
+        save.activeResearch.clear(); save.activeResearch += ok.sortedBy { it.slot }
+        for (p in ResearchProject.entries) save.research[p.name]?.let { if (it > p.maxLevel) save.research[p.name] = p.maxLevel }
+        return save
+    }
 
     /** If the saved speed index points at an unresearched (or unknown) speed, fall back to 1x. */
     fun clampSpeed(save: SaveData): SaveData {
@@ -207,6 +262,10 @@ object SaveMigrations {
             // v9 -> v10: Bounty and Cores merge 1:1 into Ember; Diamonds become Gems; Stones become Mithril.
             // SaveStore.fromJson already folds old JSON keys (bounty, cores, diamonds, stones) into the new fields.
             v = 10
+        }
+        if (v < 11) {
+            migrateResearchV11(save)
+            v = 11
         }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION

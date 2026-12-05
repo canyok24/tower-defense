@@ -191,18 +191,18 @@ class UltimatesTest {
         assertEquals(20L, GameEvents.handle(s, GameEvent.BestWave(50, 250)))   // waves 100 and 200
         assertEquals(0L, GameEvents.handle(s, GameEvent.BestWave(0, 250)))
         assertEquals(10L, GameEvents.handle(s, GameEvent.BestWave(250, 300)))
-        assertEquals(15L, GameEvents.handle(s, GameEvent.StageMilestone(3, 0)))
+        // Old flat stage-milestone Mithril is retired; the per-wave table lives in StageMithril.
         assertEquals(0L, GameEvents.handle(s, GameEvent.StageMilestone(3, 0)))
-        assertEquals(15L, GameEvents.handle(s, GameEvent.StageMilestone(3, 1)))
+        assertEquals(0L, GameEvents.handle(s, GameEvent.StageMilestone(3, 1)))
         assertEquals(200L, GameEvents.handle(s, GameEvent.StageClear(2)))
         assertEquals(0L, GameEvents.handle(s, GameEvent.StageClear(2)))
         for (a in GameAchievement.entries) {
             assertEquals(a.stones, GameEvents.handle(s, GameEvent.Achievement(a)))
             assertEquals(0L, GameEvents.handle(s, GameEvent.Achievement(a)))
         }
-        // boss kills are repeatable and scale with stage
-        assertEquals(4L, GameEvents.handle(s, GameEvent.BossKill(4)))
-        assertEquals(4L, GameEvents.handle(s, GameEvent.BossKill(4)))
+        // Boss kills no longer pay Mithril (farmable Mithril comes from clearing wave 100, 200, …).
+        assertEquals(0L, GameEvents.handle(s, GameEvent.BossKill(4)))
+        assertEquals(0L, GameEvents.handle(s, GameEvent.BossKill(4)))
     }
 
     @Test fun awardedEventsSurviveSaveRoundTripKeys() {

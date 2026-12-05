@@ -116,6 +116,7 @@ object Ultimates {
         if (save.mithril < c) return false
         save.mithril -= c
         save.uwUnlockOrder += u.name
+        save.lifetime.uwUnlocks++; save.lifetime.spendMithril(u, c)
         return true
     }
 
@@ -131,8 +132,11 @@ object Ultimates {
     fun upgrade(save: SaveData, u: Ultimate, stat: Int): Boolean {
         if (!canUpgrade(save, u, stat)) return false
         val l = level(save, u, stat)
-        save.mithril -= u.stat(stat).cost(l)
+        val price = u.stat(stat).cost(l)
+        save.mithril -= price
         save.uwStats["${u.name}.$stat"] = l + 1
+        save.lifetime.uwStatUpgrades++; save.lifetime.spendMithril(u, price)
+        save.lifetime.recordUwLevel(u.name, stat, l + 1)
         return true
     }
 
@@ -147,6 +151,7 @@ object Ultimates {
         if (save.mithril < c) return false
         save.mithril -= c
         save.uwPlus += u.name
+        save.lifetime.uwPlusBought++; save.lifetime.spendMithril(u, c)
         return true
     }
 
@@ -212,6 +217,7 @@ object StonePacks {
         save.processedStoneTokens += purchaseToken
         while (save.processedStoneTokens.size > MAX_TOKENS) save.processedStoneTokens.removeAt(0)
         save.mithril += amount
+        save.lifetime.storePurchases++; save.lifetime.mithrilBought += amount
         return amount
     }
     const val MAX_TOKENS = 500

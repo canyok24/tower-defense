@@ -1,18 +1,37 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * Research Bay extensions for every Workshop upgrade (ASSAULT, SHIELD and LEDGER).
- * Each project has [EXTENSION_LEVELS] levels; every level adds [extrasPerLevel]
- * purchasable Workshop levels past the upgrade's base [Upgrade.maxLevel].
+ * Deep Research Bay lines for every Workshop upgrade (ASSAULT, SHIELD and LEDGER).
+ * Each line has [lineLevels] levels (25–100 depending on the stat, like The Tower's labs);
+ * every level adds [extrasPerLevel] purchasable Workshop levels past the upgrade's base
+ * [Upgrade.maxLevel]. A fully researched line adds exactly as many extra levels as the
+ * old 10-level Extension did at L10, so the v11 migration never loses a level.
  *
- * Existing formula caps still hold at the base max level (saves and values at
- * or below the original cap are unchanged). Buying the extra levels, or reading
- * [extendedValue], continues the formula past that cap.
+ * Existing formula caps still hold at the base max level. Buying the extra levels, or
+ * reading [extendedValue], continues the formula past that cap.
  */
 object WorkshopLabs {
-    const val EXTENSION_LEVELS = 10
+    /** Pre-v11 Extension length (used only by the migration). */
+    const val LEGACY_EXTENSION_LEVELS = 10
+
+    fun lineLevels(u: Upgrade): Int = when {
+        u.maxLevel >= 10_000 -> 100
+        u.maxLevel >= 1_000 -> 100
+        u.maxLevel >= 200 -> 75
+        u.maxLevel >= 100 -> 50
+        u.maxLevel >= 80 -> 40
+        u.maxLevel >= 50 -> 30
+        else -> 25
+    }
 
     fun extrasPerLevel(u: Upgrade): Int = when {
+        u.maxLevel >= 10_000 -> 10
+        u.maxLevel >= 1_000 -> 5
+        else -> 2
+    }
+
+    /** Pre-v11 extras per Extension level. */
+    fun legacyExtrasPerLevel(u: Upgrade): Int = when {
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 50
         u.maxLevel >= 200 -> 15
@@ -22,8 +41,15 @@ object WorkshopLabs {
         else -> 5
     }
 
+    /** v11: an old Extension level becomes the smallest deep level giving at least the same extra Workshop levels. */
+    fun migrateLegacyLevel(u: Upgrade, oldLevel: Int): Int {
+        val extras = oldLevel.coerceIn(0, LEGACY_EXTENSION_LEVELS) * legacyExtrasPerLevel(u)
+        val per = extrasPerLevel(u)
+        return ((extras + per - 1) / per).coerceIn(0, lineLevels(u))
+    }
+
     fun extraLevels(u: Upgrade, researchLevel: Int): Int =
-        researchLevel.coerceIn(0, EXTENSION_LEVELS) * extrasPerLevel(u)
+        researchLevel.coerceIn(0, lineLevels(u)) * extrasPerLevel(u)
 
     fun extraLevels(u: Upgrade, save: SaveData): Int = extraLevels(u, save.level(project(u)))
 

@@ -41,6 +41,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Open Gem Perks", "Gem purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
         addRow("Open Enhancement", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
         addRow("Open Store", "Ember packs and Mithril", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
+        addRow("Open Stats", "Full-screen stats: lifetime and history", "Open") { startActivity(Intent(this, com.toasteralley.emberwatch.ui.StatsActivity::class.java)) }
         addRow("Open Settings", "Restore purchases / reset", "Open") { startActivity(Intent(this, SettingsActivity::class.java)) }
 
         section("GATES & UNLOCKS")
@@ -53,7 +54,10 @@ class DebugMenuActivity : ListScreenActivity() {
         }
         addRow("Stage ${save.selectedStage} best cleared wave", "${Stages.best(save, save.selectedStage)} (pays milestones up to it)", "Set") {
             DebugTools.askNumber(this, "Waves cleared on stage ${save.selectedStage}") {
-                Stages.recordWave(save, save.selectedStage, it.toInt().coerceAtLeast(0)); app.persist(); build()
+                val n = it.toInt().coerceAtLeast(0)
+                Stages.recordWave(save, save.selectedStage, n)
+                val m = com.toasteralley.emberwatch.core.StageMithril.grantReached(save, save.selectedStage)
+                if (m > 0) toast("Mithril +$m")
             }
         }
         addRow("Unlock all stages", "Grants permanent access to all ${StageDefinitions.STAGE_COUNT} stages (no rewards)", "Unlock") {
@@ -99,7 +103,7 @@ class DebugMenuActivity : ListScreenActivity() {
             toast("All game speeds unlocked")
         }
         section(UltimateNames.TAB.uppercase() + " (STONES)")
-        addRow("Mithril", "${save.mithril}", "Set") { DebugTools.askNumber(this, "Mithril") { save.mithril = it.toLong().coerceAtLeast(0); app.persist(); build() } }
+        addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
         for (u in Ultimate.entries) {
             val on = Ultimates.isUnlocked(save, u)
             addRow("${u.label}: ${if (on) "unlocked" else "locked"}", "Toggle without spending Mithril (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})",
@@ -142,12 +146,25 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Max all workshop tabs", "Every upgrade in all three tabs, including Research Bay extensions", "Max") { Upgrade.entries.forEach { save.workshop[it.name] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) } }
         addRow("Reset workshop", "All permanent workshop levels to 0", "Reset") { save.workshop.clear() }
         addRow("Max all gem perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
-        addRow("Complete active research", "${save.activeResearch.size} running", "Complete") { ResearchBay(save).completeAllNow() }
+        addRow("Finish all research slots", "${save.activeResearch.size} running", "Finish") { ResearchBay(save).completeAllNow() }
+        addRow("Unlock all research slots", "${ResearchBay(save).slotsUnlocked}/5 unlocked", "Unlock") { ResearchBay(save).unlockAllSlots() }
+        addRow("Grant Gems", "+1,000 Gems (rush / slots testing)", "+1000") { save.gems += 1000 }
 
         section("BALANCES")
-        addRow("Ember", "%.0f".format(save.ember), "Set") { DebugTools.askNumber(this, "Ember") { save.ember = it; app.persist(); build() } }
-        addRow("Gems", "${save.gems}", "Set") { DebugTools.askNumber(this, "Gems") { save.gems = it.toLong(); app.persist(); build() } }
-        addRow("Best wave", "${save.bestWave}", "Set") { DebugTools.askNumber(this, "Best wave") { save.bestWave = it.toInt(); app.persist(); build() } }
+        addRow("Ember", "%.0f".format(save.ember), "Set") {
+            DebugTools.askNumber(this, "Ember") {
+                save.ember = it.coerceAtLeast(0.0)
+                toast("Ember set to ${"%.0f".format(save.ember)}")
+            }
+        }
+        addRow("Gems", "${save.gems}", "Set") {
+            DebugTools.askNumber(this, "Gems") {
+                save.gems = it.toLong().coerceAtLeast(0)
+                toast("Gems set to ${save.gems}")
+            }
+        }
+        addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
+        addRow("Best wave", "${save.bestWave}", "Set") { DebugTools.askNumber(this, "Best wave") { save.bestWave = it.toInt().coerceAtLeast(0); app.persist(); build() } }
 
         section("RUNS")
         addRow("Start next run at wave", "${save.debugStartWave}", "Set") {
@@ -162,6 +179,14 @@ class DebugMenuActivity : ListScreenActivity() {
             addRow(p.title, if (app.billing.isPurchased(p.id)) "Purchased on Play" else "Debug grant", if (has) "Revoke" else "Grant") {
                 app.billing.debugGrant(p.id, !has)
             }
+        }
+    }
+
+    /** Whole-row tappable (via addRow); any non-negative value, with a toast. */
+    private fun setMithril() {
+        DebugTools.askNumber(this, "Mithril") {
+            save.mithril = it.toLong().coerceAtLeast(0)
+            toast("Mithril set to ${save.mithril}")
         }
     }
 }

@@ -8,6 +8,14 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.10**
+- **Research Bay overhaul (save v11).** 67 lines and 2,673 levels across MAIN, ASSAULT, SHIELD and LEDGER tabs, plus search. Five slots (slot 1 free; slots 2–5 cost 50 / 200 / 700 / 1,500 Gems). Gem rush finishes a slot's remaining time; per-slot auto-research queues the next level when one finishes, including while the app is closed. Research Speed and Research Discount are 99-level MAIN labs. Workshop lines use a deep cost/duration curve (10 minutes scaling to 7 days). Bay Expansion is retired; a v10 → v11 migration maps old extension levels, unlocks slots from the old Bay Expansion level, and refunds an in-flight Bay Expansion. Game Speed is unchanged as a 14-level project.
+- **Boss Frequency** (5 levels on MAIN, unlocked at best wave 10): L0 stays every 10 waves; L1–L5 are every 9, 8, 7, 6 or 5 waves. More bosses mean more Ember, Gems and cash; bosses no longer drop Mithril.
+- **Boss look and movement.** The Spiral Boss is drawn as one plain, thick circle outline (no fill, glow, pulse, rotation, inner shape, hit flash or shield ring); its shape key stays `SPIRAL`. Every mob travels the straight line from its spawn to the tower (no zigzag or weave). Dash/pause is kept on Heptagon, Chevron and Clover, and only varies speed along that line.
+- **Mithril scarcity.** Farmable Mithril is 1 each time a run clears a multiple of 100 waves (50 per 5,000 waves), independent of stage and Boss Frequency. Boss kills no longer grant Mithril (the one-time First Spiral Boss achievement is unchanged). Each stage has its own 12-wave Mithril milestone table (5,922 across five stages), plus stage-clear and achievement awards. Existing saves are settled once on load; already-paid amounts are not clawed back.
+- **Stats system.** A full-screen Stats panel (about 90% opaque dark backdrop) with tabs This Run / Lifetime / History and 11 collapsible sections (Records, Combat, Enemies, Survival, Economy, Build Insight, Trends, Stage Comparison, Habits, Enemy Codex, Store & Ultimates). Round-4 subgroups sit inside those sections: Efficiency and Ember sources (Economy), Bosses (Enemies), Defense (Survival), Ultimates (Store & Ultimates), Research Bay / Sessions (Habits). Open it from the outlined chart icon next to pause, the pause menu, or the debug override / **Open Stats**. Close with X, back, or a swipe down. History keeps the last 10 runs, with a wave-by-wave damage (and health) chart. **Live stats** (Settings, default ON) keeps the run going behind the panel (refresh ~2/s) and on a background thread when the app is backgrounded; OFF pauses for a snapshot, as before. Settings also has **Reset statistics**. Counters are O(1), the save stays additive and bounded inside v11 (`lifetimeStats`, `liveStats`, `pendingLifetime`). A standalone **StatsActivity** shows lifetime and history outside a run.
+- **Debug.** The management override can set Mithril, Ember and Gems (BALANCES rows; any non-negative value). Debug menus include Open Stats; the in-run override can open the Stats panel.
+
 **1.3.9**
 - Main menu stage selector: only the current stage is shown, with up and down arrows to step through stages 1–5 (no wrap; the end arrow is dimmed). Locked stages can be stepped to and are shown dimmed with their unlock condition; Battle is disabled until an unlocked stage is selected.
 
@@ -20,17 +28,17 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 **Core loop**
 - One tower anchored at the bottom centre, mobs spawn at the top and descend. Portrait only, tuned for tall phones (Galaxy S25 Ultra, about 19.5:9). The status bar, display cutout and gesture-nav insets are all handled.
 - Waves never end. Each wave is timed: mobs spawn over 16 s, then the next wave starts once the field is clear or 10 s have passed.
-- **Spiral Boss every 10 waves.** It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Ember reward is `50 × (wave ÷ 10)`, times the full Ember multiplier. That Ember is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Gems. The Spiral is never part of the normal-mob pool.
+- **Spiral Boss every 10 waves** (the default; [Boss Frequency](#research-bay) research shortens this to every 9, 8, 7, 6 or 5 waves). It is drawn as one plain, thick circle outline (no fill, glow, pulse, rotation, inner shape, hit flash or shield ring), so it reads as the boss by size and outline weight. It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Ember reward is `50 × (wave ÷ 10)`, times the full Ember multiplier. That Ember is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Gems. It no longer drops Mithril — farmable Mithril is 1 each time a run clears a multiple of 100 waves (50 per 5,000 waves), independent of Boss Frequency. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
 - Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x). Each frame also has a 10 ms step budget: a very slow device plays in slow motion instead of falling behind and freezing the UI.
 - **5 Stages** (24 planned for a later update), chosen with the up/down stage selector above Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Ember multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
 
 **Mobs: simple shapes, difficulty comes from behaviour**
-- There are 20 shapes, each a cached unit-size `Path`: pentagon, hexagon, heptagon, octagon, nonagon, decagon, star, crescent, cross, arrowhead, chevron, parallelogram, trapezoid, ellipse, rounded rectangle, ring, heart, clover, yin-yang and spiral. Circle, square, triangle and diamond are never used, and a unit test enforces this.
+- There are 20 shapes, each a cached unit-size `Path`: pentagon, hexagon, heptagon, octagon, nonagon, decagon, star, crescent, cross, arrowhead, chevron, parallelogram, trapezoid, ellipse, rounded rectangle, ring, heart, clover, yin-yang and spiral. Square, triangle and diamond are never used, and a unit test enforces this; the circle is used only to draw the boss (its shape key stays `SPIRAL` for saves and tests).
 - There are 5 outline styles (solid, dashed, dotted, double-line, glow) and 20 colours. Optional extras are size tier, rotation, pulsing opacity and a secondary inner shape.
 - A mob's look is `shapeId + colorIndex + styleFlag (+ extras)`. That gives **2,000** base combinations, or **504,000** with extras. Each mob takes 2–5 `drawPath` calls with reused Paints.
 - Behaviour is set per shape:
-  - movement: straight, zigzag, sine weave or dash/pause
+  - movement: every mob travels the straight line from its spawn point to the tower (no zigzag, weave or other lateral motion). Dash/pause is kept on Heptagon, Chevron and Clover, and only varies speed along that line; ranged mobs stop on that line at the standoff range.
   - damage type: contact, ranged or piercing (piercing ignores half of your defense)
   - special traits: shields, splitting, ranged standoff shooting, regeneration
 - Tier ranking:
@@ -48,11 +56,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
   | 1,001 – 3,000 and 3,001 – 5,000 | + dangerous |
   | 5,001+ | everything, including boss-level and yin-yang |
 
-  The Spiral is always the 10-wave boss and never a normal mob. With today's cap of 1,000, dangerous and higher shapes only show up after a future cap release, or when the debug override sets Enhancement above the cap.
+  The Spiral is always the boss (every 10 waves by default, or sooner with Boss Frequency research) and never a normal mob. With today's cap of 1,000, dangerous and higher shapes only show up after a future cap release, or when the debug override sets Enhancement above the cap.
 - Within the allowed pool, the wave still shifts the mix toward harder tiers (mid from wave 3, dangerous from 12, boss-level from 30, endgame from 75).
 - **Veteran traits keep late waves hard without the locked shapes.** Common and mid-tier mobs pick up behaviours as waves climb:
   - a shield from wave 40, growing to +100% HP by wave 440
-  - zigzag or sine movement from wave 120
   - regeneration from wave 200
   - piercing contact damage from wave 300
   - splitting on death from wave 500
@@ -62,16 +69,16 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 **Tower stats:** health, attack, defense (damage reduction %), attack speed, crit chance and crit factor, plus super crits from Gem Perks.
 
-**Main menu.** Title, balances, a Settings gear, and a single **Battle** button. Tapping Battle opens a stage picker, then starts the run. Workshop, Research Bay, Research (Mastery), Ultimates, Gem Perks, Enhancement, Store and Settings are opened from the **in-run pause menu** (or from the debug override's "Open …" rows). The hidden debug gesture is unchanged: hold the gear for 2 s, then tap the EMBERWATCH title 5 times within 3 s.
+**Main menu.** Title, balances, a Settings gear (top right), an up/down **stage selector** (only the current stage is shown), a **Battle** button, and a **Workshop** button. Battle starts the selected unlocked stage immediately (no pop-up or wave sheet); if the selected stage is locked, Battle is disabled and the unlock condition is shown. The gear opens Settings as a pop-up (Restore purchases, Reset progress, Live stats, Reset statistics); Workshop opens an ASSAULT / SHIELD / LEDGER pop-up. Both close with X, back, or a tap outside. A **Milestones** link under the selector shows that stage's Gem, Ember and Mithril tables. Research Bay, Research (Mastery), Ultimates, Gem Perks, Enhancement, Store and the full Workshop / Settings screens are also on the **in-run pause menu** (or the debug override's "Open …" rows). The hidden debug gesture is unchanged: hold the gear for 2 s, then tap the EMBERWATCH title 5 times within 3 s.
 
 **Progression menus (each is its own screen)**
 1. **Workshop.** Three tabs, ASSAULT (20 upgrades), SHIELD (19) and LEDGER (16). Ember buys permanent levels between runs; Cash buys temporary levels of the same upgrades during a run. See [Workshop](#workshop-assault--shield--ledger).
 2. **Ultimates.** The fourth Workshop tab (next to ASSAULT / SHIELD / LEDGER; also on the pause menu), opening at wave 20. Nine Ultimate Weapons unlocked and upgraded with **Mithril**; they fire automatically on their cooldown during a run. See [Ultimates and Mithril](#ultimates-and-mithril). (The old Diamond UWs were removed in 1.3.0 and the Diamonds spent on them were refunded into Gems.)
 3. **Gem Perks.** Paid with Gems, opening at wave 15: damage multiplier, health multiplier, crit-rate multiplier, critical factor, advanced crit rate, advanced crit factor, and super crits (a chance to crit again on a crit, with its own factor).
 4. **Enhancement.** One global multiplier that applies on top of every other window (Workshop, LEDGER and defense stats included). It opens at wave 30, is capped at **level 1,000**, and is very expensive. Workshop, LEDGER and Research Bay screens show the post-enhancement values. Buying a level mid-run updates live stats. See the formula and cost curve below.
-5. **Research Bay.** (Separate from the endgame [Research tab](#research-tab-mastery).) Projects cost Ember plus real wall-clock time (no second currency). Timers keep going while the app is closed. Projects are gated by best wave, and 2 run at once (Bay Expansion research raises this to 4).
+5. **Research Bay.** (Separate from the endgame [Research tab](#research-tab-mastery).) Projects cost Ember plus real wall-clock time (no second currency). Timers keep going while the app is closed. Projects are gated by best wave. There are 5 slots: slot 1 is free, slots 2–5 cost Gems (see [Research Bay](#research-bay)).
    - **Light Speed Shots** is the flagship project: a single level costing 3,000,000 Ember and 20 hours, unlocked at best wave 10. Shots hit instantly as a hitscan beam, and Projectile Velocity research turns into pure fire rate (+3% per level).
-   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Ember Ledger (Ember bonus), Ember Siphon (Ember yield), Bay Expansion, and a single **Game Speed** project with 14 levels (L1 = 2x … L14 = 15x; 1x is always free). See the table under [Research Bay](#research-bay).
+   - The other projects are Starting Cash, Ember Rounds (damage), Hull Integrity Research (health), Rapid Breech (fire rate), Projectile Velocity, Ember Ledger (Ember bonus), Ember Siphon (Ember yield), the Research Speed / Research Discount meta labs, and a single **Game Speed** project with 14 levels (L1 = 2x … L14 = 15x; 1x is always free). See the table under [Research Bay](#research-bay).
 6. **Ember multipliers.** Owned packs, Ember Ledger research, Ember Siphon, the Enhancement multiplier, the selected Stage's Ember multiplier and your permanent Stage milestone Ember bonuses all multiply together and apply to every Ember source: kills, wave bonuses and boss rewards. Starting Cash research raises your opening run cash. (The rewarded-ad 1.5x boost was removed in 1.3.5.)
 
 **Store (Google Play Billing: five one-time non-consumables + three consumable Mithril packs)**
@@ -129,11 +136,14 @@ The total cost from 0 to 1,000 is about 1.1e23. Even L5000 (about 4e81) is still
 ```
 app/src/main/java/com/toasteralley/emberwatch/
   core/      pure Kotlin (unit-tested): shapes, behaviours, wave rules, GameEngine,
-             WorkshopDefinitions (all 3 tabs), StageDefinitions, Perks/Ultimates/
-             Enhancement/Research formulas, Ember multipliers, save migrations,
-             Products, SaveData, DebugGate + SecretGesture
+             WorkshopDefinitions (all 3 tabs), StageDefinitions, StageMithril,
+             Perks/Ultimates/Enhancement/Research formulas, ResearchBay,
+             Ember multipliers, Stats (This Run / Lifetime / History),
+             save migrations, Products, SaveData, DebugGate + SecretGesture
   game/      GameView (SurfaceView loop + rendering + input), ShapeRenderer (Path cache)
-  ui/        main menu (Battle + stage picker), game screen (in-run pause menu), the progression screens, Store, Settings
+  ui/        main menu (Battle, up/down stage selector, Settings and Workshop pop-ups),
+             game screen (in-run pause menu, Stats panel), the progression screens,
+             Store, Settings, StatsActivity
   billing/   BillingManager (PBL 8.3.0), EntitlementStore
   data/      SaveStore (single JSON save in SharedPreferences, with a version field)
 app/src/debug/   management override (DebugTools, DebugMenuActivity, debug manifest)
@@ -213,13 +223,13 @@ A hidden developer/admin menu for testing progression without grinding.
 - **Main menu:** press and hold the gear icon (top right) for **at least 2 seconds** and release. Then, within 10 seconds, tap the **EMBERWATCH** title **5 times within 3 seconds**.
 - **In a run:** hold the **II** (pause) button for 2 seconds and release. Then tap the **WAVE** label at top left 5 times within 3 seconds.
 
-**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Light Speed Shots; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase).
+**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Enhancement level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Light Speed Shots; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril (BALANCES rows: whole row tappable, any non-negative value, toast confirmation) and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase). Research Bay debug rows: finish all research slots, unlock all research slots, grant 1,000 Gems.
 
 **Ultimates override (main menu):** set Mithril; unlock / lock each of the nine UWs (free, no Mithril spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
 
 **Workshop override (main menu):** set any upgrade in any tab to any level (0..max), max one tab, max all three tabs, or reset the workshop.
 
-**In-run override:** +1 wave, +10 waves, jump to wave N, force-spawn the Spiral Boss, toggle god mode, +1M cash, full heal, **trigger any Ultimate now** (fires it immediately and restarts its cooldown; a locked UW is enabled for that run only).
+**In-run override:** +1 wave, +10 waves, jump to wave N, force-spawn the Spiral Boss, toggle god mode, +1M cash, full heal, **trigger any Ultimate now** (fires it immediately and restarts its cooldown; a locked UW is enabled for that run only), **Open Stats**.
 
 ---
 
@@ -317,7 +327,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Enemy Bulk Skip** | Chance a spawning enemy keeps a lower wave's health (L0 = 0) | `0.35 * l / 80.0` | 80 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
 
 
-**Research Bay Extensions.** Every Workshop upgrade (all three tabs) has a matching Research Bay project named *<Upgrade> Extension*, with 10 levels. Each level adds extra purchasable workshop levels past the base cap (for example +100 per level for Damage / Hull Integrity, +50 for Attack Speed, down to +5 for the smallest caps). Values at the original workshop cap are unchanged, so existing saves do not shift; buying the extra levels continues the formula past that cap. Extensions are listed in the Research Bay under ASSAULT / SHIELD / LEDGER EXTENSIONS.
+**Research Bay Extensions.** Every Workshop upgrade (all three tabs) has a matching Research Bay project named *<Upgrade> Extension*, with 10 levels. Since the v11 overhaul each line is a deep research line of 25–100 levels (100 for caps ≥ 1,000, 75 for ≥ 200, 50 for ≥ 100, 40 for ≥ 80, 30 for ≥ 50, else 25); each level adds +10 (cap ≥ 10,000), +5 (cap ≥ 1,000) or +2 extra workshop levels. The total extra levels per upgrade equal the old 10-level extensions. Values at the original workshop cap are unchanged; buying the extra levels continues the formula past that cap. Lines are listed in the Research Bay under the ASSAULT / SHIELD / LEDGER tabs.
 
 **The Tower comparison (for mapping only).** The Tower's workshop tabs are Attack, Defense and Utility (48 upgrades). Emberwatch's third tab is **LEDGER**, not Utility. New Emberwatch upgrades use our own names; The Tower's Utility / Defense labels are a comparison note only and do not appear in the app.
 
@@ -326,7 +336,20 @@ Save v4 renames the Shield keys (HEALTH → HULL_INTEGRITY, HEALTH_REGEN → COR
 
 ## Research Bay
 
-Timers run on the real wall clock (they keep going while the app is closed). Costs are Ember + real time only. Two projects run at once (Bay Expansion raises this to 4). Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Ember Ledger, Ember Siphon, Bay Expansion) pay only their former Bounty cost, now billed as Ember.
+Timers run on the real wall clock (they keep going while the app is closed). Costs are Ember + real time only. Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Ember Ledger, Ember Siphon) pay only their former Bounty cost, now billed as Ember.
+
+**Overhaul (save v11).**
+- **Tabs:** MAIN (Game Speed, Research Speed, Research Discount, classic projects), ASSAULT, SHIELD, LEDGER, plus SEARCH.
+- **67 lines, 2,673 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 413 (classic 196, Game Speed 14, Boss Frequency 5, meta labs 99 + 99).
+- **Workshop line cost:** `floor(1000 × 1e9^(L / maxLevel))` Ember (finite, escalating). Duration: 10 min growing geometrically to 7 days on the last level.
+- **Slots:** 5. Slot 1 is free. Slots 2/3/4/5 cost **50 / 200 / 700 / 1,500 Gems** (2,450 total). One project per slot, one level of a line at a time. Bay Expansion is retired.
+- **Rush:** finishes the slot's entire remaining time for `ceil(4 × hours^0.95)` Gems, min 1, cap 750. That is 4 for 1 h, 82 for 1 day, 521 for 7 days.
+- **Auto:** a per-slot toggle that queues the next level of the same line when one finishes, if affordable. It also chains through offline time.
+- **Research Speed:** 99 levels, +0.02x each (x2.98 at max). It does not speed up its own levels. Cost `20,000 × 1.17^L`.
+- **Research Discount:** 99 levels, −0.3% Ember each (−29.7% at max). It does not discount its own levels. Cost `25,000 × 1.17^L`.
+- **Clock safety:** timers are wall-clock. Remaining time is clamped to [0, duration], a clock set backwards re-bases the timer, and additions saturate (no negative or overflowing times).
+- **Boss Frequency:** 5 levels on the MAIN tab (unlocked at best wave 10). L0 (unresearched, every existing save) stays every 10 waves. L1–L5 make the boss appear every 9, 8, 7, 6 and 5 waves. Base times are 1, 2, 3, 4 and 5 days (Research Speed applies). Base Ember costs are 500,000 / 1,500,000 / 4,000,000 / 10,000,000 / 25,000,000 (Research Discount applies). `bossReward` and the Gem / Ember / cash boss loot formulas are unchanged, so more bosses means more Ember, Gems and cash. Mithril is no longer a boss drop.
+- **v10 → v11 migration:** old extension level L maps to `ceil(L × oldPerLevel / newPerLevel)` (never fewer workshop levels). Bay Expansion level b gives 2 + b unlocked slots, and an in-flight Bay Expansion is refunded. Game Speed levels and timers are untouched.
 
 **Game Speed** is one Research Bay project with 14 levels. 1x is always free (level 0). Level k unlocks the next speed in order: L1 = 2x, L2 = 3x, …, L14 = 15x. Only one level can be researched at a time (normal Research Bay behaviour). The row shows the current cap and the next level, e.g. `Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Ember`. Costs escalate along the chain (the 5x level is 3,000,000 Ember, matching Light Speed Shots). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exact; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
 
@@ -356,7 +379,7 @@ Timers run on the real wall clock (they keep going while the app is closed). Cos
 
 ## Research tab (Mastery)
 
-A separate **Research** screen (from the pause menu), independent of the **Research Bay** (Research Bay, including Light Speed Shots, is unchanged). Data: `core/ResearchTabDefinitions.kt`.
+A separate **Research** screen (from the pause menu), independent of the **Research Bay** (the Bay was overhauled in 1.3.10; Mastery keeps its own 2 slots and unlock). Data: `core/ResearchTabDefinitions.kt`.
 
 - **Unlock:** only when **every** Assault, Shield and Ledger workshop upgrade is at its max permanent level. Until then the screen and menu button show progress, e.g. `Max all Workshop upgrades: 27/32`.
 - **Cost:** Ember, paid up front when a level starts. Costs escalate per level and stay finite at every level.
@@ -390,9 +413,9 @@ A premium currency used only for Ultimate Weapons (shown in every screen header)
 
 | Event | Mithril | Once? |
 |---|---|---|
-| Best wave crosses each multiple of 100 (100, 200, …) | 10 each | once per multiple (`wave:N`) |
-| Spiral Boss kill | 1 × stage | every kill (repeatable) |
-| Stage milestone reached | 5 × stage | once per milestone (`stage:S:mI`) |
+| Clearing a multiple of 100 waves in a run (reaching wave 101, 201, …) | 1 | every time (repeatable; 50 per 5,000 waves). Independent of stage and Boss Frequency. |
+| Best wave crosses each multiple of 100 (100, 200, …) | 10 each | once per multiple (`wave:N`); unbounded |
+| Stage Mithril milestones (waves 10, 25, 50, 150, 300, 500, 1,500, 2,000, 4,000, 6,000, 8,000, 10,000 on that stage) | Stage 1: 2, 5, 7, 10, 14, 20, 35, 45, 70, 95, 120, 150 (573 total) … Stage 5: 7 … 500 (1,911 total). See the table under [Stages](#stages). | once per stage+wave (`mithril:stage:S:wW`) |
 | Stage cleared (all 11 milestones) | 100 × stage | once per stage (`stageclear:S`) |
 | Achievement: First run | 5 | once |
 | Achievement: First Spiral Boss | 10 | once |
@@ -400,6 +423,19 @@ A premium currency used only for Ultimate Weapons (shown in every screen header)
 | Achievement: Unlock Stage 2 | 25 | once |
 | Achievement: Unlock an Ultimate Weapon | 10 | once |
 | Achievement: Max every Workshop upgrade | 250 | once |
+
+**One-time play totals** (unchanged; not farmable):
+
+| Source | Mithril |
+|---|---|
+| Stage Mithril milestones (12 waves × 5 stages) | 5,922 (573 / 765 / 1,146 / 1,527 / 1,911) |
+| Stage clears (100 × stage, stages 1–5) | 1,500 |
+| Achievements (5 + 10 + 15 + 25 + 10 + 250) | 315 |
+| **Finite play total** | **7,737** |
+| Best-wave milestones | 10 the first time best wave reaches each multiple of 100 (unbounded) |
+| IAP packs (consumable, unchanged) | 50 / 300 / 1,500 (`stones_small` / `stones_medium` / `stones_large`) |
+
+The only repeatable play source is the 1-per-100-waves clear award above. A Spiral Boss kill no longer grants Mithril (the First Spiral Boss achievement is still 10, once).
 
 Mithril, unlocked UWs, UW levels and awarded events survive Settings → Reset progress (Mithril can be bought with real money).
 
@@ -473,6 +509,18 @@ Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) 
 - Gem and leftover Ember (former Cores) rewards scale by ×(1 + 0.5 × (n−1)) per stage, so Stage 5 pays 3x.
 - Ember bonuses are permanent, multiply together and apply on every stage. That's ×1.144 per completed stage and about ×1.96 if you complete all 5.
 - Rewards are paid in order, once each, when a run ends: the stage records waves *cleared* (the wave you were on when the wall fell doesn't count).
+**Mithril milestones (per stage).** Separate from the Gem/Ember table above. Paid once the first time that stage's best *cleared* wave reaches each of these waves (the wave you die on does not count). The old flat award of 5 × stage Mithril on each Gem/Ember milestone is retired.
+
+| Wave | 10 | 25 | 50 | 150 | 300 | 500 | 1,500 | 2,000 | 4,000 | 6,000 | 8,000 | 10,000 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Stage 1 | 2 | 5 | 7 | 10 | 14 | 20 | 35 | 45 | 70 | 95 | 120 | 150 | **573** |
+| Stage 2 | 3 | 7 | 9 | 13 | 19 | 27 | 47 | 60 | 93 | 127 | 160 | 200 | **765** |
+| Stage 3 | 4 | 10 | 14 | 20 | 28 | 40 | 70 | 90 | 140 | 190 | 240 | 300 | **1,146** |
+| Stage 4 | 5 | 13 | 19 | 27 | 37 | 53 | 93 | 120 | 187 | 253 | 320 | 400 | **1,527** |
+| Stage 5 | 7 | 17 | 23 | 33 | 47 | 67 | 117 | 150 | 233 | 317 | 400 | 500 | **1,911** |
+
+Existing saves are settled on load: each stage is owed (new-table total already reached) minus (old 5 × stage Mithril already paid for that stage), floored at 0. Already-paid amounts are not clawed back. Keys `mithril:stage:S:wW` make this idempotent. The Milestones link under the main-menu stage selector shows both tables.
+
 - The menu gates (Workshop crit at wave 5, Perks 15, UW 20, Enhancement 30, research gates) still use your best wave reached on any stage.
 
 **Save migration (v1 → v2).**
@@ -526,9 +574,27 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Ultimates: nine UWs with three stats, unlock costs 5 … 3000 summing to 9,705 and priced by slot order, no upgrade before unlock, stat costs escalating and capped, damage ranges (Death Wave 3 → 12,000x, Chain Lightning 4 → 6,000x, Missiles / Mines / Swamp 8 → 8,000x, Lighthouse 1.5 → 100x, angle 30 → 360°, 1 → 4 beams), Plus locked until all nine then any order with escalating prices
 - Lighthouse stacking: additive when not maxed (4 × 100 = 400), multiplicative with four beams at 360° (1e8), in the pure function and in the engine, with no overflow / NaN
 - every UW firing at cap in the engine without NaN, and the debug trigger
-- Mithril: IAP ids (`stones_*` unchanged), consumable grant once per purchase token, event awards once (best-wave milestones, stage milestones, stage clear, achievements) and boss kills repeatable
+- Mithril: IAP ids (`stones_*` unchanged), consumable grant once per purchase token, event awards once (best-wave milestones, stage milestones, stage clear, achievements); farmable rate is 1 Mithril per 100 waves cleared in a run (50 per 5,000), independent of Boss Frequency; boss kills no longer pay Mithril
 - save migration v5 → v6 refunding the Diamonds spent on the removed UWs (and not refunding twice)
 - simulation smoke tests: a fresh run falls, upgraded runs go further, and god mode runs endless waves from wave 990
+- Research Bay overhaul: 67 lines / 2,673 levels, five Gem slots, rush and auto-research, Research Speed / Discount, v11 migration (extensions, Bay Expansion refund)
+- Boss Frequency intervals, Mithril scarcity (1 per 100 waves, no Mithril on boss kill), per-stage Mithril milestone tables and save settlement
+- straight-line movement (dash/pause only on Heptagon, Chevron and Clover)
+- the main-menu up/down stage selector (no wrap, locked stages disable Battle, selection persists), Settings and Workshop pop-ups
+- Stats: counters, persistence (no NaN, bounded history), Live stats pause/refresh, headless background runner, snapshot/recovery, all 11 sections and round-4 subgroups, Ember sources summing to total Ember, Robolectric panel tests
+
+## Stats
+
+A full-screen **Stats panel** (dark backdrop at about 90% opacity, so the game is faintly visible behind it) with tabs **This Run / Lifetime / History**. Open it with the small outlined chart icon next to pause, the **Stats** item in the pause menu, or the management override (debug builds; the debug main menu also has **Open Stats**). Close it with the X, back, or a swipe down from the top of the list.
+
+Collapsible sections: Records, Combat, Enemies, Survival, Economy, Build Insight, Trends, Stage Comparison, Habits, Enemy Codex, Store & Ultimates. Tap a run in History for its detail page with an outline line chart of wave-by-wave damage dealt, damage taken and health.
+
+**Live stats** (Settings, saved, default ON)
+- ON: the run keeps going behind the panel, which refreshes about twice a second. When the app is backgrounded the run keeps going on a background thread (same lock as the game loop, stopped and joined when you return, and the run state is saved on stop).
+- OFF: opening the panel pauses the run and shows a snapshot; closing resumes it. Backgrounding pauses the run as before.
+
+Design: counters are O(1) per event, aggregates and the panel report are computed lazily when the panel refreshes. Lifetime stats are additive inside save v11 (`lifetimeStats`, `liveStats`, `pendingLifetime`; missing keys read as 0), history keeps the last 10 runs and each run's wave graph is downsampled to at most 200 points, so the save stays bounded (about 25 KB after 200 long runs). Settings has **Reset statistics**. Code: `core/Stats.kt`, `core/StatsRuntime.kt`, `core/StatsReport.kt`, `ui/StatsPanel.kt`.
+
 
 ## License
 MIT (see LICENSE).

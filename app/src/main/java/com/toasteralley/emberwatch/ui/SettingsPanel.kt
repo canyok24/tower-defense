@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import androidx.appcompat.app.AlertDialog
 import com.toasteralley.emberwatch.BuildConfig
 import com.toasteralley.emberwatch.EmberwatchApp
+import com.toasteralley.emberwatch.core.LifetimeStats
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.SaveData
 
@@ -30,6 +31,21 @@ object SettingsRows {
             AlertDialog.Builder(a).setTitle("Reset all progress?")
                 .setMessage("Your store purchases stay owned.")
                 .setPositiveButton("Reset") { _, _ -> resetProgress(save); app.persist(); s.rebuild() }
+                .setNegativeButton("Cancel", null).show()
+        }
+        s.row("Live stats: ${if (save.liveStats) "ON" else "OFF"}",
+            if (save.liveStats) "The run keeps going while the Stats panel is open (updates 2×/s) and while the app is in the background."
+            else "Opening Stats pauses the run and shows a snapshot. Leaving the app pauses the run.",
+            if (save.liveStats) "Turn off" else "Turn on") {
+            save.liveStats = !save.liveStats; app.persist(); s.rebuild()
+        }
+        s.row("Reset statistics", "Clears lifetime stats, history and the Enemy Codex. Progress is untouched.", "Reset") {
+            AlertDialog.Builder(a).setTitle("Reset statistics?")
+                .setMessage("Lifetime totals, records, run history and the Enemy Codex are cleared.")
+                .setPositiveButton("Reset") { _, _ ->
+                    save.lifetime = LifetimeStats(); save.pendingLifetime = null
+                    save.lifetime.markPlayed(); app.persist(); s.rebuild()
+                }
                 .setNegativeButton("Cancel", null).show()
         }
         s.note("Emberwatch ${BuildConfig.VERSION_NAME}")

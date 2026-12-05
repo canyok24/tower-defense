@@ -3,7 +3,11 @@ package com.toasteralley.emberwatch.core
 import kotlin.math.pow
 
 /** How a mob moves while descending. */
-enum class Movement { STRAIGHT, ZIGZAG, SINE_WEAVE, DASH_PAUSE }
+/**
+ * Every mob travels the straight line from its spawn point to the tower (no lateral motion).
+ * DASH_PAUSE only varies speed along that line.
+ */
+enum class Movement { STRAIGHT, DASH_PAUSE }
 
 /** How a mob hurts the tower. PIERCING ignores half of the tower's defense. */
 enum class DamageType { CONTACT, RANGED, PIERCING }
@@ -30,23 +34,23 @@ object MobProfiles {
     fun of(shape: MobShape): MobProfile = when (shape) {
         MobShape.ELLIPSE -> MobProfile(1.0, 1.0, 0.085f, Movement.STRAIGHT)
         MobShape.ROUNDED_RECT -> MobProfile(1.8, 1.0, 0.065f, Movement.STRAIGHT, bounty = 1.3)
-        MobShape.PARALLELOGRAM -> MobProfile(0.8, 0.8, 0.11f, Movement.ZIGZAG)
-        MobShape.PENTAGON -> MobProfile(2.2, 1.4, 0.085f, Movement.SINE_WEAVE, bounty = 1.6)
+        MobShape.PARALLELOGRAM -> MobProfile(0.8, 0.8, 0.11f, Movement.STRAIGHT)
+        MobShape.PENTAGON -> MobProfile(2.2, 1.4, 0.085f, Movement.STRAIGHT, bounty = 1.6)
         MobShape.HEXAGON -> MobProfile(2.5, 1.4, 0.07f, Movement.STRAIGHT, shield = 0.6, bounty = 1.8)
         MobShape.TRAPEZOID -> MobProfile(2.0, 0.9, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 1.8)
-        MobShape.RING -> MobProfile(2.4, 1.2, 0.08f, Movement.SINE_WEAVE, splits = true, bounty = 1.7)
-        MobShape.CRESCENT -> MobProfile(1.6, 1.6, 0.12f, Movement.ZIGZAG, DamageType.PIERCING, bounty = 1.6)
+        MobShape.RING -> MobProfile(2.4, 1.2, 0.08f, Movement.STRAIGHT, splits = true, bounty = 1.7)
+        MobShape.CRESCENT -> MobProfile(1.6, 1.6, 0.12f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 1.6)
         MobShape.HEPTAGON -> MobProfile(4.0, 2.2, 0.09f, Movement.DASH_PAUSE, bounty = 2.6)
         MobShape.OCTAGON -> MobProfile(6.0, 2.0, 0.06f, Movement.STRAIGHT, shield = 1.0, bounty = 3.0, radius = 0.038f)
         MobShape.CHEVRON -> MobProfile(2.6, 2.4, 0.15f, Movement.DASH_PAUSE, DamageType.PIERCING, bounty = 2.6)
         MobShape.ARROWHEAD -> MobProfile(2.2, 3.0, 0.17f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 2.6)
-        MobShape.CROSS -> MobProfile(3.6, 1.6, 0.07f, Movement.SINE_WEAVE, DamageType.RANGED, ranged = true, bounty = 2.8)
+        MobShape.CROSS -> MobProfile(3.6, 1.6, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 2.8)
         MobShape.NONAGON -> MobProfile(12.0, 4.0, 0.055f, Movement.STRAIGHT, shield = 1.0, regen = 0.01, bounty = 5.0, radius = 0.045f)
-        MobShape.DECAGON -> MobProfile(10.0, 3.5, 0.06f, Movement.SINE_WEAVE, splits = true, bounty = 5.0, radius = 0.045f)
-        MobShape.STAR -> MobProfile(6.0, 2.5, 0.1f, Movement.ZIGZAG, DamageType.RANGED, ranged = true, bounty = 5.0)
+        MobShape.DECAGON -> MobProfile(10.0, 3.5, 0.06f, Movement.STRAIGHT, splits = true, bounty = 5.0, radius = 0.045f)
+        MobShape.STAR -> MobProfile(6.0, 2.5, 0.1f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 5.0)
         MobShape.CLOVER -> MobProfile(8.0, 3.0, 0.08f, Movement.DASH_PAUSE, splits = true, bounty = 5.0, radius = 0.042f)
-        MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.SINE_WEAVE, regen = 0.04, bounty = 5.0, radius = 0.042f)
-        MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.SINE_WEAVE, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = 0.05f)
+        MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.STRAIGHT, regen = 0.04, bounty = 5.0, radius = 0.042f)
+        MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.STRAIGHT, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = 0.05f)
         MobShape.SPIRAL -> MobProfile(60.0, 25.0, 0.025f, Movement.STRAIGHT, shield = 0.5, bounty = 0.0, radius = 0.11f)
     }
 }
@@ -57,7 +61,11 @@ object WaveRules {
     /** Base bounty value of a Spiral Boss before the wave scale. */
     const val BOSS_BASE_REWARD = 50.0
 
-    fun isBossWave(wave: Int) = wave > 0 && wave % BOSS_EVERY == 0
+    fun isBossWave(wave: Int, interval: Int = BOSS_EVERY) =
+        wave > 0 && interval > 0 && wave % interval == 0
+
+    fun bossInterval(save: SaveData): Int = BossFrequency.interval(save)
+
 
     /** Spiral Boss reward = base reward x (wave / 10). */
     fun bossReward(wave: Int): Double = BOSS_BASE_REWARD * (wave / 10.0)
@@ -83,8 +91,7 @@ object WaveRules {
      * Enhancement, common and mid-tier mobs pick up behaviours as waves climb so late
      * waves stay hard regardless of the pool:
      *   wave >= 40  : +shield (grows to +100% HP by wave 440)
-     *   wave >= 120 : straight movers start weaving (zigzag / sine)
-     *   wave >= 200 : regeneration +1%/s (+2%/s from wave 600)
+         *   wave >= 200 : regeneration +1%/s (+2%/s from wave 600)
      *   wave >= 300 : contact damage becomes piercing (ignores half of defense)
      *   wave >= 500 : non-ranged mobs split on death
      *   speed       : +0.4%/wave, capped at x1.8 (see speedScale)
@@ -95,7 +102,6 @@ object WaveRules {
         val shield = (0.25 + (wave - 40) / 400.0 * 0.75).coerceAtMost(1.0)
         return p.copy(
             shield = maxOf(p.shield, shield),
-            movement = if (wave >= 120 && p.movement == Movement.STRAIGHT) (if (wave % 2 == 0) Movement.ZIGZAG else Movement.SINE_WEAVE) else p.movement,
             regen = if (wave >= 600) maxOf(p.regen, 0.02) else if (wave >= 200) maxOf(p.regen, 0.01) else p.regen,
             damageType = if (wave >= 300 && p.damageType == DamageType.CONTACT) DamageType.PIERCING else p.damageType,
             splits = p.splits || (wave >= 500 && !p.ranged),
@@ -138,7 +144,8 @@ object WaveRules {
  *   level 0..1000    : common + mid
  *   level 1001..5000 : + dangerous
  *   level 5001+      : + boss-level + endgame (yin-yang)
- * The Spiral is never in the pool: it only appears as the boss every 10 waves.
+ * The Spiral is never in the pool: it only appears as the boss every [BossFrequency]
+ * interval waves (10 at research level 0, down to 5 at level 5).
  */
 object EnemyPool {
     const val DANGEROUS_UNLOCK_LEVEL = 1001

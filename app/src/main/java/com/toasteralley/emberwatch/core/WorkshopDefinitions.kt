@@ -337,8 +337,11 @@ object Workshop {
     fun buy(u: Upgrade, save: SaveData, bypass: Boolean): Boolean {
         if (!canBuy(u, save, bypass)) return false
         val l = save.level(u)
-        save.ember -= u.emberCost(l)
+        val cost = u.emberCost(l)
+        save.ember -= cost
         save.workshop[u.name] = l + 1
+        save.lifetime.spendEmber(EmberSpend.WORKSHOP, cost, u)
+        save.lifetime.workshopLevelsBought[u.tab.ordinal]++
         return true
     }
 }

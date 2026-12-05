@@ -1,7 +1,8 @@
 package com.toasteralley.emberwatch.core
 
 /** One running research project. Times are wall-clock epoch millis (survive app close). */
-data class ActiveResearch(val project: ResearchProject, val targetLevel: Int, val startMs: Long, val endMs: Long)
+/** [slot] is the 0-based Research Bay slot (0..4). */
+data class ActiveResearch(val project: ResearchProject, val targetLevel: Int, val startMs: Long, val endMs: Long, val slot: Int = -1)
 
 /**
  * The whole persistent game state except store entitlements (those live in
@@ -40,6 +41,10 @@ class SaveData {
     var enhancement: Int = 0
     val research: MutableMap<String, Int> = mutableMapOf()
     val activeResearch: MutableList<ActiveResearch> = mutableListOf()
+    /** Research Bay slots unlocked (1..5). Slot 1 is free; 2–5 are bought with Gems. */
+    var researchSlotsUnlocked: Int = 1
+    /** Slots (0-based) with auto-research on. */
+    val researchAutoSlots: MutableSet<Int> = mutableSetOf()
     /** Research tab (Mastery) levels and running timers. */
     val masteries: MutableMap<String, Int> = mutableMapOf()
     val activeMastery: MutableList<ActiveMastery> = mutableListOf()
@@ -51,6 +56,16 @@ class SaveData {
     var speedIndex: Int = 0
     /** In-run upgrade bar starts expanded; remembered across runs. */
     var runPanelCollapsed: Boolean = false
+    /** Lifetime statistics (additive JSON key "lifetimeStats"; older saves load as zeros). */
+    var lifetime: LifetimeStats = LifetimeStats()
+    /** Settings → Live stats. ON (default): the run keeps going behind the Stats panel and while backgrounded. */
+    var liveStats: Boolean = true
+    /**
+     * Snapshot written on onStop while a run is in progress: [lifetime] with the current run folded in.
+     * If the process dies before the run ends, the next app start adopts it so the run is not lost.
+     * Cleared when the run ends normally. Null when no run is in progress.
+     */
+    var pendingLifetime: String? = null
 
     // Management override (honoured only when BuildConfig.DEBUG — see DebugGate).
     var debugGodMode: Boolean = false
@@ -68,6 +83,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 10  // v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
+        const val CURRENT_VERSION = 11  // v11: deep Research Bay lines, Gem slots (replaces Bay Expansion). v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
     }
 }

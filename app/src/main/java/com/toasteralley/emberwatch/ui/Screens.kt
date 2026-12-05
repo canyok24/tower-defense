@@ -131,7 +131,7 @@ class PerksActivity : ListScreenActivity() {
         for (p in DiamondPerk.entries) {
             val lvl = save.level(p); val cost = p.cost(lvl); val maxed = lvl >= p.maxLevel
             addRow("${p.label}  Lv $lvl/${p.maxLevel}", p.description, if (maxed) "MAX" else "$cost Gems", !maxed && save.gems >= cost) {
-                if (save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1 }
+                if (save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1; save.lifetime.gemsSpentPerks += cost }
             }
         }
     }
@@ -158,7 +158,11 @@ class EnhancementActivity : ListScreenActivity() {
             "x${"%.2f".format(Enhancement.multiplier(lvl))} → ${if (maxed) "cap reached" else "x${"%.2f".format(Enhancement.multiplier(lvl + 1))}"}" +
                 (if (!maxed && (lvl + 1) % Enhancement.MILESTONE_EVERY == 0) "  ★ milestone" else ""),
             if (maxed) "CAP" else "${c(cost)} Ember", !maxed && save.ember >= cost) {
-            if (save.ember >= cost) { save.ember -= cost; save.enhancement = lvl + 1 }
+            if (save.ember >= cost) {
+                save.ember -= cost; save.enhancement = lvl + 1
+                save.lifetime.spendEmber(com.toasteralley.emberwatch.core.EmberSpend.ENHANCEMENT, cost.toDouble())
+                save.lifetime.enhancementLevelsBought++
+            }
         }
         section("NEXT MILESTONES")
         var m = (lvl / Enhancement.MILESTONE_EVERY + 1) * Enhancement.MILESTONE_EVERY
@@ -166,41 +170,92 @@ class EnhancementActivity : ListScreenActivity() {
     }
 }
 
-/** 5. Research Bay: real-time timers using the wall clock. */
+/**
+ * 5. Research Bay: 5 slots (slot 1 free, 2–5 bought with Gems), real wall-clock timers,
+ * Gem rush, per-slot auto-research, and tabs MAIN / ASSAULT / SHIELD / LEDGER plus search.
+ */
 class ResearchActivity : ListScreenActivity() {
     override val screenTitle = "Research Bay"
     override val refreshMs = 1000L
+    private var tab = com.toasteralley.emberwatch.core.ResearchTab.MAIN
+    private var query = ""
     override fun onTick() { app.tickResearch() }
+
+    private fun progressBar(fraction: Double) = list.addView(
+        android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000; progress = (fraction * 1000).toInt().coerceIn(0, 1000)
+        },
+        android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
+
     override fun buildRows() {
         val bay = ResearchBay(save)
-        note("Scientists run ${bay.slots} project(s) at once. Timers keep running while the app is closed.")
-        if (save.activeResearch.isNotEmpty()) section("IN PROGRESS")
-        for (a in save.activeResearch) addRow("${a.project.label} → Lv ${a.targetLevel}", "Done in ${NumberFormat.duration(bay.remainingMs(a))}", null)
         val bypass = app.bypassGates
+        val speed = ResearchBay.speedMultiplier(save); val disc = ResearchBay.discountMultiplier(save)
+        note("Research speed x${"%.2f".format(speed)} · Ember cost x${"%.3f".format(disc)} · timers keep running while the app is closed.")
+
+        section("SLOTS")
+        for (i in 0 until ResearchBay.MAX_SLOTS) {
+            if (i >= bay.slotsUnlocked) {
+                if (i == bay.slotsUnlocked) {
+                    val price = bay.nextSlotPrice() ?: 0
+                    addRow("Slot ${i + 1} (locked)", "Unlock once with Gems", "$price Gems", save.gems >= price) { bay.unlockNextSlot() }
+                } else addRow("Slot ${i + 1} (locked)", "Unlock slot ${i} first · ${ResearchBay.SLOT_PRICES[i]} Gems", null)
+                continue
+            }
+            val a = bay.inSlot(i)
+            if (a == null) addRow("Slot ${i + 1}: empty", "Pick a line below to start it here.", null)
+            else {
+                val rush = bay.rushPrice(i)
+                addRow("Slot ${i + 1}: ${a.project.label} → Lv ${a.targetLevel}",
+                    "${(bay.progress(a) * 100).toInt()}% · ${NumberFormat.duration(bay.remainingMs(a))} left",
+                    "Rush $rush Gems", save.gems >= rush) { bay.rush(i) }
+                progressBar(bay.progress(a))
+            }
+            addRow("   Auto-research (slot ${i + 1})", "Queue the next level of the same line when one finishes, if affordable",
+                if (bay.isAuto(i)) "AUTO ON" else "AUTO OFF") { bay.setAuto(i, !bay.isAuto(i)) }
+        }
+
+        list.addView(android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            val lp = { android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) } }
+            for (t in com.toasteralley.emberwatch.core.ResearchTab.entries)
+                addView(emberButton(t.label, t != tab || query.isNotEmpty()) { tab = t; query = ""; build() }.apply { textSize = 12f }, lp())
+            addView(emberButton(if (query.isEmpty()) "SEARCH" else "CLEAR") {
+                if (query.isNotEmpty()) { query = ""; build(); return@emberButton }
+                val input = android.widget.EditText(this@ResearchActivity).apply { hint = "e.g. damage" }
+                AlertDialog.Builder(this@ResearchActivity).setTitle("Search research").setView(input)
+                    .setPositiveButton("Search") { _, _ -> query = input.text.toString().trim(); build() }
+                    .setNegativeButton("Cancel", null).show()
+            }.apply { textSize = 12f }, lp())
+        }.apply { setPadding(0, dp(12), 0, 0) })
+
         fun row(p: ResearchProject) {
             val lvl = save.level(p)
             if (!bay.gateOpen(p, bypass)) { addRow(p.label, "Locked: reach wave ${p.gateWave}", null); return }
             val maxed = lvl >= p.maxLevel
             val check = bay.check(p, bypass)
             val cap = com.toasteralley.emberwatch.core.WorkshopLabs.upgradeOf(p)?.let { u ->
-                val extra = com.toasteralley.emberwatch.core.WorkshopLabs.extrasPerLevel(u)
-                " Base cap ${u.maxLevel}; each level +$extra (now ${com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(u, save)})."
+                " Workshop cap now ${com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(u, save)}."
             } ?: ""
             val enh = Enhancement.multiplier(save.enhancement)
             val shown = p.formatEnhanced(lvl, enh)
-            val desc = if (p == com.toasteralley.emberwatch.core.ResearchProject.GAME_SPEED)
-                com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
-            else p.description + cap + (if (shown.isNotEmpty()) "\n$shown" else "") + if (maxed) "\nComplete" else
-                "\n${c(p.emberCost(lvl))} Ember · ${NumberFormat.duration(p.durationMs(lvl))}"
+            val desc = (when (p) {
+                ResearchProject.GAME_SPEED -> com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
+                ResearchProject.BOSS_FREQUENCY -> com.toasteralley.emberwatch.core.BossFrequency.rowDescription(save)
+                else -> p.description + cap
+            }) + (if (shown.isNotEmpty()) "\n$shown" else "") + if (maxed) "\nComplete" else
+                "\nNext: ${c(bay.cost(p, lvl))} Ember · ${NumberFormat.duration(bay.duration(p, lvl))}"
             addRow("${p.label}  Lv $lvl/${p.maxLevel}", desc,
                 when { maxed -> "DONE"; check is ResearchBay.StartResult.Blocked -> check.reason; else -> "Research" },
                 check == ResearchBay.StartResult.Ok) { bay.start(p, bypass) }
         }
-        section("PROJECTS")
-        for (p in ResearchProject.entries) if (!com.toasteralley.emberwatch.core.WorkshopLabs.isExtension(p)) row(p)
-        for (tab in WorkshopTab.entries) {
-            section(tab.label + " EXTENSIONS")
-            for (u in Upgrade.ofTab(tab)) row(com.toasteralley.emberwatch.core.WorkshopLabs.project(u))
+        val lines = ResearchProject.entries.filter { !it.isRetired }
+        if (query.isNotEmpty()) {
+            section("RESULTS FOR \"$query\"")
+            lines.filter { it.label.contains(query, ignoreCase = true) }.forEach { row(it) }
+        } else {
+            section(tab.label)
+            lines.filter { it.tab == tab }.forEach { row(it) }
         }
     }
 }

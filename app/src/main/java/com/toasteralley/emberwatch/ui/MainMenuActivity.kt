@@ -23,6 +23,7 @@ import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.SecretGesture
 import com.toasteralley.emberwatch.core.StageDefinitions
+import com.toasteralley.emberwatch.core.StageMithril
 import com.toasteralley.emberwatch.core.Stages
 import com.toasteralley.emberwatch.debug.DebugTools
 import kotlinx.coroutines.launch
@@ -222,6 +223,11 @@ class MainMenuActivity : AppCompatActivity() {
                 val mark = if (best >= m.wave) "✓" else " "
                 val bonus = if (m.reward.bountyBonus > 0) ", +${"%.0f".format(m.reward.bountyBonus * 100)}% Ember" else ""
                 append("$mark  Wave ${m.wave}:  ${m.reward.diamonds} Gems,  ${m.reward.ember} Ember$bonus\n")
+            }
+            append("\nMITHRIL  (once each; ${StageMithril.total(stage)} if completed)\n")
+            for ((w, amt) in StageMithril.entries(stage)) {
+                val mark = if (StageMithril.isClaimed(save, stage, w) || best >= w) "✓" else " "
+                append("$mark  Wave $w:  $amt Mithril\n")
             }
         }
         val view = ScrollView(this).apply {

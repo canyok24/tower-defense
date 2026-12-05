@@ -6,6 +6,7 @@ import com.toasteralley.emberwatch.core.ActiveResearch
 import com.toasteralley.emberwatch.core.ActiveMastery
 import com.toasteralley.emberwatch.core.Mastery
 import com.toasteralley.emberwatch.core.LegacyFields
+import com.toasteralley.emberwatch.core.LifetimeStats
 import com.toasteralley.emberwatch.core.SaveMigrations
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.SaveData
@@ -51,9 +52,11 @@ class SaveStore(context: Context) {
             put("processedStoneTokens", JSONArray(d.processedStoneTokens))
             put("research", JSONObject(d.research as Map<*, *>))
             put("enhancement", d.enhancement)
+            put("researchSlotsUnlocked", d.researchSlotsUnlocked)
+            put("researchAutoSlots", JSONArray(d.researchAutoSlots.sorted()))
             put("activeResearch", JSONArray().apply {
                 d.activeResearch.forEach {
-                    put(JSONObject().put("p", it.project.name).put("lvl", it.targetLevel).put("start", it.startMs).put("end", it.endMs))
+                    put(JSONObject().put("p", it.project.name).put("lvl", it.targetLevel).put("start", it.startMs).put("end", it.endMs).put("slot", it.slot))
                 }
             })
             put("masteries", JSONObject(d.masteries as Map<*, *>))
@@ -69,6 +72,10 @@ class SaveStore(context: Context) {
             put("debugGodMode", d.debugGodMode); put("debugBypassGates", d.debugBypassGates)
             put("debugStartWave", d.debugStartWave)
             put("speedIndex", d.speedIndex); put("runPanelCollapsed", d.runPanelCollapsed)
+            // Statistics (additive within save v11: missing keys load as zeros / defaults).
+            put("lifetimeStats", d.lifetime.toJson())
+            put("liveStats", d.liveStats)
+            d.pendingLifetime?.let { put("pendingLifetime", it) }
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -108,6 +115,8 @@ class SaveStore(context: Context) {
             j.intMap("uwStats", uwStats)
             uwPlus += strings("uwPlus"); awardedEvents += strings("awardedEvents"); processedStoneTokens += strings("processedStoneTokens")
             enhancement = j.optInt("enhancement")
+            researchSlotsUnlocked = j.optInt("researchSlotsUnlocked", 1)
+            j.optJSONArray("researchAutoSlots")?.let { a -> for (i in 0 until a.length()) researchAutoSlots += a.optInt(i, -1) }
             j.optJSONArray("activeResearch")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
@@ -118,7 +127,7 @@ class SaveStore(context: Context) {
                         unknownActive += com.toasteralley.emberwatch.core.LegacyActiveResearch(raw, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
                         continue
                     }
-                    activeResearch += ActiveResearch(p, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
+                    activeResearch += ActiveResearch(p, o.getInt("lvl"), o.getLong("start"), o.getLong("end"), o.optInt("slot", -1))
                 }
             }
             j.intMap("masteries", masteries)
@@ -135,6 +144,9 @@ class SaveStore(context: Context) {
             debugGodMode = j.optBoolean("debugGodMode"); debugBypassGates = j.optBoolean("debugBypassGates")
             debugStartWave = j.optInt("debugStartWave", 1)
             speedIndex = j.optInt("speedIndex", 0); runPanelCollapsed = j.optBoolean("runPanelCollapsed", false)
+            lifetime = runCatching { LifetimeStats.fromJson(j.optJSONObject("lifetimeStats")) }.getOrElse { LifetimeStats() }
+            liveStats = j.optBoolean("liveStats", true)
+            pendingLifetime = j.optString("pendingLifetime", "").takeIf { it.isNotEmpty() }
         }
     }
 }

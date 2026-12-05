@@ -42,6 +42,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         /** Called when the hidden management-override gesture completes in game. */
         fun onDebugGesture()
         fun debugAvailable(): Boolean
+        /** Player tapped the outlined chart icon next to pause. */
+        fun onStatsRequested() {}
     }
 
     companion object {
@@ -66,6 +68,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private var w = 1f; private var h = 1f
     private var fieldTop = 0f; private var fieldBottom = 0f; private var scale = 1f
     private val hud = RectF(); private val waveLabel = RectF(); private val gearBtn = RectF(); private val speedBtn = RectF()
+    /** Outlined chart icon next to pause: opens the full-screen Stats panel. */
+    private val statsBtn = RectF()
     private val bar = RectF()
     private val collapseBtn = RectF()
     // in-run upgrade panel: 3 tabs + paged 3x2 grid (collapsible; state on the save)
@@ -104,7 +108,14 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
 
     // ---------------------------------------------------------------- lifecycle
     fun resume() { if (surfaceReady && !running) start() }
-    fun pause() { synchronized(engine) { if (!engine.gameOver) engine.paused = true }; stop() }
+    /**
+     * Stops the render loop. With [pauseEngine] false (Live stats ON) the run itself keeps going:
+     * the host steps it headless while backgrounded.
+     */
+    fun pause(pauseEngine: Boolean = true) {
+        if (pauseEngine) synchronized(engine) { if (!engine.gameOver) engine.paused = true }
+        stop()
+    }
 
     override fun surfaceCreated(holder: SurfaceHolder) { surfaceReady = true; start() }
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) { synchronized(engine) { layout(width, height) } }
@@ -152,7 +163,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         hud.set(0f, insetTop.toFloat(), w, insetTop + hudH)
         val bh = hudH * 0.62f; val by = hud.top + (hudH - bh) / 2
         gearBtn.set(w - bh - 10 * density, by, w - 10 * density, by + bh)
-        speedBtn.set(gearBtn.left - bh * 1.4f - 8 * density, by, gearBtn.left - 8 * density, by + bh)
+        statsBtn.set(gearBtn.left - bh - 8 * density, by, gearBtn.left - 8 * density, by + bh)
+        speedBtn.set(statsBtn.left - bh * 1.4f - 8 * density, by, statsBtn.left - 8 * density, by + bh)
         waveLabel.set(10 * density, hud.top, w * 0.42f, hud.bottom)
         val pad = 6 * density
         val tabH = 34f * density; val cellH = 52f * density
@@ -229,13 +241,14 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         for (m in e.mobs) {
             if (!m.alive) continue
             val frac = (m.hp / m.maxHp).toFloat().coerceIn(0f, 1f)
-            shapes.draw(c, m.look, sx(m.x), sy(m.y), m.radius * scale, m.age, m.hitFlash > 0, frac)
+            if (m.isBoss) shapes.drawBoss(c, sx(m.x), sy(m.y), m.radius * scale, Palette.STEEL_LIGHT)
+            else shapes.draw(c, m.look, sx(m.x), sy(m.y), m.radius * scale, m.age, m.hitFlash > 0, frac)
             if (m.isBoss || frac < 1f) {
                 val bw = m.radius * scale * 1.6f; val top = sy(m.y) - m.radius * scale - 8 * density
                 fill.color = Palette.BG_PANEL; fill.alpha = 255; c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) + bw / 2, top + 3 * density, fill)
-                fill.color = if (m.isBoss) Palette.CORAL else Palette.STEEL_LIGHT
+                fill.color = Palette.STEEL_LIGHT
                 c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) - bw / 2 + bw * frac, top + 3 * density, fill)
-                if (m.shield > 0 && m.maxShield > 0) {
+                if (!m.isBoss && m.shield > 0 && m.maxShield > 0) {
                     stroke.color = Palette.STEEL_LIGHT; stroke.alpha = (60 + 140 * (m.shield / m.maxShield)).toInt()
                     c.drawCircle(sx(m.x), sy(m.y), m.radius * scale * 1.35f, stroke)
                 }
@@ -311,7 +324,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 }
                 FxKind.BOSS_WARN -> {
                     text.color = Palette.CORAL; text.alpha = (255 * a).toInt(); text.textSize = 22 * density
-                    text.textAlign = Paint.Align.CENTER; c.drawText("SPIRAL BOSS", w / 2, fieldTop + 60 * density, text)
+                    text.textAlign = Paint.Align.CENTER; c.drawText("BOSS", w / 2, fieldTop + 60 * density, text)
                     text.textAlign = Paint.Align.LEFT; text.alpha = 255
                 }
             }
@@ -337,6 +350,25 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         text.textAlign = Paint.Align.LEFT
         button(c, speedBtn, "${e.speed}x" + if (e.rapidActive) "!" else "", true)
         button(c, gearBtn, "II", true)
+        drawStatsIcon(c, statsBtn)
+    }
+
+    /** Outline-only bar-chart glyph: baseline plus three bars of rising height (no fill, no glow). */
+    private fun drawStatsIcon(c: Canvas, r: RectF) {
+        button(c, r, "", true)
+        val pad = r.width() * 0.26f
+        val left = r.left + pad; val right = r.right - pad; val bottom = r.bottom - pad; val top = r.top + pad
+        val bw = (right - left) / 5f
+        val old = stroke.strokeWidth
+        stroke.strokeWidth = 1.6f * density; stroke.color = Palette.TEXT
+        c.drawLine(left - bw * 0.3f, bottom, right + bw * 0.3f, bottom, stroke)
+        val heights = floatArrayOf(0.45f, 0.75f, 1f)
+        for (i in 0 until 3) {
+            val x0 = left + bw * (i * 2); val x1 = x0 + bw
+            tmp.set(x0, bottom - (bottom - top) * heights[i], x1, bottom)
+            c.drawRect(tmp, stroke)
+        }
+        stroke.strokeWidth = old
     }
 
     private fun drawBar(c: Canvas) {
@@ -489,6 +521,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 if (heldMs >= SecretGesture.LONG_PRESS_MS && listener?.debugAvailable() == true) gesture.onSettingsHeld(heldMs)
                 else { e.paused = true; post { listener?.onPausedChanged(true) } }
             }
+            statsBtn.contains(x, y) -> post { listener?.onStatsRequested() }
             speedBtn.contains(x, y) -> e.cycleSpeed()
             waveLabel.contains(x, y) -> if (listener?.debugAvailable() == true && gesture.onTitleTap()) {
                 e.paused = true; post { listener?.onDebugGesture() }

@@ -18,4 +18,6 @@ interface InGameDebug {
     fun ultimateNames(): List<String>
     /** Fire Ultimate [index] now (unlocking it for this run if needed). Returns false if it had nothing to do. */
     fun triggerUltimate(index: Int): Boolean
+    /** Open the full-screen Stats panel over the run. */
+    fun openStats() {}
 }

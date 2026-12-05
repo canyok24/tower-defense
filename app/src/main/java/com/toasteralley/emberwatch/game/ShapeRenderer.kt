@@ -34,6 +34,7 @@ class ShapeRenderer(strokePx: Float) {
     private val glow = strokePaint(strokePx * 4.5f)
     private val glowMid = strokePaint(strokePx * 2.4f)
     private val thin = strokePaint(strokePx * 0.6f)
+    private val boss = strokePaint(strokePx * 2f)
 
     private fun strokePaint(w: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = w; strokeJoin = Paint.Join.ROUND
@@ -60,6 +61,15 @@ class ShapeRenderer(strokePx: Float) {
             transform(MobShape.entries[look.innerShape], cx, cy, radiusPx * 0.4f, -look.rotationSpeed * age * 1.5f)
             stroke(c, thin, color, alpha)
         }
+    }
+
+    /**
+     * The boss: one thick plain circle outline in a single colour. No fill, glow, pulse,
+     * rotation, inner shape or hit flash.
+     */
+    fun drawBoss(c: Canvas, cx: Float, cy: Float, radiusPx: Float, color: Int) {
+        boss.color = color; boss.alpha = 255
+        c.drawCircle(cx, cy, radiusPx, boss)
     }
 
     /** Draws a bare shape outline (used for menu decoration / UW icons). */
@@ -140,16 +150,8 @@ class ShapeRenderer(strokePx: Float) {
                 addCircle(0f, -0.5f, 0.14f, Path.Direction.CW)
                 addCircle(0f, 0.5f, 0.14f, Path.Direction.CW)
             }
-            MobShape.SPIRAL -> Path().apply {
-                val turns = 3.2; val steps = 96
-                for (i in 0..steps) {
-                    val t = i / steps.toDouble()
-                    val a = t * turns * 2 * Math.PI
-                    val r = (0.08 + 0.92 * t).toFloat()
-                    val x = (cos(a) * r).toFloat(); val y = (sin(a) * r).toFloat()
-                    if (i == 0) moveTo(x, y) else lineTo(x, y)
-                }
-            }
+            // Boss: a plain circle (the one place a circle is used, so it reads as the boss).
+            MobShape.SPIRAL -> Path().apply { addCircle(0f, 0f, 1f, Path.Direction.CW) }
         }
     }
 }

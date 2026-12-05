@@ -1,0 +1,204 @@
+package com.toasteralley.emberwatch.core
+
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.pow
+
+/**
+ * Research Bay logic over a [SaveData]. Pure Kotlin; persistence is the caller's job.
+ *
+ * - 5 slots. Slot 1 is free; slots 2–5 are bought once with Gems ([SLOT_PRICES]).
+ * - One project per slot, and one level of a line at a time.
+ * - Timers are wall-clock timestamps, so they keep running while the app is closed.
+ *   A clock moved backwards never makes a timer longer than its own duration, and
+ *   additions saturate instead of overflowing.
+ * - Gem rush finishes a slot's entire remaining time ([rushPrice]).
+ * - Auto-research: when a slot's level finishes, the next level of the same line is
+ *   queued in that slot if it is affordable (also chains through offline time).
+ * - Meta labs: Research Speed shortens new timers, Research Discount cuts Ember costs.
+ *   Neither affects its own levels.
+ */
+class ResearchBay(private val save: SaveData, private val clock: Clock = SystemClock) {
+    companion object {
+        const val MAX_SLOTS = 5
+        /** Gems to unlock slot index i (0-based). Slot 1 is free. */
+        val SLOT_PRICES = longArrayOf(0, 50, 200, 700, 1_500)
+        const val RUSH_GEMS_PER_HOUR = 4.0
+        const val RUSH_EXPONENT = 0.95
+        const val RUSH_CAP = 750L
+        private const val HOUR_MS = 3_600_000.0
+        /** Safety bound on auto-research chaining in one tick. */
+        const val MAX_CHAIN = 10_000
+
+        /** Gems to rush [remainingMs]: ceil(4 × hours^0.95), at least 1, capped at 750; 0 if nothing is left. */
+        fun rushPrice(remainingMs: Long): Long {
+            if (remainingMs <= 0) return 0
+            val h = remainingMs / HOUR_MS
+            return ceil(RUSH_GEMS_PER_HOUR * h.pow(RUSH_EXPONENT)).toLong().coerceIn(1, RUSH_CAP)
+        }
+
+        fun speedMultiplier(save: SaveData) =
+            ResearchProject.RESEARCH_SPEED.effect(save.level(ResearchProject.RESEARCH_SPEED))
+        fun discountMultiplier(save: SaveData) =
+            ResearchProject.RESEARCH_DISCOUNT.effect(save.level(ResearchProject.RESEARCH_DISCOUNT))
+
+        internal fun satAdd(a: Long, b: Long): Long = if (b > 0 && a > Long.MAX_VALUE - b) Long.MAX_VALUE else a + b
+    }
+
+    val slotsUnlocked: Int get() = save.researchSlotsUnlocked.coerceIn(1, MAX_SLOTS)
+    /** Kept for callers that only need the count. */
+    val slots: Int get() = slotsUnlocked
+
+    fun nextSlotPrice(): Long? = if (slotsUnlocked >= MAX_SLOTS) null else SLOT_PRICES[slotsUnlocked]
+
+    fun unlockNextSlot(): Boolean {
+        val price = nextSlotPrice() ?: return false
+        if (save.gems < price) return false
+        save.gems -= price
+        save.lifetime.gemsSpentSlots += price
+        save.researchSlotsUnlocked = slotsUnlocked + 1
+        return true
+    }
+
+    fun inSlot(slot: Int): ActiveResearch? = save.activeResearch.firstOrNull { it.slot == slot }
+    fun freeSlot(): Int? = (0 until slotsUnlocked).firstOrNull { inSlot(it) == null }
+
+    fun isActive(p: ResearchProject) = save.activeResearch.any { it.project == p }
+    fun gateOpen(p: ResearchProject, bypass: Boolean) = bypass || save.bestWave >= p.gateWave
+
+    /** Ember for [p] level [level] -> +1, after Research Discount (which never discounts itself). */
+    fun cost(p: ResearchProject, level: Int): Double {
+        val base = p.emberCost(level)
+        return if (p == ResearchProject.RESEARCH_DISCOUNT) base else floor(base * discountMultiplier(save))
+    }
+
+    /** Duration for [p] level [level] -> +1, after Research Speed (which never speeds itself up). */
+    fun duration(p: ResearchProject, level: Int): Long {
+        val base = p.durationMs(level)
+        return if (p == ResearchProject.RESEARCH_SPEED) base
+        else (base / speedMultiplier(save)).toLong().coerceAtLeast(1)
+    }
+
+    sealed interface StartResult {
+        data object Ok : StartResult
+        data class Blocked(val reason: String) : StartResult
+    }
+
+    fun check(p: ResearchProject, bypass: Boolean = false, slot: Int? = null): StartResult {
+        val lvl = save.level(p)
+        return when {
+            p.isRetired -> StartResult.Blocked("Retired")
+            lvl >= p.maxLevel -> StartResult.Blocked("Maxed")
+            isActive(p) -> StartResult.Blocked("In progress")
+            !gateOpen(p, bypass) -> StartResult.Blocked("Reach wave ${p.gateWave}")
+            slot != null && (slot !in 0 until slotsUnlocked) -> StartResult.Blocked("Slot locked")
+            slot != null && inSlot(slot) != null -> StartResult.Blocked("Slot busy")
+            slot == null && freeSlot() == null -> StartResult.Blocked("All slots busy")
+            save.ember < cost(p, lvl) -> StartResult.Blocked("Need Ember")
+            else -> StartResult.Ok
+        }
+    }
+
+    fun start(p: ResearchProject, bypass: Boolean = false, slot: Int? = null): StartResult =
+        startAt(p, bypass, slot, clock.now())
+
+    private fun startAt(p: ResearchProject, bypass: Boolean, slot: Int?, at: Long, auto: Boolean = false): StartResult {
+        val r = check(p, bypass, slot)
+        if (r != StartResult.Ok) return r
+        val s = slot ?: freeSlot()!!
+        val lvl = save.level(p)
+        val c = cost(p, lvl)
+        save.ember -= c
+        save.lifetime.spendEmber(EmberSpend.RESEARCH, c)
+        if (auto) save.lifetime.autoQueued++
+        save.activeResearch += ActiveResearch(p, lvl + 1, at, satAdd(at, duration(p, lvl)), s)
+        return r
+    }
+
+    private fun durationOf(a: ActiveResearch) = (a.endMs - a.startMs).coerceAtLeast(0)
+
+    /** Remaining time, always within [0, duration] even if the clock moved. */
+    fun remainingMs(a: ActiveResearch): Long {
+        val now = clock.now()
+        val d = durationOf(a)
+        if (now <= a.startMs) return d
+        return (a.endMs - now).coerceIn(0, d)
+    }
+
+    /** Progress in [0, 1]. */
+    fun progress(a: ActiveResearch): Double {
+        val d = durationOf(a)
+        if (d <= 0) return 1.0
+        return (1.0 - remainingMs(a).toDouble() / d).coerceIn(0.0, 1.0)
+    }
+
+    fun rushPrice(slot: Int): Long = inSlot(slot)?.let { rushPrice(remainingMs(it)) } ?: 0
+
+    /** Pays Gems for the slot's entire remaining time and finishes it now. */
+    fun rush(slot: Int): Boolean {
+        val a = inSlot(slot) ?: return false
+        val price = rushPrice(remainingMs(a))
+        if (save.gems < price) return false
+        save.gems -= price
+        save.lifetime.gemsSpentRush += price
+        save.lifetime.rushTimeSavedMs += remainingMs(a)
+        val now = clock.now()
+        finish(a)
+        autoQueue(a, now)
+        return true
+    }
+
+    fun isAuto(slot: Int) = slot in save.researchAutoSlots
+    fun setAuto(slot: Int, on: Boolean) { if (on) save.researchAutoSlots += slot else save.researchAutoSlots -= slot }
+
+    /**
+     * Completes every finished timer (including offline time), chaining auto-research.
+     * A timer whose start is in the future (clock moved backwards) is re-based to now so it
+     * never waits longer than its own duration. Returns the projects completed.
+     */
+    fun tick(): List<ResearchProject> {
+        val now = clock.now()
+        val done = ArrayList<ResearchProject>()
+        for (a in save.activeResearch.toList()) {
+            if (now < a.startMs) {
+                save.activeResearch.remove(a)
+                save.activeResearch += a.copy(startMs = now, endMs = satAdd(now, durationOf(a)))
+            }
+        }
+        var guard = 0
+        while (guard++ < MAX_CHAIN) {
+            val a = save.activeResearch.filter { it.endMs <= now }.minByOrNull { it.endMs } ?: break
+            finish(a)
+            done += a.project
+            autoQueue(a, a.endMs)
+        }
+        return done
+    }
+
+    /** Queues the next level of [finished]'s line in the same slot if auto is on and it is affordable. */
+    private fun autoQueue(finished: ActiveResearch, at: Long) {
+        if (!isAuto(finished.slot)) return
+        if (finished.slot >= slotsUnlocked) return
+        startAt(finished.project, bypass = true, slot = finished.slot, at = minOf(at, clock.now()), auto = true)
+    }
+
+    /** Management override: finish all running research immediately (no auto chaining). */
+    fun completeAllNow(): List<ResearchProject> {
+        val all = save.activeResearch.toList()
+        all.forEach { finish(it) }
+        return all.map { it.project }
+    }
+
+    /** Management override: unlock every slot for free. */
+    fun unlockAllSlots() { save.researchSlotsUnlocked = MAX_SLOTS }
+
+    private fun finish(a: ActiveResearch) {
+        save.activeResearch.remove(a)
+        save.lifetime.researchLevels++
+        save.lifetime.researchTimeMs += durationOf(a)
+        save.research[a.project.name] = maxOf(save.level(a.project), a.targetLevel).coerceAtMost(a.project.maxLevel)
+    }
+
+    /** Total levels across every non-retired line (for README / tests). */
+    fun totalLevels() = ResearchProject.entries.filter { !it.isRetired }.sumOf { it.maxLevel }
+}

@@ -4,13 +4,15 @@ package com.toasteralley.emberwatch.core
  * Simple data-driven event system that awards Mithril.
  * Engine / run-end code emits [GameEvent]s; [GameEvents.handle] maps each to a [StoneAward] using the
  * tables below. Awards with a non-null [StoneAward.onceKey] are paid at most once per save
- * (persisted in SaveData.awardedEvents); repeatable awards (boss kills) have no key.
+ * (persisted in SaveData.awardedEvents); repeatable awards (clearing a multiple of 100 waves) have no key.
  */
 sealed interface GameEvent {
     /** Best wave (any stage) went from [oldBest] to [newBest]. */
     data class BestWave(val oldBest: Int, val newBest: Int) : GameEvent
-    /** A Spiral Boss died on [stage]. */
+    /** A Spiral Boss died on [stage] (used for the First Spiral Boss achievement; no Mithril). */
     data class BossKill(val stage: Int) : GameEvent
+    /** Wave [wave] was cleared in a run (the run has reached wave + 1). Repeatable. */
+    data class WaveCleared(val wave: Int) : GameEvent
     /** Milestone #[index] (0-based) of [stage] was paid. */
     data class StageMilestone(val stage: Int, val index: Int) : GameEvent
     /** All milestones of [stage] are complete. */
@@ -33,9 +35,14 @@ object GameEvents {
     /** Every [WAVE_MILESTONE_STEP] waves of best wave pays [WAVE_MILESTONE_STONES], once each. */
     const val WAVE_MILESTONE_STEP = 100
     const val WAVE_MILESTONE_STONES = 10L
-    /** Spiral Boss: [BOSS_STONES_PER_STAGE] x stage per kill (repeatable). */
-    const val BOSS_STONES_PER_STAGE = 1L
-    /** Stage milestone: 5 x stage, once per milestone. */
+    /**
+     * Farmable Mithril: 1 each time a run clears a multiple of [FARM_WAVE_STEP] waves
+     * (reaching wave 101, 201, …). Independent of stage and Boss Frequency.
+     * Long-term rate: 50 Mithril per 5,000 waves.
+     */
+    const val FARM_WAVE_STEP = 100
+    const val FARM_MITHRIL = 1L
+    /** Retired: old flat Mithril per Gem/Ember milestone (5 × stage). Kept so settlement can subtract what was already paid. */
     const val STAGE_MILESTONE_STONES_PER_STAGE = 5L
     /** Stage clear (all milestones): 100 x stage, once per stage. */
     const val STAGE_CLEAR_STONES_PER_STAGE = 100L
@@ -44,9 +51,10 @@ object GameEvents {
         is GameEvent.BestWave -> ((e.oldBest / WAVE_MILESTONE_STEP + 1)..(e.newBest / WAVE_MILESTONE_STEP)).map { k ->
             StoneAward(WAVE_MILESTONE_STONES, "Best wave ${k * WAVE_MILESTONE_STEP}", "wave:${k * WAVE_MILESTONE_STEP}")
         }
-        is GameEvent.BossKill -> listOf(StoneAward(BOSS_STONES_PER_STAGE * e.stage.coerceAtLeast(1), "Spiral Boss", null))
-        is GameEvent.StageMilestone -> listOf(StoneAward(STAGE_MILESTONE_STONES_PER_STAGE * e.stage,
-            "Stage ${e.stage} milestone ${e.index + 1}", "stage:${e.stage}:m${e.index}"))
+        is GameEvent.BossKill -> emptyList()   // no longer pays Mithril (was 1 x stage per kill)
+        is GameEvent.WaveCleared -> if (e.wave > 0 && e.wave % FARM_WAVE_STEP == 0)
+            listOf(StoneAward(FARM_MITHRIL, "Wave ${e.wave}", null)) else emptyList()
+        is GameEvent.StageMilestone -> emptyList()   // Mithril moved to StageMithril (per-wave table)
         is GameEvent.StageClear -> listOf(StoneAward(STAGE_CLEAR_STONES_PER_STAGE * e.stage, "Stage ${e.stage} cleared", "stageclear:${e.stage}"))
         is GameEvent.Achievement -> listOf(StoneAward(e.achievement.stones, e.achievement.label, "ach:${e.achievement.name}"))
     }
@@ -73,4 +81,8 @@ object GameEvents {
     }
 
     fun handleAll(save: SaveData, events: List<GameEvent>): Long = events.sumOf { handle(save, it) }
+
+    /** Farmable Mithril for clearing waves 1..[wavesCleared] in one run (no one-time awards). */
+    fun farmableMithril(wavesCleared: Int): Long =
+        if (wavesCleared <= 0) 0L else (wavesCleared / FARM_WAVE_STEP).toLong() * FARM_MITHRIL
 }

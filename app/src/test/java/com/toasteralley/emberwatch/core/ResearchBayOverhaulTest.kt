@@ -1,0 +1,220 @@
+package com.toasteralley.emberwatch.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ResearchBayOverhaulTest {
+    private class FakeClock(var t: Long = 1_000_000L) : Clock { override fun now() = t }
+    private val H = 3_600_000L
+    private val DAY = 24 * H
+
+    private fun rich() = SaveData().apply { ember = 1e300; gems = 1_000_000; bestWave = 100_000 }
+
+    @Test fun deepLinesTotalThousandsOfLevels() {
+        for (u in Upgrade.entries) {
+            val p = WorkshopLabs.project(u)
+            assertTrue(p.isWorkshopLine)
+            assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
+            assertTrue("${u.name} depth", p.maxLevel in 25..100)
+            // Total extra workshop levels are the same as the old 10-level extensions.
+            assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
+            var prev = 0.0
+            for (l in 0 until p.maxLevel) {
+                val c = p.emberCost(l)
+                assertTrue(c.isFinite() && c > prev); prev = c
+                val d = p.durationMs(l)
+                assertTrue(d in 10 * 60_000L..7 * DAY)
+            }
+        }
+        val total = ResearchBay(SaveData()).totalLevels()
+        assertEquals(2_673, total)
+        assertEquals(2_260, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
+        assertFalse(ResearchProject.BAY_EXPANSION in ResearchProject.entries.filter { !it.isRetired })
+    }
+
+    @Test fun gameSpeedFoldedInUnchanged() {
+        val p = ResearchProject.GAME_SPEED
+        assertEquals(14, p.maxLevel)
+        assertEquals(ResearchTab.MAIN, p.tab)
+        for (l in 0 until 14) {
+            assertEquals(GameSpeeds.emberCost(l + 2), p.emberCost(l), 0.0)
+            assertEquals(GameSpeeds.durationMs(l + 2), p.durationMs(l))
+        }
+        assertEquals(ResearchTab.ASSAULT, WorkshopLabs.project(Upgrade.entries.first { it.tab == WorkshopTab.ASSAULT }).tab)
+    }
+
+    @Test fun slotsUnlockWithGemsInOrder() {
+        val s = SaveData().apply { gems = 2_450 }
+        val bay = ResearchBay(s, FakeClock())
+        assertEquals(1, bay.slotsUnlocked)
+        assertEquals(listOf(50L, 200L, 700L, 1500L), (1..4).map { ResearchBay.SLOT_PRICES[it] })
+        assertEquals(0L, ResearchBay.SLOT_PRICES[0])
+        for (expected in listOf(50L, 200L, 700L, 1500L)) {
+            assertEquals(expected, bay.nextSlotPrice())
+            val before = s.gems
+            assertTrue(bay.unlockNextSlot())
+            assertEquals(before - expected, s.gems)
+        }
+        assertEquals(5, bay.slotsUnlocked)
+        assertNull(bay.nextSlotPrice())
+        assertFalse(bay.unlockNextSlot())
+        assertEquals(0L, s.gems)
+        val poor = ResearchBay(SaveData().apply { gems = 49 })
+        assertFalse(poor.unlockNextSlot())
+    }
+
+    @Test fun oneProjectPerSlotAndPerLine() {
+        val s = rich()
+        val bay = ResearchBay(s, FakeClock())
+        val a = WorkshopLabs.project(Upgrade.entries[0]); val b = WorkshopLabs.project(Upgrade.entries[1])
+        assertEquals(ResearchBay.StartResult.Ok, bay.start(a))
+        assertTrue(bay.check(b) is ResearchBay.StartResult.Blocked)   // only slot 1
+        bay.unlockAllSlots()
+        assertTrue(bay.check(a) is ResearchBay.StartResult.Blocked)   // same line busy
+        assertTrue(bay.check(b, slot = 0) is ResearchBay.StartResult.Blocked)   // slot busy
+        assertEquals(ResearchBay.StartResult.Ok, bay.start(b, slot = 3))
+        assertEquals(b, bay.inSlot(3)!!.project)
+    }
+
+    @Test fun offlineCompletionAndProgress() {
+        val clock = FakeClock()
+        val s = rich()
+        val bay = ResearchBay(s, clock)
+        val p = WorkshopLabs.project(Upgrade.entries[0])
+        bay.start(p)
+        val a = bay.inSlot(0)!!
+        val d = a.endMs - a.startMs
+        assertEquals(0.0, bay.progress(a), 1e-9)
+        clock.t += d / 2
+        assertEquals(0.5, bay.progress(a), 1e-3)
+        assertTrue(bay.tick().isEmpty())
+        clock.t += 30 * DAY   // app closed for a month
+        assertEquals(listOf(p), bay.tick())
+        assertEquals(1, s.level(p))
+    }
+
+    @Test fun clockBackwardsAndOverflowAreSafe() {
+        val clock = FakeClock(10 * DAY)
+        val s = rich()
+        val bay = ResearchBay(s, clock)
+        val p = WorkshopLabs.project(Upgrade.entries[0])
+        bay.start(p)
+        val d = bay.inSlot(0)!!.let { it.endMs - it.startMs }
+        clock.t -= 5 * DAY   // user winds the clock back
+        assertEquals(d, bay.remainingMs(bay.inSlot(0)!!))
+        bay.tick()
+        val a = bay.inSlot(0)!!
+        assertEquals(clock.t, a.startMs)
+        assertEquals(d, a.endMs - a.startMs)
+        clock.t += d
+        bay.tick(); assertEquals(1, s.level(p))
+        assertEquals(Long.MAX_VALUE, ResearchBay.satAdd(Long.MAX_VALUE - 5, 100))
+        val huge = ActiveResearch(p, 2, Long.MAX_VALUE - 10, Long.MAX_VALUE, 0)
+        assertTrue(bay.remainingMs(huge) >= 0)
+        assertTrue(bay.progress(huge) in 0.0..1.0)
+    }
+
+    @Test fun rushPricingAndFullFinish() {
+        assertEquals(0L, ResearchBay.rushPrice(0))
+        assertEquals(1L, ResearchBay.rushPrice(1))
+        assertEquals(4L, ResearchBay.rushPrice(H))
+        assertEquals(82L, ResearchBay.rushPrice(DAY))
+        assertEquals(521L, ResearchBay.rushPrice(7 * DAY))
+        assertEquals(750L, ResearchBay.rushPrice(365 * DAY))
+        var prev = 0L
+        for (m in 1..(7 * 24 * 60) step 37) { val r = ResearchBay.rushPrice(m * 60_000L); assertTrue(r >= prev); prev = r }
+
+        val clock = FakeClock()
+        val s = rich().apply { gems = 1_000 }
+        val bay = ResearchBay(s, clock)
+        val p = WorkshopLabs.project(Upgrade.entries[0])
+        bay.start(p)
+        val price = bay.rushPrice(0)
+        assertEquals(ResearchBay.rushPrice(bay.remainingMs(bay.inSlot(0)!!)), price)
+        assertTrue(bay.rush(0))
+        assertEquals(1_000 - price, s.gems)
+        assertEquals(1, s.level(p))
+        assertNull(bay.inSlot(0))
+        assertFalse(bay.rush(0))
+        val broke = rich().apply { gems = 0 }
+        val b2 = ResearchBay(broke, clock); b2.start(p)
+        assertFalse(b2.rush(0)); assertEquals(0, broke.level(p))
+    }
+
+    @Test fun autoResearchChainsOfflineAndStopsWhenUnaffordable() {
+        val clock = FakeClock()
+        val p = WorkshopLabs.project(Upgrade.entries[0])
+        val s = SaveData().apply { bestWave = 100_000 }
+        val bay = ResearchBay(s, clock)
+        // Afford exactly the first three levels.
+        s.ember = (0..2).sumOf { bay.cost(p, it) }
+        bay.setAuto(0, true)
+        assertTrue(bay.isAuto(0))
+        bay.start(p)
+        clock.t += 365 * DAY
+        bay.tick()
+        assertEquals(3, s.level(p))
+        assertNull(bay.inSlot(0))
+        // Auto off: no requeue.
+        val s2 = rich(); val b2 = ResearchBay(s2, clock)
+        b2.start(p); clock.t += 365 * DAY; b2.tick()
+        assertEquals(1, s2.level(p)); assertNull(b2.inSlot(0))
+        // Auto on with rush: next level queued straight away.
+        val s3 = rich(); val b3 = ResearchBay(s3, clock); b3.setAuto(0, true)
+        b3.start(p); assertTrue(b3.rush(0))
+        assertEquals(2, b3.inSlot(0)!!.targetLevel)
+    }
+
+    @Test fun metaLabsMath() {
+        val sp = ResearchProject.RESEARCH_SPEED; val dc = ResearchProject.RESEARCH_DISCOUNT
+        assertEquals(99, sp.maxLevel); assertEquals(99, dc.maxLevel)
+        assertEquals(ResearchTab.MAIN, sp.tab); assertEquals(ResearchTab.MAIN, dc.tab)
+        assertEquals(2.98, sp.effect(99), 1e-9)
+        assertEquals(0.703, dc.effect(99), 1e-9)
+        val s = SaveData().apply { research[sp.name] = 99; research[dc.name] = 99 }
+        val bay = ResearchBay(s)
+        val line = WorkshopLabs.project(Upgrade.entries[0])
+        assertEquals((line.durationMs(5) / 2.98).toLong(), bay.duration(line, 5))
+        assertEquals(kotlin.math.floor(line.emberCost(5) * 0.703), bay.cost(line, 5), 0.0)
+        // Neither discounts or speeds up itself.
+        assertEquals(sp.durationMs(50), bay.duration(sp, 50))
+        assertEquals(dc.emberCost(50), bay.cost(dc, 50), 0.0)
+        assertTrue(bay.cost(sp, 50) < sp.emberCost(50))
+        assertTrue(bay.duration(dc, 50) < dc.durationMs(50))
+    }
+
+    @Test fun v10MigrationKeepsExtensionProgressAndSlots() {
+        for (old in 0..10) {
+            val s = SaveData()
+            for (u in Upgrade.entries) s.research[WorkshopLabs.project(u).name] = old
+            val before = Upgrade.entries.associateWith { u -> u.maxLevel + old * WorkshopLabs.legacyExtrasPerLevel(u) }
+            SaveMigrations.migrateResearchV11(s)
+            SaveMigrations.normalize(s)
+            for (u in Upgrade.entries) assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
+            if (old == 10) for (u in Upgrade.entries) assertEquals(WorkshopLabs.lineLevels(u), s.level(WorkshopLabs.project(u)))
+        }
+        val dmg = WorkshopLabs.project(Upgrade.DAMAGE)
+        val s = SaveData().apply {
+            research[dmg.name] = 5
+            research[ResearchProject.BAY_EXPANSION.name] = 1
+            research[ResearchProject.GAME_SPEED.name] = 7
+            ember = 0.0
+            activeResearch += ActiveResearch(ResearchProject.GAME_SPEED, 8, 10, 20)
+            activeResearch += ActiveResearch(ResearchProject.BAY_EXPANSION, 2, 10, 20)
+            activeResearch += ActiveResearch(WorkshopLabs.project(Upgrade.HULL_INTEGRITY), 4, 10, 30)
+        }
+        SaveMigrations.migrateResearchV11(s); SaveMigrations.normalize(s)
+        assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.DAMAGE, 5), s.level(dmg))
+        assertEquals(3, s.researchSlotsUnlocked)   // 2 base + 1 Bay Expansion
+        assertEquals(7, s.level(ResearchProject.GAME_SPEED))
+        assertEquals(ResearchProject.BAY_EXPANSION.emberCost(1), s.ember, 0.0)   // in-flight Bay Expansion refunded
+        assertEquals(listOf(ResearchProject.GAME_SPEED, WorkshopLabs.project(Upgrade.HULL_INTEGRITY)), s.activeResearch.map { it.project })
+        assertEquals(listOf(0, 1), s.activeResearch.map { it.slot })
+        assertEquals(8, s.activeResearch[0].targetLevel)
+        assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.HULL_INTEGRITY, 4), s.activeResearch[1].targetLevel)
+        assertEquals(11, SaveData.CURRENT_VERSION)
+    }
+}

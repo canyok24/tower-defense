@@ -9,15 +9,19 @@ object SystemClock : Clock { override fun now() = System.currentTimeMillis() }
 
 private const val MIN = 60_000L
 private const val HOUR = 60 * MIN
+private const val MAX_LINE_MS = 7 * 24 * HOUR
+private const val WORKSHOP_LINE_BASE_EMBER = 1_000.0
 
 /**
- * Research Bay projects. Costs are Ember + real
- * wall-clock time. [gateWave] is the best wave needed before a project appears.
+ * Research Bay lines. Every level costs Ember up front plus real wall-clock time.
+ * [gateWave] is the best wave needed before a line appears. Workshop research
+ * lines (`*_EXT`, one per ASSAULT / SHIELD / LEDGER upgrade) are deep: their
+ * length comes from [WorkshopLabs.lineLevels]. Enum names are save keys; never rename.
  */
 enum class ResearchProject(
     val label: String,
-    val description: String,
-    val maxLevel: Int,
+    private val baseDescription: String,
+    private val baseMaxLevel: Int,
     val gateWave: Int,
 ) {
     LIGHT_SPEED_SHOTS("Light Speed Shots",
@@ -29,10 +33,20 @@ enum class ResearchProject(
     PROJECTILE_VELOCITY("Projectile Velocity", "+12% shot speed per level (after Light Speed: +3% fire rate per level)", 10, 4),
     BOUNTY_BONUS("Ember Ledger", "+4% Ember per level (multiplies all Ember income)", 30, 8),
     CORE_YIELD("Ember Siphon", "+10% Ember per level", 20, 12),
-    BAY_EXPANSION("Bay Expansion", "+1 concurrent research slot", 2, 20),
+    /** Retired in v11 (slots are bought with Gems). Kept so old saves parse; v11 turns its levels into slots. */
+    BAY_EXPANSION("Bay Expansion", "Retired: research slots are now unlocked with Gems", 2, 20),
     /** 14 levels: L1 = 2x … L14 = 15x. 1x is always free (L0). Only one level runs at a time. */
     GAME_SPEED("Game Speed",
         "Each level unlocks the next game-speed button (level 1 = 2x, …, level 14 = 15x). 1x is always free.", 14, 0),
+    /** Meta lab: +0.02x research speed per level (x2.98 at 99). Does not speed up its own levels. */
+    RESEARCH_SPEED("Research Speed",
+        "+0.02x research speed per level (x2.98 at max). Does not speed up its own levels.", 99, 0),
+    /** Meta lab: -0.3% Ember cost per level (-29.7% at 99). Does not discount its own levels. */
+    RESEARCH_DISCOUNT("Research Discount",
+        "-0.3% research Ember cost per level (-29.7% at max). Does not discount its own levels.", 99, 0),
+    /** 5 levels: L1 = boss every 9 waves … L5 = every 5. L0 (unresearched) stays every 10. */
+    BOSS_FREQUENCY("Boss Frequency",
+        "Each level makes the Spiral Boss appear one wave sooner (L0 = every 10 waves, L5 = every 5).", 5, 10),
     // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Damage Extension",
         "Raises the Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
@@ -145,17 +159,50 @@ enum class ResearchProject(
     ENEMY_BULK_SKIP_EXT("Enemy Bulk Skip Extension",
         "Raises the Enemy Bulk Skip workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15);
 
-    fun emberCost(level: Int): Double = when (this) {
-        LIGHT_SPEED_SHOTS -> 3_000_000.0
-        BAY_EXPANSION -> 250_000.0 * 8.0.pow(level)
-        GAME_SPEED -> GameSpeeds.emberCost(level + 2)   // researching L (0-based) unlocks speed (L+2)x
+    /** True for the 55 Workshop research lines. */
+    val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
+    val isRetired: Boolean get() = this == BAY_EXPANSION
+    val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT
+
+    val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) } ?: baseMaxLevel
+
+    val description: String get() = WorkshopLabs.upgradeOf(this)?.let { u ->
+        "Deep research: each of ${WorkshopLabs.lineLevels(u)} levels adds +${WorkshopLabs.extrasPerLevel(u)} " +
+            "${u.label} Workshop levels past the base cap of ${u.maxLevel}."
+    } ?: baseDescription
+
+    /** Research Bay tab this line is listed under. */
+    val tab: ResearchTab get() = WorkshopLabs.upgradeOf(this)?.let { ResearchTab.valueOf(it.tab.name) } ?: ResearchTab.MAIN
+
+    /**
+     * Base Ember cost of researching level [level] -> [level] + 1, before Research Discount.
+     * Workshop lines: 1,000 x g^L with g chosen so the last level of any line costs 1e9x the first
+     * (escalating, finite at every level). Meta labs: 20,000 / 25,000 x 1.17^L.
+     */
+    fun emberCost(level: Int): Double = when {
+        this == LIGHT_SPEED_SHOTS -> 3_000_000.0
+        this == BAY_EXPANSION -> 250_000.0 * 8.0.pow(level)
+        this == GAME_SPEED -> GameSpeeds.emberCost(level + 2)   // researching L (0-based) unlocks speed (L+2)x
+        this == RESEARCH_SPEED -> floor(20_000.0 * 1.17.pow(level))
+        this == RESEARCH_DISCOUNT -> floor(25_000.0 * 1.17.pow(level))
+        this == BOSS_FREQUENCY -> BossFrequency.emberCost(level)
+        isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
     }
 
-    fun durationMs(level: Int): Long = when (this) {
-        LIGHT_SPEED_SHOTS -> 20 * HOUR
-        BAY_EXPANSION -> (12 + 12 * level) * HOUR
-        GAME_SPEED -> GameSpeeds.durationMs(level + 2)
+    /**
+     * Base duration of level [level] -> [level] + 1, before Research Speed.
+     * Workshop lines: 10 min at L0 growing geometrically to 7 days at the last level.
+     * Meta labs: 30 min x 1.06^L (about 6.3 days at L98).
+     */
+    fun durationMs(level: Int): Long = when {
+        this == LIGHT_SPEED_SHOTS -> 20 * HOUR
+        this == BAY_EXPANSION -> (12 + 12 * level) * HOUR
+        this == GAME_SPEED -> GameSpeeds.durationMs(level + 2)
+        this == BOSS_FREQUENCY -> BossFrequency.durationMs(level)
+        isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
+        isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
+            .toLong().coerceIn(10 * MIN, MAX_LINE_MS)
         else -> (baseMinutes() * 1.32.pow(level) * MIN).toLong().coerceAtMost(72 * HOUR)
     }
 
@@ -181,6 +228,9 @@ enum class ResearchProject(
         CORE_YIELD -> 1 + 0.10 * level
         BAY_EXPANSION -> level.toDouble()
         GAME_SPEED -> (1 + level).toDouble()   // max unlocked speed multiplier
+        RESEARCH_SPEED -> 1 + 0.02 * level.coerceIn(0, 99)
+        RESEARCH_DISCOUNT -> 1 - 0.003 * level.coerceIn(0, 99)
+        BOSS_FREQUENCY -> BossFrequency.interval(level).toDouble()
         else -> level.toDouble()               // workshop cap-extension level
     }
 
@@ -216,6 +266,44 @@ enum class ResearchProject(
  * Pre-v8 saves had one project per speed (`GAME_SPEED_2X` … `GAME_SPEED_15X`);
  * [SaveMigrations] folds those into this single level.
  */
+/**
+ * Boss Frequency research. Level 0 (the default for every existing save) keeps the
+ * historical "every 10 waves" schedule. Each level shortens the gap by one wave,
+ * down to every 5 at level 5. Ember costs escalate like the early Game Speed chain
+ * but sit a little higher, because more bosses means more loot.
+ */
+object BossFrequency {
+    const val MAX_LEVEL = 5
+    const val DEFAULT_INTERVAL = 10
+    const val MIN_INTERVAL = 5
+    val PROJECT: ResearchProject get() = ResearchProject.BOSS_FREQUENCY
+
+    fun interval(level: Int): Int =
+        (DEFAULT_INTERVAL - level.coerceIn(0, MAX_LEVEL)).coerceAtLeast(MIN_INTERVAL)
+
+    fun interval(save: SaveData): Int = interval(save.level(PROJECT))
+
+    /** Base Ember cost of researching level [level] -> [level] + 1, before Research Discount. */
+    fun emberCost(level: Int): Double = when (level.coerceAtLeast(0)) {
+        0 -> 500_000.0
+        1 -> 1_500_000.0
+        2 -> 4_000_000.0
+        3 -> 10_000_000.0
+        else -> 25_000_000.0
+    }
+
+    /** Base duration of level [level] -> [level] + 1 (1 day, 2 days, …, 5 days), before Research Speed. */
+    fun durationMs(level: Int): Long = (level + 1).coerceIn(1, MAX_LEVEL) * GameSpeeds.DAY_MS
+
+    fun rowDescription(save: SaveData): String {
+        val lvl = save.level(PROJECT).coerceIn(0, MAX_LEVEL)
+        val current = interval(lvl)
+        if (lvl >= MAX_LEVEL) return "Boss Frequency — every $current waves (complete)."
+        val next = interval(lvl + 1)
+        return "Boss Frequency — every $current waves; next: every $next waves."
+    }
+}
+
 object GameSpeeds {
     const val DAY_MS = 24L * 60 * 60 * 1000
     const val MAX_LEVEL = 14
@@ -303,62 +391,5 @@ object GameSpeeds {
     }
 }
 
-/** Research Bay logic over a [SaveData]. Pure Kotlin; persistence is the caller's job. */
-class ResearchBay(private val save: SaveData, private val clock: Clock = SystemClock) {
-    companion object { const val BASE_SLOTS = 2 }
-
-    val slots: Int get() = BASE_SLOTS + save.level(ResearchProject.BAY_EXPANSION)
-
-    fun isActive(p: ResearchProject) = save.activeResearch.any { it.project == p }
-
-    fun gateOpen(p: ResearchProject, bypass: Boolean) = bypass || save.bestWave >= p.gateWave
-
-    sealed interface StartResult {
-        data object Ok : StartResult
-        data class Blocked(val reason: String) : StartResult
-    }
-
-    fun check(p: ResearchProject, bypass: Boolean = false): StartResult {
-        val lvl = save.level(p)
-        return when {
-            lvl >= p.maxLevel -> StartResult.Blocked("Maxed")
-            isActive(p) -> StartResult.Blocked("In progress")
-            !gateOpen(p, bypass) -> StartResult.Blocked("Reach wave ${p.gateWave}")
-            save.activeResearch.size >= slots -> StartResult.Blocked("All slots busy")
-            save.ember < p.emberCost(lvl) -> StartResult.Blocked("Need Ember")
-            else -> StartResult.Ok
-        }
-    }
-
-    fun start(p: ResearchProject, bypass: Boolean = false): StartResult {
-        val r = check(p, bypass)
-        if (r != StartResult.Ok) return r
-        val lvl = save.level(p)
-        save.ember -= p.emberCost(lvl)
-        val now = clock.now()
-        save.activeResearch += ActiveResearch(p, lvl + 1, now, now + p.durationMs(lvl))
-        return r
-    }
-
-    fun remainingMs(a: ActiveResearch) = (a.endMs - clock.now()).coerceAtLeast(0)
-
-    /** Completes every finished timer. Returns the projects completed. */
-    fun tick(): List<ResearchProject> {
-        val now = clock.now()
-        val done = save.activeResearch.filter { it.endMs <= now }
-        done.forEach { finish(it) }
-        return done.map { it.project }
-    }
-
-    /** Management override: finish all running research immediately. */
-    fun completeAllNow(): List<ResearchProject> {
-        val all = save.activeResearch.toList()
-        all.forEach { finish(it) }
-        return all.map { it.project }
-    }
-
-    private fun finish(a: ActiveResearch) {
-        save.activeResearch.remove(a)
-        save.research[a.project.name] = maxOf(save.level(a.project), a.targetLevel)
-    }
-}
+/** Research Bay screen tabs. MAIN holds Game Speed, the meta labs and the classic projects. */
+enum class ResearchTab(val label: String) { MAIN("MAIN"), ASSAULT("ASSAULT"), SHIELD("SHIELD"), LEDGER("LEDGER") }

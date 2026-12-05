@@ -16,11 +16,25 @@ class EmberwatchApp : Application() {
     lateinit var save: SaveData; private set
     lateinit var billing: BillingManager; private set
 
+    val sessions = com.toasteralley.emberwatch.core.SessionTracker { save.lifetime.r4 }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
         saveStore = SaveStore(this)
         save = saveStore.load()                       // never throws: a bad save falls back to defaults (see SaveStore.load)
+        // A run whose process died while backgrounded left a lifetime snapshot; adopt it once.
+        if (com.toasteralley.emberwatch.core.StatsRecovery.recover(save)) saveStore.save(save)
+        // Sessions: first activity started -> last activity stopped (Habits > Sessions).
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(a: android.app.Activity) { sessions.onStart(System.currentTimeMillis()) }
+            override fun onActivityStopped(a: android.app.Activity) { if (sessions.onStop(System.currentTimeMillis())) persist() }
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
+            override fun onActivityResumed(a: android.app.Activity) {}
+            override fun onActivityPaused(a: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+            override fun onActivityDestroyed(a: android.app.Activity) {}
+        })
         billing = BillingManager(this, EntitlementStore(this))
         billing.stoneGrant = { token, ids -> com.toasteralley.emberwatch.core.StonePacks.grant(save, token, ids).also { if (it > 0) persist() } }
         // Billing is optional: a failure here must never stop the game from starting.

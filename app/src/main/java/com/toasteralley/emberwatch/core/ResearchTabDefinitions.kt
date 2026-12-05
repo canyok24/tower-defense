@@ -123,6 +123,7 @@ class MasteryLab(private val save: SaveData, private val clock: Clock = SystemCl
         if (r != StartResult.Ok) return r
         val lvl = save.level(m)
         save.ember -= m.emberCost(lvl)
+        save.lifetime.spendEmber(EmberSpend.MASTERY, m.emberCost(lvl))
         val now = clock.now()
         save.activeMastery += ActiveMastery(m, lvl + 1, now, now + m.durationMs(lvl))
         return r
@@ -147,6 +148,7 @@ class MasteryLab(private val save: SaveData, private val clock: Clock = SystemCl
 
     private fun finish(a: ActiveMastery) {
         save.activeMastery.remove(a)
+        save.lifetime.masteryLevels++
         save.masteries[a.mastery.name] = maxOf(save.level(a.mastery), a.targetLevel).coerceAtMost(a.mastery.maxLevel)
     }
 }

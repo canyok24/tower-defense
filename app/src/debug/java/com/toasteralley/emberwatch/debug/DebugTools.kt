@@ -23,7 +23,7 @@ object DebugTools {
     fun openInGame(activity: Activity, hooks: InGameDebug) {
         if (!BuildConfig.DEBUG) { hooks.resume(); return }
         val items = arrayOf("+1 wave", "+10 waves", "Jump to wave N…", "Force-spawn Spiral Boss",
-            "God mode: ${if (hooks.godMode()) "ON → turn off" else "OFF → turn on"}", "+1M cash", "Full heal", "Trigger an Ultimate now…")
+            "God mode: ${if (hooks.godMode()) "ON → turn off" else "OFF → turn on"}", "+1M cash", "Full heal", "Trigger an Ultimate now…", "Open Stats")
         AlertDialog.Builder(activity).setTitle("Management override")
             .setItems(items) { _, which ->
                 when (which) {
@@ -40,6 +40,7 @@ object DebugTools {
                         }.setOnCancelListener { hooks.resume() }.show()
                         return@setItems
                     }
+                    8 -> { hooks.resume(); hooks.openStats(); return@setItems }
                 }
                 hooks.resume()
             }

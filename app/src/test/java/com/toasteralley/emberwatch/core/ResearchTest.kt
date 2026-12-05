@@ -40,7 +40,7 @@ class ResearchTest {
         bay.start(ResearchProject.STARTING_CASH)
         s.bestWave = 50
         bay.start(ResearchProject.LAB_DAMAGE)
-        assertTrue(bay.check(ResearchProject.LAB_HEALTH) is ResearchBay.StartResult.Blocked) // 2 slots busy
+        assertTrue(bay.check(ResearchProject.LAB_HEALTH) is ResearchBay.StartResult.Blocked) // the one free slot is busy (slots 2-5 cost Gems)
         bay.completeAllNow()
         assertEquals(1, s.level(ResearchProject.STARTING_CASH))
         assertTrue(s.activeResearch.isEmpty())

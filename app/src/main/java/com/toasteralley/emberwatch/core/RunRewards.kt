@@ -11,15 +11,16 @@ object RunRewards {
         val oldBest = save.bestWave
         save.totalRuns++
         if (waveReached > save.bestWave) save.bestWave = waveReached
-        val claimedBefore = Stages.claimed(save, stage)
         val wasComplete = Stages.isComplete(save, stage)
         val r = Stages.recordWave(save, stage, (waveReached - 1).coerceAtLeast(0))
-        // Stone events (GameEvents): best-wave milestones, stage milestones / clear, achievements.
+        // Stone events: best-wave milestones, stage clear, achievements; Mithril stage table is separate.
         val events = ArrayList<GameEvent>()
         events += GameEvent.BestWave(oldBest, save.bestWave)
-        for (i in claimedBefore until Stages.claimed(save, stage)) events += GameEvent.StageMilestone(stage, i)
         if (!wasComplete && Stages.isComplete(save, stage)) events += GameEvent.StageClear(stage)
         events += GameEvents.checkAchievements(save)
-        return r.copy(stones = GameEvents.handleAll(save, events))
+        val stageMithril = StageMithril.grantReached(save, stage)
+        save.lifetime.stageMithrilEarned += stageMithril
+        val stones = GameEvents.handleAll(save, events) + stageMithril
+        return r.copy(stones = stones)
     }
 }
