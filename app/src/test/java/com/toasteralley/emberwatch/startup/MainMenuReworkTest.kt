@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.util.ReflectionHelpers
 
-/** 1.3.8: Battle starts at once; stage chips above it; Settings and Workshop are pop-ups on the menu. */
+/** 1.3.9: Battle starts at once; a single-stage up/down selector sits above it; Settings and Workshop are pop-ups on the menu. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class MainMenuReworkTest {
@@ -43,10 +43,13 @@ class MainMenuReworkTest {
     private fun MainMenuActivity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
     private fun unlockStage2() { save.stageBestWave[1] = StageDefinitions.get(2).unlockWave }
 
+    private fun MainMenuActivity.shownStage(): String = (v("stageLabel") as TextView).text.toString()
+
     @Test(timeout = 60_000) fun battleLaunchesGameDirectlyWithTheSelectedStageAndNoDialog() {
         unlockStage2()
         val a = menu()
-        a.v("stage:2").performClick()
+        a.v("stageUp").performClick()
+        assertEquals("STAGE 2", a.shownStage())
         a.v("battle").performClick()
         assertNull("no dialog after Battle", ShadowDialog.getLatestDialog()?.takeIf { it.isShowing })
         val started = shadowOf(a).nextStartedActivity
@@ -60,25 +63,55 @@ class MainMenuReworkTest {
     @Test(timeout = 60_000) fun stageSelectionPersistsInTheSave() {
         unlockStage2()
         val a = menu()
-        a.v("stage:2").performClick()
-        assertTrue(a.v("stage:2").isSelected); assertFalse(a.v("stage:1").isSelected)
+        a.v("stageUp").performClick()
+        assertEquals("STAGE 2", a.shownStage())
         val disk = SaveStore(ctx).load()
         assertEquals(2, disk.selectedStage)
         ReflectionHelpers.setField(EmberwatchApp.instance, "save", disk)
-        assertTrue(menu().v("stage:2").isSelected)
+        assertEquals("STAGE 2", menu().shownStage())
     }
 
-    @Test(timeout = 60_000) fun lockedStagesCannotBeSelectedAndExplainTheirUnlock() {
+    @Test(timeout = 60_000) fun onlyTheSelectedStageIsShown() {
         val a = menu()
-        assertTrue(a.v("stage:3").alpha < 1f)
-        a.v("stage:3").performClick()
+        assertNotNull(a.v("stageSelector"))
+        assertEquals("STAGE 1", a.shownStage())
+        assertNull("no chip row", a.window.decorView.findViewWithTag("stageChips"))
+        for (n in 1..5) assertNull("stage chip $n should not be shown", a.window.decorView.findViewWithTag("stage:$n"))
+    }
+
+    @Test(timeout = 60_000) fun arrowsStepWithoutWrappingAndAreDimmedAtTheEnds() {
+        val a = menu()
+        assertFalse("down disabled on stage 1", a.v("stageDown").isEnabled)
+        assertTrue(a.v("stageUp").isEnabled)
+        assertTrue("48 dp touch target", a.v("stageUp").minimumHeight >= a.resources.displayMetrics.density * 48 - 0.5f)
+        assertEquals("Next stage", a.v("stageUp").contentDescription.toString())
+        assertEquals("Previous stage", a.v("stageDown").contentDescription.toString())
+        a.v("stageDown").performClick()
         assertEquals(1, save.selectedStage)
-        assertTrue(a.v("stage:1").isSelected)
+        repeat(4) { a.v("stageUp").performClick() }
+        assertEquals("STAGE 5", a.shownStage()); assertEquals(5, save.selectedStage)
+        assertFalse("up disabled on stage 5", a.v("stageUp").isEnabled)
+        assertTrue(a.v("stageDown").isEnabled)
+        a.v("stageUp").performClick()
+        assertEquals(5, save.selectedStage)
+        a.v("stageDown").performClick()
+        assertEquals("STAGE 4", a.shownStage())
+    }
+
+    @Test(timeout = 60_000) fun lockedStagesCanBeSteppedToButBattleIsDisabled() {
+        val a = menu()
+        a.v("stageUp").performClick(); a.v("stageUp").performClick()
+        assertEquals(3, save.selectedStage)
+        assertEquals("STAGE 3", a.shownStage())
+        assertTrue(a.v("stageLabel").alpha < 1f)
         val note = (a.v("stageInfo") as TextView).text.toString()
         assertTrue(note, note.contains("Stage 3 unlocks at wave ${StageDefinitions.get(3).unlockWave}"))
-        assertNull(ShadowDialog.getLatestDialog()?.takeIf { it.isShowing })
+        assertFalse("Battle disabled on a locked stage", a.v("battle").isEnabled)
         a.v("battle").performClick()
-        assertEquals(1, save.selectedStage)
+        assertNull("locked Battle must not start a run", shadowOf(a).nextStartedActivity)
+        assertEquals(3, save.selectedStage)
+        val disk = SaveStore(ctx).load()
+        assertEquals("locked selection persists", 3, disk.selectedStage)
     }
 
     @Test(timeout = 60_000) fun settingsOpensAsPopUpOnTheSameActivityAndCloses() {

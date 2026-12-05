@@ -8,6 +8,9 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.9**
+- Main menu stage selector: only the current stage is shown, with up and down arrows to step through stages 1–5 (no wrap; the end arrow is dimmed). Locked stages can be stepped to and are shown dimmed with their unlock condition; Battle is disabled until an unlocked stage is selected.
+
 **1.3.8**
 - Main menu: Battle starts the selected stage immediately (no pop-up or wave selection). Stage 1–5 chips sit above Battle; locked stages are dimmed and show their unlock condition. Best wave and multipliers are under the chips, with a Milestones link. The gear opens Settings as a pop-up; a Workshop button under Battle opens the ASSAULT / SHIELD / LEDGER pop-up. Both close with X, back, or a tap outside.
 
@@ -20,7 +23,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - **Spiral Boss every 10 waves.** It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Ember reward is `50 × (wave ÷ 10)`, times the full Ember multiplier. That Ember is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Gems. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
 - Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x). Each frame also has a 10 ms step budget: a very slow device plays in slow motion instead of falling behind and freezing the UI.
-- **5 Stages** (24 planned for a later update), chosen with the Stage 1–5 chips above Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Ember multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
+- **5 Stages** (24 planned for a later update), chosen with the up/down stage selector above Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Ember multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
 
 **Mobs: simple shapes, difficulty comes from behaviour**
 - There are 20 shapes, each a cached unit-size `Path`: pentagon, hexagon, heptagon, octagon, nonagon, decagon, star, crescent, cross, arrowhead, chevron, parallelogram, trapezoid, ellipse, rounded rectangle, ring, heart, clover, yin-yang and spiral. Circle, square, triangle and diamond are never used, and a unit test enforces this.

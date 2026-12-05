@@ -28,8 +28,9 @@ import com.toasteralley.emberwatch.debug.DebugTools
 import kotlinx.coroutines.launch
 
 /**
- * Hub: title, balances, an always-visible stage selector (Stage 1-5 chips with best wave and a
- * Milestones link), and a single Battle button that starts the selected stage immediately.
+ * Hub: title, balances, an always-visible single-stage selector (up/down arrows; only the
+ * selected stage is shown, with best wave and a Milestones link), and a single Battle button
+ * that starts the selected unlocked stage immediately.
  * The gear opens Settings as a pop-up panel on this screen. A Workshop button under Battle
  * opens the ASSAULT / SHIELD / LEDGER pop-up.
  *
@@ -44,8 +45,6 @@ class MainMenuActivity : AppCompatActivity() {
     private var gearDownAt = 0L
     private lateinit var settingsPanel: SettingsPanel
     private lateinit var workshopPanel: WorkshopPanel
-    /** Small note under the chips (unlock condition after tapping a locked stage). */
-    private var stageNote: String? = null
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -117,11 +116,17 @@ class MainMenuActivity : AppCompatActivity() {
             "Ember multiplier x${NumberFormat.compact(app.displayEmberMultiplier(now))}",
             13f, Palette.TEXT_DIM).apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(16)) })
         addStageSelector()
-        content.addView(emberButton(getString(R.string.battle)) { battle() }.apply {
+        val unlocked = Stages.isUnlocked(save, save.selectedStage, app.bypassGates)
+        content.addView(emberButton(if (unlocked) getString(R.string.battle) else "Locked", unlocked) { battle() }.apply {
             textSize = 20f; tag = "battle"
-            background = roundedBg(Palette.CORAL_DIM, Palette.CORAL, dp(12).toFloat())
+            contentDescription = if (unlocked) getString(R.string.battle) else "Battle, locked"
+            background = roundedBg(
+                if (unlocked) Palette.CORAL_DIM else Palette.BG_PANEL,
+                if (unlocked) Palette.CORAL else Palette.STEEL,
+                dp(12).toFloat(),
+            )
         }, LinearLayout.LayoutParams(dp(280), dp(60)).apply { topMargin = dp(16) })
-        // Secondary, outline-only: keeps Battle and the stage chips as the focus.
+        // Secondary, outline-only: keeps Battle and the stage selector as the focus.
         content.addView(label("Workshop", 15f, Palette.STEEL_LIGHT, bold = true).apply {
             gravity = Gravity.CENTER; tag = "workshop"; contentDescription = "Open Workshop"
             background = roundedBg(0x00000000, Palette.STEEL, dp(10).toFloat())
@@ -129,44 +134,51 @@ class MainMenuActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(dp(180), dp(44)).apply { topMargin = dp(12) })
     }
 
-    /** Battle starts the selected stage at once: no dialog, no stage or wave sheet. */
+    /** Battle starts the selected unlocked stage at once: no dialog, no stage or wave sheet. */
     private fun battle() {
-        save.selectedStage = save.selectedStage.coerceIn(1, Stages.highestUnlocked(save, app.bypassGates))
+        val n = save.selectedStage.coerceIn(1, StageDefinitions.STAGE_COUNT)
+        if (!Stages.isUnlocked(save, n, app.bypassGates)) return
+        save.selectedStage = n
         app.persist()
         startActivity(Intent(this, GameActivity::class.java))
     }
 
-    /** Stage 1-5 chips (outline style) above Battle; locked ones are dimmed and explain their unlock. */
+    /**
+     * A single-stage selector above Battle: only the current stage is shown, with up/down
+     * arrows (no wrap). Locked stages can be stepped to; they are dimmed and Battle is disabled.
+     */
     private fun addStageSelector() {
-        val max = Stages.highestUnlocked(save, app.bypassGates)
-        if (save.selectedStage !in 1..max) { save.selectedStage = save.selectedStage.coerceIn(1, max); app.persist() }
-        content.addView(label("STAGE", 11f, Palette.STEEL_LIGHT, bold = true).apply { gravity = Gravity.CENTER; letterSpacing = 0.2f })
-        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; tag = "stageChips" }
-        for (n in 1..StageDefinitions.STAGE_COUNT) {
-            val unlocked = Stages.isUnlocked(save, n, app.bypassGates)
-            val selected = n == save.selectedStage
-            chips.addView(label("$n", 17f, if (selected) Palette.TEXT else if (unlocked) Palette.STEEL_LIGHT else Palette.TEXT_DIM, bold = selected).apply {
-                gravity = Gravity.CENTER; tag = "stage:$n"
-                contentDescription = "Stage $n" + (if (!unlocked) ", locked" else "") + (if (selected) ", selected" else "")
-                isSelected = selected
-                alpha = if (unlocked) 1f else 0.4f
-                background = roundedBg(if (selected) Palette.CORAL_DIM else 0x00000000, if (selected) Palette.CORAL else Palette.STEEL, dp(10).toFloat())
-                setOnClickListener {
-                    if (unlocked) { save.selectedStage = n; stageNote = null; app.persist() }
-                    else stageNote = "Stage $n unlocks at wave ${StageDefinitions.get(n).unlockWave} on Stage ${n - 1} (best ${Stages.best(save, n - 1)})"
-                    build()
-                }
-            }, LinearLayout.LayoutParams(dp(48), dp(44)).apply { marginStart = dp(4); marginEnd = dp(4) })
-        }
-        content.addView(chips, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        val count = StageDefinitions.STAGE_COUNT
+        if (save.selectedStage !in 1..count) { save.selectedStage = save.selectedStage.coerceIn(1, count); app.persist() }
         val s = save.selectedStage
+        val unlocked = Stages.isUnlocked(save, s, app.bypassGates)
         val def = StageDefinitions.get(s)
-        val next = (s + 1).takeIf { it <= StageDefinitions.STAGE_COUNT && !Stages.isUnlocked(save, it, app.bypassGates) }
-        val info = buildString {
-            append("Stage $s · best wave ${Stages.best(save, s)} / ${def.fullRewardWave} · HP x${NumberFormat.compact(def.hpMult)}, Ember x${NumberFormat.compact(def.bountyMult)}")
-            if (next != null) append("\nStage $next unlocks at wave ${StageDefinitions.get(next).unlockWave} here")
+
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = "stageSelector" }
+        val title = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            addView(label("STAGE $s", 22f, if (unlocked) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
+                gravity = Gravity.CENTER; tag = "stageLabel"; letterSpacing = 0.08f
+                contentDescription = "Stage $s" + if (unlocked) "" else ", locked"
+                isSelected = true
+                alpha = if (unlocked) 1f else 0.45f
+            })
         }
-        content.addView(label(stageNote ?: info, 12f, if (stageNote != null) Palette.CORAL else Palette.TEXT_DIM).apply {
+        row.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val arrows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        arrows.addView(stageArrow("▲", "stageUp", "Next stage", enabled = s < count) { selectStage(s + 1) })
+        arrows.addView(stageArrow("▼", "stageDown", "Previous stage", enabled = s > 1) { selectStage(s - 1) })
+        row.addView(arrows)
+        content.addView(row, LinearLayout.LayoutParams(dp(260), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(6); gravity = Gravity.CENTER_HORIZONTAL
+        })
+
+        val info = if (!unlocked) {
+            "Stage $s unlocks at wave ${def.unlockWave} on Stage ${s - 1} (best ${Stages.best(save, s - 1)})"
+        } else buildString {
+            append("best wave ${Stages.best(save, s)} / ${def.fullRewardWave} · HP x${NumberFormat.compact(def.hpMult)}, Ember x${NumberFormat.compact(def.bountyMult)}")
+        }
+        content.addView(label(info, 12f, if (unlocked) Palette.TEXT_DIM else Palette.CORAL).apply {
             gravity = Gravity.CENTER; tag = "stageInfo"; setPadding(0, dp(6), 0, 0)
         })
         content.addView(label("Milestones ›", 13f, Palette.STEEL_LIGHT, bold = true).apply {
@@ -175,6 +187,29 @@ class MainMenuActivity : AppCompatActivity() {
             setOnClickListener { showStageMilestones(save.selectedStage) }
         })
     }
+
+    private fun selectStage(n: Int) {
+        if (n !in 1..StageDefinitions.STAGE_COUNT) return
+        save.selectedStage = n
+        app.persist()
+        build()
+    }
+
+    /** Outline arrow, at least 48 dp, dimmed when it would wrap past stage 1 or 5. */
+    private fun stageArrow(glyph: String, tag: String, description: String, enabled: Boolean, onClick: () -> Unit) =
+        label(glyph, 16f, if (enabled) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
+            gravity = android.view.Gravity.CENTER
+            this.tag = tag
+            contentDescription = description
+            isEnabled = enabled
+            isClickable = enabled
+            isFocusable = enabled
+            alpha = if (enabled) 1f else 0.35f
+            minWidth = dp(48); minimumWidth = dp(48)
+            minHeight = dp(48); minimumHeight = dp(48)
+            background = roundedBg(0x00000000, if (enabled) Palette.STEEL_LIGHT else Palette.STEEL, dp(10).toFloat())
+            if (enabled) setOnClickListener { onClick() }
+        }
 
     /** Milestone table for [stage] (from the Milestones link). Read-only; Battle is on the main screen. */
     private fun showStageMilestones(stage: Int) {
