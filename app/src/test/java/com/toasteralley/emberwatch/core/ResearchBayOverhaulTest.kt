@@ -2,6 +2,7 @@ package com.toasteralley.emberwatch.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,7 +31,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000, total)   // Ember Gain Extension retired in 1.3.18 (−100); + Watchfire Convergence; + nine Overdrive lines
+        assertEquals(2_839 + 9 * 1000 + 100, total)   // Ember Gain Extension retired in 1.3.18 (−100); + Watchfire Convergence; + nine Overdrive lines; + Emberforge Extension (100)
         assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
@@ -224,5 +225,44 @@ class ResearchBayOverhaulTest {
         assertEquals(8, s.activeResearch[0].targetLevel)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.HULL_INTEGRITY, 4), s.activeResearch[1].targetLevel)
         assertEquals(12, SaveData.CURRENT_VERSION)
+    }
+
+    /** Every Assault, Shield, Ledger, and Emberforge upgrade has exactly one research line in the matching Bay group. */
+    @Test fun everyWorkshopAndEmberforgeUpgradeMapsToExactlyOneResearchGroup() {
+        val assigned = mutableMapOf<Upgrade, ResearchTab>()
+        for (u in Upgrade.entries) {
+            val p = WorkshopLabs.PROJECTS[u]
+            assertNotNull("${u.name} (${u.label}, ${u.tab}) has a research counterpart", p)
+            val group = p!!.tab
+            assertEquals("${u.name} follows its workshop tab ${u.tab}", ResearchTab.valueOf(u.tab.name), group)
+            assertNull("${u.name} mapped twice", assigned.put(u, group))
+        }
+        assertEquals(Upgrade.entries.size, assigned.size)
+        val projects = WorkshopLabs.PROJECTS.values
+        assertEquals("one research line per workshop upgrade", Upgrade.entries.size, projects.toSet().size)
+        for (p in projects) {
+            assertEquals("${p.name} belongs to exactly one group", 1, ResearchTab.entries.count { it == p.tab })
+        }
+        // Live workshop rows (not retired) have a live Bay tile in that group, except Ember Gain,
+        // whose extension was retired when the workshop cap became a hard 1,000.
+        for (u in Upgrade.entries.filter { !it.retired }) {
+            val p = WorkshopLabs.project(u)
+            if (p.isRetired) {
+                assertEquals("only Ember Gain's extension is retired from the Bay", Upgrade.BOUNTY_GAIN, u)
+                continue
+            }
+            assertEquals(ResearchTab.valueOf(u.tab.name), p.tab)
+        }
+
+        val forgeAssigned = mutableMapOf<EmberforgeUpgrade, ResearchTab>()
+        for (u in EmberforgeUpgrade.entries) {
+            val p = EmberforgeLabs.PROJECTS[u]
+            assertNotNull("${u.name} (${u.label}) has a research counterpart", p)
+            assertEquals("${u.name} belongs in the Emberforge group", ResearchTab.EMBERFORGE, p!!.tab)
+            assertNull("${u.name} mapped twice", forgeAssigned.put(u, p.tab))
+            assertFalse("${p.name} should be listed in the Bay", p.isRetired)
+        }
+        assertEquals(EmberforgeUpgrade.entries.size, forgeAssigned.size)
+        assertEquals("one research line per Emberforge upgrade", EmberforgeUpgrade.entries.size, EmberforgeLabs.PROJECTS.values.toSet().size)
     }
 }

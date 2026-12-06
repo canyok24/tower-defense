@@ -78,7 +78,7 @@ data class TowerStats(
          */
         fun resolve(save: SaveData, runLevels: IntArray? = null, worldH: Float = GameEngine.DEFAULT_WORLD_H): TowerStats {
             fun lv(u: Upgrade) = (save.level(u) + (runLevels?.get(u.ordinal) ?: 0)).coerceAtMost(WorkshopLabs.effectiveMax(u, save))
-            val enh = Enhancement.multiplier(save.enhancement)
+            val enh = Enhancement.multiplier(save)
             val p = { d: DiamondPerk -> save.level(d) }
             val r = { rp: ResearchProject -> save.level(rp) }
             val m = { ms: Mastery -> ms.effect(save.level(ms)) }   // Research tab (Mastery)
@@ -182,7 +182,12 @@ data class TowerStats(
                 waveStipend = mag(v(Upgrade.WAVE_STIPEND)),
                 waveEmber = mag(v(Upgrade.WAVE_BOUNTY)),
                 interestCapWaveCash = mag(v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY))),
-                freeChance = WorkshopTab.entries.associateWith { chance(v(Upgrade.freeUpgradeFor(it)), EnhancementCaps.FREE_CHANCE) },
+                freeChance = WorkshopTab.entries.associateWith {
+                    val u = Upgrade.freeUpgradeFor(it)
+                    val raw = v(u).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) + WorkshopLabs.freeChanceResearchBonus(u, save)
+                    chance(raw, EnhancementCaps.FREE_CHANCE)
+                },
+
                 degradeChance = chance(v(Upgrade.ENEMY_DEGRADE), EnhancementCaps.DEGRADE_CHANCE),
                 degradeMaxWaves = s2(Upgrade.ENEMY_DEGRADE).toInt() + m(Mastery.ENEMY_DEGRADE_MASTERY).toInt(),
                 forceSkip = chance(v(Upgrade.ENEMY_FORCE_SKIP), EnhancementCaps.SKIP),
@@ -203,7 +208,7 @@ object EnhancementCaps {
     const val DEATH_DEFY = 0.3
     const val KNOCKBACK_CHANCE = 0.5
     const val INTEREST = 0.10
-    const val FREE_CHANCE = 0.25
+    const val FREE_CHANCE = 0.95
     const val DEGRADE_CHANCE = 0.5
     const val RECOVERY_AMOUNT = 0.5
     const val MAX_RECOVERY = 1.0

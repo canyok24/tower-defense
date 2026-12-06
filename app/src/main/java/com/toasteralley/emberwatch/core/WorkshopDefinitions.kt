@@ -88,9 +88,9 @@ enum class Upgrade(
         bountySoftFrom = 200, bountySoftGrowth = 1.05, cashSoftFrom = 200, cashSoftGrowth = 1.06),
     TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards", 100, 60.0, 1.15, 30.0, 1.18),
     INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
-    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance an in-run ASSAULT purchase is free (cap 25%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance an in-run SHIELD purchase is free (cap 25%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_LEDGER(WorkshopTab.LEDGER, "Free Ledger", "Chance an in-run LEDGER purchase is free (cap 25%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance an in-run ASSAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance an in-run SHIELD purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_LEDGER(WorkshopTab.LEDGER, "Free Ledger", "Chance an in-run LEDGER purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     ENEMY_DEGRADE(WorkshopTab.LEDGER, "Enemy Degrade Chance", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Recovery Amount", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
     MAX_RECOVERY(WorkshopTab.LEDGER, "Max Recovery", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
@@ -171,7 +171,7 @@ enum class Upgrade(
         BOUNTY_GAIN -> maxOf(1.0 + 0.03 * l, 100.0.pow(l / 1000.0))
         TRIBUTE -> 1.0 + 0.03 * l
         INTEREST -> (0.002 * l).coerceAtMost(0.10)
-        FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (0.005 * l).coerceAtMost(0.25)
+        FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (0.80 * l / maxLevel).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP)
         ENEMY_DEGRADE -> (0.01 * l).coerceAtMost(0.5)
         RECOVERY_AMOUNT -> (0.01 * l).coerceAtMost(0.5)
         MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(1.0)

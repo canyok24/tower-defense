@@ -183,7 +183,9 @@ enum class ResearchProject(
     OD_BARRIER("Barrier Overdrive", "Multiplies Barrier damage reduction (the Barrier cap still applies). ×100 at level 1000.", 1000, 0),
     OD_EMBER("Ember Gain Overdrive", "Multiplies the Ember Gain stat (all Ember income). ×100 at level 1000.", 1000, 0),
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
-    OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0);
+    OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
+    EMBERFORGE_EXT("Emberforge Extension",
+        "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30);
 
     /** True for the 55 Workshop research lines. */
     val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
@@ -192,24 +194,32 @@ enum class ResearchProject(
     val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT
 
-    val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) } ?: baseMaxLevel
+    val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) }
+        ?: EmberforgeLabs.upgradeOf(this)?.let { EmberforgeLabs.lineLevels(it) }
+        ?: baseMaxLevel
 
     val description: String get() = WorkshopLabs.upgradeOf(this)?.let { u ->
         "Deep research: each of ${WorkshopLabs.lineLevels(u)} levels adds +${WorkshopLabs.extrasPerLevel(u)} " +
             "${u.label} Workshop levels past the base cap of ${u.maxLevel}."
     } ?: baseDescription
 
-    /** Research Bay group this line is listed under. */
-    val tab: ResearchTab get() = when (this) {
-        LAB_DAMAGE, LAB_ATTACK_SPEED, LIGHT_SPEED_SHOTS, PROJECTILE_VELOCITY -> ResearchTab.ASSAULT
-        LAB_HEALTH -> ResearchTab.SHIELD
-        STARTING_CASH, BOUNTY_BONUS, CORE_YIELD -> ResearchTab.LEDGER
-        GAME_SPEED, RESEARCH_SPEED, RESEARCH_DISCOUNT, BOSS_FREQUENCY,
-        AUTO_RESTART, CHRONO_LEAP, RIFT_ODDS, GHOST_GARRISON, WATCHFIRE_CONVERGENCE -> ResearchTab.CORE
-        OD_DAMAGE, OD_FIRE_RATE, OD_RANGE -> ResearchTab.ASSAULT
-        OD_HULL, OD_REPAIR, OD_BARRIER -> ResearchTab.SHIELD
-        OD_EMBER, OD_TRIBUTE, OD_INTEREST -> ResearchTab.LEDGER
-        else -> WorkshopLabs.upgradeOf(this)?.let { ResearchTab.valueOf(it.tab.name) } ?: ResearchTab.CORE
+    /**
+     * Research Bay group this line is listed under. Workshop extension lines follow
+     * their upgrade's workshop tab automatically, so a new upgrade appears in the
+     * matching Bay group as soon as it is wired in [WorkshopLabs.PROJECTS].
+     * Unique labs and Overdrives have a fixed category; everything else is Core.
+     */
+    val tab: ResearchTab get() {
+        WorkshopLabs.upgradeOf(this)?.let { return ResearchTab.valueOf(it.tab.name) }
+        EmberforgeLabs.upgradeOf(this)?.let { return ResearchTab.EMBERFORGE }
+        return when (this) {
+            LAB_DAMAGE, LAB_ATTACK_SPEED, LIGHT_SPEED_SHOTS, PROJECTILE_VELOCITY,
+            OD_DAMAGE, OD_FIRE_RATE, OD_RANGE -> ResearchTab.ASSAULT
+            LAB_HEALTH, OD_HULL, OD_REPAIR, OD_BARRIER -> ResearchTab.SHIELD
+            STARTING_CASH, BOUNTY_BONUS, CORE_YIELD,
+            OD_EMBER, OD_TRIBUTE, OD_INTEREST -> ResearchTab.LEDGER
+            else -> ResearchTab.CORE
+        }
     }
 
     /** Short caption on a Research Bay tile. The tile's tag stays [label] so tests stay unique. */
@@ -240,6 +250,7 @@ enum class ResearchProject(
         OD_EMBER -> "Ember OD"
         OD_TRIBUTE -> "Tribute OD"
         OD_INTEREST -> "Interest OD"
+        EMBERFORGE_EXT -> "Forge"
         else -> WorkshopLabs.upgradeOf(this)?.let { shortUpgradeLabel(it.label) } ?: label
     }
 
@@ -313,6 +324,7 @@ enum class ResearchProject(
         CHRONO_LEAP -> RiftLeap.maxWaves(level).toDouble()
         RIFT_ODDS -> RiftLeap.chance(level)
         OD_DAMAGE, OD_FIRE_RATE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
+        EMBERFORGE_EXT -> EmberforgeLabs.effect(EmberforgeUpgrade.EMBERFORGE, level)
         else -> level.toDouble()               // workshop cap-extension level
     }
 
@@ -335,6 +347,12 @@ enum class ResearchProject(
                 "Now ×${"%.3f".format(e)}"
             BOUNTY_BONUS, CORE_YIELD ->
                 "x${"%.2f".format(e)} Ember" + if (enh != 1.0) " · Emberforge ×${"%.2f".format(enh)} also applies to all Ember income" else ""
+            EMBERFORGE_EXT -> "x${"%.2f".format(e)} Emberforge multiplier"
+            FREE_ASSAULT_EXT, FREE_SHIELD_EXT, FREE_LEDGER_EXT -> {
+                val u = WorkshopLabs.upgradeOf(this)!!
+                val bonus = WorkshopLabs.freeChanceResearchBonus(u, level)
+                "+${"%.1f".format(bonus * 100)}% free-upgrade chance (up to +15%)"
+            }
             else -> ""
         }
     }
@@ -530,8 +548,10 @@ private fun shortUpgradeLabel(label: String) = when (label) {
 
 /**
  * Research Bay list groups. CORE holds run- and bay-wide systems that are not a
- * workshop category (Game Speed, research meta, Auto Restart, Chrono Leap, and similar).
+ * workshop or Emberforge category (Game Speed, research meta, Auto Restart,
+ * Chrono Leap, and similar). EMBERFORGE holds research for every Emberforge
+ * (Enhancement-tab) upgrade.
  */
 enum class ResearchTab(val label: String) {
-    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Ledger");
+    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Ledger"), EMBERFORGE("Emberforge");
 }

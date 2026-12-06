@@ -14,6 +14,21 @@ object WorkshopLabs {
     /** Pre-v11 Extension length (used only by the migration). */
     const val LEGACY_EXTENSION_LEVELS = 10
 
+    /** Workshop Free Assault / Shield / Ledger chance at the base max level (50). 1.6% per level. */
+    const val FREE_CHANCE_WORKSHOP_CAP = 0.80
+    /** Research bonus at max Free X research, added on top of the workshop chance. */
+    const val FREE_CHANCE_RESEARCH_BONUS = 0.15
+
+    fun isFreeChance(u: Upgrade) = u == Upgrade.FREE_ASSAULT || u == Upgrade.FREE_SHIELD || u == Upgrade.FREE_LEDGER
+
+    fun freeChanceResearchBonus(u: Upgrade, researchLevel: Int): Double {
+        if (!isFreeChance(u)) return 0.0
+        val cap = lineLevels(u)
+        return FREE_CHANCE_RESEARCH_BONUS * researchLevel.coerceIn(0, cap) / cap
+    }
+
+    fun freeChanceResearchBonus(u: Upgrade, save: SaveData): Double = freeChanceResearchBonus(u, save.level(project(u)))
+
     fun lineLevels(u: Upgrade): Int = when {
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 100
@@ -86,7 +101,7 @@ object WorkshopLabs {
             Upgrade.REPULSE -> (0.01 * l).coerceAtMost(0.8)
             Upgrade.LAST_STAND -> 0.005 * l
             Upgrade.FORTIFICATION -> 0.05 * l
-            Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> 0.005 * l
+            Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> (0.80 * l / u.maxLevel).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
             Upgrade.ENEMY_DEGRADE -> 0.01 * l
             Upgrade.RECOVERY_AMOUNT -> 0.01 * l
             Upgrade.MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(3.0)

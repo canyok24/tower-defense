@@ -48,7 +48,7 @@ class WorkshopTest {
             val v = u.value(u.maxLevel); assertTrue(u.name, v.isFinite())
             assertTrue(u.name, u.value(u.maxLevel + 500).isFinite())
         }
-        assertEquals(0.25, Upgrade.FREE_ASSAULT.value(1000), 1e-9)
+        assertEquals(0.80, Upgrade.FREE_ASSAULT.value(1000), 1e-9)
         assertEquals(0.5, Upgrade.ENEMY_DEGRADE.value(1000), 1e-9)
         assertEquals(0.3, Upgrade.LAST_STAND.value(1000), 1e-9)
         assertEquals(0.05, Upgrade.DRAIN.value(1000), 1e-9)
@@ -245,7 +245,7 @@ class WorkshopTest {
             val cost = e.runUpgradeCost(Upgrade.DAMAGE); val cash = e.cash
             if (e.buyRunUpgrade(Upgrade.DAMAGE) == BuyResult.FREE) { free++; assertEquals(cash, e.cash, 0.0) } else spent += cost
         }
-        assertTrue("free=$free", free in 60..140)       // ~25% of 400
+        assertTrue("free=$free", free in 280..360)      // ~80% of 400
         assertEquals(free, e.freePurchases)
         // other tabs don't get Free Assault
         repeat(100) { assertTrue(e.buyRunUpgrade(Upgrade.HULL_INTEGRITY) != BuyResult.FREE) }
@@ -452,5 +452,53 @@ class WorkshopTest {
         for (l in 29 until 29 + quote.levels) expected += u.emberCost(l)
         assertEquals(expected, quote.cost, 1e-6)
         assertTrue(quote.levels >= 2)
+    }
+
+    @Test fun freeChanceWorkshopCapsAt80() {
+        for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
+            assertEquals(u.name, 50, u.maxLevel)
+            assertEquals(u.name, 0.80 / 50, u.value(1), 1e-12)
+            assertEquals(u.name, 0.80, u.value(u.maxLevel), 1e-12)
+            assertEquals(u.name, 0.80, u.value(1_000), 1e-12)
+            assertEquals(u.name, 0.80, WorkshopLabs.extendedValue(u, WorkshopLabs.effectiveMax(u, SaveData().apply {
+                research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+                workshop[u.name] = u.maxLevel
+            })), 1e-12)
+        }
+    }
+
+    @Test fun freeChanceWorkshopPlusResearchIs95() {
+        for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
+            val s = SaveData().apply {
+                workshop[u.name] = u.maxLevel
+                research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+            }
+            val tab = when (u) {
+                Upgrade.FREE_ASSAULT -> WorkshopTab.ASSAULT
+                Upgrade.FREE_SHIELD -> WorkshopTab.SHIELD
+                else -> WorkshopTab.LEDGER
+            }
+            assertEquals(u.name, 0.15, WorkshopLabs.freeChanceResearchBonus(u, s), 1e-12)
+            assertEquals(u.name, 0.95, TowerStats.resolve(s).freeChance.getValue(tab), 1e-12)
+        }
+    }
+
+    @Test fun freeChanceIsClampedAt95() {
+        for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
+            val s = SaveData().apply {
+                enhancement = 1000
+                workshop[u.name] = u.maxLevel
+                research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+            }
+            val tab = when (u) {
+                Upgrade.FREE_ASSAULT -> WorkshopTab.ASSAULT
+                Upgrade.FREE_SHIELD -> WorkshopTab.SHIELD
+                else -> WorkshopTab.LEDGER
+            }
+            val chance = TowerStats.resolve(s).freeChance.getValue(tab)
+            assertEquals(u.name, 0.95, chance, 0.0)
+            assertTrue(u.name, chance <= 0.95)
+        }
+        assertEquals(0.95, EnhancementCaps.FREE_CHANCE, 0.0)
     }
 }

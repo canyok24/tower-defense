@@ -109,7 +109,7 @@ object WorkshopRows {
                 val cap = WorkshopLabs.effectiveMax(u, save)
                 val q = BulkBuy.workshopQuote(u, save, app.bypassGates, tier)
                 // Name + current value + Lv N / max. The title still carries "Lv n/cap" as the view tag (stripped from the shown name).
-                return RowSpec("${u.label}  Lv $lvl/$cap", u.formatEnhanced(lvl, Enhancement.multiplier(save.enhancement), showBase = false),
+                return RowSpec("${u.label}  Lv $lvl/$cap", u.formatEnhanced(lvl, Enhancement.multiplier(save), showBase = false),
                     levelLabel(lvl, cap), lvl < cap, dim = !q.any)
             }
             val hold = shopHold("Ember", ::spec, { save.level(u) >= WorkshopLabs.effectiveMax(u, save) },
@@ -181,7 +181,7 @@ object EnhancementRows {
         fun spec(): RowSpec {
             val l = save.enhancement
             // Tag stays "Level n / cap" so existing tests can find the row; the shown name is Emberforge (no duplicated level).
-            return RowSpec("Level $l / ${Enhancement.ENHANCEMENT_CAP}", "×${"%.2f".format(Enhancement.multiplier(l))}",
+            return RowSpec("Level $l / ${Enhancement.ENHANCEMENT_CAP}", "×${"%.2f".format(Enhancement.multiplier(save))}",
                 levelLabel(l, Enhancement.ENHANCEMENT_CAP), l < Enhancement.ENHANCEMENT_CAP, dim = !BulkBuy.enhancementQuote(save, tier).any)
         }
         val hold = shopHold("Ember", ::spec, { save.enhancement >= Enhancement.ENHANCEMENT_CAP },
@@ -199,11 +199,13 @@ object ResearchRows {
     fun searchBar(ctx: Context, query: String, onSearch: (String) -> Unit): View =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
             tag = "researchSearchBar"
-            addView(ctx.label(if (query.isEmpty()) "All research" else "“$query”", 13f, Palette.STEEL_LIGHT).apply {
-                tag = "researchSearchLabel"
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (query.isNotEmpty()) {
+                addView(ctx.label("“$query”", 13f, Palette.STEEL_LIGHT).apply {
+                    tag = "researchSearchLabel"
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
             addView(ctx.emberButton(if (query.isEmpty()) "Search" else "Clear") {
                 if (query.isNotEmpty()) { onSearch(""); return@emberButton }
                 val input = EditText(ctx).apply { hint = "e.g. damage"; tag = "researchSearchInput" }
@@ -311,8 +313,8 @@ object ResearchRows {
     }
 
     /**
-     * Research Bay list: a short status note, compact slots, then every non-retired line as
-     * icon tiles in named groups (Core, Assault, Shield, Ledger). All groups are open at once.
+     * Research Bay list: compact slots, then every non-retired line as icon tiles in named
+     * groups (Core, Assault, Shield, Ledger, Emberforge). All groups are open at once.
      * Search filters the groups and hides empties. Tapping a tile researches one level;
      * hold-to-repeat still adds one level at a time (50/s after 250 ms).
      */
@@ -322,9 +324,6 @@ object ResearchRows {
         val bay = ResearchBay(save)
         val bypass = app.bypassGates
         val tier = BulkTier.X1
-        val speed = ResearchBay.speedMultiplier(save); val disc = ResearchBay.discountMultiplier(save)
-        out.note("Research speed x${"%.2f".format(speed)} · Ember cost x${"%.3f".format(disc)} · timers keep running while the app is closed. Tap a tile to research one level, or hold to keep adding.")
-
         out.section("SLOTS (${bay.slotsUnlocked}/${ResearchBay.MAX_SLOTS} unlocked)")
         for (i in 0 until bay.slotsUnlocked) {
             val a = bay.inSlot(i)
@@ -348,7 +347,7 @@ object ResearchRows {
             val running = save.activeResearch.firstOrNull { it.project == p }
             val maxed = lvl >= p.maxLevel
             val can = bay.canAdd(p, tier, bypass)
-            val enh = Enhancement.multiplier(save.enhancement)
+            val enh = Enhancement.multiplier(save)
             val shown = when (p) {
                 ResearchProject.GAME_SPEED -> com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
                 ResearchProject.BOSS_FREQUENCY -> com.toasteralley.emberwatch.core.BossFrequency.rowDescription(save)

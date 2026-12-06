@@ -38,6 +38,9 @@ object Enhancement {
 
     fun multiplier(level: Int): Double = base(level) * milestoneBonus(level)
 
+    /** Live Emberforge factor, including Research Bay lines that boost it. */
+    fun multiplier(save: SaveData): Double = multiplier(save.enhancement) * EmberforgeLabs.multiplierBonus(save)
+
     /**
      * Ember to buy level [level] + 1. Steep but finite:
      *   L <  100: 25,000 x 1.09^L                 (L99 ~ 1.27e8)
@@ -92,7 +95,7 @@ object EmberMultipliers {
         packs(owned) *
             ResearchProject.BOUNTY_BONUS.effect(save.level(ResearchProject.BOUNTY_BONUS)) *
             ResearchProject.CORE_YIELD.effect(save.level(ResearchProject.CORE_YIELD)) *
-            Enhancement.multiplier(save.enhancement) *
+            Enhancement.multiplier(save) *
             StageDefinitions.get(save.selectedStage).bountyMult *
             Stages.bountyBonus(save)
 }
