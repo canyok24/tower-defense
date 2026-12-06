@@ -8,6 +8,11 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.27** (versionCode 31)
+- **Ledger bottom-nav icon is the crimson-and-gold treasury** (option 9): crimson pediment and steps, gold columns, gold coin in the pediment, and a small coin stack on the steps. It replaces the old stroke-only pale-blue building.
+- **Assault bottom-nav icon is minigun option 1**, the tilted right-facing rotary gun with gold rings and a muzzle flash, cropped out of its tile and dropped in as a transparent PNG in the density buckets. It replaces the previous vector minigun. Research Bay tiles still use letter monograms, and Workshop rows have no icon slot, so this graphic only appears on the Assault tab.
+- Both new icons keep their own colors. The bottom bar is a custom `ImageView` row with no `itemIconTint`, so the other tabs are unchanged.
+
 **1.3.26** (versionCode 30)
 - **Workshop Damage is 200 times smaller from L1000 on**, via one constant (`Upgrade.DAMAGE_SCALE_DIVISOR`, currently 200; change it to 275 later if we want the full crit offset). A pure /200 at L0 would be 0.05 damage per shot, so the divisor eases linearly from 1 at L0 to 200 at L1000 (`DAMAGE_DIVISOR_BLEND_LEVEL`) and the curve stays strictly monotonic. L0 is still **10** (a stage 1 wave-1 mob has 6 health, so it is still one shot). L10 ≈ 13, L100 ≈ 34, L1000 ≈ 778, L5000 ≈ 18.8K, **L10,000 ≈ 50.1K** (100K with the Extension). Research, the Emberforge, Overdrive, Mastery, crits and Ultimate Weapons still multiply the resulting tower damage (orbs, Pulse, Charges, Burn and UW damage all follow `stats.damage`). **Hull Integrity, Plating and enemy scaling are unchanged.** A fully researched tower has about **1.04 trillion damage per shot**. At 1,500 shots/s with average crit (×275) the stage 25 wave-20,000 boss takes about **14.5 seconds** (it was 20 seconds with no crit at the old damage, or 0.07 seconds with crit).
 
