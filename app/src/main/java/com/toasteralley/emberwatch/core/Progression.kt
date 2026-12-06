@@ -41,6 +41,9 @@ object Enhancement {
     /** Live Emberforge factor, including Research Bay lines that boost it. */
     fun multiplier(save: SaveData): Double = multiplier(save.enhancement) * EmberforgeLabs.multiplierBonus(save)
 
+    /** Fully researched Emberforge factor: cap level times every Emberforge research line at max. */
+    fun maxMultiplier(): Double = multiplier(ENHANCEMENT_CAP) * EmberforgeLabs.maxMultiplierBonus()
+
     /**
      * Ember to buy level [level] + 1. Steep but finite:
      *   L <  100: 25,000 x 1.09^L                 (L99 ~ 1.27e8)

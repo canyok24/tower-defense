@@ -56,4 +56,8 @@ object EmberforgeLabs {
     /** Combined Emberforge research multiplier (product of every line). */
     fun multiplierBonus(save: SaveData): Double =
         EmberforgeUpgrade.entries.fold(1.0) { acc, u -> acc * effect(u, save) }
+
+    /** Product of every Emberforge research line at its current cap. */
+    fun maxMultiplierBonus(): Double =
+        EmberforgeUpgrade.entries.fold(1.0) { acc, u -> acc * effect(u, lineLevels(u)) }
 }

@@ -140,7 +140,8 @@ enum class Upgrade(
         CRIT_SURGE -> 1.0 + 0.0125 * l                                 // super-crit factor; L0 = 1, L80 = x2
         SHRED_ARMOR -> 2.0 * l / 60.0                                  // max shred; L0 = 0
         SPLASH -> (0.5 * l / 60.0)                                     // chance
-        TRUE_DAMAGE -> (0.5 * l / 50.0)                                // portion that bypasses shields; L0 = 0
+        // L50 × fully researched Emberforge == 100%. L0 = 0. Clamped later at 1.0.
+        TRUE_DAMAGE -> l.coerceAtLeast(0) / (maxLevel * Enhancement.maxMultiplier())
         BURN -> (0.2 * l / 60.0)                                       // DPS as a portion of tower damage; L0 = 0
         IMPACT -> 0.02 + 0.0012 * l                                    // push distance; L0 = Repulse.secondary(0)
         SATELLITE_SPIN -> 2.5 + 0.1 * l                                // rad/s orbit; L0 = current 2.5
@@ -263,6 +264,18 @@ enum class Upgrade(
 
     private fun format(l: Int, primary: Double, secondary: Double): String {
         fun pct(v: Double) = "%.1f%%".format(v * 100)
+        // True Damage is a small fraction until the Emberforge is high; keep enough decimals to read it.
+        fun pctFine(v: Double): String {
+            val p = v * 100.0
+            val abs = kotlin.math.abs(p)
+            val fmt = when {
+                abs < 1e-12 -> "%.1f%%"
+                abs >= 1.0 - 1e-12 -> "%.1f%%"
+                abs >= 0.1 -> "%.2f%%"
+                else -> "%.3f%%"
+            }
+            return fmt.format(java.util.Locale.US, p)
+        }
         return when (this) {
             DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
             PLATING -> "-" + NumberFormat.compact(primary)
@@ -281,7 +294,8 @@ enum class Upgrade(
             CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(primary)
             SHRED_ARMOR -> "max ${pct(primary)}"
             SPLASH -> "${pct(primary)} for ${pct(secondary)}"
-            TRUE_DAMAGE, CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL, ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> pct(primary)
+            TRUE_DAMAGE -> pctFine(primary)
+            CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL, ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> pct(primary)
             BURN -> "${pct(primary)}/s ${"%.1f".format(secondary)}s"
             IMPACT -> "%.3f".format(primary)
             WAVE_STIPEND, WAVE_BOUNTY -> NumberFormat.compact(primary)
