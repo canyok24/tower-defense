@@ -122,7 +122,7 @@ enum class Upgrade(
 
     /** Primary effect at TOTAL level [l] (units in [format]). */
     fun value(l: Int): Double = when (this) {
-        DAMAGE -> damageAt(l)
+        DAMAGE -> legacyDamage(l)
         ATTACK_SPEED -> fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)
         CRIT_CHANCE -> (0.01 * l).coerceAtMost(0.90)
         CRIT_FACTOR -> 1.5 + 0.08 * l
@@ -296,7 +296,7 @@ enum class Upgrade(
     }
 
     companion object {
-        /** 1.3.19 Damage formula: live value through L100, and a floor past L100 so no Damage level is weaker. */
+        /** Live Workshop Damage formula (unchanged from 1.3.19), including extension levels past 10,000. */
         fun legacyDamage(l: Int): Double = 10.0 * (1 + 0.25 * l) * 1.012.pow(l)
 
         /** 1.3.19 Hull Integrity curve, kept for comparison only. Health no longer uses this as a floor. */
@@ -313,34 +313,13 @@ enum class Upgrade(
         const val HULL_EARLY_RATE = 0.017
 
         /**
-         * Multiplier on the L101..L9990 (and extension) rates only; last-10 jumps are unscaled.
-         * 1.0 is the specified tier percentages (overshoots the 2e24 / 1e28 L10000 targets;
-         * retune these two constants once the targets are confirmed).
+         * Multiplier on Hull Integrity's L101..L9990 (and extension) rates only; last-10 jumps
+         * stay unscaled. Solved so [hullIntegrity](10,000) matches [legacyHullIntegrity](10,000)
+         * ≈ 3.142e14.
          */
-        const val DAMAGE_CURVE_SCALE = 1.0
-        const val HULL_CURVE_SCALE = 1.0
+        const val HULL_CURVE_SCALE = 0.096787611
 
         fun hullEarly(l: Int): Double = HULL_BASE * (1.0 + HULL_EARLY_RATE).pow(l.coerceAtLeast(0))
-
-        val DAMAGE_CURVE = WorkshopGrowth(
-            earlyThrough = 100,
-            earlyAt = ::legacyDamage,
-            tiers = listOf(
-                WorkshopRateTier(500, 1.3),
-                WorkshopRateTier(1500, 1.4),
-                WorkshopRateTier(2100, 1.5),
-                WorkshopRateTier(3000, 1.6),
-                WorkshopRateTier(5000, 1.7),
-                WorkshopRateTier(8000, 2.1),
-            ),
-            rampTo = 9990,
-            rampStartPct = 3.0,
-            rampEndPct = 4.0,
-            cap = CURVE_CAP,
-            lastStepPct = 5.0,
-            scale = DAMAGE_CURVE_SCALE,
-            floorAt = ::legacyDamage,
-        )
 
         val HULL_CURVE = WorkshopGrowth(
             earlyThrough = 100,
@@ -362,9 +341,7 @@ enum class Upgrade(
             floorAt = null,
         )
 
-        fun damageGain(l: Int): Double = DAMAGE_CURVE.gain(l)
         fun hullGain(l: Int): Double = HULL_CURVE.gain(l)
-        fun damageAt(l: Int): Double = DAMAGE_CURVE.value(l)
         fun hullIntegrity(l: Int): Double = HULL_CURVE.value(l)
         /** Core Repair at level L restores this fraction of Hull Integrity(L) per second. */
         const val CORE_REPAIR_FRACTION = 0.01

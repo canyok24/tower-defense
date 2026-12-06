@@ -507,8 +507,8 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             override fun heal() = synchronized(engine) { engine.debugHeal() }
             override fun resume() { resumeRun() }
             override fun openStats() { this@GameActivity.openStats() }
-            override fun ultimateNames() = Ultimate.entries.map { it.label }
-            override fun triggerUltimate(index: Int) = synchronized(engine) { engine.debugTrigger(Ultimate.entries[index], forceUnlock = true) }
+            override fun ultimateNames() = Ultimate.active.map { it.label }
+            override fun triggerUltimate(index: Int) = synchronized(engine) { engine.debugTrigger(Ultimate.active[index], forceUnlock = true) }
         })
     }
 }

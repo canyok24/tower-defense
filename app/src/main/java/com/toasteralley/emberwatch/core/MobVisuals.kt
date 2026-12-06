@@ -62,7 +62,8 @@ object Palette {
     const val TEXT_DIM = 0xFF8792A0.toInt()
     // Ultimate Weapon accents (cheap primitives)
     const val GOLD = 0xFFE3C77A.toInt()
-    const val SWAMP = 0xFF7A9E5E.toInt()
+    const val LAVA = 0xFFE25A2A.toInt()
+    const val LAVA_DEEP = 0xFF8B1E10.toInt()
     const val VOID = 0xFF05070A.toInt()
 
     /** 20 mob tints, desaturated to sit on the cold-black field. */

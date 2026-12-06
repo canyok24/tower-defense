@@ -136,10 +136,38 @@ class MainMenuReworkTest {
     @Test(timeout = 60_000) fun milestonesStayReachableFromTheMenu() {
         val a = menu()
         a.v("milestones").performClick()
-        val d = ShadowDialog.getLatestDialog()
-        assertNotNull(d); assertTrue(d.isShowing)
+        assertEquals(View.VISIBLE, a.v("milestonesPanel").visibility)
+        assertNull("no compact dialog", ShadowDialog.getLatestDialog()?.takeIf { it.isShowing })
         assertNull("milestones never start a run", shadowOf(a).nextStartedActivity)
-        assertTrue((a.v("stageInfo") as TextView).text.contains("best wave"))
+        assertTrue((a.v("stageInfo") as TextView).text.contains("Best wave"))
+    }
+
+    @Test(timeout = 60_000) fun bestWaveShowsTheCountOnlyWithoutAMax() {
+        save.stageBestWave[1] = 42
+        val a = menu()
+        val info = (a.v("stageInfo") as TextView).text.toString()
+        assertEquals("Best wave 42", info)
+        assertFalse("cap must not appear: $info", info.contains("/"))
+        assertFalse(info.contains("${StageDefinitions.get(1).fullRewardWave}"))
+    }
+
+    @Test(timeout = 60_000) fun milestonesOverlayOpensAndClosesWithBack() {
+        val a = menu()
+        val panel = a.v("milestonesPanel")
+        assertEquals(View.GONE, panel.visibility)
+        a.v("milestones").performClick()
+        assertEquals(View.VISIBLE, panel.visibility)
+        assertNull("no dialog", ShadowDialog.getLatestDialog()?.takeIf { it.isShowing })
+        assertNull("overlay, not a new screen", shadowOf(a).nextStartedActivity)
+        assertTrue((a.v("milestonesTitle") as TextView).text.toString().contains("Stage 1"))
+        assertNotNull(a.v("milestonesScroll"))
+        assertEquals("Best wave 0", (a.v("milestonesBest") as TextView).text.toString())
+        a.onBackPressedDispatcher.onBackPressed()
+        assertEquals(View.GONE, panel.visibility)
+        assertFalse(a.isFinishing)
+        a.v("milestones").performClick()
+        a.v("milestonesClose").performClick()
+        assertEquals(View.GONE, a.v("milestonesPanel").visibility)
     }
     private fun MainMenuActivity.panel() = v("progressionPanel") as com.toasteralley.emberwatch.ui.ProgressionPanel
 
@@ -202,8 +230,8 @@ class MainMenuReworkTest {
         val texts = textsOf(a.window.decorView)
         val joined = texts.joinToString("\n")
         assertFalse("tagline removed", texts.any { it == a.getString(com.toasteralley.emberwatch.R.string.menu_subtitle) })
-        assertFalse("global Best wave line removed (stageInfo still uses lowercase 'best wave')\n$joined",
-            texts.any { it.startsWith("Best wave") })
+        assertTrue("stage best wave is 'Best wave N'\n$joined", texts.any { it.matches(Regex("Best wave \\d+")) })
+        assertFalse("best wave must not show a cap\n$joined", texts.any { it.startsWith("Best wave") && it.contains("/") })
         assertFalse("global Ember/Gems/Mithril line removed\n$joined",
             texts.any { it.contains(" · Ember ") && it.contains(" · Gems ") && it.contains(" · Mithril ") })
         assertFalse("global Ember multiplier line removed\n$joined",
@@ -218,7 +246,8 @@ class MainMenuReworkTest {
         assertEquals(StageDefinitions.rewardMultiplierLabel(1), (a.v("stageReward") as TextView).text.toString())
         assertEquals(1f, a.v("stageReward").alpha)
         val unlockedInfo = (a.v("stageInfo") as TextView).text.toString()
-        assertTrue(unlockedInfo, unlockedInfo.contains("best wave"))
+        assertTrue(unlockedInfo, unlockedInfo.startsWith("Best wave"))
+        assertFalse("no cap in $unlockedInfo", unlockedInfo.contains("/"))
         assertFalse("duplicate Ember x dropped from stageInfo: $unlockedInfo", unlockedInfo.contains("Ember x"))
 
         a.v("stageUp").performClick(); a.v("stageUp").performClick()

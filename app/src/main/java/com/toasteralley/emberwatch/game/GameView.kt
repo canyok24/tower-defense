@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.os.Build
 import android.os.SystemClock
@@ -289,7 +291,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawFx(c)
         drawTower(c)
         drawStream(c)
-        if (e.goldenTimer > 0f) {   // Golden Tower: gold ring around the tower
+        if (e.goldenTimer > 0f) {   // Gilded Flame: gold ring around the tower
             stroke.color = Palette.GOLD; stroke.alpha = 220; stroke.strokeWidth = 3f * density
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * 1.5f, stroke)
             stroke.strokeWidth = 2f * density; stroke.alpha = 255
@@ -436,10 +438,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             text.textAlign = Paint.Align.LEFT
         }
         } // end if (!collapsed)
-        // ultimate cooldown pips just above the bar (cooldown-based UWs; Lighthouse / Chain Lightning are always on)
+        // ultimate cooldown pips just above the bar (cooldown-based UWs; Watchfire / Firechain are always on)
         var x = 8 * density
         val cy = bar.top - 14 * density
-        for (uw in Ultimate.entries) {
+        for (uw in Ultimate.active) {
             if (!e.has(uw)) continue
             val full = e.cooldownOf(uw)
             val cd = if (full == null || full <= 0f) 0f else ((e.uwCooldown[uw] ?: 0f).coerceAtLeast(0f) / full).coerceIn(0f, 1f)
@@ -454,12 +456,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     private fun uwShort(u: Ultimate) = when (u) {
-        Ultimate.GOLDEN_TOWER -> "Gold"; Ultimate.BLACK_HOLE -> "Hole"; Ultimate.DEATH_WAVE -> "Wave"
-        Ultimate.LIGHTHOUSE -> "Light"; Ultimate.CHRONO_FIELD -> "Chrono"; Ultimate.CHAIN_LIGHTNING -> "Chain"
-        Ultimate.SMART_MISSILES -> "Msl"; Ultimate.INNER_LAND_MINES -> "Mines"; Ultimate.POISON_SWAMP -> "Swamp"
+        Ultimate.GOLDEN_TOWER -> "Flame"; Ultimate.BLACK_HOLE -> "Vortex"; Ultimate.DEATH_WAVE -> "Ring"
+        Ultimate.LIGHTHOUSE -> "Watch"; Ultimate.CHRONO_FIELD -> "Ash"; Ultimate.CHAIN_LIGHTNING -> "Fchain"
+        Ultimate.SMART_MISSILES -> "Seek"; Ultimate.INNER_LAND_MINES -> "Traps"; Ultimate.POISON_SWAMP -> "Pool"
     }
 
-    /** Field-level UW effects drawn under the mobs: Chrono Field, Poison Swamp, Black Hole, Lighthouse beams. */
+    /** Field-level UW effects drawn under the mobs: Ashfall, Magma Pool, Ember Vortex, Watchfire cones. */
     private fun drawUltimatesUnder(c: Canvas) {
         val e = engine
         if (e.chronoTimer > 0f) {
@@ -469,22 +471,35 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.CHRONO_RADIUS * scale, stroke)
         }
         if (e.swampTimer > 0f) {
-            fill.color = Palette.SWAMP; fill.alpha = 60
+            fill.color = Palette.LAVA_DEEP; fill.alpha = 110
             c.drawCircle(sx(e.swampX), sy(e.swampY), GameEngine.SWAMP_RADIUS * scale, fill)
+            fill.color = Palette.LAVA; fill.alpha = 90
+            c.drawCircle(sx(e.swampX), sy(e.swampY), GameEngine.SWAMP_RADIUS * scale * 0.62f, fill)
+            stroke.color = Palette.LAVA; stroke.alpha = 180; stroke.strokeWidth = 2f * density
+            c.drawCircle(sx(e.swampX), sy(e.swampY), GameEngine.SWAMP_RADIUS * scale, stroke)
+            stroke.strokeWidth = 2f * density; stroke.alpha = 255
         }
-        val n = e.lighthouseBeams
+        val n = e.watchfireLights
         if (n > 0) {
-            fill.color = Palette.GOLD
-            val ang = e.lighthouseAngleDeg.toFloat()
+            val ang = e.watchfireAngleDeg.toFloat()
             val r = 3f * scale
             tmp.set(sx(e.towerX) - r, sy(e.towerY) - r, sx(e.towerX) + r, sy(e.towerY) + r)
-            if (ang >= 360f) { fill.alpha = if (e.lighthouseFullCoverage) 40 else 14 * n; c.drawRect(0f, fieldTop, w, fieldBottom, fill) }
-            else for (i in 0 until n) {
-                fill.alpha = 34
-                // beam direction: 0 rad = up; Canvas angles: 0 deg = +x, clockwise
-                val dirDeg = Math.toDegrees(e.beamDirection(i).toDouble()).toFloat() - 90f
-                c.drawArc(tmp, dirDeg - ang / 2, ang, true, fill)
+            val add = PorterDuffXfermode(PorterDuff.Mode.ADD)
+            fill.color = Palette.GOLD
+            fill.xfermode = add
+            if (ang >= 360f) {
+                // Full-field glow; additive so 4 lights visibly stack brighter.
+                fill.alpha = 28
+                repeat(n) { c.drawRect(0f, fieldTop, w, fieldBottom, fill) }
+            } else {
+                for (i in 0 until n) {
+                    fill.alpha = 46
+                    // light direction: 0 rad = up; Canvas angles: 0 deg = +x, clockwise
+                    val dirDeg = Math.toDegrees(e.lightDirection(i).toDouble()).toFloat() - 90f
+                    c.drawArc(tmp, dirDeg - ang / 2, ang, true, fill)
+                }
             }
+            fill.xfermode = null
             fill.alpha = 255
         }
         if (e.blackHoleTimer > 0f) {
@@ -495,16 +510,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         }
     }
 
-    /** Projectile-like UW effects drawn over the mobs: Death Wave lines, Smart Missiles, Inner Land Mines. */
+    /** Projectile-like UW effects drawn over the mobs: Inferno Ring. */
     private fun drawUltimatesOver(c: Canvas) {
         val e = engine
         stroke.color = Palette.CORAL; stroke.alpha = 200; stroke.strokeWidth = 4f * density
         for (dw in e.deathWaves) c.drawCircle(sx(e.towerX), sy(e.towerY), dw.r * scale, stroke)
         stroke.strokeWidth = 2f * density
-        stroke.color = Palette.TEXT; stroke.alpha = 230
-        for (m in e.missiles) c.drawLine(sx(m.x), sy(m.y), sx(m.x - m.vx * 0.03f), sy(m.y - m.vy * 0.03f), stroke)
-        fill.color = Palette.GOLD; fill.alpha = 230
-        for (m in e.uwMines) { val r = GameEngine.UW_MINE_RADIUS * scale; c.drawRect(sx(m.x) - r, sy(m.y) - r, sx(m.x) + r, sy(m.y) + r, fill) }
         fill.alpha = 255; stroke.alpha = 255
     }
 

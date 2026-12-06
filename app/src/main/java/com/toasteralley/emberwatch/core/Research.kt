@@ -59,6 +59,9 @@ enum class ResearchProject(
     /** 5 levels (L0 = locked): the run keeps playing after you leave the app, up to a longer time away per level. See [BackgroundPlay]. */
     GHOST_GARRISON("Ghost Garrison",
         "Your garrison keeps fighting while you are away: the run no longer pauses when you leave the app. Level 1 allows 30 min away; level 5 has no limit.", 5, BackgroundPlay.GATE_WAVE),
+    /** 1 level: every Watchfire covers the whole field. Requires wave 80 and all 4 Watchfires. */
+    WATCHFIRE_CONVERGENCE("Watchfire Convergence",
+        "Every Watchfire covers the entire field. Four lights at max Damage then multiply every enemy by 5 × 5 × 5 × 5 = 625.", 1, 80),
     // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Damage Extension",
         "Raises the Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
@@ -211,6 +214,7 @@ enum class ResearchProject(
      */
     fun emberCost(level: Int): Double = when {
         this == LIGHT_SPEED_SHOTS -> 3_000_000.0
+        this == WATCHFIRE_CONVERGENCE -> 8_000_000.0
         this == BAY_EXPANSION -> 250_000.0 * 8.0.pow(level)
         this == GAME_SPEED -> GameSpeeds.emberCost(level + 2)   // researching L (0-based) unlocks speed (L+2)x
         this == RESEARCH_SPEED -> floor(20_000.0 * 1.17.pow(level))
@@ -231,6 +235,7 @@ enum class ResearchProject(
      */
     fun durationMs(level: Int): Long = when {
         this == LIGHT_SPEED_SHOTS -> 20 * HOUR
+        this == WATCHFIRE_CONVERGENCE -> 48 * HOUR
         this == BAY_EXPANSION -> (12 + 12 * level) * HOUR
         this == GAME_SPEED -> GameSpeeds.durationMs(level + 2)
         this == BOSS_FREQUENCY -> BossFrequency.durationMs(level)
@@ -257,7 +262,7 @@ enum class ResearchProject(
 
     /** Multiplicative effect (or additive amount for STARTING_CASH / slots). */
     fun effect(level: Int): Double = when (this) {
-        LIGHT_SPEED_SHOTS -> if (level > 0) 1.0 else 0.0
+        LIGHT_SPEED_SHOTS, WATCHFIRE_CONVERGENCE -> if (level > 0) 1.0 else 0.0
         STARTING_CASH -> 30.0 * level
         LAB_DAMAGE, LAB_HEALTH -> 1 + 0.06 * level
         LAB_ATTACK_SPEED -> 1 + 0.03 * level

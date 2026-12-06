@@ -91,6 +91,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 11  // v11: deep Research Bay lines, Gem slots (replaces Bay Expansion). v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
+        const val CURRENT_VERSION = 12  // v12: refund Mithril spent on retired Smart Missiles / Inner Land Mines. v11: deep Research Bay lines, Gem slots (replaces Bay Expansion). v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
     }
 }

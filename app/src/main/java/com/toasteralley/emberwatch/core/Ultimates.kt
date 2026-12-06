@@ -5,7 +5,7 @@ import kotlin.math.roundToLong
 
 /** Display names kept in one place so a rename is a one-line change. */
 object UltimateNames {
-    const val LIGHTHOUSE = "Lighthouse"
+    const val LIGHTHOUSE = "Watchfire"
     const val TAB = "Ultimates"
 }
 
@@ -42,76 +42,87 @@ data class UwStat(
 }
 
 /**
- * The nine Ultimate Weapons (Mithril). Index 0..2 of [stats] are the three upgradable stats.
+ * The playable Ultimate Weapons (Mithril). Index 0..2 of [stats] are the three upgradable stats.
+ * Two earlier UWs are retired: their enum/save keys remain for migration and refunds.
  * Damage multipliers are x tower damage (Enhancement already multiplies tower damage, so it multiplies UW damage too).
  */
 enum class Ultimate(val label: String, val description: String, val stats: List<UwStat>, val plusLabel: String, val plusDescription: String) {
-    GOLDEN_TOWER("Golden Tower", "Temporary Ember and cash multiplier",
+    GOLDEN_TOWER("Gilded Flame", "Temporary Ember and cash multiplier",
         listOf(UwStat("Multiplier", 30, 2.0, 15.0, unit = "x", costBase = 10.0),
             UwStat("Duration", 35, 10.0, 45.0, unit = "s", costBase = 8.0),
             UwStat("Cooldown", 20, 300.0, 100.0, unit = "s", costBase = 12.0, costGrowth = 1.2)),
-        "Golden Tower+", "Every kill during the effect also pays +100% of its base Ember"),
-    BLACK_HOLE("Black Hole", "Pulls enemies into a point and crushes them (x5 tower damage per second)",
+        "Gilded Flame+", "Every kill during the effect also pays +100% of its base Ember"),
+    BLACK_HOLE("Ember Vortex", "Pulls enemies into a point and crushes them (x5 tower damage per second)",
         listOf(UwStat("Size", 23, 0.12, 0.35, unit = "r", costBase = 10.0),
             UwStat("Duration", 14, 6.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
             UwStat("Cooldown", 30, 200.0, 50.0, unit = "s", costBase = 12.0)),
-        "Black Hole+", "Crushing damage x5 and bosses are pulled in too"),
-    DEATH_WAVE("Death Wave", "A wave sweeps up the lane; each kill stores 25% of the victim's max HP into the wave",
+        "Ember Vortex+", "Crushing damage x5 and bosses are pulled in too"),
+    DEATH_WAVE("Inferno Ring", "A wave sweeps up the lane; each kill stores 25% of the victim's max HP into the wave",
         listOf(UwStat("Damage", 40, 3.0, 12_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Quantity", 4, 1.0, 5.0, costBase = 60.0, costGrowth = 2.0),
             UwStat("Cooldown", 18, 300.0, 120.0, unit = "s", costBase = 12.0, costGrowth = 1.22)),
-        "Death Wave+", "Stored damage per kill x3"),
-    LIGHTHOUSE(UltimateNames.LIGHTHOUSE, "Rotating beams of light: every lit enemy takes a hit of tower damage × the beam multiplier every 0.5 s (continuous)",
-        listOf(UwStat("Damage", 30, 1.5, 100.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.17),
-            UwStat("Angle", 33, 30.0, 360.0, unit = "deg", costBase = 8.0, costGrowth = 1.16),
-            UwStat("Quantity", 3, 1.0, 4.0, costBase = 100.0, costGrowth = 2.5)),
-        "${UltimateNames.LIGHTHOUSE}+", "Beams rotate twice as fast and each beam's multiplier is +25%"),
-    CHRONO_FIELD("Chrono Field", "Slow field around the tower (radius 0.6)",
+        "Inferno Ring+", "Stored damage per kill x3"),
+    LIGHTHOUSE(UltimateNames.LIGHTHOUSE, "A warm light from the tower that slowly sweeps a cone across the field. Enemies in the light take multiplied damage from every source.",
+        listOf(UwStat("Damage", 30, 1.5, 5.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.17),
+            UwStat("Angle", 33, 30.0, 120.0, unit = "deg", costBase = 8.0, costGrowth = 1.16),
+            UwStat("Lights", 3, 1.0, 4.0, costBase = 100.0, costGrowth = 2.5)),
+        "${UltimateNames.LIGHTHOUSE}+", "Each light's cone is 30° wider"),
+    CHRONO_FIELD("Ashfall", "Slow field around the tower (radius 0.6)",
         listOf(UwStat("Duration", 15, 5.0, 20.0, unit = "s", costBase = 8.0, costGrowth = 1.2),
             UwStat("Slow", 25, 0.20, 0.70, unit = "%", costBase = 10.0),
             UwStat("Cooldown", 24, 180.0, 60.0, unit = "s", costBase = 10.0)),
-        "Chrono Field+", "Enemies inside the field take +50% damage"),
-    CHAIN_LIGHTNING("Chain Lightning", "Tower hits have a chance to arc lightning through nearby enemies",
+        "Ashfall+", "Enemies inside the field take +50% damage"),
+    CHAIN_LIGHTNING("Firechain", "Tower hits have a chance to arc lightning through nearby enemies",
         listOf(UwStat("Damage", 40, 4.0, 6_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Quantity", 6, 2.0, 8.0, costBase = 40.0, costGrowth = 1.6),
             UwStat("Chance", 25, 0.05, 0.30, unit = "%", costBase = 12.0)),
-        "Chain Lightning+", "+10% chance and chain damage x2"),
-    SMART_MISSILES("Smart Missiles", "Volley of homing missiles",
+        "Firechain+", "+10% chance and chain damage x2"),
+    SMART_MISSILES("", "",
         listOf(UwStat("Damage", 40, 8.0, 8_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Quantity", 10, 2.0, 12.0, costBase = 20.0, costGrowth = 1.35),
             UwStat("Cooldown", 22, 30.0, 8.0, unit = "s", costBase = 10.0)),
-        "Smart Missiles+", "Missiles explode, splashing full damage in a small radius"),
-    INNER_LAND_MINES("Inner Land Mines", "Ring of AoE mines close around the tower",
+        "", ""),
+    INNER_LAND_MINES("", "",
         listOf(UwStat("Damage", 40, 8.0, 8_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Quantity", 6, 3.0, 9.0, costBase = 30.0, costGrowth = 1.5),
             UwStat("Cooldown", 30, 40.0, 10.0, unit = "s", costBase = 10.0)),
-        "Inner Land Mines+", "Each mine re-arms once after exploding"),
-    POISON_SWAMP("Poison Swamp", "Damage-over-time zone on the front line (ticks every 0.5 s, radius 0.18)",
+        "", ""),
+    POISON_SWAMP("Magma Pool", "A pool of lava on the front line that burns enemies (ticks every 0.5 s, radius 0.18)",
         listOf(UwStat("Damage", 40, 8.0, 8_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Duration", 15, 5.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
             UwStat("Cooldown", 20, 120.0, 40.0, unit = "s", costBase = 10.0, costGrowth = 1.2)),
-        "Poison Swamp+", "Enemies in the swamp are also slowed by 30%");
+        "Magma Pool+", "Enemies in the lava are also slowed by 30%");
 
     fun stat(i: Int) = stats[i]
 
+    /** Retired 1.3.20: hidden from play and shops; enum/save keys remain so old saves load and refund. */
+    val isRetired: Boolean get() = this == SMART_MISSILES || this == INNER_LAND_MINES
+
     companion object {
-        /** Unlock cost by SLOT ORDER (the nth UW you unlock costs UNLOCK_COSTS[n-1]); sums to 9,705. */
-        val UNLOCK_COSTS = longArrayOf(5, 50, 150, 300, 600, 1000, 1700, 2900, 3000)
+        /** Playable Ultimate Weapons, in enum order. Retired keys are omitted. */
+        val active: List<Ultimate> = entries.filter { !it.isRetired }
+        /** Unlock cost by SLOT ORDER (the nth UW you unlock costs UNLOCK_COSTS[n-1]); sums to 3,805. */
+        val UNLOCK_COSTS = longArrayOf(5, 50, 150, 300, 600, 1000, 1700)
         /** Ultimate Weapon Plus cost by how many Plus abilities you already own (any order). */
-        val PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000)
+        val PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000)
         const val TICK_SECONDS = 0.5f
+        const val MAX_LIGHTS = 4
+        /** Watchfire+ widens each cone by this many degrees (capped at 360). */
+        const val PLUS_ANGLE_BONUS = 30.0
+        /** 1-based light count at Lights stat level [level] (L0 = 1, L3 = 4). */
+        fun lightCount(level: Int): Int = LIGHTHOUSE.stat(2).value(level).toInt().coerceIn(1, MAX_LIGHTS)
     }
 }
 
 /** Mithril-side Ultimate Weapon logic over a [SaveData]. */
 object Ultimates {
-    fun isUnlocked(save: SaveData, u: Ultimate) = u.name in save.uwUnlockOrder
-    fun unlockedCount(save: SaveData) = save.uwUnlockOrder.size
-    /** Mithril for the next unlock (by slot order), or null when all nine are unlocked. */
+    fun isUnlocked(save: SaveData, u: Ultimate) = !u.isRetired && u.name in save.uwUnlockOrder
+    fun unlockedCount(save: SaveData) = Ultimate.active.count { it.name in save.uwUnlockOrder }
+    /** Mithril for the next unlock (by slot order), or null when every playable UW is unlocked. */
     fun nextUnlockCost(save: SaveData): Long? = Ultimate.UNLOCK_COSTS.getOrNull(unlockedCount(save))
 
     fun unlock(save: SaveData, u: Ultimate): Boolean {
-        if (isUnlocked(save, u)) return false
+        if (u.isRetired || isUnlocked(save, u)) return false
         val c = nextUnlockCost(save) ?: return false
         if (save.mithril < c) return false
         save.mithril -= c
@@ -119,6 +130,10 @@ object Ultimates {
         save.lifetime.uwUnlocks++; save.lifetime.spendMithril(u, c)
         return true
     }
+
+    /** Current Watchfire light count (0 if locked, otherwise 1..4). */
+    fun lights(save: SaveData): Int =
+        if (!isUnlocked(save, Ultimate.LIGHTHOUSE)) 0 else Ultimate.lightCount(level(save, Ultimate.LIGHTHOUSE, 2))
 
     fun level(save: SaveData, u: Ultimate, stat: Int) = save.uwStats["${u.name}.$stat"] ?: 0
     fun value(save: SaveData, u: Ultimate, stat: Int) = u.stat(stat).value(level(save, u, stat))
@@ -140,13 +155,14 @@ object Ultimates {
         return true
     }
 
-    /** Plus abilities unlock after all nine UWs are unlocked. */
-    fun plusAvailable(save: SaveData) = unlockedCount(save) >= Ultimate.entries.size
-    fun hasPlus(save: SaveData, u: Ultimate) = u.name in save.uwPlus
-    fun nextPlusCost(save: SaveData): Long? = Ultimate.PLUS_COSTS.getOrNull(save.uwPlus.size)
+    /** Plus abilities unlock after every playable UW is unlocked. */
+    fun plusAvailable(save: SaveData) = unlockedCount(save) >= Ultimate.active.size
+    fun hasPlus(save: SaveData, u: Ultimate) = !u.isRetired && u.name in save.uwPlus
+    fun plusCount(save: SaveData) = save.uwPlus.count { n -> Ultimate.entries.any { it.name == n && !it.isRetired } }
+    fun nextPlusCost(save: SaveData): Long? = Ultimate.PLUS_COSTS.getOrNull(plusCount(save))
 
     fun buyPlus(save: SaveData, u: Ultimate): Boolean {
-        if (!plusAvailable(save) || hasPlus(save, u)) return false
+        if (u.isRetired || !plusAvailable(save) || hasPlus(save, u)) return false
         val c = nextPlusCost(save) ?: return false
         if (save.mithril < c) return false
         save.mithril -= c
@@ -156,15 +172,14 @@ object Ultimates {
     }
 
     /**
-     * Lighthouse stacking. [covering] = multiplier of every beam currently lighting the enemy.
-     * Normally beams are independent: overlapping beams ADD their multipliers (one beam = its multiplier,
-     * no beam = x1). With ALL FOUR beams and the angle maxed (360 deg = every beam covers the whole map),
-     * the four multipliers stack MULTIPLICATIVELY (e.g. 100^4 = 1e8). Result is finite (clamped).
+     * Watchfire stacking. An enemy inside [cones] lights takes [mult]^[cones]
+     * (x1 when unlit). Result is finite (clamped).
      */
-    fun lighthouseMultiplier(covering: List<Double>, fullCoverageAllFour: Boolean): Double {
-        if (covering.isEmpty()) return 1.0
-        val r = if (fullCoverageAllFour) covering.fold(1.0) { a, m -> a * m } else covering.sum()
-        return if (r.isNaN()) 1.0 else r.coerceIn(1.0, MAX_MULT)
+    fun watchfireMultiplier(mult: Double, cones: Int): Double {
+        if (cones <= 0) return 1.0
+        var r = 1.0
+        repeat(cones.coerceAtLeast(0)) { r *= mult }
+        return if (r.isNaN() || r.isInfinite()) MAX_MULT else r.coerceIn(1.0, MAX_MULT)
     }
     const val MAX_MULT = 1e300
 }
@@ -182,15 +197,15 @@ data class UltimateLoadout(
     companion object {
         val NONE = UltimateLoadout(emptySet(), emptyMap(), emptySet())
         fun from(save: SaveData) = UltimateLoadout(
-            Ultimate.entries.filter { Ultimates.isUnlocked(save, it) }.toSet(),
-            Ultimate.entries.associateWith { u -> DoubleArray(3) { Ultimates.value(save, u, it) } },
-            Ultimate.entries.filter { Ultimates.hasPlus(save, it) }.toSet(),
+            Ultimate.active.filter { Ultimates.isUnlocked(save, it) }.toSet(),
+            Ultimate.active.associateWith { u -> DoubleArray(3) { Ultimates.value(save, u, it) } },
+            Ultimate.active.filter { Ultimates.hasPlus(save, it) }.toSet(),
         )
-        /** Everything unlocked at the given stat levels (tests / god-mode sims). */
+        /** Every playable UW unlocked at the given stat levels (tests / god-mode sims). */
         fun all(level: Int, plus: Boolean = false) = UltimateLoadout(
-            Ultimate.entries.toSet(),
-            Ultimate.entries.associateWith { u -> DoubleArray(3) { u.stat(it).value(level) } },
-            if (plus) Ultimate.entries.toSet() else emptySet(),
+            Ultimate.active.toSet(),
+            Ultimate.active.associateWith { u -> DoubleArray(3) { u.stat(it).value(level) } },
+            if (plus) Ultimate.active.toSet() else emptySet(),
         )
     }
 }

@@ -118,6 +118,47 @@ object SaveMigrations {
     }
 
     val OLD_DIAMOND_UWS = setOf("EMBER_NOVA", "FROST_LATTICE", "CHAIN_ARC", "GRAVITY_WELL")
+    /** Pre-1.3.20 unlock / Plus tables (nine UWs). Used only to refund the two retired weapons. */
+    val LEGACY_UW_UNLOCK_COSTS = longArrayOf(5, 50, 150, 300, 600, 1000, 1700, 2900, 3000)
+    val LEGACY_UW_PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000)
+    val RETIRED_UWS = setOf("SMART_MISSILES", "INNER_LAND_MINES")
+
+    /**
+     * Refund every Mithril spent unlocking, upgrading, or buying Plus for the retired
+     * Ultimate Weapons, then drop them from the save. Idempotent: a second call refunds 0.
+     */
+    fun refundRetiredUltimates(save: SaveData): Long {
+        val retiredUnlocks = save.uwUnlockOrder.withIndex().filter { it.value in RETIRED_UWS }
+        val retiredPlus = save.uwPlus.filter { it in RETIRED_UWS }
+        val retiredStats = save.uwStats.filterKeys { it.substringBefore('.') in RETIRED_UWS }
+        if (retiredUnlocks.isEmpty() && retiredPlus.isEmpty() && retiredStats.isEmpty()) return 0L
+
+        var refund = 0L
+        for ((i, _) in retiredUnlocks) refund += LEGACY_UW_UNLOCK_COSTS.getOrElse(i) { 0L }
+        for ((key, lvl) in retiredStats) {
+            val name = key.substringBefore('.')
+            val stat = key.substringAfter('.').toIntOrNull() ?: continue
+            val u = Ultimate.entries.firstOrNull { it.name == name } ?: continue
+            if (stat !in u.stats.indices) continue
+            for (l in 0 until lvl.coerceAtLeast(0)) refund += u.stat(stat).cost(l)
+        }
+        if (retiredPlus.isNotEmpty()) {
+            val oldN = save.uwPlus.size
+            val newN = oldN - retiredPlus.size
+            for (i in newN until oldN) refund += LEGACY_UW_PLUS_COSTS.getOrElse(i) { 0L }
+        }
+        save.mithril += refund
+        save.lifetime.mithrilSpentUltimates = (save.lifetime.mithrilSpentUltimates - refund).coerceAtLeast(0)
+        for (name in RETIRED_UWS) {
+            val u = Ultimate.entries.firstOrNull { it.name == name }
+            if (u != null) save.lifetime.mithrilSpentByUw[u.ordinal] = 0
+            save.uwUnlockOrder.removeAll { it == name }
+            save.uwPlus.remove(name)
+            save.uwStats.keys.filter { it.startsWith("$name.") }.toList().forEach { save.uwStats.remove(it) }
+        }
+        return refund
+    }
+
 
     /** Diamonds spent to reach [level] on an old UW: unlock 20, then level k -> k+1 cost 8 + 6k. */
     fun oldUwDiamondsSpent(level: Int): Long {
@@ -267,6 +308,12 @@ object SaveMigrations {
         if (v < 11) {
             migrateResearchV11(save)
             v = 11
+        }
+        if (v < 12) {
+            // v11 -> v12: Smart Missiles and Inner Land Mines are retired. Refund Mithril
+            // spent unlocking, upgrading, or buying Plus for them, then drop their slots.
+            refundRetiredUltimates(save)
+            v = 12
         }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION

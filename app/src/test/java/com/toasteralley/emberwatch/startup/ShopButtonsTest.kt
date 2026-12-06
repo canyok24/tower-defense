@@ -19,6 +19,7 @@ import com.toasteralley.emberwatch.ui.MainMenuActivity
 import com.toasteralley.emberwatch.ui.NavTab
 import com.toasteralley.emberwatch.ui.ProgressionPanel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -107,7 +108,7 @@ class ShopButtonsTest {
 
     private fun unlockAllUltimates() {
         save.mithril = 100_000_000L
-        for (u in Ultimate.entries) Ultimates.unlock(save, u)
+        for (u in Ultimate.active) Ultimates.unlock(save, u)
     }
 
     @Test(timeout = 120_000) fun brokeNewPlayerEveryRowShowsLevelDimmedAndTappable() {
@@ -137,15 +138,23 @@ class ShopButtonsTest {
         save.ember = 0.0; unlockAllUltimates(); save.mithril = 0
         val a = menu(); a.v("nav:ULTIMATES").performClick()
         val rows = a.panel().rowCards()
-        // 9 weapons x 3 stats + 9 Plus rows, none of them locked rows
-        assertEquals(27 + 9, rows.size)
+        // 7 weapons x 3 stats + 7 Plus rows, none of them locked rows
+        assertEquals(21 + 7, rows.size)
         assertFalse(rows.any { (it.tag as String).endsWith("(locked)") })
-        for (u in Ultimate.entries) for (i in 0 until 3) {
-            val st = u.stat(i)
-            assertEquals("Lv 0 / ${st.maxLevel}", a.v("${st.label}  Lv 0/${st.maxLevel}").buttons().single().text.toString())
+        for (u in Ultimate.active) for (i in 0 until 3) {
+            if (u == Ultimate.LIGHTHOUSE && i == 2) {
+                assertEquals("Lv 1 / 4", a.v("Lights  1/4").buttons().single().text.toString())
+            } else {
+                val st = u.stat(i)
+                assertEquals("Lv 0 / ${st.maxLevel}", a.v("${st.label}  Lv 0/${st.maxLevel}").buttons().single().text.toString())
+            }
         }
         assertEveryRowHasLevelButton(a.panel(), "ultimates unlocked, no Mithril")
-        assertEquals("Lv 0 / 1", a.v(Ultimate.entries.first().plusLabel).buttons().single().text.toString())
+        assertEquals("Lv 0 / 1", a.v(Ultimate.active.first().plusLabel).buttons().single().text.toString())
+        for (old in listOf("Ember Seekers", "Cinder Traps", "Smart Missiles", "Inner Land Mines", "Ember Seekers+", "Cinder Traps+")) {
+            assertNull("retired UW still visible: $old", a.panel().findViewWithTag<android.view.View>(old))
+            assertNull(a.panel().findViewWithTag<android.view.View>("$old (locked)"))
+        }
     }
 
     @Test(timeout = 120_000) fun maxedRowsShowMaxAndAreInert() {

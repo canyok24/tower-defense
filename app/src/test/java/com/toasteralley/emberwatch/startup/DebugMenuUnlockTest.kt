@@ -121,10 +121,10 @@ class DebugMenuUnlockTest {
             Triple("Unlock Research tab", { app.save.debugResearchTabUnlocked }, { !app.save.debugResearchTabUnlocked }),
             Triple("Unlock Light Speed Shots only", { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1 }, { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) == 0 }),
             Triple("Unlock all game speeds", { GameSpeeds.allUnlocked(app.save) }, { GameSpeeds.unlockedCount(app.save) == 0 }),
-            Triple("Unlock all Ultimates", { Ultimate.entries.all { Ultimates.isUnlocked(app.save, it) } }, { Ultimate.entries.none { Ultimates.isUnlocked(app.save, it) } }),
-            Triple("Unlock all Ultimate Weapon Plus", { Ultimate.entries.all { Ultimates.hasPlus(app.save, it) } }, { Ultimate.entries.none { Ultimates.hasPlus(app.save, it) } }),
+            Triple("Unlock all Ultimates", { Ultimate.active.all { Ultimates.isUnlocked(app.save, it) } }, { Ultimate.active.none { Ultimates.isUnlocked(app.save, it) } }),
+            Triple("Unlock all Ultimate Weapon Plus", { Ultimate.active.all { Ultimates.hasPlus(app.save, it) } }, { Ultimate.active.none { Ultimates.hasPlus(app.save, it) } }),
             Triple("Unlock all research slots", { ResearchBay(app.save).slotsUnlocked >= ResearchBay.MAX_SLOTS }, { ResearchBay(app.save).slotsUnlocked == 1 }),
-        ) + Ultimate.entries.map { u ->
+        ) + Ultimate.active.map { u ->
             Triple(u.label, { Ultimates.isUnlocked(app.save, u) }, { !Ultimates.isUnlocked(app.save, u) && !Ultimates.hasPlus(app.save, u) })
         }
         for ((title, isOn, isOff) in entries) {

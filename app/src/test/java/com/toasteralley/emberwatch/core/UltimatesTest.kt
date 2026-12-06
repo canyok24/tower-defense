@@ -8,33 +8,42 @@ import org.junit.Test
 class UltimatesTest {
     private fun rich() = SaveData().apply { mithril = 10_000_000 }
 
-    @Test fun nineUltimatesWithThreeStatsAndOneNameConstant() {
+    @Test fun sevenPlayableUltimatesAndTwoRetiredKeys() {
         assertEquals(9, Ultimate.entries.size)
-        assertEquals("Lighthouse", UltimateNames.LIGHTHOUSE)
+        assertEquals(7, Ultimate.active.size)
+        assertTrue(Ultimate.SMART_MISSILES.isRetired && Ultimate.INNER_LAND_MINES.isRetired)
+        assertFalse(Ultimate.active.any { it.isRetired })
+        assertEquals("Watchfire", UltimateNames.LIGHTHOUSE)
         assertEquals(UltimateNames.LIGHTHOUSE, Ultimate.LIGHTHOUSE.label)
         assertEquals("Ultimates", UltimateNames.TAB)
-        for (u in Ultimate.entries) assertEquals(u.name, 3, u.stats.size)
-        assertFalse(Ultimate.entries.any { it.label.contains("Spotlight", ignoreCase = true) })
+        assertEquals(
+            listOf("Gilded Flame", "Ember Vortex", "Inferno Ring", "Watchfire", "Ashfall", "Firechain", "Magma Pool"),
+            Ultimate.active.map { it.label },
+        )
+        for (u in Ultimate.active) assertEquals(u.name, 3, u.stats.size)
+        assertFalse(Ultimate.active.any { it.label.contains("Spotlight", ignoreCase = true) })
+        assertEquals("", Ultimate.SMART_MISSILES.label)
+        assertEquals("", Ultimate.INNER_LAND_MINES.label)
     }
 
-    @Test fun unlockCostsSum9705AndEscalateBySlotOrder() {
+    @Test fun unlockCostsSum3805AndEscalateBySlotOrder() {
         val c = Ultimate.UNLOCK_COSTS
-        assertEquals(listOf(5L, 50, 150, 300, 600, 1000, 1700, 2900, 3000), c.toList())
-        assertEquals(9705L, c.sum())
+        assertEquals(listOf(5L, 50, 150, 300, 600, 1000, 1700), c.toList())
+        assertEquals(3805L, c.sum())
         for (i in 1 until c.size) assertTrue(c[i] > c[i - 1])
-        // price depends on the slot, not the weapon: whichever UW is first costs 5
-        for (first in Ultimate.entries) {
+        for (first in Ultimate.active) {
             val s = SaveData().apply { mithril = 5 }
             assertTrue(Ultimates.unlock(s, first)); assertEquals(0L, s.mithril)
         }
-        // unlocking all nine in reverse order spends exactly 9705
-        val s = SaveData().apply { mithril = 9705 }
-        for ((i, u) in Ultimate.entries.reversed().withIndex()) {
+        val s = SaveData().apply { mithril = 3805 }
+        for ((i, u) in Ultimate.active.reversed().withIndex()) {
             assertEquals(c[i], Ultimates.nextUnlockCost(s))
             assertTrue(Ultimates.unlock(s, u))
         }
         assertEquals(0L, s.mithril); assertEquals(null, Ultimates.nextUnlockCost(s))
-        assertFalse(Ultimates.unlock(s, Ultimate.DEATH_WAVE))   // already unlocked
+        assertFalse(Ultimates.unlock(s, Ultimate.DEATH_WAVE))
+        assertFalse(Ultimates.unlock(s, Ultimate.SMART_MISSILES))
+        assertFalse(Ultimates.unlock(s, Ultimate.INNER_LAND_MINES))
     }
 
     @Test fun cannotUnlockWithoutStones() {
@@ -44,7 +53,7 @@ class UltimatesTest {
 
     @Test fun cannotUpgradeBeforeUnlock() {
         val s = rich()
-        for (u in Ultimate.entries) for (i in 0 until 3) {
+        for (u in Ultimate.active) for (i in 0 until 3) {
             assertFalse(Ultimates.canUpgrade(s, u, i)); assertFalse(Ultimates.upgrade(s, u, i))
         }
         assertEquals(10_000_000L, s.mithril)
@@ -57,8 +66,8 @@ class UltimatesTest {
     }
 
     @Test fun statCostsEscalateAndLevelsCap() {
-        val s = rich(); Ultimate.entries.forEach { Ultimates.unlock(s, it) }
-        for (u in Ultimate.entries) for (i in 0 until 3) {
+        val s = rich(); Ultimate.active.forEach { Ultimates.unlock(s, it) }
+        for (u in Ultimate.active) for (i in 0 until 3) {
             val st = u.stat(i)
             for (l in 0 until st.maxLevel - 1) assertTrue("${u.name}.$i L$l", st.cost(l + 1) > st.cost(l))
             repeat(st.maxLevel) { assertTrue(Ultimates.upgrade(s, u, i)) }
@@ -76,26 +85,24 @@ class UltimatesTest {
         }
         check(Ultimate.DEATH_WAVE, 0, 3.0, 12_000.0)
         check(Ultimate.CHAIN_LIGHTNING, 0, 4.0, 6_000.0)
-        check(Ultimate.SMART_MISSILES, 0, 8.0, 8_000.0)
-        check(Ultimate.INNER_LAND_MINES, 0, 8.0, 8_000.0)
         check(Ultimate.POISON_SWAMP, 0, 8.0, 8_000.0)
-        check(Ultimate.LIGHTHOUSE, 0, 1.5, 100.0)
-        check(Ultimate.LIGHTHOUSE, 1, 30.0, 360.0)
+        check(Ultimate.LIGHTHOUSE, 0, 1.5, 5.0)
+        check(Ultimate.LIGHTHOUSE, 1, 30.0, 120.0)
         check(Ultimate.LIGHTHOUSE, 2, 1.0, 4.0)
-        for (u in Ultimate.entries) for (i in 0 until 3) {
+        for (u in Ultimate.active) for (i in 0 until 3) {
             val st = u.stat(i)
             for (l in 0 until st.maxLevel) assertTrue("${u.name}.$i monotonic", st.value(l + 1) != st.value(l))
         }
     }
 
-    @Test fun plusLockedUntilAllNineThenAnyOrderEscalating() {
+    @Test fun plusLockedUntilAllSevenThenAnyOrderEscalating() {
         val s = rich()
-        for (u in Ultimate.entries.take(8)) { Ultimates.unlock(s, u); assertFalse(Ultimates.plusAvailable(s)) }
+        for (u in Ultimate.active.take(6)) { Ultimates.unlock(s, u); assertFalse(Ultimates.plusAvailable(s)) }
         assertFalse(Ultimates.buyPlus(s, Ultimate.GOLDEN_TOWER))
-        Ultimates.unlock(s, Ultimate.entries.last())
+        Ultimates.unlock(s, Ultimate.active.last())
         assertTrue(Ultimates.plusAvailable(s))
-        val order = listOf(Ultimate.POISON_SWAMP, Ultimate.GOLDEN_TOWER, Ultimate.LIGHTHOUSE, Ultimate.BLACK_HOLE, Ultimate.SMART_MISSILES,
-            Ultimate.CHRONO_FIELD, Ultimate.DEATH_WAVE, Ultimate.INNER_LAND_MINES, Ultimate.CHAIN_LIGHTNING)
+        val order = listOf(Ultimate.POISON_SWAMP, Ultimate.GOLDEN_TOWER, Ultimate.LIGHTHOUSE, Ultimate.BLACK_HOLE,
+            Ultimate.CHRONO_FIELD, Ultimate.DEATH_WAVE, Ultimate.CHAIN_LIGHTNING)
         var last = 0L
         for ((i, u) in order.withIndex()) {
             val c = Ultimates.nextPlusCost(s)!!
@@ -104,60 +111,130 @@ class UltimatesTest {
             assertTrue(Ultimates.buyPlus(s, u)); assertEquals(before - c, s.mithril)
             assertFalse(Ultimates.buyPlus(s, u))
         }
-        assertEquals(9, s.uwPlus.size); assertEquals(null, Ultimates.nextPlusCost(s))
+        assertEquals(7, s.uwPlus.size); assertEquals(null, Ultimates.nextPlusCost(s))
+        assertFalse(Ultimates.buyPlus(s, Ultimate.SMART_MISSILES))
     }
 
-    // ------------------------------------------------------------ Lighthouse stacking
-    @Test fun lighthouseAdditiveWhenNotMaxed() {
-        assertEquals(1.0, Ultimates.lighthouseMultiplier(emptyList(), false), 0.0)
-        assertEquals(100.0, Ultimates.lighthouseMultiplier(listOf(100.0), false), 0.0)
-        assertEquals(400.0, Ultimates.lighthouseMultiplier(listOf(100.0, 100.0, 100.0, 100.0), false), 0.0)
-        assertEquals(3.0, Ultimates.lighthouseMultiplier(listOf(1.5, 1.5), false), 1e-12)
+    // ------------------------------------------------------------ Watchfire stacking
+    @Test fun watchfireConesStackMultiplicatively() {
+        assertEquals(1.0, Ultimates.watchfireMultiplier(5.0, 0), 0.0)
+        assertEquals(5.0, Ultimates.watchfireMultiplier(5.0, 1), 0.0)
+        assertEquals(25.0, Ultimates.watchfireMultiplier(5.0, 2), 0.0)
+        assertEquals(125.0, Ultimates.watchfireMultiplier(5.0, 3), 0.0)
+        assertEquals(625.0, Ultimates.watchfireMultiplier(5.0, 4), 0.0)
+        assertEquals(1.5 * 1.5, Ultimates.watchfireMultiplier(1.5, 2), 1e-12)
     }
 
-    @Test fun lighthouseMultiplicativeWhenFourBeamsAndAngleMaxed() {
-        assertEquals(1e8, Ultimates.lighthouseMultiplier(listOf(100.0, 100.0, 100.0, 100.0), true), 1e-3)
-        assertEquals(125.0 * 125 * 125 * 125, Ultimates.lighthouseMultiplier(List(4) { 125.0 }, true), 1e-3)
-    }
-
-    @Test fun lighthouseNeverOverflowsOrNaN() {
-        for (v in listOf(Ultimates.lighthouseMultiplier(List(4) { 1e200 }, true),
-                Ultimates.lighthouseMultiplier(List(4) { Double.MAX_VALUE }, false),
-                Ultimates.lighthouseMultiplier(listOf(Double.NaN, 2.0), true),
-                Ultimates.lighthouseMultiplier(listOf(Double.POSITIVE_INFINITY, 0.0), true))) {
+    @Test fun watchfireNeverOverflowsOrNaN() {
+        for (v in listOf(Ultimates.watchfireMultiplier(1e200, 4),
+                Ultimates.watchfireMultiplier(Double.MAX_VALUE, 4),
+                Ultimates.watchfireMultiplier(Double.NaN, 2),
+                Ultimates.watchfireMultiplier(Double.POSITIVE_INFINITY, 3))) {
             assertTrue("$v", v.isFinite() && !v.isNaN() && v >= 1.0)
         }
     }
 
-    private fun engineWithMob(loadout: UltimateLoadout): Pair<GameEngine, Mob> {
-        val e = GameEngine(SaveData(), loadout, 1.0, seed = 3, godMode = true)
-        var t = 0
-        while (e.mobs.none { it.alive } && t < 60 * 30) { e.step(); t++ }
-        return e to e.mobs.first { it.alive }
+    @Test fun lightsPurchaseCapIs4AndCostsMithril() {
+        val s = rich()
+        assertEquals(0, Ultimates.lights(s))
+        assertTrue(Ultimates.unlock(s, Ultimate.LIGHTHOUSE))
+        assertEquals(1, Ultimates.lights(s))
+        val st = Ultimate.LIGHTHOUSE.stat(2)
+        assertEquals(3, st.maxLevel)
+        val costs = listOf(st.cost(0), st.cost(1), st.cost(2))
+        assertEquals(listOf(100L, 250L, 625L), costs)
+        assertTrue(costs[1] > costs[0] && costs[2] > costs[1])
+        val before = s.mithril
+        assertTrue(Ultimates.upgrade(s, Ultimate.LIGHTHOUSE, 2)); assertEquals(2, Ultimates.lights(s))
+        assertTrue(Ultimates.upgrade(s, Ultimate.LIGHTHOUSE, 2)); assertEquals(3, Ultimates.lights(s))
+        assertTrue(Ultimates.upgrade(s, Ultimate.LIGHTHOUSE, 2)); assertEquals(4, Ultimates.lights(s))
+        assertEquals(before - costs.sum(), s.mithril)
+        assertFalse(Ultimates.upgrade(s, Ultimate.LIGHTHOUSE, 2))
+        assertEquals(4, Ultimates.lights(s))
     }
 
-    @Test fun engineLighthouseMaxedIsMultiplicative() {
-        val (e, m) = engineWithMob(UltimateLoadout.all(level = 1000))   // all stats capped
-        assertEquals(4, e.lighthouseBeams); assertEquals(360.0, e.lighthouseAngleDeg, 1e-9)
-        assertTrue(e.lighthouseFullCoverage)
-        assertEquals(4, e.beamsCovering(m).size)
-        assertEquals(1e8, e.lighthouseMultiplierOn(m), 1e-2)
+    private fun engineWithMob(loadout: UltimateLoadout, save: SaveData = SaveData()): Pair<GameEngine, Mob> {
+        val e = GameEngine(save, loadout, 1.0, seed = 3, godMode = true)
+        val m = e.spawnMob(com.toasteralley.emberwatch.core.MobShape.ELLIPSE, e.towerX, e.towerY - 0.6f)
+        m.hp = 1e300
+        return e to m
     }
 
-    @Test fun engineLighthouseNotMaxedIsAdditive() {
-        val values = UltimateLoadout.all(level = 1000).values.toMutableMap()
-        values[Ultimate.LIGHTHOUSE] = doubleArrayOf(100.0, 359.0, 4.0)   // four beams, angle not maxed
-        val (e, m) = engineWithMob(UltimateLoadout(Ultimate.entries.toSet(), values, emptySet()))
-        assertFalse(e.lighthouseFullCoverage)
-        val n = e.beamsCovering(m).size
-        assertTrue(n in 1..4)
-        assertEquals(100.0 * n, e.lighthouseMultiplierOn(m), 1e-9)
+    private fun watchfireLoadout(damage: Double, angle: Double, lights: Double, plus: Boolean = false): UltimateLoadout {
+        val values = Ultimate.active.associateWith { u -> DoubleArray(3) { u.stat(it).value(0) } }.toMutableMap()
+        values[Ultimate.LIGHTHOUSE] = doubleArrayOf(damage, angle, lights)
+        val plusSet = if (plus) setOf(Ultimate.LIGHTHOUSE) else emptySet()
+        return UltimateLoadout(setOf(Ultimate.LIGHTHOUSE), values, plusSet)
+    }
+
+    @Test fun engineWatchfireInAndOutOfCone() {
+        // One 30° cone pointing up at t=0. A mob straight above is lit; one well off to the side is not.
+        val (e, lit) = engineWithMob(watchfireLoadout(5.0, 30.0, 1.0))
+        assertEquals(1, e.watchfireLights)
+        assertEquals(30.0, e.watchfireAngleDeg, 1e-9)
+        assertEquals(5.0, e.watchfireMult, 0.0)
+        assertEquals(1, e.conesCovering(lit))
+        assertEquals(5.0, e.watchfireMultiplierOn(lit), 0.0)
+        val dark = e.spawnMob(com.toasteralley.emberwatch.core.MobShape.ELLIPSE, e.towerX + 0.7f, e.towerY)
+        dark.hp = 1e300
+        assertEquals(0, e.conesCovering(dark))
+        assertEquals(1.0, e.watchfireMultiplierOn(dark), 0.0)
+        // Direct hit: lit target takes ×5, dark target takes ×1 (Ashfall+ is off).
+        val litHp = lit.hp
+        e.hit(lit, 100.0, com.toasteralley.emberwatch.core.HitSource.TOWER, com.toasteralley.emberwatch.core.DamageKind.TOWER)
+        assertEquals(litHp - 500.0, lit.hp, 1e-6)
+        val darkHp = dark.hp
+        e.hit(dark, 100.0, com.toasteralley.emberwatch.core.HitSource.TOWER, com.toasteralley.emberwatch.core.DamageKind.TOWER)
+        assertEquals(darkHp - 100.0, dark.hp, 1e-6)
+    }
+
+    @Test fun fourLightsWithConvergenceAre625EverywhereAtMax() {
+        val save = SaveData().apply { research[ResearchProject.WATCHFIRE_CONVERGENCE.name] = 1 }
+        val (e, m) = engineWithMob(watchfireLoadout(5.0, 120.0, 4.0), save)
+        assertEquals(4, e.watchfireLights)
+        assertTrue(e.watchfireConverged)
+        assertEquals(360.0, e.watchfireAngleDeg, 1e-9)
+        assertEquals(4, e.conesCovering(m))
+        assertEquals(625.0, e.watchfireMultiplierOn(m), 0.0)
+        val side = e.spawnMob(com.toasteralley.emberwatch.core.MobShape.ELLIPSE, e.towerX + 0.7f, e.towerY)
+        side.hp = 1e300
+        assertEquals(4, e.conesCovering(side))
+        assertEquals(625.0, e.watchfireMultiplierOn(side), 0.0)
+        val hp = m.hp
+        e.hit(m, 2.0, com.toasteralley.emberwatch.core.HitSource.OTHER, com.toasteralley.emberwatch.core.DamageKind.POISON_SWAMP)
+        assertEquals(hp - 1250.0, m.hp, 1e-6) // all sources, including other UWs
+    }
+
+    @Test fun watchfirePlusWidensTheCone() {
+        val (plain, _) = engineWithMob(watchfireLoadout(1.5, 30.0, 1.0, plus = false))
+        val (widened, _) = engineWithMob(watchfireLoadout(1.5, 30.0, 1.0, plus = true))
+        assertEquals(30.0, plain.watchfireAngleDeg, 1e-9)
+        assertEquals(60.0, widened.watchfireAngleDeg, 1e-9)
+    }
+
+    @Test fun watchfireConvergenceResearchIsGatedAndCostsEmber() {
+        val p = ResearchProject.WATCHFIRE_CONVERGENCE
+        assertEquals(1, p.maxLevel)
+        assertEquals(80, p.gateWave)
+        assertEquals(8_000_000.0, p.emberCost(0), 0.0)
+        assertEquals(48 * 3_600_000L, p.durationMs(0))
+        val s = SaveData().apply { ember = 1e12; bestWave = 100; mithril = 10_000 }
+        val bay = ResearchBay(s)
+        assertEquals("Buy all 4 Watchfires", (bay.check(p) as ResearchBay.StartResult.Blocked).reason)
+        assertTrue(Ultimates.unlock(s, Ultimate.LIGHTHOUSE))
+        s.uwStats["${Ultimate.LIGHTHOUSE.name}.2"] = 3
+        assertEquals(4, Ultimates.lights(s))
+        assertEquals(ResearchBay.StartResult.Ok, bay.check(p))
+        val poor = SaveData().apply { bestWave = 50; ember = 1e12 }
+        Ultimates.unlock(poor.apply { mithril = 10_000 }, Ultimate.LIGHTHOUSE)
+        poor.uwStats["${Ultimate.LIGHTHOUSE.name}.2"] = 3
+        assertEquals("Reach wave 80", (ResearchBay(poor).check(p) as ResearchBay.StartResult.Blocked).reason)
     }
 
     @Test fun everyUltimateRunsAtCapWithoutNaN() {
         val e = GameEngine(SaveData(), UltimateLoadout.all(level = 1000, plus = true), 1.0, startWave = 50, seed = 5, godMode = true)
         repeat(60 * 120) { e.step() }
-        for (u in Ultimate.entries) e.debugTrigger(u)
+        for (u in Ultimate.active) e.debugTrigger(u)
         repeat(60 * 30) { e.step() }
         assertTrue(e.mobs.all { !it.hp.isNaN() })
         assertTrue(e.runEmber.isFinite() && !e.runEmber.isNaN())
@@ -223,5 +300,45 @@ class UltimatesTest {
         // a v6 save is not refunded again
         val again = SaveMigrations.migrate(m, SaveData.CURRENT_VERSION, LegacyFields(oldUltimates = mapOf("EMBER_NOVA" to 3)))
         assertEquals(81L, again.gems)
+    }
+
+    @Test fun migrationRefundsMithrilForRetiredUltimatesIdempotently() {
+        // Unlocked as 3rd and 5th slots (150 + 600), plus some stat levels and two Plus purchases.
+        val sm = Ultimate.SMART_MISSILES
+        val ilm = Ultimate.INNER_LAND_MINES
+        val s = SaveData().apply {
+            version = 11
+            mithril = 10
+            uwUnlockOrder += listOf("GOLDEN_TOWER", "BLACK_HOLE", "SMART_MISSILES", "DEATH_WAVE", "INNER_LAND_MINES")
+            uwStats["${sm.name}.0"] = 2
+            uwStats["${ilm.name}.1"] = 1
+            uwPlus += "GOLDEN_TOWER"
+            uwPlus += sm.name
+            uwPlus += ilm.name
+            lifetime.mithrilSpentUltimates = 10_000
+        }
+        val unlockRefund = 150L + 600L
+        val statRefund = sm.stat(0).cost(0) + sm.stat(0).cost(1) + ilm.stat(1).cost(0)
+        // 3 Plus owned; retiring 2 leaves 1, so refund the last two Plus slots (750+1000 under the 9-cost table? 
+        // Wait: PLUS costs are by count already owned at purchase time. Total paid for 3 plus = 500+750+1000.
+        // After removing 2, 1 remains, should have paid 500. Refund 750+1000.
+        val plusRefund = 750L + 1000L
+        val expected = unlockRefund + statRefund + plusRefund
+        val m = SaveMigrations.migrate(s, 11, LegacyFields())
+        assertEquals(12, SaveData.CURRENT_VERSION)
+        assertEquals(SaveData.CURRENT_VERSION, m.version)
+        assertEquals(10L + expected, m.mithril)
+        assertFalse("SMART_MISSILES" in m.uwUnlockOrder)
+        assertFalse("INNER_LAND_MINES" in m.uwUnlockOrder)
+        assertEquals(listOf("GOLDEN_TOWER", "BLACK_HOLE", "DEATH_WAVE"), m.uwUnlockOrder)
+        assertFalse(sm.name in m.uwPlus)
+        assertFalse(ilm.name in m.uwPlus)
+        assertTrue("GOLDEN_TOWER" in m.uwPlus)
+        assertTrue(m.uwStats.keys.none { it.startsWith("SMART_MISSILES") || it.startsWith("INNER_LAND_MINES") })
+        val again = m.mithril
+        assertEquals(0L, SaveMigrations.refundRetiredUltimates(m))
+        assertEquals(again, m.mithril)
+        val rerun = SaveMigrations.migrate(m, SaveData.CURRENT_VERSION, LegacyFields())
+        assertEquals(again, rerun.mithril)
     }
 }

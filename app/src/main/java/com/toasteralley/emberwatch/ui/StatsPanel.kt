@@ -269,7 +269,7 @@ object StatsUi {
             wave = wave, cash = cash, currentDps = dps, inProgress = inProgress,
             ownedPacks = owned.count { it in com.toasteralley.emberwatch.core.Products.IDS },
             packMultiplier = EmberMultipliers.packs(owned), mithrilBalance = s.mithril,
-            uwUnlocked = Ultimates.unlockedCount(s), uwPlus = s.uwPlus.size,
+            uwUnlocked = Ultimates.unlockedCount(s), uwPlus = Ultimates.plusCount(s),
             enhancementLevel = s.enhancement, bestWave = s.bestWave, liveStats = live,
             milestones = (1..5).map { s.stageMilestonesClaimed[it] ?: 0 },
             bestRun = s.lifetime.history.maxByOrNull { it.damage },

@@ -116,14 +116,14 @@ object WorkshopRows {
     }
 }
 
-/** ULTIMATES: nine Mithril Ultimate Weapons, three stats each (bulk-buyable), then Ultimate Weapon Plus. */
+/** ULTIMATES: seven Mithril Ultimate Weapons, three stats each (bulk-buyable), then Ultimate Weapon Plus. */
 object UltimatesRows {
     fun build(out: RowSink) {
         val app = EmberwatchApp.instance
         val save = app.save
         val tier = save.bulkTier(BulkPanel.ULTIMATES)
         val next = Ultimates.nextUnlockCost(save)
-        for (u in Ultimate.entries) {
+        for (u in Ultimate.active) {
             out.section(u.label.uppercase())
             if (!Ultimates.isUnlocked(save, u)) {
                 val cost = next ?: 0
@@ -135,8 +135,14 @@ object UltimatesRows {
             }
             for (i in 0 until 3) {
                 val st = u.stat(i)
+                val lightsRow = u == Ultimate.LIGHTHOUSE && i == 2
                 fun spec(): RowSpec {
                     val l = Ultimates.level(save, u, i)
+                    if (lightsRow) {
+                        val n = Ultimate.lightCount(l)
+                        return RowSpec("Lights  $n/${Ultimate.MAX_LIGHTS}", "", levelLabel(n, Ultimate.MAX_LIGHTS), l < st.maxLevel,
+                            dim = !BulkBuy.ultimateQuote(save, u, i, tier).any)
+                    }
                     return RowSpec("${st.label}  Lv $l/${st.maxLevel}", st.format(l), levelLabel(l, st.maxLevel), l < st.maxLevel,
                         dim = !BulkBuy.ultimateQuote(save, u, i, tier).any)
                 }
@@ -148,9 +154,9 @@ object UltimatesRows {
             }
         }
         out.section("ULTIMATE WEAPON PLUS")
-        if (!Ultimates.plusAvailable(save)) { out.note("Unlock all nine Ultimate Weapons to unlock Plus abilities."); return }
+        if (!Ultimates.plusAvailable(save)) { out.note("Unlock all seven Ultimate Weapons to unlock Plus abilities."); return }
         val pc = Ultimates.nextPlusCost(save)
-        for (u in Ultimate.entries) {
+        for (u in Ultimate.active) {
             val has = Ultimates.hasPlus(save, u)
             val can = !has && pc != null && save.mithril >= pc
             out.row(u.plusLabel, if (has) "On" else "Off", levelLabel(if (has) 1 else 0, 1), !has, dim = !can) {

@@ -30,7 +30,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_838 + 9 * 1000, total)   // Ember Gain Extension retired in 1.3.18 (−100); + nine Overdrive lines
+        assertEquals(2_839 + 9 * 1000, total)   // Ember Gain Extension retired in 1.3.18 (−100); + Watchfire Convergence; + nine Overdrive lines
         assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
@@ -223,6 +223,6 @@ class ResearchBayOverhaulTest {
         assertEquals(listOf(0, 1), s.activeResearch.map { it.slot })
         assertEquals(8, s.activeResearch[0].targetLevel)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.HULL_INTEGRITY, 4), s.activeResearch[1].targetLevel)
-        assertEquals(11, SaveData.CURRENT_VERSION)
+        assertEquals(12, SaveData.CURRENT_VERSION)
     }
 }

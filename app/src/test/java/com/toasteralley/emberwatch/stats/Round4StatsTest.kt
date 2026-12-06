@@ -17,6 +17,7 @@ import com.toasteralley.emberwatch.core.Stats
 import com.toasteralley.emberwatch.core.StatsContext
 import com.toasteralley.emberwatch.core.StatsReport
 import com.toasteralley.emberwatch.core.Ultimate
+import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.UltimateLoadout
 import com.toasteralley.emberwatch.core.addRunEndEmber
 import org.json.JSONObject
@@ -103,13 +104,13 @@ class Round4StatsTest {
     }
 
     @Test fun defenseCountersTickInARealRun() {
-        val e = eng(god = true, start = 200, uw = UltimateLoadout.all(3))
-        repeat(20) { k ->
+        val save = SaveData().apply { workshop[Upgrade.CHARGES.name] = 20; bestWave = 200 }
+        val e = eng(save, god = true, start = 200, uw = UltimateLoadout.all(3))
+        repeat(20) { _ ->
             repeat(60 * 3) { e.step() }
-            if (k % 2 == 0) e.debugTrigger(Ultimate.INNER_LAND_MINES, forceUnlock = true)
         }
         val x = e.runStats.r4
-        assertTrue("mines (Inner Land Mines) triggered", x.minesTriggered > 0)
+        assertTrue("workshop mines (Charges) triggered", x.minesTriggered > 0)
         assertTrue(x.wallAbsorbed >= 0 && x.wallBreaks >= 0 && x.knockbacks >= 0 && x.orbHits >= 0)
     }
 

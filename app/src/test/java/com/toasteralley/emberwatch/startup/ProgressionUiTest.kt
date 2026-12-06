@@ -329,17 +329,23 @@ class ProgressionUiTest {
 
         a.v("nav:ULTIMATES").performClick()
         assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("•") || t.contains("Mithril") || t.contains("Need") })
-        for (u in com.toasteralley.emberwatch.core.Ultimate.entries) {
+        for (u in com.toasteralley.emberwatch.core.Ultimate.active) {
             val row = a.v("${u.label} (locked)")
             assertTrue(u.label, row.buttons().single().isEnabled)
             row.performClick()
         }
-        for (u in com.toasteralley.emberwatch.core.Ultimate.entries) {
+        for (u in com.toasteralley.emberwatch.core.Ultimate.active) {
             for (i in 0 until 3) {
-                val st = u.stat(i)
-                val row = a.v("${st.label}  Lv 0/${st.maxLevel}")
-                assertTrue(st.label, row.buttons().single().isEnabled)
-                assertEquals("Lv 0 / ${st.maxLevel}", row.buttons().single().text.toString())
+                if (u == com.toasteralley.emberwatch.core.Ultimate.LIGHTHOUSE && i == 2) {
+                    val row = a.v("Lights  1/4")
+                    assertTrue("Lights", row.buttons().single().isEnabled)
+                    assertEquals("Lv 1 / 4", row.buttons().single().text.toString())
+                } else {
+                    val st = u.stat(i)
+                    val row = a.v("${st.label}  Lv 0/${st.maxLevel}")
+                    assertTrue(st.label, row.buttons().single().isEnabled)
+                    assertEquals("Lv 0 / ${st.maxLevel}", row.buttons().single().text.toString())
+                }
             }
         }
         a.v("progressionClose").performClick()

@@ -99,15 +99,15 @@ enum class DamageKind(val label: String) {
     SATELLITE("Satellites"),
     PULSE("Pulse"),
     CHARGE("Charges"),
-    GOLDEN_TOWER("Golden Tower"),
-    BLACK_HOLE("Black Hole"),
-    DEATH_WAVE("Death Wave"),
-    LIGHTHOUSE("Lighthouse"),
-    CHAIN_LIGHTNING("Chain Lightning"),
-    SMART_MISSILES("Smart Missiles"),
-    INNER_LAND_MINES("Inner Land Mines"),
-    POISON_SWAMP("Poison Swamp"),
-    CHRONO_FIELD("Chrono Field"),
+    GOLDEN_TOWER("Gilded Flame"),
+    BLACK_HOLE("Ember Vortex"),
+    DEATH_WAVE("Inferno Ring"),
+    LIGHTHOUSE("Watchfire"),
+    CHAIN_LIGHTNING("Firechain"),
+    SMART_MISSILES("Ember Seekers"),
+    INNER_LAND_MINES("Cinder Traps"),
+    POISON_SWAMP("Magma Pool"),
+    CHRONO_FIELD("Ashfall"),
     OTHER("Other");
 
     companion object {
@@ -330,7 +330,7 @@ class RunStats {
     var elitesKilled: Long = 0
     var enemiesReached: Long = 0
     var enemiesSlowed: Long = 0
-    /** Enemies held in place by Black Hole (Ultimate crowd control). */
+    /** Enemies held in place by Ember Vortex (Ultimate crowd control). */
     var enemiesStunned: Long = 0
     var enemiesDegraded: Long = 0
     var closestApproach: Float = Float.POSITIVE_INFINITY
@@ -504,7 +504,7 @@ class LifetimeStats {
     var elitesKilled: Long = 0
     var enemiesReached: Long = 0
     var enemiesSlowed: Long = 0
-    /** Enemies held in place by Black Hole (Ultimate crowd control). */
+    /** Enemies held in place by Ember Vortex (Ultimate crowd control). */
     var enemiesStunned: Long = 0
     var enemiesDegraded: Long = 0
     var closestApproach: Float = Float.POSITIVE_INFINITY

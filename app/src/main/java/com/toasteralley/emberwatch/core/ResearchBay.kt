@@ -64,7 +64,19 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     fun freeSlot(): Int? = (0 until slotsUnlocked).firstOrNull { inSlot(it) == null }
 
     fun isActive(p: ResearchProject) = save.activeResearch.any { it.project == p }
-    fun gateOpen(p: ResearchProject, bypass: Boolean) = bypass || save.bestWave >= p.gateWave
+    fun gateOpen(p: ResearchProject, bypass: Boolean): Boolean {
+        if (bypass) return true
+        if (save.bestWave < p.gateWave) return false
+        if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ultimates.lights(save) < Ultimate.MAX_LIGHTS) return false
+        return true
+    }
+
+    fun gateBlockedReason(p: ResearchProject): String? {
+        if (save.bestWave < p.gateWave) return "Reach wave ${p.gateWave}"
+        if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ultimates.lights(save) < Ultimate.MAX_LIGHTS)
+            return "Buy all 4 Watchfires"
+        return null
+    }
 
     /** Ember for [p] level [level] -> +1, after Research Discount (which never discounts itself). */
     fun cost(p: ResearchProject, level: Int): Double {
@@ -90,7 +102,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
             p.isRetired -> StartResult.Blocked("Retired")
             lvl >= p.maxLevel -> StartResult.Blocked("Maxed")
             isActive(p) -> StartResult.Blocked("In progress")
-            !gateOpen(p, bypass) -> StartResult.Blocked("Reach wave ${p.gateWave}")
+            !gateOpen(p, bypass) -> StartResult.Blocked(gateBlockedReason(p) ?: "Locked")
             slot != null && (slot !in 0 until slotsUnlocked) -> StartResult.Blocked("Slot locked")
             slot != null && inSlot(slot) != null -> StartResult.Blocked("Slot busy")
             slot == null && freeSlot() == null -> StartResult.Blocked("All slots busy")

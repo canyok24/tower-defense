@@ -152,7 +152,6 @@ class GameEngine(
         // Ultimate Weapons
         const val CHRONO_RADIUS = 0.6f
         const val SWAMP_RADIUS = 0.18f
-        const val BEAM_TURN = 0.8f              // rad/s
         const val CHAIN_RANGE = 0.4f
         const val BLACK_HOLE_PULL = 0.35f       // world units/s
         const val BLACK_HOLE_DPS = 5.0          // x tower damage per second
@@ -250,7 +249,6 @@ class GameEngine(
     var swampX = 0.5f; private set
     var swampY = 0.5f; private set
     private var swampTick = 0f
-    private var beamTick = 0f
     private var pendingDeathWaves = 0
     private var deathWaveDelay = 0f
     val deathWaves = ArrayList<DeathWave>()
@@ -750,7 +748,7 @@ class GameEngine(
         while (k > 0 && guard-- > 0) {
             val target = pickTarget() ?: break
             val perShot = firestrikeDamage(effectiveDamage, target.x, target.y)
-            val eff = perShot * (1 + target.rend) * chronoVulnerability(target) * (1 + stats.critChance * (stats.critFactor - 1))
+            val eff = perShot * (1 + target.rend) * chronoVulnerability(target) * watchfireMultiplierOn(target) * (1 + stats.critChance * (stats.critFactor - 1))
             val need = ((target.hp + target.shield) / eff.coerceAtLeast(1e-12)).let { if (it >= k) k else it.toInt() + 1 }
             val n = need.coerceIn(1, k)
             k -= n
@@ -823,7 +821,7 @@ class GameEngine(
     /** [shots] > 1 means [dmg] is the sum of that many tower shots (batched fire): per-shot procs scale with it. */
     fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0, shots: Int = 1) {
         if (!m.alive) return
-        var d = dmg * (1 + m.rend) * chronoVulnerability(m)
+        var d = dmg * (1 + m.rend) * chronoVulnerability(m) * watchfireMultiplierOn(m)
         val truePct = if (source == HitSource.TOWER || source == HitSource.BOUNCE) stats.trueDamage.coerceIn(0.0, 1.0) else 0.0
         val bypass = d * truePct
         var rest = d - bypass
@@ -919,7 +917,7 @@ class GameEngine(
         val src = if (m.isBoss) EmberSource.BOSSES else EmberSource.KILLS
         var lootEmber = earnEmber(m.bounty, src)
         val lootCash = earnCash(m.cash)
-        // Golden Tower+: every kill during the effect pays +100% of its base Ember
+        // Gilded Flame+: every kill during the effect pays +100% of its base Ember
         if (goldenTimer > 0f && ultimates.plus(Ultimate.GOLDEN_TOWER)) lootEmber += earnEmber(m.bounty, src)
         if (stats.chargeDropChance > 0 && rng.nextDouble() < stats.chargeDropChance && mines.size < MAX_MINES) {
             mines += Mine(m.x, m.y)
@@ -1019,7 +1017,7 @@ class GameEngine(
     fun has(u: Ultimate) = ultimates.has(u) || u in debugUnlocked
     private fun uv(u: Ultimate, i: Int) = ultimates.v(u, i)
 
-    /** Cooldown of a cooldown-based UW (null for the always-on Lighthouse and per-hit Chain Lightning). */
+    /** Cooldown of a cooldown-based UW (null for the always-on Watchfire and per-hit Firechain). */
     fun cooldownOf(u: Ultimate): Float? = when (u) {
         Ultimate.GOLDEN_TOWER, Ultimate.BLACK_HOLE, Ultimate.DEATH_WAVE, Ultimate.CHRONO_FIELD,
         Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES, Ultimate.POISON_SWAMP -> uv(u, 2).toFloat()
@@ -1035,7 +1033,7 @@ class GameEngine(
                 Ultimate.GOLDEN_TOWER -> goldenTimer > 0f
                 Ultimate.BLACK_HOLE -> blackHoleTimer > 0f
                 Ultimate.DEATH_WAVE -> deathWaves.isNotEmpty() || pendingDeathWaves > 0
-                Ultimate.LIGHTHOUSE -> true          // continuous beams
+                Ultimate.LIGHTHOUSE -> true          // always-on sweeping lights
                 Ultimate.CHRONO_FIELD -> chronoTimer > 0f
                 Ultimate.CHAIN_LIGHTNING -> true     // passive on every tower hit
                 Ultimate.SMART_MISSILES -> missiles.isNotEmpty()
@@ -1050,46 +1048,53 @@ class GameEngine(
 
     private fun inChrono(m: Mob) = chronoTimer > 0f && hypot(m.x - towerX, m.y - towerY) < CHRONO_RADIUS
     private fun inSwamp(m: Mob) = swampTimer > 0f && hypot(m.x - swampX, m.y - swampY) < SWAMP_RADIUS + m.radius
-    /** Chrono Field slow and Poison Swamp+ slow multiply mob speed. */
+    /** Ashfall slow and Magma Pool+ slow multiply mob speed. */
     fun slowFactor(m: Mob): Float {
         var f = 1f
         if (inChrono(m)) f *= (1 - uv(Ultimate.CHRONO_FIELD, 1)).toFloat()
         if (inSwamp(m) && ultimates.plus(Ultimate.POISON_SWAMP)) f *= 0.7f
         return f
     }
-    /** Chrono Field+: enemies in the field take +50% damage. */
+    /** Ashfall+: enemies in the field take +50% damage. */
     private fun chronoVulnerability(m: Mob) = if (inChrono(m) && ultimates.plus(Ultimate.CHRONO_FIELD)) 1.5 else 1.0
 
-    // ---- Lighthouse: rotating beams
-    val lighthouseBeams: Int get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 2).toInt().coerceIn(1, 4) else 0
-    val lighthouseAngleDeg: Double get() = uv(Ultimate.LIGHTHOUSE, 1)
-    /** Direction (radians, 0 = up) of beam [i]. */
-    fun beamDirection(i: Int): Float {
-        val speed = if (ultimates.plus(Ultimate.LIGHTHOUSE)) BEAM_TURN * 2 else BEAM_TURN
-        return time * speed + i * (2 * Math.PI.toFloat() / lighthouseBeams.coerceAtLeast(1))
+    // ---- Watchfire: sweeping cones from the tower (1–4 lights; overlapping stacks multiplicatively)
+    private val LIGHT_SPEEDS = floatArrayOf(0.80f, 0.58f, -0.72f, 1.05f)
+    val watchfireLights: Int get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 2).toInt().coerceIn(1, Ultimate.MAX_LIGHTS) else 0
+    val watchfireConverged: Boolean get() = save.level(ResearchProject.WATCHFIRE_CONVERGENCE) > 0
+    /** Shared per-cone damage multiplier (x1.5 at L0 … x5 at max). */
+    val watchfireMult: Double get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 0) else 1.0
+    /** Cone width in degrees, including Watchfire+ and Convergence (360°). */
+    val watchfireAngleDeg: Double get() {
+        if (!has(Ultimate.LIGHTHOUSE)) return 0.0
+        if (watchfireConverged) return 360.0
+        val bonus = if (ultimates.plus(Ultimate.LIGHTHOUSE)) Ultimate.PLUS_ANGLE_BONUS else 0.0
+        return (uv(Ultimate.LIGHTHOUSE, 1) + bonus).coerceIn(0.0, 360.0)
     }
-    /** True when all four beams exist and each covers the full map (angle maxed = 360 deg). */
-    val lighthouseFullCoverage: Boolean get() = lighthouseBeams == 4 && lighthouseAngleDeg >= 360.0 - 1e-9
-    private fun beamMult() = uv(Ultimate.LIGHTHOUSE, 0) * (if (ultimates.plus(Ultimate.LIGHTHOUSE)) 1.25 else 1.0)
-    /** Multipliers of every beam lighting [m]. */
-    fun beamsCovering(m: Mob): List<Double> {
-        val n = lighthouseBeams
-        if (n == 0) return emptyList()
-        val half = Math.toRadians(lighthouseAngleDeg / 2).toFloat()
+    /** Direction (radians, 0 = up) of light [i]. Lights are evenly spaced and sweep at different speeds. */
+    fun lightDirection(i: Int): Float {
+        val n = watchfireLights.coerceAtLeast(1)
+        return time * LIGHT_SPEEDS[i % LIGHT_SPEEDS.size] + i * (2 * Math.PI.toFloat() / n)
+    }
+    fun conesCovering(m: Mob): Int {
+        val n = watchfireLights
+        if (n == 0) return 0
+        val ang = watchfireAngleDeg
+        if (ang >= 360.0 - 1e-9) return n
+        val half = Math.toRadians(ang / 2).toFloat()
         val a = kotlin.math.atan2(m.x - towerX, towerY - m.y)   // 0 = straight up
-        val out = ArrayList<Double>(n)
+        var k = 0
         for (i in 0 until n) {
-            if (lighthouseAngleDeg >= 360.0) { out += beamMult(); continue }
-            var d = (a - beamDirection(i)) % (2 * Math.PI.toFloat())
+            var d = (a - lightDirection(i)) % (2 * Math.PI.toFloat())
             if (d > Math.PI) d -= 2 * Math.PI.toFloat(); if (d < -Math.PI) d += 2 * Math.PI.toFloat()
-            if (abs(d) <= half) out += beamMult()
+            if (abs(d) <= half) k++
         }
-        return out
+        return k
     }
-    /** Lighthouse multiplier on [m] (x1 when unlit). See Ultimates.lighthouseMultiplier for stacking. */
-    fun lighthouseMultiplierOn(m: Mob) = Ultimates.lighthouseMultiplier(beamsCovering(m), lighthouseFullCoverage)
+    /** Watchfire multiplier on [m] (x1 when unlit). Overlapping cones stack as mult^k. */
+    fun watchfireMultiplierOn(m: Mob) = Ultimates.watchfireMultiplier(watchfireMult, conesCovering(m))
 
-    // ---- Chain Lightning: chance per tower hit
+    // ---- Firechain: chance per tower hit
     private fun chainLightning(from: Mob, shots: Int = 1) {
         if (!has(Ultimate.CHAIN_LIGHTNING)) return
         val plus = ultimates.plus(Ultimate.CHAIN_LIGHTNING)
@@ -1113,24 +1118,15 @@ class GameEngine(
         if (chronoTimer > 0) chronoTimer -= dt
         val anyMob = mobs.any { it.alive && onField(it) }
         for (uw in ultimates.unlocked) {
+            if (uw.isRetired) continue
             val full = cooldownOf(uw) ?: continue
             val cd = (uwCooldown[uw] ?: 0f) - dt
             uwCooldown[uw] = cd
             if (cd > 0f || !anyMob) continue
             if (trigger(uw)) uwCooldown[uw] = full
         }
-        // Lighthouse: continuous beams, damage every tick
-        if (lighthouseBeams > 0) {
-            beamTick -= dt
-            if (beamTick <= 0f) {
-                beamTick += Ultimate.TICK_SECONDS
-                for (m in mobs.toList()) if (m.alive && onField(m)) {
-                    val c = beamsCovering(m)
-                    if (c.isNotEmpty()) hit(m, effectiveDamage * Ultimates.lighthouseMultiplier(c, lighthouseFullCoverage), HitSource.OTHER, DamageKind.LIGHTHOUSE)
-                }
-            }
-        }
-        // Black Hole: pull to the point and crush
+        // Watchfire is always-on: it multiplies damage in hit(); no own damage tick.
+        // Ember Vortex: pull to the point and crush
         if (blackHoleTimer > 0) {
             blackHoleTimer -= dt
             val r = uv(Ultimate.BLACK_HOLE, 0).toFloat()
@@ -1144,13 +1140,13 @@ class GameEngine(
                 hit(m, effectiveDamage * BLACK_HOLE_DPS * (if (plus) 5.0 else 1.0) * dt, HitSource.OTHER, DamageKind.BLACK_HOLE)
             }
         }
-        // Death Wave
+        // Inferno Ring
         if (pendingDeathWaves > 0) {
             deathWaveDelay -= dt
             if (deathWaveDelay <= 0f) { deathWaves += DeathWave(TOWER_RADIUS, 0.0); pendingDeathWaves--; deathWaveDelay = DEATH_WAVE_SPACING }
         }
         for (w in deathWaves) {
-            // Death Wave is an expanding ring centred on the tower (it used to sweep up the lane).
+            // Inferno Ring is an expanding ring centred on the tower (it used to sweep up the lane).
             w.r += DEATH_WAVE_SPEED * worldH * dt
             val dmg = effectiveDamage * uv(Ultimate.DEATH_WAVE, 0)
             for (m in mobs.toList()) if (m.alive && m !in w.hit && abs(distToTower(m) - w.r) < m.radius + 0.02f) {
@@ -1161,7 +1157,7 @@ class GameEngine(
             if (w.r > hypot(1f, worldH) + 0.1f) w.alive = false
         }
         deathWaves.removeAll { !it.alive }
-        // Smart Missiles
+        // Ember Seekers
         val msp = MISSILE_SPEED * worldH
         for (ms in missiles) {
             val t = ms.target?.takeIf { it.alive } ?: mobs.filter { it.alive }.minByOrNull { hypot(it.x - ms.x, it.y - ms.y) }
@@ -1180,7 +1176,7 @@ class GameEngine(
             ms.x += ms.vx * msp * dt; ms.y += ms.vy * msp * dt
         }
         missiles.removeAll { !it.alive }
-        // Inner Land Mines
+        // Cinder Traps
         for (mine in uwMines) {
             if (!mine.alive) continue
             val trig = mobs.firstOrNull { it.alive && hypot(it.x - mine.x, it.y - mine.y) < UW_MINE_RADIUS + it.radius } ?: continue
@@ -1192,7 +1188,7 @@ class GameEngine(
             if (--mine.charges <= 0) mine.alive = false
         }
         uwMines.removeAll { !it.alive }
-        // Poison Swamp
+        // Magma Pool
         if (swampTimer > 0) {
             swampTimer -= dt; swampTick -= dt
             if (swampTick <= 0f) {
@@ -1205,7 +1201,7 @@ class GameEngine(
 
     /** Fires a cooldown-based ultimate weapon now. Returns false if it had nothing to do. */
     fun trigger(uw: Ultimate): Boolean {
-        if (!has(uw)) return false
+        if (uw.isRetired || !has(uw)) return false
         val front = mobs.filter { it.alive && onField(it) }.minByOrNull { distToTower(it) }
         when (uw) {
             Ultimate.GOLDEN_TOWER -> { goldenTimer = uv(uw, 1).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
@@ -1215,20 +1211,7 @@ class GameEngine(
             }
             Ultimate.DEATH_WAVE -> { pendingDeathWaves += uv(uw, 1).toInt(); deathWaveDelay = 0f }
             Ultimate.CHRONO_FIELD -> chronoTimer = uv(uw, 0).toFloat()
-            Ultimate.SMART_MISSILES -> {
-                front ?: return false
-                val dmg = effectiveDamage * uv(uw, 0)
-                val n = uv(uw, 1).toInt()
-                repeat(n) { i -> missiles += Missile(towerX + (i - n / 2f) * 0.02f, towerY, null, dmg) }
-            }
-            Ultimate.INNER_LAND_MINES -> {
-                uwMines.clear()
-                val n = uv(uw, 1).toInt(); val charges = if (ultimates.plus(uw)) 2 else 1
-                for (i in 0 until n) {
-                    val a = -Math.PI.toFloat() / 2 + (i - (n - 1) / 2f) * (Math.PI.toFloat() / (n + 1))
-                    uwMines += UwMine(towerX + cos(a) * UW_MINE_RING, towerY + sin(a) * UW_MINE_RING, charges)
-                }
-            }
+            Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES -> return false
             Ultimate.POISON_SWAMP -> {
                 front ?: return false
                 swampX = front.x; swampY = front.y; swampTimer = uv(uw, 1).toFloat(); swampTick = 0f

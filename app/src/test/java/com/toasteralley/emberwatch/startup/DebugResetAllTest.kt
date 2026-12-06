@@ -81,7 +81,7 @@ class DebugResetAllTest {
         save.backgroundPlay = false
         save.speedIndex = 3
         for (u in Upgrade.entries) save.workshop[u.name] = 5
-        for (u in Ultimate.entries) {
+        for (u in Ultimate.active) {
             Ultimates.unlock(save, u)
             save.uwStats["${u.name}.0"] = 2
             save.uwPlus += u.name

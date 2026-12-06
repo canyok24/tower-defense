@@ -9,8 +9,10 @@ class WorkshopCurveTest {
     private fun relD(l: Int) = Upgrade.DAMAGE.value(l) / Upgrade.DAMAGE.value(l - 1)
     private fun relH(l: Int) = Upgrade.HULL_INTEGRITY.value(l) / Upgrade.HULL_INTEGRITY.value(l - 1)
 
-    @Test fun damageKeepsTheOldFormulaThroughLevel100() {
-        for (l in 0..100) assertEquals("L$l", Upgrade.legacyDamage(l), Upgrade.DAMAGE.value(l), 0.0)
+    @Test fun damageUsesThe13019FormulaAtEveryLevel() {
+        for (l in 0..10_000) assertEquals("L$l", Upgrade.legacyDamage(l), Upgrade.DAMAGE.value(l), 0.0)
+        assertEquals(Upgrade.legacyDamage(11_000), Upgrade.DAMAGE.value(11_000), 0.0)
+        assertEquals(Upgrade.legacyDamage(11_000), WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000), 0.0)
     }
 
     @Test fun hullCompoundsAt1_7PercentFrom12ThroughLevel100() {
@@ -22,10 +24,10 @@ class WorkshopCurveTest {
         assertTrue("early health is a nerf vs 1.3.19", u.value(100) < Upgrade.legacyHullIntegrity(100))
     }
 
-    @Test fun damageIsNeverWeakerThanThe13019Formula() {
-        for (l in 0..10_000) {
-            assertTrue("damage L$l", Upgrade.DAMAGE.value(l) + 1e-12 >= Upgrade.legacyDamage(l))
-        }
+    @Test fun damageAtCapIsThe13019Maximum() {
+        val cap = Upgrade.DAMAGE.value(10_000)
+        assertEquals(Upgrade.legacyDamage(10_000), cap, 0.0)
+        assertTrue("cap=$cap", cap > 1.59e56 && cap < 1.61e56)
     }
 
     @Test fun bothCurvesAreMonotonicAndFiniteThroughTheCap() {
@@ -35,33 +37,18 @@ class WorkshopCurveTest {
             assertTrue("damage L$l $d", d.isFinite() && d > pd); pd = d
             assertTrue("hull L$l $h", h.isFinite() && h > ph); ph = h
         }
-        assertTrue(Upgrade.DAMAGE.value(10_000) > 5e93)
-        assertTrue(Upgrade.HULL_INTEGRITY.value(10_000) > 2e114)
+        assertTrue(Upgrade.DAMAGE.value(10_000) > 1.59e56 && Upgrade.DAMAGE.value(10_000) < 1.61e56)
+        val hullCap = Upgrade.HULL_INTEGRITY.value(10_000)
+        assertEquals(Upgrade.legacyHullIntegrity(10_000), hullCap, Upgrade.legacyHullIntegrity(10_000) * 1e-7)
+        assertTrue(hullCap > 3.14e14 && hullCap < 3.15e14)
         assertTrue(NumberFormat.compact(Upgrade.DAMAGE.value(10_000)).let { it.isNotEmpty() && "inf" !in it })
         assertTrue(NumberFormat.compact(Upgrade.HULL_INTEGRITY.value(10_000)).let { it.isNotEmpty() && "inf" !in it })
     }
 
-    @Test fun damageRatiosFollowEachTierOnceTheLegacyFloorNoLongerBinds() {
-        // Through ~L1630 the 1.3.19 formula is still the floor, so those early 1.3%/1.4% steps
-        // are hidden. After the new curve overtakes, each tier's r(l) is the observed ratio.
-        fun check(from: Int, to: Int) {
-            for (l in from..to) {
-                val expected = 1.0 + Upgrade.damageGain(l)
-                assertEquals("damage L$l", expected, relD(l), 1e-9)
-            }
+    @Test fun damageFollowsThe13019FormulaGrowth() {
+        for (l in listOf(1, 100, 101, 1000, 5000, 8000, 9990, 10_000, 11_000)) {
+            assertEquals("L$l", Upgrade.legacyDamage(l) / Upgrade.legacyDamage(l - 1), relD(l), 1e-12)
         }
-        // A mid point of each post-crossover tier (and the whole last-10).
-        check(2000, 2000)          // 1501..2100 → 1.5%
-        check(2500, 2500)          // 2101..3000 → 1.6%
-        check(4000, 4000)          // 3001..5000 → 1.7%
-        check(6500, 6500)          // 5001..8000 → 2.1%
-        check(8001, 8001)
-        check(9000, 9000)
-        check(9990, 9990)          // end of 3%→4% ramp
-        // Last ten: 5%, 10%, …, 50%
-        assertEquals(1.05, relD(9991), 1e-12)
-        assertEquals(1.50, relD(10_000), 1e-12)
-        for (l in 9991..10_000) assertEquals("L$l", 1.0 + 0.05 * (l - 9990), relD(l), 1e-12)
     }
 
     @Test fun hullRatiosFollowEachTierWithNoLegacyFloor() {
@@ -80,32 +67,35 @@ class WorkshopCurveTest {
         for (l in 9991..10_000) assertEquals("L$l", 1.0 + 0.10 * (l - 9990), relH(l), 1e-12)
     }
 
-    @Test fun rampEndpointsMatchTheSpec() {
-        assertEquals(1.0, Upgrade.DAMAGE_CURVE_SCALE, 0.0)
-        assertEquals(1.0, Upgrade.HULL_CURVE_SCALE, 0.0)
-        assertEquals((0.03 + 0.01 / 1990.0) * Upgrade.DAMAGE_CURVE_SCALE, Upgrade.damageGain(8001), 0.0)
-        assertEquals(0.04 * Upgrade.DAMAGE_CURVE_SCALE, Upgrade.damageGain(9990), 1e-15)
-        assertEquals((0.035 + 0.01 / 1990.0) * Upgrade.HULL_CURVE_SCALE, Upgrade.hullGain(8001), 0.0)
+    @Test fun hullScaleMatchesThe13019CapAndLeavesLastTenUnscaled() {
+        assertEquals(0.096787611, Upgrade.HULL_CURVE_SCALE, 0.0)
+        // Mid-tier and extension rates are the nominal percents × HULL_CURVE_SCALE.
+        assertEquals(0.018 * Upgrade.HULL_CURVE_SCALE, Upgrade.hullGain(101), 1e-15)
+        assertEquals((0.035 + 0.01 / 1990.0) * Upgrade.HULL_CURVE_SCALE, Upgrade.hullGain(8001), 1e-15)
         assertEquals(0.045 * Upgrade.HULL_CURVE_SCALE, Upgrade.hullGain(9990), 1e-15)
-        assertEquals(0.04 * Upgrade.DAMAGE_CURVE_SCALE, Upgrade.damageGain(10_001), 0.0)
-        assertEquals(0.045 * Upgrade.HULL_CURVE_SCALE, Upgrade.hullGain(10_001), 0.0)
+        assertEquals(0.045 * Upgrade.HULL_CURVE_SCALE, Upgrade.hullGain(10_001), 1e-15)
+        // Last-10 jumps stay unscaled: 10% … 100%.
+        assertEquals(1.10, relH(9991), 1e-12)
+        assertEquals(2.00, relH(10_000), 1e-12)
+        for (l in 9991..10_000) assertEquals("L$l", 1.0 + 0.10 * (l - 9990), relH(l), 1e-12)
+        val cap = Upgrade.HULL_INTEGRITY.value(10_000)
+        val legacy = Upgrade.legacyHullIntegrity(10_000)
+        assertEquals(legacy, cap, legacy * 1e-7)
     }
 
-    @Test fun extensionLevelsContinueAtTheEndOfRampRateNotTheLastTenJump() {
-        val dCap = Upgrade.DAMAGE.value(10_000)
+    @Test fun extensionLevelsContinueTheLiveFormulas() {
+        // Damage keeps the 1.3.19 closed form past the cap.
+        assertEquals(Upgrade.legacyDamage(10_001), Upgrade.DAMAGE.value(10_001), 0.0)
+        assertEquals(Upgrade.legacyDamage(11_000), WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000), 0.0)
+        // Hull Integrity continues at the scaled end-of-ramp rate, not the last-ten jump.
         val hCap = Upgrade.HULL_INTEGRITY.value(10_000)
-        val dR = 1.0 + Upgrade.damageGain(10_001)
         val hR = 1.0 + Upgrade.hullGain(10_001)
-        assertEquals(dCap * dR, Upgrade.DAMAGE.value(10_001), dCap * 1e-12)
+        assertEquals(0.045 * Upgrade.HULL_CURVE_SCALE, Upgrade.hullGain(10_001), 1e-15)
         assertEquals(hCap * hR, Upgrade.HULL_INTEGRITY.value(10_001), hCap * 1e-12)
-        val dExt = WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000)
         val hExt = WorkshopLabs.extendedValue(Upgrade.HULL_INTEGRITY, 11_000)
-        assertEquals(dCap * Math.pow(dR, 1000.0), dExt, dExt * 1e-9)
         assertEquals(hCap * Math.pow(hR, 1000.0), hExt, hExt * 1e-9)
-        assertTrue(dExt.isFinite() && hExt.isFinite())
-        assertTrue(dExt > dCap && hExt > hCap)
-        // Not the last-10 finale rate (50% / 100%).
-        assertTrue(dR < 1.10 && hR < 1.10)
+        assertTrue(hExt.isFinite() && hExt > hCap)
+        assertTrue(hR < 1.10)
     }
 
     @Test fun inRunLevelsUseTheSameValueFunction() {

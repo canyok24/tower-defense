@@ -111,7 +111,7 @@ object StatsReport {
                 add("Average kills per wave", "%.1f".format(r.avgKillsPerWave()))
                 add("Enemies that reached the wall", n(r.enemiesReached))
                 add("Enemies slowed (Chrono / Swamp)", n(r.enemiesSlowed))
-                add("Enemies held (Black Hole)", n(r.enemiesStunned))
+                add("Enemies held (Ember Vortex)", n(r.enemiesStunned))
                 add("Enemies degraded", n(r.enemiesDegraded))
                 topShape(r.killsByShape.map { it.toDouble() })?.let { add("Most killed shape", "${shapeName(it.first)} (${n(it.second)})") }
                 topShape(r.damageToPlayerByShape.toList())?.let { add("Deadliest shape", "${shapeName(it.first)} (${n(it.second)} dmg)") }
@@ -152,7 +152,7 @@ object StatsReport {
                 add("Damage per shot fired", if (r.shotsFired > 0) n(r.damageByKind[DamageKind.TOWER.ordinal] / r.shotsFired) else "—")
                 add("Damage per Ember earned", if (r.emberEarned > 0) n(total / r.emberEarned) else "—")
                 for ((u, k) in Stats.UPGRADE_DAMAGE) { val d = r.damageByKind[k.ordinal]; if (d > 0) add("  ${u.label} damage share", "${n(d)}${share(d, total)}") }
-                for (u in Ultimate.entries) if (r.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(r.damagePerActivation(u)))
+                for (u in Ultimate.active) if (r.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(r.damagePerActivation(u)))
                 add("Emberforge level", "${ctx.enhancementLevel} (x${"%.2f".format(Enhancement.multiplier(ctx.enhancementLevel))})")
             },
             sec(TRENDS) { seriesTrend(r.series, this); vsBest(r, ctx.bestRun, this) },
@@ -186,7 +186,7 @@ object StatsReport {
             },
             sec(STORE) {
                 add("Ultimates unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
-                for (u in Ultimate.entries) {
+                for (u in Ultimate.active) {
                     val a = r.uwActivations[u.ordinal]; val d = r.damageByKind[DamageKind.ofUltimate(u).ordinal]
                     if (a > 0 || d > 0) add(u.label, "${n(a)} uses · ${n(d)} dmg")
                 }
@@ -250,7 +250,7 @@ object StatsReport {
                 add("Average kills per wave", if (l.wavesCleared > 0) "%.1f".format(l.kills.toDouble() / l.wavesCleared) else "—")
                 add("Enemies that reached the wall", n(l.enemiesReached))
                 add("Enemies slowed (Chrono / Swamp)", n(l.enemiesSlowed))
-                add("Enemies held (Black Hole)", n(l.enemiesStunned))
+                add("Enemies held (Ember Vortex)", n(l.enemiesStunned))
                 add("Enemies degraded", n(l.enemiesDegraded))
                 topShape(l.killsByShape.map { it.toDouble() })?.let { add("Most killed shape", "${shapeName(it.first)} (${n(it.second)})") }
                 topShape(l.damageToPlayerByShape.toList())?.let { add("Deadliest shape", "${shapeName(it.first)} (${n(it.second)} dmg)") }
@@ -351,7 +351,7 @@ object StatsReport {
                 add("Ember packs owned", "${ctx.ownedPacks} (x${"%.1f".format(ctx.packMultiplier)})")
                 add("Ultimates unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
                 add("Unlocks / stat upgrades / Plus bought", "${n(l.uwUnlocks)} / ${n(l.uwStatUpgrades)} / ${n(l.uwPlusBought)}")
-                for (u in Ultimate.entries) {
+                for (u in Ultimate.active) {
                     val a = l.uwActivations[u.ordinal]; val d = l.uwDamage[u.ordinal]; val m = l.mithrilSpentByUw[u.ordinal]
                     if (a > 0 || d > 0 || m > 0) add(u.label, "${n(a)} uses · ${n(d)} dmg · ${n(m)} Mithril spent")
                 }

@@ -129,19 +129,19 @@ class DebugMenuActivity : ListScreenActivity() {
             lock = { GameSpeeds.lockAll(save) })
         section(UltimateNames.TAB.uppercase() + " (STONES)")
         addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
-        for (u in Ultimate.entries) {
+        for (u in Ultimate.active) {
             val on = Ultimates.isUnlocked(save, u)
             unlockRow(u.label, "Toggle without spending Mithril" + if (on) " (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})" else "",
                 u.label, unlocked = on,
                 unlock = { if (u.name !in save.uwUnlockOrder) save.uwUnlockOrder += u.name },
                 lock = { save.uwUnlockOrder.remove(u.name); save.uwPlus.remove(u.name) })
         }
-        unlockRow("Unlock all Ultimates", "All nine, free. Lock also clears Plus (stats are kept).",
-            "all Ultimates", unlocked = Ultimate.entries.all { Ultimates.isUnlocked(save, it) },
-            unlock = { Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } },
+        unlockRow("Unlock all Ultimates", "All seven, free. Lock also clears Plus (stats are kept).",
+            "all Ultimates", unlocked = Ultimate.active.all { Ultimates.isUnlocked(save, it) },
+            unlock = { Ultimate.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } },
             lock = { save.uwUnlockOrder.clear(); save.uwPlus.clear() })
         addRow("Set an Ultimate stat level", "Pick a UW stat and set its level", "Pick") {
-            val opts = Ultimate.entries.flatMap { u -> (0 until 3).map { u to it } }
+            val opts = Ultimate.active.flatMap { u -> (0 until 3).map { u to it } }
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Ultimate stat")
                 .setItems(opts.map { (u, i) -> "${u.label} · ${u.stat(i).label} (Lv ${Ultimates.level(save, u, i)}/${u.stat(i).maxLevel})" }.toTypedArray()) { _, k ->
                     val (u, i) = opts[k]
@@ -151,11 +151,11 @@ class DebugMenuActivity : ListScreenActivity() {
                 }.show()
         }
         addRow("Max all Ultimate stats", "Every stat of every UW to its cap", "Max") {
-            Ultimate.entries.forEach { u -> for (i in 0 until 3) save.uwStats["${u.name}.$i"] = u.stat(i).maxLevel }
+            Ultimate.active.forEach { u -> for (i in 0 until 3) save.uwStats["${u.name}.$i"] = u.stat(i).maxLevel }
         }
-        unlockRow("Unlock all Ultimate Weapon Plus", "All nine Plus abilities, free (also unlocks all nine UWs). Lock clears Plus only; the weapons stay unlocked.",
-            "all Plus", unlocked = Ultimate.entries.all { Ultimates.hasPlus(save, it) },
-            unlock = { Ultimate.entries.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name } },
+        unlockRow("Unlock all Ultimate Weapon Plus", "All seven Plus abilities, free (also unlocks all seven UWs). Lock clears Plus only; the weapons stay unlocked.",
+            "all Plus", unlocked = Ultimate.active.all { Ultimates.hasPlus(save, it) },
+            unlock = { Ultimate.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name } },
             lock = { save.uwPlus.clear() })
         addRow("Reset Ultimates", "Locks all UWs, clears stats and Plus (Mithril unchanged)", "Reset") {
             save.uwUnlockOrder.clear(); save.uwStats.clear(); save.uwPlus.clear()
