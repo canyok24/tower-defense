@@ -8,12 +8,16 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.25** (versionCode 29)
+- **Each stage now starts just below where the previous one left off.** Wave 1 of stage N+1 is **85%** of stage N at its unlock wave, for both mob health and mob damage (stage 1 wave 100 is slightly harder than stage 2 wave 1, stage 2 wave 100 slightly harder than stage 3 wave 1, and so on through stage 25), and every stage's wave 1 is at least 2× the previous stage's wave 1. The stage steps are now computed from the unlock waves instead of a fixed ×3 / ×2.4: health ×2.79 per stage on stages 1–10, ×3.34 on 11–15, ×3.72 on 16–20 and ×5.14 on 21–24 (damage ×2.37 / ×2.77 / ×3.04 / ×4.03).
+- **Enemy waves grow more gently inside a stage.** Normal health is `6 × w^0.2577 × 1.00002^(w−1)` and damage `4 × w^0.2224 × 1.00002^(w−1)` (exponents fitted so the stage 25 wave 20,000 anchor is unchanged: about 4.1 quintillion boss health and 10.2 trillion boss damage, ~30,000 hits for a fully researched tower). Stage 1 wave 1 is still 6 health. Inside a stage, wave 1 → 100 is ×3.3 health / ×2.8 damage, wave 1,000 is ×6 / ×4.7 and wave 20,000 is ×19 / ×13.5; most of the difficulty comes from moving up the stages. Bosses keep their ×30 × (1 + w/100) health.
+
 **1.3.24** (versionCode 28)
 - **Workshop Damage tops out at about 10 million and Hull Integrity at about 1 billion.** Both use a bent curve that matches the old one for early levels, then levels off: Damage `10 × (1 + 0.25L) × exp(ln1.012 × L / (1 + L/529))` (L10 ≈ 39, L100 ≈ 709, L1000 ≈ 156K, L5000 ≈ 3.8M, **L10,000 ≈ 10.0M**); Hull `200 × (1 + 0.25L) × exp(ln1.012 × L / (1 + L/680))` (L100 ≈ 14.7K, L1000 ≈ 6.3M, L5000 ≈ 316M, **L10,000 ≈ 995M**). Core Repair still follows Hull. Research (Ember Rounds / Hull Research ×3.4), Mastery (×2), Gem perks (×101), Overdrive (×100) and the Emberforge (×150 with its research line) still multiply on top, and Ultimate Weapons still multiply the resulting tower damage. A fully researched tower has about **207 trillion damage per shot** and **20.5 quadrillion health**.
 - **Damage, Hull Integrity and Plating Extension research** now give ×2 over the Workshop max across their full 100 levels (1,000 extra levels, ×2^(extra/1000)).
 - **Plating** keeps its smooth shape, with the late kicker retuned to reach **10 billion at L10,000** (20 billion with the Extension). Fully researched (Plating Mastery ×2, Emberforge ×150) it blocks about **6 trillion** per hit.
 - **Crits no longer scale with the Emberforge.** Fully researched normal crits are **×50** (Advanced Crit Factor is now ×1.026 per level) and super crits **×10** (Super Crits +0.035 factor per level; Crit Surge `1 + 0.0125L`, ×2 at L80). Both are clamped at those ceilings, so retired legacy crit levels cannot exceed them. Crit chance is unchanged.
-- **Enemy scaling re-anchored for 25 stages.** Normal HP `6 × w^0.566 × 1.00002^(w−1)`, damage `4 × w^0.612 × 1.00002^(w−1)`; bosses have ×30 × (1 + w/100) HP (about ×6,000 at wave 20,000; was ×60), plus the unchanged 0.5 shield and ×25 damage. Each stage is **×3 HP and ×2.4 damage** over the one before. The Stage 25 wave 20,000 boss (~4.1 quintillion HP + 50% shield) takes a fully researched tower about **30,000 hits** (~20 s at 1,500 shots/s), not counting crits or Ultimate Weapons. Stage 1 wave 1 is unchanged (6 HP mobs).
+- **Enemy scaling re-anchored for 25 stages (the wave curves and stage steps below were refined in 1.3.25).** Normal HP `6 × w^0.566 × 1.00002^(w−1)`, damage `4 × w^0.612 × 1.00002^(w−1)`; bosses have ×30 × (1 + w/100) HP (about ×6,000 at wave 20,000; was ×60), plus the unchanged 0.5 shield and ×25 damage. Each stage is **×3 HP and ×2.4 damage** over the one before. The Stage 25 wave 20,000 boss (~4.1 quintillion HP + 50% shield) takes a fully researched tower about **30,000 hits** (~20 s at 1,500 shots/s), not counting crits or Ultimate Weapons. Stage 1 wave 1 is unchanged (6 HP mobs).
 - **Stage unlocks:** clear wave **100** on stages 1–10, **200** on 11–15, **300** on 16–20 and **1,000** on 21–25 to open the next stage (was 500 / 600 / 650 / 750). Wave 20,000 stays every stage's final milestone; waves are endless after it.
 
 **1.3.23** (versionCode 27)
@@ -719,23 +723,23 @@ The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **25 
 |---|---|---|---|---|---|---|
 | Unlock (waves cleared in previous stage) | 100 after stages 1–10, 200 after 11–15, 300 after 16–20, 1,000 after 21–24 | — | 100 | 100 | 100 | 100 |
 | Final milestone (full rewards) at wave | 20,000 on every stage; waves continue after it | 20,000 | 20,000 | 20,000 | 20,000 | 20,000 |
-| Mob HP | 3^(n−1) | ×1 | ×3 | ×9 | ×27 | ×81 |
-| Mob damage | 2.4^(n−1) | ×1 | ×2.4 | ×5.76 | ×13.8 | ×33.2 |
+| Mob HP | product of 0.85 × hpScale(unlock wave)/6 | ×1 | ×2.79 | ×7.8 | ×21.7 | ×60.6 |
+| Mob damage | product of 0.85 × damageScale(unlock wave)/4 | ×1 | ×2.37 | ×5.6 | ×13.3 | ×31.5 |
 | Mob speed | 1 + 0.03 × (n−1) | ×1.00 | ×1.03 | ×1.06 | ×1.09 | ×1.12 |
 | Ember reward multiplier (`REWARD_MULTIPLIER`) | table (was 2.2^(n−1) = ×1 / ×2.2 / ×4.84 / ×10.648 / ×23.4256) | ×1.6 | ×2.9 | ×4.1 | ×5.8 | ×7.9 |
 
 Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) are clamped to Stage 5 on load; per-stage progress above 5 is kept for the later update.
 
-**Per-wave enemy scaling (all stages).** Base HP `6 × w^0.566 × 1.00002^(w−1)` and base damage `4 × w^0.612 × 1.00002^(w−1)` (then ×0.12 enemy damage scale), multiplied by the stage's ×3^(n−1) HP and ×2.4^(n−1) damage. Bosses have ×30 × (1 + w/100) HP (≈ ×6,000 at wave 20,000) with a 50% shield, and ×25 damage. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN.
+**Per-wave enemy scaling (all stages).** Base HP `6 × w^0.2577 × 1.00002^(w−1)` and base damage `4 × w^0.2224 × 1.00002^(w−1)` (then ×0.12 enemy damage scale), multiplied by the stage's cumulative step: wave 1 of stage N+1 is 85% of stage N at its unlock wave (`StageDefinitions.STAGE_CONTINUITY`), i.e. ×2.79 HP / ×2.37 damage per stage on stages 1–10, ×3.34 / ×2.77 on 11–15, ×3.72 / ×3.04 on 16–20 and ×5.14 / ×4.03 on 21–24. Bosses have ×30 × (1 + w/100) HP (≈ ×6,000 at wave 20,000) with a 50% shield, and ×25 damage. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN.
 
 Anchor: the Stage 25 wave 20,000 boss has about 4.1 quintillion HP (plus the 50% shield) and hits for about 10 trillion, so a fully researched tower (~207 trillion damage per shot before crits and Ultimate Weapons, ~20.5 quadrillion health) needs about 30,000 hits (~20 seconds at 1,500 shots/s) and takes about 1/2000 of its health per boss hit before Barrier and Plating. `StageScalingCeilingTest` checks this.
 
 | Boss at wave 20,000 | Stage 1 | Stage 5 | Stage 10 | Stage 25 |
 |---|---|---|---|---|
-| Health | 14.7 million | 1.19 billion | 289 billion | 4.1 quintillion |
-| Damage per hit | 7,680 | 255 thousand | 20.3 million | 10.2 trillion |
+| Health | 693 thousand | 42 million | 7.1 billion | 4.1 quintillion |
+| Damage per hit | 162 | 5,130 | 385 thousand | 10.2 trillion |
 
-All 25 planned stages are defined by these formulas (`StageDefinitions.planned(n)`); 5 are released.
+All 25 planned stages are defined by these formulas (`StageDefinitions.planned(n)`); 5 are released. The wave-1-to-unlock-wave continuity (85%) is checked for all 24 steps by `StageScalingCeilingTest`.
 
 **Milestone rewards (per stage).** There are 11 milestones per stage, at these fractions of the stage's final-milestone wave (20,000): 0.1%, 0.25%, 0.5%, 1%, 2.5%, 5%, 10%, 25%, 50%, 75% and 100%. On every stage that's waves 20, 50, 100, 200, 500, 1,000, 2,000, 5,000, 10,000, 15,000 and **20,000**. The 20,000 milestone completes that stage's rewards; the run keeps going afterwards with no wave limit.
 

@@ -59,9 +59,9 @@ class EnemyPoolTest {
         assertEquals(DamageType.PIERCING, late.damageType)
         assertTrue(late.splits)
         assertEquals(Movement.STRAIGHT, late.movement)   // no lateral weaving at any wave
-        // HP keeps scaling (w^0.566 x 1.00002^w) and stays finite for every stage's final milestone and beyond
-        assertTrue(WaveRules.hpScale(1000) > WaveRules.hpScale(500) * 1.4)
-        assertTrue(WaveRules.hpScale(20_000) > WaveRules.hpScale(1000) * 5)
+        // HP keeps scaling (w^0.2577 x 1.00002^w) and stays finite for every stage's final milestone and beyond
+        assertTrue(WaveRules.hpScale(1000) > WaveRules.hpScale(500) * 1.15)
+        assertTrue(WaveRules.hpScale(20_000) > WaveRules.hpScale(1000) * 2.5)
         val maxWave = StageDefinitions.ALL.maxOf { it.fullRewardWave }
         assertTrue((WaveRules.hpScale(maxWave) * StageDefinitions.get(StageDefinitions.STAGE_COUNT).hpMult * 60).isFinite())
         assertTrue((WaveRules.damageScale(maxWave) * StageDefinitions.get(StageDefinitions.STAGE_COUNT).damageMult * 25).isFinite())

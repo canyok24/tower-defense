@@ -17,8 +17,8 @@ class StageTest {
         for (d in StageDefinitions.ALL) {
             assertEquals(StageDefinitions.rewardMultiplier(d.number), d.bountyMult, 0.0)
             assertEquals("Reward multiplier ×%.1f".format(Locale.US, d.bountyMult), StageDefinitions.rewardMultiplierLabel(d.number))
-            assertEquals(Math.pow(3.0, d.number - 1.0), d.hpMult, 1e-9 * d.hpMult)
-            assertEquals(Math.pow(2.4, d.number - 1.0), d.damageMult, 1e-9 * d.damageMult); assertEquals(1 + 0.03 * (d.number - 1), d.speedMult, 1e-9)
+            assertEquals(StageDefinitions.hpMultFor(d.number), d.hpMult, 1e-9 * d.hpMult)
+            assertEquals(StageDefinitions.damageMultFor(d.number), d.damageMult, 1e-9 * d.damageMult); assertEquals(1 + 0.03 * (d.number - 1), d.speedMult, 1e-9)
         }
         val s1 = StageDefinitions.get(1); val s2 = StageDefinitions.get(2)
         assertEquals(20_000, s1.fullRewardWave)

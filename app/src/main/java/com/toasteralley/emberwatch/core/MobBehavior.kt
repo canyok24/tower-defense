@@ -72,10 +72,10 @@ object WaveRules {
 
     fun mobCount(wave: Int): Int = (8 + wave * 1.1).toInt().coerceAtMost(70)
 
-    /** Wave exponent of enemy HP (w^0.566). */
-    const val HP_WAVE_EXPONENT = 0.566
-    /** Wave exponent of enemy damage (w^0.612). */
-    const val DAMAGE_WAVE_EXPONENT = 0.612
+    /** Wave exponent of enemy HP (w^0.2577). */
+    const val HP_WAVE_EXPONENT = 0.2577
+    /** Wave exponent of enemy damage (w^0.2224). */
+    const val DAMAGE_WAVE_EXPONENT = 0.2224
     /** Mild per-wave exponential on both, so endless play past wave 20,000 keeps climbing. */
     const val HP_GROWTH = 1.00002
     const val DAMAGE_GROWTH = 1.00002
@@ -84,8 +84,9 @@ object WaveRules {
 
     /**
      * Baseline HP for an "ellipse" at [wave] (stage multipliers are applied by StageDefinitions):
-     *   6 x w^0.566 x 1.00002^(w-1)
-     * Wave 1 = 6 (same as before); wave 100 ~ 82; wave 20,000 ~ 2,430. There is no cap: the formula keeps
+     *   6 x w^0.2577 x 1.00002^(w-1)
+     * Wave 1 = 6 (same as before); wave 100 ~ 20; wave 1,000 ~ 36; wave 20,000 ~ 115 (the stage ladder
+     * carries most of the growth, see StageDefinitions). There is no cap: the formula keeps
      * going past a stage's wave-20,000 final milestone and is clamped at [Double.MAX_VALUE] (never Infinity
      * or NaN) so endless runs stay stable.
      */
@@ -94,7 +95,7 @@ object WaveRules {
         return finite(6.0 * w.toDouble().pow(HP_WAVE_EXPONENT) * HP_GROWTH.pow(w - 1.0))
     }
 
-    /** Baseline contact damage for an "ellipse" at [wave]: 4 x w^0.612 x 1.00002^(w-1); clamped finite. */
+    /** Baseline contact damage for an "ellipse" at [wave]: 4 x w^0.2224 x 1.00002^(w-1); clamped finite. */
     fun damageScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
         return finite(4.0 * w.toDouble().pow(DAMAGE_WAVE_EXPONENT) * DAMAGE_GROWTH.pow(w - 1.0))

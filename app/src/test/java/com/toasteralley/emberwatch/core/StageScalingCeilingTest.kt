@@ -30,8 +30,8 @@ class StageScalingCeilingTest {
         assertEquals(6.0, WaveRules.hpScale(1), 1e-12)
         assertEquals(4.0, WaveRules.damageScale(1), 1e-12)
         val w = 5_000
-        assertEquals(6.0 * Math.pow(w.toDouble(), 0.566) * Math.pow(1.00002, w - 1.0), WaveRules.hpScale(w), WaveRules.hpScale(w) * 1e-12)
-        assertEquals(4.0 * Math.pow(w.toDouble(), 0.612) * Math.pow(1.00002, w - 1.0), WaveRules.damageScale(w), WaveRules.damageScale(w) * 1e-12)
+        assertEquals(6.0 * Math.pow(w.toDouble(), 0.2577) * Math.pow(1.00002, w - 1.0), WaveRules.hpScale(w), WaveRules.hpScale(w) * 1e-12)
+        assertEquals(4.0 * Math.pow(w.toDouble(), 0.2224) * Math.pow(1.00002, w - 1.0), WaveRules.damageScale(w), WaveRules.damageScale(w) * 1e-12)
         // Boss health multiplier is 30 x (1 + w/100): about x6,000 at wave 20,000.
         assertEquals(30.0 * 201, WaveRules.bossHealth(20_000, 1.0) / WaveRules.hpScale(20_000), 1e-6)
         assertEquals(0.5, MobProfiles.of(MobShape.SPIRAL).shield, 0.0)
@@ -42,11 +42,43 @@ class StageScalingCeilingTest {
         assertTrue(bossHp(1, 10) < 1_000)
     }
 
-    @Test fun stageStepsAreThreeTimesHealthAndTwoPointFourDamage() {
-        for (s in 1..24) {
-            assertEquals(3.0, hpMult(s + 1) / hpMult(s), 1e-9)
-            assertEquals(2.4, damageMult(s + 1) / damageMult(s), 1e-9)
+    private fun mobHp(stage: Int, wave: Int) = WaveRules.hpScale(wave) * MobProfiles.of(MobShape.ELLIPSE).hp * hpMult(stage)
+    private fun mobDamage(stage: Int, wave: Int) =
+        WaveRules.damageScale(wave) * MobProfiles.of(MobShape.ELLIPSE).damage * damageMult(stage) * GameEngine.ENEMY_DAMAGE_SCALE
+
+    /** Wave 1 of stage N+1 is about 85% of stage N at its unlock wave, for health and damage, on all 24 steps. */
+    @Test fun nextStageWaveOneIsSlightlyEasierThanTheUnlockWave() {
+        for (n in 1..24) {
+            val unlock = StageDefinitions.waveToUnlockNext(n)
+            assertEquals(unlock, StageDefinitions.planned(n + 1).unlockWave)
+            val hpRatio = mobHp(n + 1, 1) / mobHp(n, unlock)
+            val dmgRatio = mobDamage(n + 1, 1) / mobDamage(n, unlock)
+            assertTrue("S$n->S${n + 1} health ratio $hpRatio", hpRatio >= 0.80 && hpRatio <= 0.90)
+            assertTrue("S$n->S${n + 1} damage ratio $dmgRatio", dmgRatio >= 0.80 && dmgRatio <= 0.90)
+            // ...but every stage starts clearly harder than the one before.
+            assertTrue("S${n + 1} W1 health", mobHp(n + 1, 1) >= 2.0 * mobHp(n, 1))
+            assertTrue("S${n + 1} W1 damage", mobDamage(n + 1, 1) >= 2.0 * mobDamage(n, 1))
+            // The boss waves follow the same ordering.
+            assertTrue(bossHp(n + 1, 1) > bossHp(n, 1) && bossDamage(n + 1, 1) > bossDamage(n, 1))
         }
+    }
+
+    @Test fun stageStepsAreSetByTheUnlockWaves() {
+        fun hpStep(n: Int) = hpMult(n + 1) / hpMult(n)
+        fun dmgStep(n: Int) = damageMult(n + 1) / damageMult(n)
+        for (n in 1..10) assertEquals(hpStep(1), hpStep(n), 1e-9)
+        for (n in 11..15) assertEquals(hpStep(11), hpStep(n), 1e-9)
+        for (n in 16..20) assertEquals(hpStep(16), hpStep(n), 1e-9)
+        for (n in 21..24) assertEquals(hpStep(21), hpStep(n), 1e-9)
+        assertTrue(hpStep(1) < hpStep(11) && hpStep(11) < hpStep(16) && hpStep(16) < hpStep(21))
+        assertTrue(dmgStep(1) < dmgStep(11) && dmgStep(11) < dmgStep(16) && dmgStep(16) < dmgStep(21))
+        assertEquals(2.79, hpStep(1), 0.02); assertEquals(5.14, hpStep(21), 0.05)
+    }
+
+    @Test fun wavesStillGrowInsideAStage() {
+        assertTrue(WaveRules.hpScale(100) / WaveRules.hpScale(1) > 3.0)
+        assertTrue(WaveRules.damageScale(100) / WaveRules.damageScale(1) > 2.5)
+        assertTrue(WaveRules.hpScale(20_000) > 15 * WaveRules.hpScale(1))
     }
 
     @Test fun fullyResearchedTowerMatchesTheDesign() {
