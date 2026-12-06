@@ -90,6 +90,10 @@ abstract class ListScreenActivity : AppCompatActivity() {
                 max = 1000; progress = (fraction * 1000).toInt().coerceIn(0, 1000)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
         }
+        override fun groupHeader(title: String, tag: String, expanded: Boolean, onClick: () -> Unit) {
+            list.addView(ResearchRows.groupHeaderView(this@ListScreenActivity, title, tag))
+        }
+        override fun custom(view: android.view.View) { list.addView(view) }
     }
     protected fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }

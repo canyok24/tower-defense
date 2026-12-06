@@ -2,7 +2,6 @@ package com.toasteralley.emberwatch.ui
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -34,13 +33,14 @@ fun roundedBg(color: Int, strokeColor: Int, radius: Float, strokePx: Int = 2) = 
 
 fun Context.label(text: CharSequence, sizeSp: Float = 15f, color: Int = Palette.TEXT, bold: Boolean = false) = TextView(this).apply {
     this.text = text; textSize = sizeSp; setTextColor(color)
-    if (bold) typeface = Typeface.DEFAULT_BOLD
+    typeface = Fonts.ui(bold)
 }
 
 /** [dim] keeps an enabled (tappable) button visibly faded, e.g. a shop row you cannot afford yet; its text stays readable.
  *  [danger] paints the button coral (destructive actions such as debug Reset All). */
 fun Context.emberButton(text: CharSequence, enabled: Boolean = true, dim: Boolean = false, danger: Boolean = false, onClick: () -> Unit) = Button(this).apply {
     this.text = text; isAllCaps = false; textSize = 15f
+    typeface = Fonts.ui(bold = true)
     setPadding(dp(14), dp(8), dp(14), dp(8))
     minHeight = dp(44); minimumHeight = dp(44)
     minWidth = dp(72); minimumWidth = dp(72)

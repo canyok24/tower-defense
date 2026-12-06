@@ -2,6 +2,9 @@ package com.toasteralley.emberwatch.ui
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.os.Bundle
 import android.view.Gravity
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -33,12 +36,11 @@ import com.toasteralley.emberwatch.debug.DebugTools
 import kotlinx.coroutines.launch
 
 /**
- * Hub: title, an always-visible single-stage selector (up/down arrows; only the
- * selected stage is shown, with its reward multiplier, best wave and a Milestones link), and a single Battle button
- * that starts the selected unlocked stage immediately.
- * The gear opens Settings as a pop-up panel on this screen. A Research Bay button under Battle
- * opens the Research Bay pop-up. A bottom bar (always visible) has five tabs, left to right:
- * ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS; each opens its panel as a pop-up with a bulk-buy selector.
+ * Hub: title, an always-visible single-stage selector (up/down arrows stacked on the right of a hollow
+ * outlined card; only the selected stage is shown, with its reward multiplier, best wave and a Milestones link),
+ * and a single Battle button that starts the selected unlocked stage immediately.
+ * The gear opens Settings as a pop-up panel on this screen. A bottom bar (always visible) has six tabs,
+ * left to right: ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE, RESEARCH; each opens its panel as a pop-up.
  *
  * Hidden management override (debug builds only): hold the gear icon for 2 s, then tap
  * the EMBERWATCH title 5 times within 3 s.
@@ -159,19 +161,11 @@ class MainMenuActivity : AppCompatActivity() {
                 dp(12).toFloat(),
             )
         }, LinearLayout.LayoutParams(dp(280), dp(60)).apply { topMargin = dp(16) })
-        val running = save.activeResearch.size
-        homeBlock.addView(label("RESEARCH BAY" + if (running > 0) "  ·  $running running" else "", 16f, Palette.TEXT, bold = true).apply {
-            gravity = Gravity.CENTER; tag = "research"; contentDescription = "Open Research Bay"
-            letterSpacing = 0.06f
-            isClickable = true; isFocusable = true
-            background = roundedBg(0xFF22384A.toInt(), Palette.STEEL_LIGHT, dp(12).toFloat())
-            setOnClickListener { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.RESEARCH) }
-        }, LinearLayout.LayoutParams(dp(280), dp(52)).apply { topMargin = dp(12) })
         content.post { layoutHomeBlock() }
     }
 
     /**
-     * Sit the whole home stack (title, stage card, battle, research) slightly
+     * Sit the whole home stack (title, stage card, battle) slightly
      * above vertical centre of the scroll area, never overlapping the bottom bar.
      * If the stack is taller than the viewport, no spacer is added and it scrolls.
      */
@@ -197,15 +191,14 @@ class MainMenuActivity : AppCompatActivity() {
     }
 
     /**
-     * A single-stage card with left/right steppers. The whole card (art, name,
-     * multiplier, best wave, milestones) slides horizontally when the stage changes.
+     * A hollow single-stage card with up/down steppers stacked on the right. The whole card
+     * (art, name, multiplier, best wave, milestones) slides vertically when the stage changes.
      */
     private fun addStageSelector() {
         val count = StageDefinitions.STAGE_COUNT
         if (save.selectedStage !in 1..count) { save.selectedStage = save.selectedStage.coerceIn(1, count); app.persist() }
         val s = save.selectedStage
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = "stageSelector" }
-        row.addView(stageArrow("‹", "stageDown", "Previous stage", enabled = s > 1) { selectStage(s - 1) })
         stageCardHost = FrameLayout(this).apply {
             tag = "stageCardHost"
             clipChildren = true
@@ -213,9 +206,17 @@ class MainMenuActivity : AppCompatActivity() {
         }
         stageCardHost.addView(makeStageCard(s), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         row.addView(stageCardHost, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(6); marginEnd = dp(6)
+            marginEnd = dp(8)
         })
-        row.addView(stageArrow("›", "stageUp", "Next stage", enabled = s < count) { selectStage(s + 1) })
+        val arrows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            tag = "stageArrows"
+        }
+        arrows.addView(stageArrow(up = true, "stageUp", "Next stage", enabled = s < count) { selectStage(s + 1) })
+        arrows.addView(stageArrow(up = false, "stageDown", "Previous stage", enabled = s > 1) { selectStage(s - 1) },
+            LinearLayout.LayoutParams(dp(48), dp(48)).apply { topMargin = dp(8) })
+        row.addView(arrows, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT))
         homeBlock.addView(row, LinearLayout.LayoutParams(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL
         })
@@ -229,14 +230,14 @@ class MainMenuActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             tag = "stageCard"
-            background = roundedBg(Palette.BG_PANEL, if (unlocked) Palette.CORAL else Palette.STEEL, dp(16).toFloat())
+            background = roundedBg(0x00000000, if (unlocked) Palette.CORAL else Palette.STEEL, dp(16).toFloat(), strokePx = dp(2))
             setPadding(dp(12), dp(12), dp(12), dp(10))
             alpha = if (unlocked) 1f else 0.92f
         }
         // Simple Emberwatch sigil: a hollow steel ring around the stage numeral (not stock game-UI art).
         val art = FrameLayout(this).apply {
             tag = "stageArt"
-            background = roundedBg(if (unlocked) 0xFF1A1410.toInt() else Palette.BG, if (unlocked) Palette.CORAL else Palette.STEEL, dp(40).toFloat(), strokePx = dp(3))
+            background = roundedBg(0x00000000, if (unlocked) Palette.CORAL else Palette.STEEL, dp(40).toFloat(), strokePx = dp(3))
             addView(label("%02d".format(stage), 26f, if (unlocked) Palette.CORAL else Palette.TEXT_DIM, bold = true).apply {
                 gravity = Gravity.CENTER
                 letterSpacing = 0.08f
@@ -278,16 +279,17 @@ class MainMenuActivity : AppCompatActivity() {
         val forward = n > from
         val incoming = makeStageCard(n)
         val host = if (::stageCardHost.isInitialized) stageCardHost else return
-        val width = host.width.toFloat().let { if (it > 0f) it else dp(200).toFloat() }
+        val height = host.height.toFloat().let { if (it > 0f) it else dp(200).toFloat() }
         // Drop tags on any outgoing card so lookups hit the incoming one immediately.
         for (i in 0 until host.childCount) clearStageTags(host.getChildAt(i))
-        incoming.translationX = if (forward) width else -width
+        // Next (forward): incoming drops in from above, outgoing slides down. Previous: the reverse.
+        incoming.translationY = if (forward) -height else height
         host.addView(incoming, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val outgoing = (0 until host.childCount).map { host.getChildAt(it) }.filter { it !== incoming }
         val interp = AccelerateDecelerateInterpolator()
-        incoming.animate().translationX(0f).setDuration(STAGE_SLIDE_MS).setInterpolator(interp).start()
+        incoming.animate().translationY(0f).setDuration(STAGE_SLIDE_MS).setInterpolator(interp).start()
         outgoing.forEach { old ->
-            old.animate().translationX(if (forward) -width else width).setDuration(STAGE_SLIDE_MS)
+            old.animate().translationY(if (forward) height else -height).setDuration(STAGE_SLIDE_MS)
                 .setInterpolator(interp)
                 .withEndAction { host.removeView(old) }
                 .start()
@@ -306,8 +308,11 @@ class MainMenuActivity : AppCompatActivity() {
         val count = StageDefinitions.STAGE_COUNT
         fun arm(tag: String, enabled: Boolean) {
             val v = findViewById<View>(android.R.id.content).rootView.findViewWithTag<View>(tag) ?: return
-            v.isEnabled = enabled; v.isClickable = enabled; v.isFocusable = enabled
-            v.alpha = if (enabled) 1f else 0.35f
+            if (v is StageArrowView) v.arm(enabled)
+            else {
+                v.isEnabled = enabled; v.isClickable = enabled; v.isFocusable = enabled
+                v.alpha = if (enabled) 1f else 0.35f
+            }
             if (enabled) v.setOnClickListener { selectStage(if (tag == "stageUp") s + 1 else s - 1) }
             else v.setOnClickListener(null)
         }
@@ -327,21 +332,87 @@ class MainMenuActivity : AppCompatActivity() {
         }
     }
 
-    /** Outline arrow, at least 48 dp, dimmed when it would wrap past stage 1 or 5. */
-    private fun stageArrow(glyph: String, tag: String, description: String, enabled: Boolean, onClick: () -> Unit) =
-        label(glyph, 22f, if (enabled) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
-            gravity = android.view.Gravity.CENTER
+    /** 48 dp outlined chevron box, stacked on the right of the stage card. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun stageArrow(up: Boolean, tag: String, description: String, enabled: Boolean, onClick: () -> Unit) =
+        StageArrowView(up, tag, description, enabled).apply {
+            if (enabled) setOnClickListener { onClick() }
+        }
+
+    /**
+     * Drawn chevron in a dedicated 48×48 dp hit box. On ACTION_DOWN it asks parent ScrollViews
+     * not to intercept the vertical gesture so the tap registers.
+     */
+    @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+    private inner class StageArrowView(
+        private val up: Boolean,
+        tag: String,
+        description: String,
+        enabled: Boolean,
+    ) : FrameLayout(this@MainMenuActivity) {
+        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val chevron = Path()
+        private val glyph = object : View(this@MainMenuActivity) {
+            override fun onDraw(c: Canvas) {
+                val w = width.toFloat(); val h = height.toFloat()
+                if (w <= 0f || h <= 0f) return
+                val cx = w / 2f; val cy = h / 2f
+                val arm = minOf(w, h) * 0.22f
+                stroke.strokeWidth = dp(3.5f).toFloat().coerceAtLeast(3f)
+                stroke.color = if (isEnabled) Palette.TEXT else Palette.TEXT_DIM
+                chevron.reset()
+                if (up) {
+                    chevron.moveTo(cx - arm, cy + arm * 0.55f)
+                    chevron.lineTo(cx, cy - arm * 0.7f)
+                    chevron.lineTo(cx + arm, cy + arm * 0.55f)
+                } else {
+                    chevron.moveTo(cx - arm, cy - arm * 0.55f)
+                    chevron.lineTo(cx, cy + arm * 0.7f)
+                    chevron.lineTo(cx + arm, cy - arm * 0.55f)
+                }
+                c.drawPath(chevron, stroke)
+            }
+        }
+        init {
             this.tag = tag
             contentDescription = description
+            minimumWidth = dp(48); minimumHeight = dp(48)
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            addView(glyph, LayoutParams(dp(48), dp(48), Gravity.CENTER))
+            setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                        var p: Any? = v.parent
+                        while (p is ViewGroup) {
+                            p.requestDisallowInterceptTouchEvent(true)
+                            p = p.parent
+                        }
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        var p: Any? = v.parent
+                        while (p is ViewGroup) {
+                            p.requestDisallowInterceptTouchEvent(false)
+                            p = p.parent
+                        }
+                    }
+                }
+                false
+            }
+            arm(enabled)
+        }
+        fun arm(enabled: Boolean) {
             isEnabled = enabled
             isClickable = enabled
             isFocusable = enabled
             alpha = if (enabled) 1f else 0.35f
-            minWidth = dp(48); minimumWidth = dp(48)
-            minHeight = dp(48); minimumHeight = dp(48)
-            background = roundedBg(0x00000000, if (enabled) Palette.STEEL_LIGHT else Palette.STEEL, dp(10).toFloat())
-            if (enabled) setOnClickListener { onClick() }
+            background = roundedBg(0x00000000, if (enabled) Palette.CORAL else Palette.STEEL, dp(10).toFloat(), strokePx = dp(2))
+            glyph.invalidate()
         }
+    }
 
     companion object {
         const val STAGE_SLIDE_MS = 250L

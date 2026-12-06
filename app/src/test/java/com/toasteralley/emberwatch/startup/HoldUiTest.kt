@@ -130,10 +130,9 @@ class HoldUiTest {
 
     @Test fun holdOnAResearchRowKeepsAddingLevelsToOneTimer() {
         save.ember = 1e30; save.researchSlotsUnlocked = 1
-        val a = menu(); a.v("research").performClick()
-        a.v("researchTab:ASSAULT").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick()
         val p = ResearchProject.OD_DAMAGE
-        val row = a.v("${p.label}  Lv 0/1000")
+        val row = a.v(p.label)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(250); idle(1000)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
         val act = save.activeResearch.single()               // still ONE timer in ONE slot
@@ -144,8 +143,8 @@ class HoldUiTest {
 
     @Test fun holdOnAResearchRowStopsAtMaxedLine() {
         save.ember = 1e30; save.research[ResearchProject.OD_DAMAGE.name] = 990
-        val a = menu(); a.v("research").performClick(); a.v("researchTab:ASSAULT").performClick()
-        val row = a.v("${ResearchProject.OD_DAMAGE.label}  Lv 990/1000")
+        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val row = a.v(ResearchProject.OD_DAMAGE.label)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)
         assertEquals(1000, save.activeResearch.single().targetLevel)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)

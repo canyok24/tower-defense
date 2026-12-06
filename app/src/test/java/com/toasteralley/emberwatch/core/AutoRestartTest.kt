@@ -61,7 +61,7 @@ class AutoRestartTest {
 
     @Test fun researchLineHasTenLevelsEscalatingToExactlyTenDays() {
         val p = ResearchProject.AUTO_RESTART
-        assertEquals(10, p.maxLevel); assertEquals(ResearchTab.MAIN, p.tab); assertFalse(p.isRetired)
+        assertEquals(10, p.maxLevel); assertEquals(ResearchTab.CORE, p.tab); assertFalse(p.isRetired)
         var prevD = 0L; var prevC = 0.0
         for (l in 0 until 10) {
             val d = p.durationMs(l); val c = p.emberCost(l)

@@ -19,21 +19,21 @@ import com.toasteralley.emberwatch.R
 import com.toasteralley.emberwatch.core.BulkPanel
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
-import com.toasteralley.emberwatch.core.ResearchTab
 import com.toasteralley.emberwatch.core.WorkshopTab
 
-/** The five bottom-bar tabs, left to right. Research is deliberately NOT a tab: it has its own button. */
+/** The six bottom-bar tabs, left to right. Emberforge keeps the ENHANCEMENTS enum key. */
 enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon: Int, val description: String) {
     ASSAULT("ASSAULT", BulkPanel.ASSAULT, R.drawable.ic_nav_assault, "Assault upgrades"),
     SHIELD("SHIELD", BulkPanel.SHIELD, R.drawable.ic_nav_shield, "Shield upgrades"),
     LEDGER("LEDGER", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Ledger upgrades"),
     ULTIMATES("ULTIMATES", BulkPanel.ULTIMATES, R.drawable.ic_nav_ultimates, "Ultimate weapons"),
-    ENHANCEMENTS("EMBERFORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Emberforge");
+    ENHANCEMENTS("EMBERFORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Emberforge"),
+    RESEARCH("RESEARCH", BulkPanel.RESEARCH, R.drawable.ic_nav_research, "Research Bay");
 }
 
 /**
- * Bottom bar with the five progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE (enum key ENHANCEMENTS).
- * Each cell is an icon over a one-line label (auto-shrinks and ellipsizes on narrow phones), at least
+ * Bottom bar with the six progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE (enum key ENHANCEMENTS), RESEARCH.
+ * Each cell is an icon over a one-line label (auto-shrinks and ellipsizes on a 360dp phone with six tabs), at least
  * 48 dp tall. Tags: "navBar" for the bar, "nav:ASSAULT" etc. per tab.
  */
 @SuppressLint("ViewConstructor")
@@ -41,7 +41,7 @@ class ProgressionBar(private val activity: Activity, private val onTab: (NavTab)
     init {
         orientation = HORIZONTAL; tag = "navBar"
         setBackgroundColor(Palette.BG_PANEL)
-        setPadding(activity.dp(2), activity.dp(4), activity.dp(2), activity.dp(2))
+        setPadding(activity.dp(0), activity.dp(2), activity.dp(0), activity.dp(2))
         for (t in NavTab.entries) addView(cell(t), LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }
 
@@ -50,23 +50,26 @@ class ProgressionBar(private val activity: Activity, private val onTab: (NavTab)
      * still spans the full width (and down into the gesture inset).
      */
     fun applyEdgeInsets(left: Int, right: Int, bottom: Int) {
-        setPadding(activity.dp(2) + left, activity.dp(4), activity.dp(2) + right, activity.dp(2) + bottom)
+        setPadding(activity.dp(0) + left, activity.dp(2), activity.dp(0) + right, activity.dp(2) + bottom)
     }
 
     private fun cell(t: NavTab) = LinearLayout(activity).apply {
         orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
         tag = "nav:${t.name}"; contentDescription = t.description
-        minimumHeight = activity.dp(56)
+        minimumHeight = activity.dp(48)
         isClickable = true; isFocusable = true
-        setPadding(activity.dp(1), activity.dp(2), activity.dp(1), activity.dp(2))
-        addView(ImageView(activity).apply { setImageResource(t.icon); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
-            LayoutParams(activity.dp(30), activity.dp(30)))
+        setPadding(activity.dp(0), activity.dp(2), activity.dp(0), activity.dp(1))
+        addView(ImageView(activity).apply {
+            setImageResource(t.icon)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LayoutParams(activity.dp(26), activity.dp(26)))
         addView(TextView(activity).apply {
             text = t.label; tag = "navLabel:${t.name}"
-            setTextColor(Palette.STEEL_LIGHT); typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Palette.STEEL_LIGHT); typeface = Fonts.ui(bold = true)
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            textSize = 10f
-            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            textSize = 9f
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setOnClickListener { onTab(t) }
     }
@@ -89,7 +92,6 @@ class ProgressionPanel(
 ) : FrameLayout(activity) {
     var current: BulkPanel? = null
         private set
-    private var researchTab = ResearchTab.MAIN
     private var researchQuery = ""
     private val title = activity.label("", 20f, Palette.CORAL, bold = true)
     private val balance = activity.label("", 13f, Palette.TEXT_DIM)
@@ -155,8 +157,6 @@ class ProgressionPanel(
         EmberwatchApp.instance.save.setBulkTier(p, t); persist(); rebuild()
     }
 
-    fun selectResearchTab(t: ResearchTab) { researchTab = t; researchQuery = ""; scroll.scrollTo(0, 0); rebuild() }
-
     /** Header balance line only (cheap): refreshed after every auto-repeat buy while a button is held. */
     private fun updateBalance() {
         val p = current ?: return
@@ -179,8 +179,13 @@ class ProgressionPanel(
         }
         updateBalance()
         selectorHost.removeAllViews()
-        selectorHost.addView(activity.bulkSelector(save.bulkTier(p)) { setTier(it) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (p == BulkPanel.RESEARCH) {
+            selectorHost.addView(ResearchRows.searchBar(activity, researchQuery) { researchQuery = it; rebuild() },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        } else {
+            selectorHost.addView(activity.bulkSelector(save.bulkTier(p)) { setTier(it) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
         val y = scroll.scrollY
         list.removeAllViews()
         val sink = object : RowSink {
@@ -196,6 +201,10 @@ class ProgressionPanel(
                     max = 1000; progress = (fraction * 1000).toInt().coerceIn(0, 1000)
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(8)))
             }
+            override fun groupHeader(title: String, tag: String, expanded: Boolean, onClick: () -> Unit) {
+                list.addView(ResearchRows.groupHeaderView(activity, title, tag))
+            }
+            override fun custom(view: View) { list.addView(view) }
         }
         when (p) {
             BulkPanel.ASSAULT -> WorkshopRows.build(WorkshopTab.ASSAULT, sink)
@@ -203,10 +212,7 @@ class ProgressionPanel(
             BulkPanel.LEDGER -> WorkshopRows.build(WorkshopTab.LEDGER, sink)
             BulkPanel.ULTIMATES -> UltimatesRows.build(sink)
             BulkPanel.ENHANCEMENTS -> EnhancementRows.build(sink)
-            BulkPanel.RESEARCH -> ResearchRows.build(sink, researchTab, researchQuery) {
-                list.addView(ResearchRows.tabStrip(activity, researchTab, researchQuery,
-                    { selectResearchTab(it) }, { researchQuery = it; rebuild() }))
-            }
+            BulkPanel.RESEARCH -> ResearchRows.build(sink, researchQuery, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() })
         }
         scroll.post { scroll.scrollTo(0, y) }
     }

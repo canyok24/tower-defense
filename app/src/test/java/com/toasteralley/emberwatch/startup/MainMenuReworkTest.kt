@@ -236,7 +236,8 @@ class MainMenuReworkTest {
             texts.any { it.contains(" · Ember ") && it.contains(" · Gems ") && it.contains(" · Mithril ") })
         assertFalse("global Ember multiplier line removed\n$joined",
             texts.any { it.contains("Ember multiplier") })
-        assertTrue(texts.any { it == "RESEARCH BAY" || it.startsWith("RESEARCH BAY") })
+        assertNotNull(a.v("nav:RESEARCH"))
+        assertEquals("RESEARCH", (a.v("navLabel:RESEARCH") as android.widget.TextView).text.toString())
         assertNotNull(a.v("battle"))
         assertNotNull(a.v("navBar"))
     }

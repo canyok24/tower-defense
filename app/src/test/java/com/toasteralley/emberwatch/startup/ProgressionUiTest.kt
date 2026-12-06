@@ -52,13 +52,13 @@ class ProgressionUiTest {
         walk(this); return out
     }
 
-    @Test(timeout = 60_000) fun bottomBarHasFiveTabsLeftToRightWithIconsAndLabels() {
+    @Test(timeout = 60_000) fun bottomBarHasSixTabsLeftToRightWithIconsAndLabels() {
         val a = menu()
         val bar = a.v("navBar") as LinearLayout
         assertEquals(View.VISIBLE, bar.visibility)
-        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "EMBERFORGE"), NavTab.entries.map { it.label })
+        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "EMBERFORGE", "RESEARCH"), NavTab.entries.map { it.label })
         assertEquals("internal key unchanged", "ENHANCEMENTS", NavTab.ENHANCEMENTS.name)
-        assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
+        assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:RESEARCH"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
         for (i in 0 until bar.childCount) {
             val cell = bar.getChildAt(i) as LinearLayout
             val img = cell.getChildAt(0) as ImageView
@@ -67,12 +67,11 @@ class ProgressionUiTest {
             assertTrue("touch target >= 48dp", cell.minimumHeight >= (48 * ctx.resources.displayMetrics.density).toInt())
             assertTrue(cell.contentDescription.isNotEmpty())
         }
-        // Research is not a tab
-        assertNull(bar.findViewWithTag("nav:RESEARCH"))
+        assertNull("old home research button is gone", a.window.decorView.findViewWithTag("research"))
         assertNull("old Workshop button is gone", a.window.decorView.findViewWithTag("workshop"))
     }
 
-    @Test(timeout = 60_000) @Config(qualifiers = "w320dp-h480dp-port") fun fiveTabsFitAndStayVisibleOnASmallPhone() {
+    @Test(timeout = 60_000) @Config(qualifiers = "w320dp-h480dp-port") fun sixTabsFitAndStayVisibleOnASmallPhone() {
         val a = menu()
         shadowOf(android.os.Looper.getMainLooper()).idle()
         val bar = a.v("navBar") as LinearLayout
@@ -81,7 +80,7 @@ class ProgressionUiTest {
         assertTrue("bar inside the window", loc[1] + bar.height <= a.window.decorView.height + 1)
         var total = 0
         for (i in 0 until bar.childCount) { val w = bar.getChildAt(i).width; assertTrue("cell $i has width", w > 0); total += w }
-        assertTrue("five cells share the width", total <= bar.width)
+        assertTrue("six cells share the width", total <= bar.width)
         assertTrue("home content scrolls above the bar", a.v("homeScroll") is android.widget.ScrollView)
         assertEquals("bar starts at the left edge", 0, loc[0])
         assertEquals("bar background spans the window", a.window.decorView.width, bar.width)
@@ -103,20 +102,23 @@ class ProgressionUiTest {
         for (t in NavTab.entries) {
             a.v("nav:${t.name}").performClick()
             assertEquals(View.VISIBLE, p.visibility); assertEquals(t.panel, p.current)
-            assertTrue("title for ${t.label}", p.texts().any { it.equals(t.label, ignoreCase = true) })
+            val titleOk = if (t == NavTab.RESEARCH) p.texts().any { it.equals("Research Bay", ignoreCase = true) }
+                else p.texts().any { it.equals(t.label, ignoreCase = true) }
+            assertTrue("title for ${t.label}", titleOk)
             assertNull("pop-up, not a new screen", shadowOf(a).nextStartedActivity)
             a.v("progressionClose").performClick(); assertEquals(View.GONE, p.visibility)
         }
     }
 
-    @Test(timeout = 60_000) fun researchHasItsOwnButtonOnHomeAndOpensTheBay() {
+    @Test(timeout = 60_000) fun researchTabOnTheBarOpensTheBay() {
         val a = menu(); val p = a.panel()
-        val btn = a.v("research")
+        val btn = a.v("nav:RESEARCH")
         assertEquals(View.VISIBLE, btn.visibility)
         btn.performClick()
         assertEquals(View.VISIBLE, p.visibility); assertEquals(BulkPanel.RESEARCH, p.current)
         assertTrue(p.texts().any { it == "Research Bay" })
         assertTrue("slots listed", p.texts().any { it.startsWith("Slot 1") })
+        assertNull(a.window.decorView.findViewWithTag("bulkSelector"))
         a.v("progressionClose").performClick()
     }
 
@@ -192,26 +194,27 @@ class ProgressionUiTest {
         assertEquals(25, save.level(u))
     }
 
-    @Test(timeout = 60_000) fun researchBulkQueuesNLevelsAsOneTimerFromThePanel() {
+    @Test(timeout = 60_000) fun researchTileQueuesOneLevelFromThePanel() {
         save.ember = 1e12; save.bestWave = 100
         val a = menu(); val p = a.panel()
-        a.v("research").performClick(); a.v("bulk:x10").performClick()
+        a.v("nav:RESEARCH").performClick()
+        assertNull("no buy-amount chips in the Bay", a.window.decorView.findViewWithTag("bulkSelector"))
         val cap = com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.maxLevel
-        val row = a.v("${com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.label}  Lv 0/$cap")
+        val row = a.v(com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.label)
         val btn = row.buttons().single { it.tag == "rowButton" }
         assertEquals("Lv 0 / $cap", btn.text.toString())
         assertFalse("no cost or +N on the button (was '${btn.text}')", btn.text.contains("+") || btn.text.contains("•") || btn.text.contains("Ember"))
         assertFalse("no Next-cost in the row", row.texts().any { it.contains("•") || Regex("""Next:.*Ember""").containsMatchIn(it) })
-        assertTrue("time is shown", row.texts().any { "Next" in it && "×10" in it })
+        assertTrue("time is shown", row.texts().any { "Next" in it })
         row.performClick()
-        assertEquals(1, save.activeResearch.size); assertEquals(10, save.activeResearch[0].targetLevel)
-        assertTrue(p.texts().any { it.contains("→ Lv 10") })
+        assertEquals(1, save.activeResearch.size); assertEquals(1, save.activeResearch[0].targetLevel)
+        assertTrue(p.texts().any { it.contains("Running: Lv 1") })
     }
 
     @Test(timeout = 60_000) fun autoRestartRowAppearsInResearchMainTab() {
         save.ember = 1e12; save.bestWave = 100
-        val a = menu(); a.v("research").performClick()
-        assertNotNull(a.panel().findViewWithTag<View>("Auto Restart  Lv 0/10"))
+        val a = menu(); a.v("nav:RESEARCH").performClick()
+        assertNotNull(a.panel().findViewWithTag<View>("Auto Restart"))
         assertNull("toggle hidden while locked", a.panel().findViewWithTag<View>("Auto restart: ON"))
         save.research["AUTO_RESTART"] = 2
         a.panel().rebuild()
@@ -221,8 +224,8 @@ class ProgressionUiTest {
 
     @Test(timeout = 60_000) fun ghostGarrisonRowAndToggleAppearInResearchMainTab() {
         save.ember = 1e12; save.bestWave = 100
-        val a = menu(); a.v("research").performClick()
-        assertNotNull(a.panel().findViewWithTag<View>("Ghost Garrison  Lv 0/5"))
+        val a = menu(); a.v("nav:RESEARCH").performClick()
+        assertNotNull(a.panel().findViewWithTag<View>("Ghost Garrison"))
         assertNull("toggle hidden while locked", a.panel().findViewWithTag<View>("Ghost Garrison: ON"))
         save.research["GHOST_GARRISON"] = 2
         a.panel().rebuild()
@@ -233,7 +236,7 @@ class ProgressionUiTest {
     // ---- during battle ----
     private fun game(): GameActivity = Robolectric.buildActivity(GameActivity::class.java).setup().get()
 
-    @Test(timeout = 60_000) fun inGamePauseOverlayHasTheSameFiveTabsAndResearchButton() {
+    @Test(timeout = 60_000) fun inGamePauseOverlayHasTheSameSixTabsIncludingResearch() {
         save.ember = 1e12; save.bestWave = 40
         val g = game()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
@@ -249,7 +252,7 @@ class ProgressionUiTest {
         )
         decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
         val bar = g.v("navBar") as LinearLayout
-        assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
+        assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:RESEARCH"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
         val loc = IntArray(2); bar.getLocationInWindow(loc)
         assertEquals("pause bar starts at the left edge", 0, loc[0])
         assertEquals("pause bar spans the window", decor.width, bar.width)
@@ -259,7 +262,7 @@ class ProgressionUiTest {
             assertEquals(View.VISIBLE, p.visibility); assertEquals(t.panel, p.current)
             g.onBackPressedDispatcher.onBackPressed(); assertEquals(View.GONE, p.visibility)
         }
-        g.v("research").performClick(); assertEquals(BulkPanel.RESEARCH, p.current)
+        g.v("nav:RESEARCH").performClick(); assertEquals(BulkPanel.RESEARCH, p.current)
         g.v("progressionClose").performClick()
         // a buy during the run reaches the live engine
         g.v("nav:ENHANCEMENTS").performClick(); g.v("bulk:x10").performClick()

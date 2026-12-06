@@ -70,7 +70,11 @@ class DebugResetAllTest {
             if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
         walk(this)
-        return out.filter { (it.tag as String).let { t -> !t.startsWith("nav:") && !t.startsWith("bulk") && t != "progressionPanel" } }
+        return out.filter { (it.tag as String).let { t ->
+            !t.startsWith("nav:") && !t.startsWith("bulk") && t != "progressionPanel"
+                && !t.startsWith("Slot ") && !t.startsWith("   Auto-research")
+                && !t.startsWith("Auto restart:") && !t.startsWith("Ghost Garrison:")
+        } }
     }
 
     private fun fattenProgression() {
@@ -130,7 +134,7 @@ class DebugResetAllTest {
         for (p in ResearchProject.entries) assertEquals(p.name, 0, disk.level(p))
         assertEquals(0, disk.enhancement)
 
-        // Every row of all five home tabs reports level 0 (locked Ultimates stay locked).
+        // Every shop row of all home tabs reports level 0 (locked Ultimates stay locked; research slots/toggles skipped).
         val home = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
         for (t in NavTab.entries) {
             home.v("nav:${t.name}").performClick()
@@ -148,7 +152,7 @@ class DebugResetAllTest {
             }
             home.v("progressionClose").performClick()
         }
-        home.v("research").performClick()
+        home.v("nav:RESEARCH").performClick()
         val researchBits = textsOf(home.panel())
         assertFalse("research should not show a levelled project", researchBits.any { Regex("""Lv [1-9]""").containsMatchIn(it) })
     }

@@ -6,5 +6,16 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+        <!-- One weight step up from Regular: Medium is the default for every TextView, Button, and dialog. -->
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
+        <item name="alertDialogTheme">@style/Theme.Emberwatch.Dialog</item>
+        <item name="android:alertDialogTheme">@style/Theme.Emberwatch.Dialog</item>
+    </style>
+    <style name="Theme.Emberwatch.Dialog" parent="ThemeOverlay.Material3.Dark">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
     </style>
 </resources>

@@ -8,7 +8,7 @@ import org.junit.Test
 class BossFrequencyTest {
     @Test fun intervalPerLevel() {
         assertEquals(5, ResearchProject.BOSS_FREQUENCY.maxLevel)
-        assertEquals(ResearchTab.MAIN, ResearchProject.BOSS_FREQUENCY.tab)
+        assertEquals(ResearchTab.CORE, ResearchProject.BOSS_FREQUENCY.tab)
         assertEquals(10, ResearchProject.BOSS_FREQUENCY.gateWave)
         for (l in 0..5) assertEquals(10 - l, BossFrequency.interval(l))
         assertEquals(5, BossFrequency.interval(99))

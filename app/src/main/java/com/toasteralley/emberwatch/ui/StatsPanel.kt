@@ -203,7 +203,7 @@ class StatsChartView(context: Context, private val series: WaveSeries) : View(co
     private val dealt = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * d; color = Palette.CORAL; strokeJoin = Paint.Join.ROUND }
     private val taken = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * d; color = Palette.STEEL_LIGHT; strokeJoin = Paint.Join.ROUND }
     private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f * d; color = Palette.GOLD; pathEffect = android.graphics.DashPathEffect(floatArrayOf(6f * d, 4f * d), 0f) }
-    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT_DIM; textSize = 10f * d }
+    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT_DIM; textSize = 10f * d; typeface = Fonts.ui() }
     private val path = Path()
 
     override fun onDraw(c: Canvas) {

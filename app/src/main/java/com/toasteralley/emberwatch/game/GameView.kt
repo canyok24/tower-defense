@@ -25,6 +25,7 @@ import com.toasteralley.emberwatch.core.RunShop
 import com.toasteralley.emberwatch.core.MobShape
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
+import com.toasteralley.emberwatch.ui.Fonts
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.core.SecretGesture
@@ -101,7 +102,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val shapes = ShapeRenderer(2.2f * density)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * density }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT; textSize = 14f * density }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT; textSize = 14f * density; Fonts.applyRun(this) }
     private val tmp = RectF()
 
     // touch
@@ -354,12 +355,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 FxKind.SHOCK -> { stroke.color = Palette.STEEL_LIGHT; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1.1f - a * 0.6f), stroke) }
                 FxKind.FREE, FxKind.LAST_STAND -> {
                     text.color = if (f.kind == FxKind.FREE) Palette.STEEL_LIGHT else Palette.CORAL; text.alpha = (255 * a).toInt()
-                    text.textSize = 16 * density; text.textAlign = Paint.Align.CENTER
+                    text.textSize = 16 * density; text.textAlign = Paint.Align.CENTER; Fonts.applyRun(text, bold = true)
                     c.drawText(if (f.kind == FxKind.FREE) "FREE UPGRADE" else "LAST STAND", sx(f.x), sy(f.y) - (1 - a) * 30 * density, text)
                     text.textAlign = Paint.Align.LEFT; text.alpha = 255
                 }
                 FxKind.BOSS_WARN -> {
-                    text.color = Palette.CORAL; text.alpha = (255 * a).toInt(); text.textSize = 22 * density
+                    text.color = Palette.CORAL; text.alpha = (255 * a).toInt(); text.textSize = 22 * density; Fonts.applyRun(text, bold = true)
                     text.textAlign = Paint.Align.CENTER; c.drawText("BOSS", w / 2, fieldTop + 60 * density, text)
                     text.textAlign = Paint.Align.LEFT; text.alpha = 255
                 }
@@ -372,9 +373,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val e = engine
         fill.color = Palette.BG_PANEL; fill.alpha = 255
         c.drawRect(0f, 0f, w, hud.bottom, fill)
-        text.color = Palette.TEXT; text.textSize = 18 * density; text.isFakeBoldText = true
+        text.color = Palette.TEXT; text.textSize = 18 * density; Fonts.applyRun(text, bold = true)
         c.drawText("WAVE ${e.wave}  S${e.stage}", waveLabel.left, hud.top + 24 * density, text)
-        text.isFakeBoldText = false; text.textSize = 12 * density; text.color = Palette.TEXT_DIM
+        text.textSize = 12 * density; text.color = Palette.TEXT_DIM; Fonts.applyRun(text)
         c.drawText("Ember ${NumberFormat.compact(e.runEmber)}  Cash ${NumberFormat.compact(e.cash)}", waveLabel.left, hud.top + 44 * density, text)
         // health bar
         val hbL = waveLabel.left; val hbR = speedBtn.left - 10 * density; val hbT = hud.bottom - 10 * density
@@ -428,9 +429,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             // Unaffordable-but-open cells are faded, not disabled; locked and maxed ones are drawn inert.
             button(c, r, "", cell.tappable && !cell.dim)
             val fade = if (cell.dim) 110 else 255
-            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.alpha = fade; text.textSize = 11.5f * density
+            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.alpha = fade; text.textSize = 11.5f * density; Fonts.applyRun(text, bold = true)
             c.drawText(cell.title, r.centerX(), r.top + r.height() * 0.32f, text)
-            text.color = Palette.STEEL_LIGHT; text.alpha = fade; text.textSize = 10.5f * density
+            text.color = Palette.STEEL_LIGHT; text.alpha = fade; text.textSize = 10.5f * density; Fonts.applyRun(text)
             c.drawText(cell.value, r.centerX(), r.top + r.height() * 0.58f, text)
             text.color = if (cell.tappable) Palette.TEXT else Palette.TEXT_DIM; text.alpha = fade
             c.drawText(cell.button, r.centerX(), r.top + r.height() * 0.86f, text)
@@ -449,7 +450,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             fill.color = if (uw == Ultimate.GOLDEN_TOWER) Palette.GOLD else Palette.CORAL; fill.alpha = if (cd <= 0f) 255 else 90
             tmp.set(x, cy - 7 * density, x + 14 * density, cy + 7 * density)
             c.drawArc(tmp, -90f, 360f * (1 - cd), true, fill); fill.alpha = 255
-            text.textSize = 9 * density; text.color = Palette.TEXT_DIM
+            text.textSize = 9 * density; text.color = Palette.TEXT_DIM; Fonts.applyRun(text)
             c.drawText(uwShort(uw), x + 16 * density, cy + 3 * density, text)
             x += 46 * density
         }
@@ -524,7 +525,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.drawRoundRect(r, 10 * density, 10 * density, fill); fill.alpha = 255
         stroke.color = if (enabled) Palette.STEEL_LIGHT else Palette.STEEL; c.drawRoundRect(r, 10 * density, 10 * density, stroke)
         if (label.isNotEmpty()) {
-            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.textSize = 15 * density
+            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.textSize = 15 * density; Fonts.applyRun(text, bold = true)
             c.drawText(label, r.centerX(), r.centerY() + 5 * density, text); text.textAlign = Paint.Align.LEFT
         }
     }
@@ -536,7 +537,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.drawRoundRect(r, 6 * density, 6 * density, fill); fill.alpha = 255
         stroke.color = if (selected) Palette.STEEL_LIGHT else Palette.STEEL; c.drawRoundRect(r, 6 * density, 6 * density, stroke)
         text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT
-        text.textSize = 9f * density
+        text.textSize = 9f * density; Fonts.applyRun(text, bold = true)
         c.drawText(label, r.centerX(), r.centerY() + 3.2f * density, text)
         text.textAlign = Paint.Align.LEFT
     }
@@ -544,9 +545,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun drawOverlay(c: Canvas, title: String, b1: String, b2: String?) {
         val e = engine
         fill.color = Palette.BG; fill.alpha = 215; c.drawRect(0f, 0f, w, h, fill); fill.alpha = 255
-        text.textAlign = Paint.Align.CENTER; text.color = Palette.CORAL; text.textSize = 30 * density; text.isFakeBoldText = true
-        c.drawText(title, w / 2, h * 0.32f, text); text.isFakeBoldText = false
-        text.color = Palette.TEXT; text.textSize = 16 * density
+        text.textAlign = Paint.Align.CENTER; text.color = Palette.CORAL; text.textSize = 30 * density; Fonts.applyRun(text, bold = true)
+        c.drawText(title, w / 2, h * 0.32f, text)
+        text.color = Palette.TEXT; text.textSize = 16 * density; Fonts.applyRun(text)
         val lines = listOf("Wave ${e.wave}   Kills ${e.kills}", "Ember +${NumberFormat.compact(e.runEmber)}",
             "Gems +${e.runGems}")
         lines.forEachIndexed { i, s -> c.drawText(s, w / 2, h * 0.40f + i * 26 * density, text) }

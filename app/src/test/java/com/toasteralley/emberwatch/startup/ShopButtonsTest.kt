@@ -63,7 +63,11 @@ class ShopButtonsTest {
             if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
         walk(this)
-        return out.filter { (it.tag as String).let { t -> !t.startsWith("nav:") && !t.startsWith("bulk") && t != "progressionPanel" } }
+        return out.filter { (it.tag as String).let { t ->
+            !t.startsWith("nav:") && !t.startsWith("bulk") && t != "progressionPanel"
+                && !t.startsWith("Slot ") && !t.startsWith("   Auto-research")
+                && !t.startsWith("Auto restart:") && !t.startsWith("Ghost Garrison:")
+        } }
     }
 
     private fun View.allText(): String {
@@ -89,12 +93,13 @@ class ShopButtonsTest {
             assertFalse("$where / $title: no cost text (was '$text')",
                 text.contains("•") || text.contains("Ember") || text.contains("Mithril") || text.contains("Need") || text.contains("+") || text.contains("—") ||
                     Regex("""\d[KMBTkmbt]\b""").containsMatchIn(text) || text.contains("e+"))
-            if (!maxed) {
+            val locked = r.allText().contains("Unlocks at best wave")
+            if (!maxed && !locked) {
                 assertTrue("$where / $title: tappable when not maxed", b.isEnabled && b.isClickable && r.isClickable)
                 // the number on the button is the same level the title reports
                 val lv = Regex("""Lv (\d+) / (\d+)""").find(text)!!.groupValues
                 if (title.contains("  Lv ")) assertTrue("$where / $title: button level matches the title", title.endsWith("Lv ${lv[1]}/${lv[2]}"))
-            } else assertFalse("$where / $title: maxed button is inert", b.isEnabled)
+            } else if (maxed || locked) assertFalse("$where / $title: maxed or locked button is inert", b.isEnabled)
         }
     }
 

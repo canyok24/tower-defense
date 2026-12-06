@@ -63,7 +63,7 @@ class BackgroundPlayTest {
     // ---- research line ----
     @Test fun researchLineIsOnTheMainTabWithFiveLevelsAndAnEvocativeName() {
         val p = ResearchProject.GHOST_GARRISON
-        assertEquals("Ghost Garrison", p.label); assertEquals(5, p.maxLevel); assertEquals(ResearchTab.MAIN, p.tab); assertFalse(p.isRetired)
+        assertEquals("Ghost Garrison", p.label); assertEquals(5, p.maxLevel); assertEquals(ResearchTab.CORE, p.tab); assertFalse(p.isRetired)
         assertEquals(12, p.gateWave)
         assertFalse(p.label.contains("background", ignoreCase = true))
         var prevD = 0L; var prevC = 0.0

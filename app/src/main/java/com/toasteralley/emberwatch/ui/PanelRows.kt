@@ -2,6 +2,7 @@ package com.toasteralley.emberwatch.ui
 
 import android.app.Activity
 import android.content.Context
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -43,6 +44,10 @@ interface RowSink {
     fun row(title: String, desc: String, action: String?, enabled: Boolean, dim: Boolean = false, hold: Hold? = null, onClick: () -> Unit)
     fun row(spec: RowSpec, hold: Hold? = null, onClick: () -> Unit) = row(spec.title, spec.desc, spec.action, spec.enabled, spec.dim, hold, onClick)
     fun progress(fraction: Double) {}
+    /** Group heading used by the Research Bay list. Default is a plain section. */
+    fun groupHeader(title: String, tag: String, expanded: Boolean, onClick: () -> Unit) = section(title)
+    /** Host a pre-built view (used for the Research Bay tile grid). */
+    fun custom(view: View) {}
 }
 
 /** Cost label for Research bulk buy: "+37 • 1.2e9" (levels it funds, then the total Ember). */
@@ -80,7 +85,7 @@ fun Context.bulkSelector(selected: BulkTier, onSelect: (BulkTier) -> Unit): Line
             addView(TextView(context).apply {
                 text = t.label; tag = "bulk:${t.label}"; contentDescription = "Buy ${t.label}"
                 textSize = 13f; gravity = Gravity.CENTER; isSelected = on
-                setTypeface(typeface, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                typeface = Fonts.ui(bold = on)
                 setTextColor(if (on) Palette.TEXT else Palette.TEXT_DIM)
                 background = roundedBg(if (on) Palette.CORAL_DIM else Palette.BG_PANEL, if (on) Palette.CORAL else Palette.STEEL, dp(8).toFloat())
                 minHeight = dp(48); minimumHeight = dp(48)
@@ -187,47 +192,145 @@ object EnhancementRows {
     }
 }
 
-/** Research Bay rows: slots, tab strip, and lines with bulk-buy. Shared by [ResearchActivity] and the pop-up. */
+/** Research Bay: slots plus a vertically scrollable grid of icon tiles, grouped by Core / Assault / Shield / Ledger. Shared by [ResearchActivity] and the pop-up. */
 object ResearchRows {
-    /** MAIN / ASSAULT / SHIELD / LEDGER tabs plus SEARCH; [onTab] and [onSearch] rebuild the host. */
-    fun tabStrip(ctx: Context, tab: ResearchTab, query: String, onTab: (ResearchTab) -> Unit, onSearch: (String) -> Unit): View =
+
+    /** Search / Clear control kept at the top of the Bay (no tab strip). */
+    fun searchBar(ctx: Context, query: String, onSearch: (String) -> Unit): View =
         LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL; tag = "researchTabs"
-            val lp = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = ctx.dp(4) } }
-            for (t in ResearchTab.entries)
-                addView(ctx.emberButton(t.label.lowercase().replaceFirstChar { it.uppercase() }, t != tab || query.isNotEmpty()) { onTab(t) }.apply { textSize = 12f;  tag = "researchTab:${t.label}"; minWidth = 0; minimumWidth = 0; setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(8)) }, lp())
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            tag = "researchSearchBar"
+            addView(ctx.label(if (query.isEmpty()) "All research" else "“$query”", 13f, Palette.STEEL_LIGHT).apply {
+                tag = "researchSearchLabel"
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(ctx.emberButton(if (query.isEmpty()) "Search" else "Clear") {
                 if (query.isNotEmpty()) { onSearch(""); return@emberButton }
-                val input = EditText(ctx).apply { hint = "e.g. damage" }
+                val input = EditText(ctx).apply { hint = "e.g. damage"; tag = "researchSearchInput" }
                 AlertDialog.Builder(ctx).setTitle("Search research").setView(input)
                     .setPositiveButton("Search") { _, _ -> onSearch(input.text.toString().trim()) }
                     .setNegativeButton("Cancel", null).show()
-            }.apply { textSize = 12f; tag = "researchSearch"; minWidth = 0; minimumWidth = 0; setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(8)) }, lp())
-        }.apply { setPadding(0, ctx.dp(12), 0, 0) }
+            }.apply {
+                textSize = 13f
+                tag = "researchSearch"
+                minWidth = 0; minimumWidth = 0
+                setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(12), ctx.dp(8))
+            })
+        }
+
+    fun groupHeaderView(ctx: Context, title: String, tag: String): TextView =
+        ctx.label(title.uppercase(), 13f, Palette.CORAL, bold = true).apply {
+            this.tag = tag
+            contentDescription = title
+            letterSpacing = 0.08f
+            setPadding(0, ctx.dp(14), 0, ctx.dp(6))
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+    private fun monogram(name: String): String {
+        val parts = name.split(' ', '-', '/').filter { it.isNotEmpty() }
+        return parts.take(2).map { it.first().uppercaseChar() }.joinToString("")
+    }
 
     /**
-     * Research Bay list. Every non-retired line is ALWAYS listed (on its own tab, or under search): open lines first
-     * (Overdrive lines at the top of ASSAULT / SHIELD / LEDGER), then lines still below their wave gate, shown locked
-     * with their unlock condition and current level. The tab strip comes first and the slots are compact (one row per
-     * unlocked slot; the next slot to buy is at the bottom), so the lines are on screen the moment the Bay opens.
+     * One tappable Research Bay tile: monogram icon, short name, a compact status line, and a
+     * Lv N / max (or MAX) button tagged `rowButton`. The tile itself is tagged with [p].label.
+     * Hold-to-repeat still adds one level at a time (50/s after 250 ms).
      */
-    fun build(out: RowSink, tab: ResearchTab, query: String, tabs: () -> Unit) {
+    fun tileView(
+        ctx: Context, p: ResearchProject, spec: RowSpec, status: String,
+        hold: Hold?, onHoldStep: () -> Unit, afterBuy: () -> Unit, onClick: () -> Unit,
+    ): View {
+        val nameView = ctx.label(p.shortName, 11f, Palette.TEXT, bold = true).apply {
+            gravity = Gravity.CENTER; maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val descView = ctx.label(status, 9f, Palette.TEXT_DIM).apply {
+            gravity = Gravity.CENTER; maxLines = 3
+            visibility = if (status.isEmpty()) View.GONE else View.VISIBLE
+        }
+        val click = { onClick(); afterBuy() }
+        val button = ctx.emberButton(spec.action ?: "", spec.enabled, spec.dim, onClick = click).apply {
+            tag = "rowButton"
+            textSize = 11f
+            minWidth = 0; minimumWidth = 0
+            minHeight = ctx.dp(32); minimumHeight = ctx.dp(32)
+            setPadding(ctx.dp(4), ctx.dp(2), ctx.dp(4), ctx.dp(2))
+        }
+        val icon = ctx.label(monogram(p.shortName), 12f, Palette.CORAL, bold = true).apply {
+            gravity = Gravity.CENTER
+            background = roundedBg(0x00000000, Palette.STEEL_LIGHT, ctx.dp(18).toFloat(), strokePx = ctx.dp(2))
+        }
+        val tile = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            tag = p.label
+            contentDescription = p.label
+            background = roundedBg(0x00000000, 0xFF223040.toInt(), ctx.dp(10).toFloat())
+            setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(6))
+            isClickable = spec.enabled
+            isFocusable = spec.enabled
+            addView(icon, LinearLayout.LayoutParams(ctx.dp(36), ctx.dp(36)).apply { bottomMargin = ctx.dp(4) })
+            addView(nameView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(descView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(4) })
+            if (spec.enabled) setOnClickListener { click() }
+        }
+        if (hold != null) {
+            val apply = { s: RowSpec ->
+                val st = status // refreshed by afterBuy rebuild; in-place keep level label in sync
+                descView.text = s.desc; descView.visibility = if (s.desc.isEmpty()) View.GONE else View.VISIBLE
+                tile.isClickable = s.enabled; tile.isFocusable = s.enabled
+                button.text = s.action ?: button.text
+                button.styleEmber(s.enabled, s.dim)
+                tile.setOnClickListener(if (s.enabled) View.OnClickListener { click() } else null)
+                tile.isClickable = s.enabled
+            }
+            val touch = HoldTouch(tile, hold, apply, onHoldStep, afterBuy, { msg -> android.widget.Toast.makeText(ctx.applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show() })
+            tile.setOnTouchListener(touch)
+            button.setOnTouchListener(touch)
+        }
+        return tile
+    }
+
+    private fun gridOf(ctx: Context, tiles: List<View>): LinearLayout {
+        val cols = 3
+        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        var i = 0
+        while (i < tiles.size) {
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            for (c in 0 until cols) {
+                val cell = if (i + c < tiles.size) tiles[i + c] else View(ctx)
+                row.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = ctx.dp(3); marginEnd = ctx.dp(3); bottomMargin = ctx.dp(8)
+                })
+            }
+            grid.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            i += cols
+        }
+        return grid
+    }
+
+    /**
+     * Research Bay list: a short status note, compact slots, then every non-retired line as
+     * icon tiles in named groups (Core, Assault, Shield, Ledger). All groups are open at once.
+     * Search filters the groups and hides empties. Tapping a tile researches one level;
+     * hold-to-repeat still adds one level at a time (50/s after 250 ms).
+     */
+    fun build(out: RowSink, query: String, ctx: Context, onHoldStep: () -> Unit = {}, afterBuy: () -> Unit = {}) {
         val app = EmberwatchApp.instance
         val save = app.save
         val bay = ResearchBay(save)
         val bypass = app.bypassGates
-        val tier = save.bulkTier(BulkPanel.RESEARCH)
+        val tier = BulkTier.X1
         val speed = ResearchBay.speedMultiplier(save); val disc = ResearchBay.discountMultiplier(save)
-        tabs()
-        out.note("Research speed x${"%.2f".format(speed)} · Ember cost x${"%.3f".format(disc)} · timers keep running while the app is closed. " +
-            "Bulk (${tier.label}) buys ${if (tier == BulkTier.MAX) "as many levels as you can afford" else if (tier.count == 1) "1 level" else "${tier.count} levels"} per tap and joins a line that is already running (Ember up front, one summed timer). Hold a button to keep adding levels.")
+        out.note("Research speed x${"%.2f".format(speed)} · Ember cost x${"%.3f".format(disc)} · timers keep running while the app is closed. Tap a tile to research one level, or hold to keep adding.")
 
         out.section("SLOTS (${bay.slotsUnlocked}/${ResearchBay.MAX_SLOTS} unlocked)")
         for (i in 0 until bay.slotsUnlocked) {
             val a = bay.inSlot(i)
             if (a == null) { out.row("Slot ${i + 1}: empty", "Pick a line below to start it here.", null, true) {}; continue }
             val rush = bay.rushPrice(i)
-            out.row("Slot ${i + 1}: ${a.project.label} → Lv ${a.targetLevel}",
+            out.row("Slot ${i + 1}: ${a.project.label}  Lv ${a.targetLevel}",
                 "${(bay.progress(a) * 100).toInt()}% · ${NumberFormat.duration(bay.remainingMs(a))} left",
                 "Rush $rush Gems", save.gems >= rush) { bay.rush(i) }
             out.progress(bay.progress(a))
@@ -237,35 +340,32 @@ object ResearchRows {
 
         fun spec(p: ResearchProject): RowSpec {
             val lvl = save.level(p)
-            val title = "${p.label}  Lv $lvl/${p.maxLevel}"
+            val title = p.label
             val button = levelLabel(lvl, p.maxLevel)
             if (!bay.gateOpen(p, bypass))
-                return RowSpec(title, "Unlocks at best wave ${p.gateWave} (your best: ${save.bestWave})\n${p.description}",
+                return RowSpec(title, "Unlocks at best wave ${p.gateWave} (your best: ${save.bestWave})",
                     button, enabled = false, dim = true)
             val running = save.activeResearch.firstOrNull { it.project == p }
             val maxed = lvl >= p.maxLevel
             val can = bay.canAdd(p, tier, bypass)
-            val cap = WorkshopLabs.upgradeOf(p)?.let { u -> " Workshop cap now ${WorkshopLabs.effectiveMax(u, save)}." } ?: ""
             val enh = Enhancement.multiplier(save.enhancement)
-            val shown = p.formatEnhanced(lvl, enh)
-            val q = bay.quote(p, tier)
-            // Time only: no Ember cost on the button or in the row. Bulk tiers still sum the per-level times.
-            val next = when {
-                maxed -> "\nComplete"
-                q.levels > 1 -> "\nNext ×${q.levels}: ${NumberFormat.duration(q.durationMs)}"
-                q.levels == 1 || can == ResearchBay.StartResult.Blocked("Need Ember") ->
-                    "\nNext: ${NumberFormat.duration(if (q.levels == 1) q.durationMs else bay.duration(p, running?.targetLevel ?: lvl))}"
-                else -> ""
-            }
-            val runningLine = if (running != null) "\nRunning → Lv ${running.targetLevel} · ${NumberFormat.duration(bay.remainingMs(running))} left" else ""
-            val desc = (when (p) {
+            val shown = when (p) {
                 ResearchProject.GAME_SPEED -> com.toasteralley.emberwatch.core.GameSpeeds.rowDescription(save)
                 ResearchProject.BOSS_FREQUENCY -> com.toasteralley.emberwatch.core.BossFrequency.rowDescription(save)
                 ResearchProject.AUTO_RESTART -> AutoRestart.rowDescription(save)
                 ResearchProject.GHOST_GARRISON -> BackgroundPlay.rowDescription(save)
                 ResearchProject.CHRONO_LEAP, ResearchProject.RIFT_ODDS -> RiftLeap.rowDescription(p, lvl)
-                else -> p.description + cap
-            }) + (if (shown.isNotEmpty()) "\n$shown" else "") + runningLine + next
+                else -> p.formatEnhanced(lvl, enh)
+            }
+            val q = bay.quote(p, tier)
+            val next = when {
+                maxed -> "Complete"
+                q.levels == 1 || can == ResearchBay.StartResult.Blocked("Need Ember") ->
+                    "Next: ${NumberFormat.duration(if (q.levels == 1) q.durationMs else bay.duration(p, running?.targetLevel ?: lvl))}"
+                else -> ""
+            }
+            val runningLine = if (running != null) "Running: Lv ${running.targetLevel} · ${NumberFormat.duration(bay.remainingMs(running))} left" else ""
+            val desc = listOf(shown, runningLine, next).filter { it.isNotBlank() }.joinToString("\n")
             val broke = !maxed && can == ResearchBay.StartResult.Blocked("Need Ember")
             return RowSpec(title, desc, button, enabled = !maxed && (can == ResearchBay.StartResult.Ok || broke), dim = broke)
         }
@@ -276,41 +376,63 @@ object ResearchRows {
                 is ResearchBay.StartResult.Blocked -> when (r.reason) {
                     "Need Ember" -> HoldStep.BROKE
                     "Maxed", "Retired" -> HoldStep.MAXED
-                    else -> HoldStep.STOP          // all slots busy, locked, ...
+                    else -> HoldStep.STOP
                 }
             }
         }, { spec(p) })
 
-        fun row(p: ResearchProject) {
-            val s = spec(p)
-            if (!bay.gateOpen(p, bypass)) { out.row(s, null) {}; return }
-            out.row(s, hold(p)) {
-                val r = bay.addLevels(p, tier, bypass)
-                if (r == ResearchBay.StartResult.Blocked("Need Ember")) notEnough("Ember")
-            }
+        fun compactStatus(p: ResearchProject, s: RowSpec): String {
+            if (!bay.gateOpen(p, bypass)) return s.desc
+            val running = save.activeResearch.firstOrNull { it.project == p }
             val lvl = save.level(p)
-            if (p == ResearchProject.AUTO_RESTART && AutoRestart.isUnlocked(save)) {
-                out.row("Auto restart: ${if (save.autoRestart) "ON" else "OFF"}",
-                    "When the tower falls, restart this stage after ${AutoRestart.delayText(AutoRestart.delayMs(save)!!)}. Cancel or Restart now from the results screen.",
-                    if (save.autoRestart) "Turn off" else "Turn on", true) { save.autoRestart = !save.autoRestart }
+            return when {
+                lvl >= p.maxLevel -> "Complete"
+                running != null -> "Running: Lv ${running.targetLevel} · ${NumberFormat.duration(bay.remainingMs(running))} left"
+                else -> s.desc.lineSequence().firstOrNull { it.startsWith("Next:") } ?: ""
             }
-            if (p == ResearchProject.GHOST_GARRISON && BackgroundPlay.isUnlocked(save)) {
-                out.row("Ghost Garrison: ${if (save.backgroundPlay) "ON" else "OFF"}",
-                    "When you leave the app mid-run it keeps playing for up to ${BackgroundPlay.limitText(BackgroundPlay.limitMs(save)!!)}. Off: leaving the app pauses the run.",
-                    if (save.backgroundPlay) "Turn off" else "Turn on", true) { save.backgroundPlay = !save.backgroundPlay }
-            }
-        }
-        val lines = ResearchProject.entries.filter { !it.isRetired }
-        fun ordered(l: List<ResearchProject>) = l.sortedWith(compareBy({ !bay.gateOpen(it, bypass) }, { !it.isOverdrive }, { it.gateWave }))
-        if (query.isNotEmpty()) {
-            out.section("RESULTS FOR \"$query\"")
-            ordered(lines.filter { it.label.contains(query, ignoreCase = true) }).forEach { row(it) }
-        } else {
-            out.section(tab.label)
-            ordered(lines.filter { it.tab == tab }).forEach { row(it) }
         }
 
-        // The next slot to buy sits at the bottom, out of the way of the lines.
+        val lines = ResearchProject.entries.filter { !it.isRetired }
+        fun ordered(l: List<ResearchProject>) = l.sortedWith(compareBy({ !bay.gateOpen(it, bypass) }, { !it.isOverdrive }, { it.gateWave }, { it.label }))
+        val q = query.trim()
+        val shown = if (q.isEmpty()) lines else lines.filter {
+            it.label.contains(q, ignoreCase = true) || it.shortName.contains(q, ignoreCase = true)
+        }
+        if (q.isNotEmpty() && shown.isEmpty()) {
+            out.section("NO MATCHES FOR “$q”")
+        } else {
+            for (g in ResearchTab.entries) {
+                val group = ordered(shown.filter { it.tab == g })
+                if (group.isEmpty()) continue
+                out.groupHeader(g.label, "researchGroup:${g.name}", true) {}
+                val tiles = mutableListOf<View>()
+                val toggles = mutableListOf<ResearchProject>()
+                for (p in group) {
+                    val s = spec(p)
+                    val h = if (!bay.gateOpen(p, bypass)) null else hold(p)
+                    tiles += tileView(ctx, p, s, compactStatus(p, s), h, onHoldStep, afterBuy) {
+                        val r = bay.addLevels(p, tier, bypass)
+                        if (r == ResearchBay.StartResult.Blocked("Need Ember")) notEnough("Ember")
+                    }
+                    if (p == ResearchProject.AUTO_RESTART && AutoRestart.isUnlocked(save)) toggles += p
+                    if (p == ResearchProject.GHOST_GARRISON && BackgroundPlay.isUnlocked(save)) toggles += p
+                }
+                out.custom(gridOf(ctx, tiles))
+                for (p in toggles) {
+                    if (p == ResearchProject.AUTO_RESTART) {
+                        out.row("Auto restart: ${if (save.autoRestart) "ON" else "OFF"}",
+                            "When the tower falls, restart this stage after ${AutoRestart.delayText(AutoRestart.delayMs(save)!!)}. Cancel or Restart now from the results screen.",
+                            if (save.autoRestart) "Turn off" else "Turn on", true) { save.autoRestart = !save.autoRestart }
+                    }
+                    if (p == ResearchProject.GHOST_GARRISON) {
+                        out.row("Ghost Garrison: ${if (save.backgroundPlay) "ON" else "OFF"}",
+                            "When you leave the app mid-run it keeps playing for up to ${BackgroundPlay.limitText(BackgroundPlay.limitMs(save)!!)}. Off: leaving the app pauses the run.",
+                            if (save.backgroundPlay) "Turn off" else "Turn on", true) { save.backgroundPlay = !save.backgroundPlay }
+                    }
+                }
+            }
+        }
+
         if (bay.slotsUnlocked < ResearchBay.MAX_SLOTS) {
             val price = bay.nextSlotPrice() ?: 0
             out.section("MORE SLOTS")

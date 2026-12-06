@@ -8,6 +8,14 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.21** (versionCode 25)
+- **Research Bay is a sixth bottom-bar tab.** The home screen and pause overlay no longer have a separate RESEARCH BAY text button. The bar is now ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE, RESEARCH (the Emberforge tab keeps its `ENHANCEMENTS` enum key and "EMBERFORGE" label). Icons and labels are slightly tighter so all six tabs still fit a 360dp phone. The Research icon is a cropped, transparent lab-tower mark (`ic_nav_research`) taken from the stone tower with the glowing fire dome — no rounded-square card backdrop, so it sits with the steel line-art tabs.
+- **Buy-amount chips are gone from the Bay.** Workshop, Ultimates, and Emberforge still have x1/x10/x25/x50/x100/Max. Research always queues one level per tap (`BulkTier.X1`). Hold-to-repeat is unchanged (one level per tick, 50/s after 250 ms).
+- **Grouped icon tiles replace the Main / Assault / Shield / Ledger toggle tabs.** Everything is on one vertically scrollable page, all groups open at once (nothing collapses). Each project is a tappable tile (monogram icon, short name, Lv N/max or MAX). Search still filters the list and hides empty groups.
+- **Former MAIN lines were redistributed.** Assault also has Ember Rounds, Rapid Breech, Light Speed Shots, Projectile Velocity, and the Assault Overdrives. Shield also has Hull Integrity Research and the Shield Overdrives. Ledger also has Starting Cash, Ember Ledger, Ember Siphon, and the Ledger Overdrives. **Core** holds the leftovers: Game Speed, Research Speed, Research Discount, Boss Frequency, Auto Restart, Chrono Leap, Rift Odds, Ghost Garrison, and Watchfire Convergence. Emberforge stays its own nav tab; it is not a group inside the Bay.
+- **Type is one weight step heavier everywhere.** Menu, workshop, Research Bay, dialogs, settings, and bottom-bar labels use Medium for body text (Regular → Medium), set centrally via `Fonts` and the app theme so new screens inherit it. Titles stay Bold so they do not slim down. The in-run HUD, upgrade rows, buttons, labels, and pop-ups sit one step heavier still (body SemiBold, titles Bold) with a hairline canvas stroke so small readouts stay clear without going chunky.
+- **Home stage card slides vertically.** Next/Previous use an up/down arrow column on the right of the card (tags `stageUp` / `stageDown` unchanged, 48dp drawn chevrons, ScrollView no longer steals the tap). The 250 ms whole-card animation is up/down instead of left/right. The card, sigil, and arrow boxes are hollow — transparent fills with orange (or steel, when locked) outlines only. Stage 1 has no orange fill.
+
 **1.3.20** (versionCode 24)
 - **Hollow tower, a little lower.** The watchtower is drawn as a steel ring (outline only, no fill) on the battlefield. Its centre sits at `worldH - 0.11` (was `worldH - 0.16`), so the full ring plus a small gap stays visible above the in-run upgrade bar on a 360dp phone, including when the bar is collapsed to HIDE. Spawn rules (never below the vertical midline) and Range math (L0 = `0.25 × worldH`) are unchanged.
 - **Workshop Damage is the 1.3.19 formula at every level**, including Research Bay extensions past 10,000: `10*(1+0.25L)*1.012^L` (≈1.60e56 at L10,000). The mid-game Damage tier curve from earlier in 1.3.20 was removed. In-run Cash Damage uses the same `Upgrade.value` (total workshop + run level).
@@ -15,7 +23,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - **Ultimate Weapons were renamed** (display names only; enum names and save keys are unchanged so existing saves load). Golden Tower → Gilded Flame; Black Hole → Ember Vortex; Death Wave → Inferno Ring; Lighthouse → Watchfire; Chrono Field → Ashfall; Chain Lightning → Firechain; Poison Swamp → Magma Pool. Plus variants, in-run pip abbreviations, stats-report rows, and docs use the new names.
 - **Smart Missiles and Inner Land Mines were retired.** They are hidden from gameplay, the Ultimates tab, research, mastery, and stats. Their enum and save keys remain so old saves load. A one-time v12 migration refunds every Mithril spent unlocking, upgrading, or buying Plus for them (idempotent). The workshop Charges upgrade (the non-UW mines) is unchanged.
 - **Watchfire is a sweeping light, not damage beams.** One light comes with the unlock; up to three more can be bought with Mithril (rising cost: 100, 250, 625) for a cap of 4, shown as `Lights 1 / 4`. Each light is its own cone that slowly sweeps at a different speed. Cone width is the Angle stat (30° → 120°). Enemies in a light take the shared Damage multiplier (×1.5 → ×5, geometric) from **all** sources (tower shots and other UWs). Overlapping cones stack multiplicatively (an enemy in *k* lights takes mult^k). Watchfire+ makes each cone 30° wider (capped at 360°).
-- **Watchfire Convergence** is a new 1-level Research Bay project (8 million Ember, 48 hours, MAIN tab). It is gated on best wave 80 **and** owning all 4 Watchfires. When complete, every light covers the entire field, so 4 lights at max Damage multiply every enemy by 5⁴ = 625.
+- **Watchfire Convergence** is a new 1-level Research Bay project (8 million Ember, 48 hours, Core group). It is gated on best wave 80 **and** owning all 4 Watchfires. When complete, every light covers the entire field, so 4 lights at max Damage multiply every enemy by 5⁴ = 625.
 - **Magma Pool is lava, not poison.** The zone still ticks damage every 0.5 s; it is drawn in orange/red lava colours, and its description talks about lava and burn. Magma Pool+ still slows enemies in the pool by 30%.
 - **Home stack sits slightly above centre.** The title, stage card, Battle button and Research Bay button move down as a group so they rest a little above the vertical centre of the screen (the bottom tab bar stays put). The stack shrinks its spacer on short phones so nothing overlaps a 360×800dp layout.
 - **Stage card slides.** Next/previous steps the whole stage card (sigil, name, multiplier, best wave, milestones) horizontally in 250 ms. Locked stages can still be stepped to; Battle stays disabled on them.
@@ -416,7 +424,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Enemy Bulk Skip** | Chance a spawning enemy keeps a lower wave's health (L0 = 0) | `0.35 * l / 80.0` | 80 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
 
 
-**Research Bay Extensions.** Every Workshop upgrade (all three tabs) has a matching Research Bay project named *<Upgrade> Extension*, with 10 levels. Since the v11 overhaul each line is a deep research line of 25–100 levels (100 for caps ≥ 1,000, 75 for ≥ 200, 50 for ≥ 100, 40 for ≥ 80, 30 for ≥ 50, else 25); each level adds +10 (cap ≥ 10,000), +5 (cap ≥ 1,000) or +2 extra workshop levels. The total extra levels per upgrade equal the old 10-level extensions. Values at the original workshop cap are unchanged; buying the extra levels continues the formula past that cap. Lines are listed in the Research Bay under the ASSAULT / SHIELD / LEDGER tabs.
+**Research Bay Extensions.** Every Workshop upgrade (all three tabs) has a matching Research Bay project named *<Upgrade> Extension*, with 10 levels. Since the v11 overhaul each line is a deep research line of 25–100 levels (100 for caps ≥ 1,000, 75 for ≥ 200, 50 for ≥ 100, 40 for ≥ 80, 30 for ≥ 50, else 25); each level adds +10 (cap ≥ 10,000), +5 (cap ≥ 1,000) or +2 extra workshop levels. The total extra levels per upgrade equal the old 10-level extensions. Values at the original workshop cap are unchanged; buying the extra levels continues the formula past that cap. Lines are listed in the Research Bay under the Assault / Shield / Ledger groups.
 
 **The Tower comparison (for mapping only).** The Tower's workshop tabs are Attack, Defense and Utility (48 upgrades). Emberwatch's third tab is **LEDGER**, not Utility. New Emberwatch upgrades use our own names; The Tower's Utility / Defense labels are a comparison note only and do not appear in the app.
 
@@ -427,7 +435,7 @@ Save v4 renames the Shield keys (HEALTH → HULL_INTEGRITY, HEALTH_REGEN → COR
 
 Timers run on the real wall clock (they keep going while the app is closed). Costs are Ember + real time only. Existing projects (Light Speed Shots, Starting Cash, Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Ember Ledger, Ember Siphon) pay only their former Bounty cost, now billed as Ember.
 
-**Auto Restart (1.3.11).** MAIN tab, gate wave 15, 10 levels. Level 0 is locked. The delay is the wait between the tower falling and the next run starting on the same stage:
+**Auto Restart (1.3.11).** Core group, gate wave 15, 10 levels. Level 0 is locked. The delay is the wait between the tower falling and the next run starting on the same stage:
 
 | Level | Restart delay | Research time (this level) | Ember cost (this level) |
 |------:|---------------|----------------------------|-------------------------|
@@ -451,10 +459,10 @@ Nine lines, open from a fresh save (gate wave 0), 1,000 levels each: **ASSAULT**
 - **Caps that still hold:** Barrier 90%, Interest 10%, Core Repair 2.8% of max health/s, tower fire rate 1500/s, Range 4.0 (past the field diagonal). Barrier and Interest start at 0, so they need a Workshop level first.
 - **Time** (same for all nine, before Research Speed): levels 1-100 take **24 h in total**, 864 s (14 min 24 s) each = 86,400 s; levels 101-1000 take **100 days in total**, 9,600 s (2 h 40 min) each = 8,640,000 s. Bulk and hold sum the per-level times.
 - **Ember cost** (before Research Discount): `floor(500 × (1e14)^(L/999))` for level L to L+1: 500 at L0, 12.2K at L99, 1.59M at L250, 5.08B at L500, 16.2T at L750, 5e16 at L999.
-- Bulk tiers and hold-to-repeat add levels to the running batch (one slot, one summed timer).
+- Hold-to-repeat still adds levels to the running batch (one slot, one summed timer), one level per tick. The Bay no longer has buy-amount chips.
 
 ### Ghost Garrison (background play)
-MAIN tab, gate wave 12, 5 levels. Source: `core/BackgroundPlay.kt` (research and gating), `core/BackgroundRunHost.kt` (the host that steps the engine and settles runs), `service/BackgroundPlayService.kt` (foreground service and notification).
+Core group, gate wave 12, 5 levels. Source: `core/BackgroundPlay.kt` (research and gating), `core/BackgroundRunHost.kt` (the host that steps the engine and settles runs), `service/BackgroundPlayService.kt` (foreground service and notification).
 
 | Level | Max time away | Research time | Ember |
 |---|---|---|---|
@@ -464,7 +472,7 @@ MAIN tab, gate wave 12, 5 levels. Source: `core/BackgroundPlay.kt` (research and
 | 4 | 12 h | 1 d 0 h 43 min | 27,000,000 |
 | 5 | no limit | **3 d exactly** | 81,000,000 |
 
-Research time is geometric from 1 h to 3 days (rounded to the minute); Ember triples each level (before Research Discount). Bulk tiers apply.
+Research time is geometric from 1 h to 3 days (rounded to the minute); Ember triples each level (before Research Discount). The Bay queues one level per tap; hold-to-repeat still adds one level at a time.
 
 **How it works.** When the game screen stops while a run is live (and Ghost Garrison is unlocked and ON), it hands the engine to a `BackgroundRunHost` and starts `BackgroundPlayService`. The host owns the engine until the player returns, so the run survives even if Android destroys the Activity (the notification, or the Battle button on the same stage, picks it up again; Battle on a *different* stage ends the parked run as abandoned). Every 5 s the host banks Ember and writes the crash-recovery snapshot. A run you paused by hand stays paused. If the tower falls, the host settles the run exactly once; with Auto Restart active it runs the countdown and starts the next run on the same stage, otherwise the notification reads "Your run is over".
 
@@ -472,7 +480,7 @@ Research time is geometric from 1 h to 3 days (rounded to the minute); Ember tri
 
 **Live stats.** Settings → Live stats (default ON) already kept a run stepping in-process while backgrounded, with no service. Ghost Garrison takes over when it is active; with it locked or OFF, Live stats behaves as before.
 
-**Chrono Leap and Rift Odds (1.3.12).** MAIN tab, gate wave 20, 100 ranks each. Both must be at least rank 1 or no rift opens. After a wave is actually played and cleared, Rift Odds is rolled (jumped waves do not roll again). On a hit, Chrono Leap supplies the *maximum* jump size and a power-law roll picks k in 1..max.
+**Chrono Leap and Rift Odds (1.3.12).** Core group, gate wave 20, 100 ranks each. Both must be at least rank 1 or no rift opens. After a wave is actually played and cleared, Rift Odds is rolled (jumped waves do not roll again). On a hit, Chrono Leap supplies the *maximum* jump size and a power-law roll picks k in 1..max.
 
 | Rank | Chrono Leap max waves | Rift Odds | Research time (this rank) | Ember cost (this rank) |
 |-----:|----------------------:|----------:|---------------------------|------------------------|
@@ -482,7 +490,7 @@ Research time is geometric from 1 h to 3 days (rounded to the minute); Ember tri
 | 75 | 38 | 60% | 14 d 13 min | 620,186,725 |
 | 100 | 50 | 80% | **100 d exactly** | 6,000,000,000 |
 
-Research time is geometric from 1 hour to 100 days (ratio 2,400 over 99 steps, last rank exactly 100 days; Research Speed shortens it). Ember cost is geometric from 750,000 to 6 billion (ratio 8,000 over 99 steps, last rank exact). Bulk tiers apply.
+Research time is geometric from 1 hour to 100 days (ratio 2,400 over 99 steps, last rank exactly 100 days; Research Speed shortens it). Ember cost is geometric from 750,000 to 6 billion (ratio 8,000 over 99 steps, last rank exact). The Bay queues one level per tap; hold-to-repeat still adds one level at a time.
 
 Leap size distribution at the rank-100 cap of 50, P(k) ∝ k^{-1.49} (α was tuned so that exact 50-wave leaps average about 10 per 10,000 played waves at 80% Rift Odds). Every k from 1 to 50 has a strictly positive probability and can be rolled. P(1–3) = 65.9% — short leaps are the norm. P(k ≥ 10) = 16.1%. Percentages and expected counts use 3 significant figures. The "per 10,000 waves" column is 10,000 × 80% × P(k) at max Rift Odds:
 
@@ -543,11 +551,11 @@ At max ranks, the expected number of exact 50-wave leaps in 10,000 played (clear
 
 Boss waves between the cleared wave and the landing wave are skipped: no boss spawns, no boss kill, no boss bounty or boss gems. Those skipped boss waves still grant ordinary (non-boss) wave Ember and the other non-boss clear rewards listed above. If the landing wave itself is a boss wave, the player lands on it and must fight that boss. Leaps clamp to the stage's `fullRewardWave` (stage 1: 10,000) and do not fire once that cap has been cleared. A **RIFT LEAP +N** toast shows the waves actually jumped. Stats (run and lifetime) record leaps triggered, waves leapt, and the largest leap. Source: `core/RiftLeap.kt`.
 
-**Bulk research.** The x1 / x10 / x25 / x50 / x100 / Max toggle also applies to research rows: a tap funds that many consecutive levels of one line as a single timer (sum of costs paid now, sum of durations as the timer).
+**Buying research (1.3.21).** The Bay no longer has buy-amount chips. Each tap (or hold-to-repeat tick) queues one level of a line. Hold still adds levels to the running batch as a single timer. Workshop, Ultimates, and Emberforge keep the x1 / x10 / x25 / x50 / x100 / Max selector.
 
 **Overhaul (save v11).**
-- **Tabs:** MAIN (Game Speed, Research Speed, Research Discount, Boss Frequency, Auto Restart, Chrono Leap, Rift Odds, classic projects), ASSAULT, SHIELD, LEDGER, plus SEARCH.
-- **72 lines, 2,889 levels:** 55 Workshop lines = 2,260 levels (ASSAULT 825, SHIELD 840, LEDGER 595); MAIN = 629 (classic 197 including Watchfire Convergence, Game Speed 14, Boss Frequency 5, Auto Restart 10, Ghost Garrison 5, Chrono Leap 100, Rift Odds 100, meta labs 99 + 99).
+- **Groups (1.3.21):** one vertically scrollable page of icon tiles, all groups open at once, plus SEARCH. **Core** holds Game Speed, Research Speed, Research Discount, Boss Frequency, Auto Restart, Chrono Leap, Rift Odds, Ghost Garrison, and Watchfire Convergence. Assault, Shield, and Ledger hold their workshop extensions and Overdrives, plus the former MAIN combat / cash lines (Ember Rounds, Rapid Breech, Light Speed Shots, Projectile Velocity on Assault; Hull Integrity Research on Shield; Starting Cash, Ember Ledger, Ember Siphon on Ledger). The old MAIN / ASSAULT / SHIELD / LEDGER toggle tabs are gone.
+- **72 lines, 2,889 levels:** 55 Workshop lines = 2,260 levels (Assault 825, Shield 840, Ledger 595); Core = 629 (classic 197 including Watchfire Convergence, Game Speed 14, Boss Frequency 5, Auto Restart 10, Ghost Garrison 5, Chrono Leap 100, Rift Odds 100, meta labs 99 + 99).
 - **Workshop line cost:** `floor(1000 × 1e9^(L / maxLevel))` Ember (finite, escalating). Duration: 10 min growing geometrically to 7 days on the last level.
 - **Slots:** 5. Slot 1 is free. Slots 2/3/4/5 cost **50 / 200 / 700 / 1,500 Gems** (2,450 total). One project per slot, one level of a line at a time. Bay Expansion is retired.
 - **Rush:** finishes the slot's entire remaining time for `ceil(4 × hours^0.95)` Gems, min 1, cap 750. That is 4 for 1 h, 82 for 1 day, 521 for 7 days.
@@ -555,7 +563,7 @@ Boss waves between the cleared wave and the landing wave are skipped: no boss sp
 - **Research Speed:** 99 levels, +0.02x each (x2.98 at max). It does not speed up its own levels. Cost `20,000 × 1.17^L`.
 - **Research Discount:** 99 levels, −0.3% Ember each (−29.7% at max). It does not discount its own levels. Cost `25,000 × 1.17^L`.
 - **Clock safety:** timers are wall-clock. Remaining time is clamped to [0, duration], a clock set backwards re-bases the timer, and additions saturate (no negative or overflowing times).
-- **Boss Frequency:** 5 levels on the MAIN tab (unlocked at best wave 10). L0 (unresearched, every existing save) stays every 10 waves. L1–L5 make the boss appear every 9, 8, 7, 6 and 5 waves. Base times are 1, 2, 3, 4 and 5 days (Research Speed applies). Base Ember costs are 500,000 / 1,500,000 / 4,000,000 / 10,000,000 / 25,000,000 (Research Discount applies). `bossReward` and the Gem / Ember / cash boss loot formulas are unchanged, so more bosses means more Ember, Gems and cash. Mithril is no longer a boss drop.
+- **Boss Frequency:** 5 levels in the Core group (unlocked at best wave 10). L0 (unresearched, every existing save) stays every 10 waves. L1–L5 make the boss appear every 9, 8, 7, 6 and 5 waves. Base times are 1, 2, 3, 4 and 5 days (Research Speed applies). Base Ember costs are 500,000 / 1,500,000 / 4,000,000 / 10,000,000 / 25,000,000 (Research Discount applies). `bossReward` and the Gem / Ember / cash boss loot formulas are unchanged, so more bosses means more Ember, Gems and cash. Mithril is no longer a boss drop.
 - **v10 → v11 migration:** old extension level L maps to `ceil(L × oldPerLevel / newPerLevel)` (never fewer workshop levels). Bay Expansion level b gives 2 + b unlocked slots, and an in-flight Bay Expansion is refunded. Game Speed levels and timers are untouched.
 
 **Game Speed** is one Research Bay project with 14 levels. 1x is always free (level 0). Level k unlocks the next speed in order: L1 = 2x, L2 = 3x, …, L14 = 15x. Only one level can be researched at a time (normal Research Bay behaviour). The row shows the current cap and the next level, e.g. `Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Ember`. Costs escalate along the chain (the 5x level is 3,000,000 Ember, matching Light Speed Shots). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exact; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
@@ -772,7 +780,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - 20 shapes with no forbidden ones, combo counts (≥ 2,000 base, ≥ 5,000 with extras) and tier ranking
 - cost curves
 - Ember-multiplier stacking (all packs = 360x, times research × Emberforge) and v9 dropping a leftover rewarded-boost field harmlessly
-- Main menu has exactly one visible Battle button; the in-run pause menu opens Workshop, Research Bay, Research, Ultimates, Perks, Emberforge, Store and Settings (and has the Research button and five-tab bar) and leaves the run paused
+- Main menu has exactly one visible Battle button; the in-run pause menu opens Workshop, Research Bay, Research, Ultimates, Perks, Emberforge, Store and Settings (and has the six-tab bar, including Research) and leaves the run paused
 - research timers on a fake clock, plus gates, slots and bypass
 - Light Speed conversion into fire rate and instant hits
 - Startup robustness (Robolectric, real activities + real resources + real `EmberwatchApp.onCreate`): a fresh install, v1 / v5 / v6 saves (including a v6 save with a stored speed index of 1, 2 or 3, i.e. the old 2x / 3x / 5x slots, which always becomes 1x), unknown research keys, and corrupt JSON all load and launch the main menu, every list screen and the game screen within a timeout
@@ -789,9 +797,9 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Boss Frequency intervals, Mithril scarcity (1 per 100 waves, no Mithril on boss kill), per-stage Mithril milestone tables and save settlement
 - straight-line movement (dash/pause only on Heptagon, Chevron and Clover)
 - the main-menu up/down stage selector (no wrap, locked stages disable Battle, selection persists), Settings pop-up and the ASSAULT / SHIELD / LEDGER panels
-- bulk buy (`BulkBuyTest`): x1/x10/x25/x50/x100/Max, affordability stop, cap stop, no overflow, closed-form cross-check, Workshop / Ultimates / Emberforge / Research bulk, per-panel tier persistence
+- bulk buy (`BulkBuyTest`): x1/x10/x25/x50/x100/Max, affordability stop, cap stop, no overflow, closed-form cross-check, Workshop / Ultimates / Emberforge / Research (engine still supports research bulk; the Bay UI always uses x1), per-panel tier persistence
 - shop buttons (`ShopButtonsTest`): every row of ASSAULT / SHIELD / LEDGER / ULTIMATES / EMBERFORGE has a tappable button showing `Lv N / max` (or `MAX`), no cost text, dimmed but tappable when unaffordable, on Home and in the pause overlay
-- bottom bar (`ProgressionUiTest`): five tabs in order with icons, fits a 320 dp phone, every panel opens from Home and from the in-run pause overlay, Research button, Emberforge panel (level, ×multiplier, buy with tiers); the bar spans the full window width on home and on the pause overlay
+- bottom bar (`ProgressionUiTest`): six tabs in order with icons (ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE, RESEARCH), fits a 320 dp phone, every panel opens from Home and from the in-run pause overlay, Emberforge panel (level, ×multiplier, buy with tiers); the bar spans the full window width on home and on the pause overlay
 - home screen (`MainMenuReworkTest`): no tagline or global Best wave / Ember / Gems / Mithril / Ember multiplier line; `Reward multiplier ×N.N` under the stage name (including locked stages); stage info no longer repeats Ember x
 - stage reward table (`StageTest`): multipliers are exactly ×1.6 / ×2.9 / ×4.1 / ×5.8 / ×7.9 and stack on shop Ember Gain (workshop and in-run)
 - debug Reset All (`ProgressionResetTest`, `DebugResetAllTest`): confirm dialog; after reset every workshop / Emberforge / Ultimates row is level 0 and all research is 0; currencies, stages, slots, perks and Mastery are kept

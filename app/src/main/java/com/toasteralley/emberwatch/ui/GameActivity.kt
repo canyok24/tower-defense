@@ -181,13 +181,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
         addView(ScrollView(this@GameActivity).apply { addView(list) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        // Same access points as the Home screen: Research button, then the five-tab bar at the bottom.
-        addView(label("RESEARCH BAY", 15f, Palette.TEXT, bold = true).apply {
-            gravity = Gravity.CENTER; tag = "research"; contentDescription = "Open Research Bay"
-            isClickable = true; isFocusable = true
-            background = roundedBg(0xFF22384A.toInt(), Palette.STEEL_LIGHT, dp(12).toFloat())
-            setOnClickListener { progressionPanel.open(BulkPanel.RESEARCH) }
-        }, LinearLayout.LayoutParams(dp(280), dp(48)).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        // Same six-tab bar as the Home screen, including Research Bay.
         pauseProgressionBar = ProgressionBar(this@GameActivity) { progressionPanel.open(it.panel) }
         addView(pauseProgressionBar,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

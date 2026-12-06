@@ -1,8 +1,10 @@
 package com.toasteralley.emberwatch.startup
 
 import android.view.View
+import androidx.appcompat.app.AlertDialog
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.ProgressionReset
@@ -15,6 +17,7 @@ import com.toasteralley.emberwatch.ui.ProgressionPanel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -22,6 +25,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
 
 /**
@@ -57,45 +62,44 @@ class ResearchListTest {
         walk(this); return b
     }
 
-    /** Opens the Research Bay and checks every tab lists every line of that tab. Returns (listed lines, startable lines). */
-    private fun checkAllTabs(a: android.app.Activity, where: String): Pair<Int, Int> {
-        a.v("research").performClick()
+    /** Opens the Research Bay and checks the grouped list contains every non-retired line. Returns (listed, startable). */
+    private fun checkGroupedList(a: android.app.Activity, where: String): Pair<Int, Int> {
+        a.v("nav:RESEARCH").performClick()
         val p = a.v("progressionPanel") as ProgressionPanel
+        assertNull("$where: no buy-amount chips", a.window.decorView.findViewWithTag("bulkSelector"))
+        assertNull("$where: no research tab strip", a.window.decorView.findViewWithTag("researchTabs"))
+        assertNotNull("$where: search stays", a.v("researchSearch"))
+        for (g in ResearchTab.entries) assertNotNull("$where: group ${g.label}", a.v("researchGroup:${g.name}"))
+        val rows = p.rows()
         var listed = 0; var startable = 0
-        for (t in ResearchTab.entries) {
-            a.v("researchTab:${t.label}").performClick()
-            val rows = p.rows()
-            val expected = ResearchProject.entries.filter { !it.isRetired && it.tab == t }
-            assertTrue("$where / ${t.label}: expected lines exist", expected.isNotEmpty() || t != ResearchTab.MAIN)
-            for (line in expected) {
-                val row = rows.firstOrNull { (it.tag as String) == line.label || (it.tag as String).startsWith("${line.label}  Lv ") }
-                assertNotNull("$where / ${t.label}: '${line.label}' is not listed", row)
-                val text = row!!.texts()
-                val btn = row.button()
-                assertNotNull("$where / ${line.label}: has a level button", btn)
-                val b = btn!!.text.toString()
-                val maxed = save.level(line) >= line.maxLevel
-                assertTrue("$where / ${line.label}: button is Lv N / max (was '$b')", b == "MAX" || Regex("""Lv \d+ / \d+""").matches(b))
-                for (bad in listOf("+", "•", "Ember", "Need", "Gems", "Research"))
-                    assertFalse("$where / ${line.label}: button '$b' contains '$bad'", b.contains(bad))
-                assertFalse("$where / ${line.label}: no Next-cost in the row ('$text')", Regex("""Next:.*Ember""").containsMatchIn(text) || Regex("""\+\d+\s*•""").containsMatchIn(text))
-                val gateOpen = save.bestWave >= line.gateWave
-                if (!gateOpen) {
-                    assertTrue("$where / ${line.label}: locked shows its unlock condition ('$text')", text.contains("Unlocks at best wave ${line.gateWave}"))
-                    assertTrue("$where / ${line.label}: locked shows current level on the button", b.startsWith("Lv "))
-                    assertTrue("$where / ${line.label}: locked is dimmed / not tappable", !btn.isEnabled || btn.alpha < 1f)
-                    assertFalse("$where / ${line.label}: locked is not a start button", btn.isEnabled && btn.alpha == 1f)
-                } else {
-                    if (maxed) assertEquals("MAX", b)
-                    else {
-                        assertTrue("$where / ${line.label}: tappable when not maxed", btn.isEnabled)
-                        assertTrue("$where / ${line.label}: time is shown ('$text')", text.contains("Next:") || text.contains("Running →") || text.contains("Complete"))
-                    }
-                    if (btn.isEnabled) startable++
+        val expected = ResearchProject.entries.filter { !it.isRetired }
+        for (line in expected) {
+            val row = rows.firstOrNull { (it.tag as String) == line.label || (it.tag as String).startsWith("${line.label}  Lv ") }
+            assertNotNull("$where: '${line.label}' is not listed", row)
+            val text = row!!.texts()
+            val btn = row.button()
+            assertNotNull("$where / ${line.label}: has a level button", btn)
+            val b = btn!!.text.toString()
+            val maxed = save.level(line) >= line.maxLevel
+            assertTrue("$where / ${line.label}: button is Lv N / max (was '$b')", b == "MAX" || Regex("""Lv \d+ / \d+""").matches(b))
+            for (bad in listOf("+", "•", "Ember", "Need", "Gems", "Research"))
+                assertFalse("$where / ${line.label}: button '$b' contains '$bad'", b.contains(bad))
+            assertFalse("$where / ${line.label}: no Next-cost in the row ('$text')", Regex("""Next:.*Ember""").containsMatchIn(text) || Regex("""\+\d+\s*•""").containsMatchIn(text))
+            val gateOpen = save.bestWave >= line.gateWave
+            if (!gateOpen) {
+                assertTrue("$where / ${line.label}: locked shows its unlock condition ('$text')", text.contains("Unlocks at best wave ${line.gateWave}"))
+                assertTrue("$where / ${line.label}: locked shows current level on the button", b.startsWith("Lv "))
+                assertTrue("$where / ${line.label}: locked is dimmed / not tappable", !btn.isEnabled || btn.alpha < 1f)
+                assertFalse("$where / ${line.label}: locked is not a start button", btn.isEnabled && btn.alpha == 1f)
+            } else {
+                if (maxed) assertEquals("MAX", b)
+                else {
+                    assertTrue("$where / ${line.label}: tappable when not maxed", btn.isEnabled)
+                    assertTrue("$where / ${line.label}: time is shown ('$text')", text.contains("Next:") || text.contains("Running:") || text.contains("Complete"))
                 }
-                listed++
+                if (btn.isEnabled) startable++
             }
-            assertTrue("$where / ${t.label}: list is non-empty", expected.all { e -> rows.any { (it.tag as String).startsWith(e.label) } })
+            listed++
         }
         return listed to startable
     }
@@ -104,7 +108,7 @@ class ResearchListTest {
         assertEquals(0, save.bestWave)
         save.ember = 1e9
         val total = ResearchProject.entries.count { !it.isRetired }
-        val (listed, startable) = checkAllTabs(menu(), "fresh")
+        val (listed, startable) = checkGroupedList(menu(), "fresh")
         assertEquals(total, listed)
         assertTrue("startable on a fresh save: $startable", startable >= 3)
         // ungated starter lines exist
@@ -113,7 +117,7 @@ class ResearchListTest {
 
     @Test(timeout = 120_000) fun freshSaveWithNoEmberStillListsEverything() {
         save.ember = 0.0
-        val (listed, _) = checkAllTabs(menu(), "fresh/no ember")
+        val (listed, _) = checkGroupedList(menu(), "fresh/no ember")
         assertEquals(ResearchProject.entries.count { !it.isRetired }, listed)
     }
 
@@ -122,7 +126,7 @@ class ResearchListTest {
         for (p in ResearchProject.entries) save.research[p.name] = 1
         ProgressionReset.resetPermanentProgression(save)
         save.bestWave = 0
-        val (listed, startable) = checkAllTabs(menu(), "after reset")
+        val (listed, startable) = checkGroupedList(menu(), "after reset")
         assertEquals(ResearchProject.entries.count { !it.isRetired }, listed)
         assertTrue(startable >= 1)
     }
@@ -130,20 +134,86 @@ class ResearchListTest {
     @Test(timeout = 120_000) fun midProgressSaveListsEverything() {
         save.bestWave = 12; save.ember = 2e6; save.researchSlotsUnlocked = 2
         save.research[ResearchProject.STARTING_CASH.name] = 3
-        val (listed, startable) = checkAllTabs(menu(), "mid-progress")
+        val (listed, startable) = checkGroupedList(menu(), "mid-progress")
         assertEquals(ResearchProject.entries.count { !it.isRetired }, listed)
         assertTrue(startable >= 1)
     }
 
-    @Test(timeout = 120_000) fun researchBayButtonIsVisibleOnHomeAndPauseOverlay() {
+    @Test(timeout = 120_000) fun researchBayTabIsVisibleOnHomeAndPauseOverlay() {
         val a = menu()
-        val b = a.v("research")
+        val b = a.v("nav:RESEARCH")
         assertEquals(View.VISIBLE, b.visibility)
         assertTrue(b.isClickable)
+        assertNull("home research button is gone", a.window.decorView.findViewWithTag("research"))
         val g = Robolectric.buildActivity(GameActivity::class.java).setup().get()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
-        assertEquals(View.VISIBLE, g.v("research").visibility)
+        assertEquals(View.VISIBLE, g.v("nav:RESEARCH").visibility)
+        assertNull("pause research button is gone", g.window.decorView.findViewWithTag("research"))
+    }
+
+    @Test(timeout = 60_000) fun researchBayHasNoBuyChipsOrToggleTabs() {
+        val a = menu(); a.v("nav:RESEARCH").performClick()
+        assertNull(a.window.decorView.findViewWithTag("bulkSelector"))
+        assertNull(a.window.decorView.findViewWithTag("researchTabs"))
+        for (tag in listOf("bulk:x1", "bulk:x10", "bulk:x25", "bulk:x50", "bulk:x100", "bulk:Max"))
+            assertNull("chip $tag", a.window.decorView.findViewWithTag(tag))
+        assertNotNull(a.v("researchSearch"))
+        assertTrue((a.v("progressionPanel") as ProgressionPanel).texts().lineSequence().none { it == "MAIN" || it == "Main" })
+    }
+
+    @Test(timeout = 60_000) fun searchFiltersTheGroupedListAndHidesEmptyGroups() {
+        save.ember = 1e9
+        val a = menu(); a.v("nav:RESEARCH").performClick()
+        a.v("researchSearch").performClick()
+        val d = ShadowDialog.getLatestDialog() as AlertDialog
+        val edit = findEdit(d)
+        assertNotNull("search field", edit)
+        edit!!.setText("Hull")
+        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val searchLabel = (a.v("researchSearchLabel") as android.widget.TextView).text.toString()
+        assertTrue("search applied (label was '$searchLabel')", searchLabel.contains("Hull", ignoreCase = true))
+        val p = a.v("progressionPanel") as ProgressionPanel
+        val rows = p.rows()
+        fun matches(line: ResearchProject) =
+            line.label.contains("Hull", ignoreCase = true) || line.shortName.contains("Hull", ignoreCase = true)
+        val visible = ResearchProject.entries.filter { !it.isRetired && matches(it) }
+        assertTrue("expected hull matches", visible.isNotEmpty())
+        for (line in visible) assertTrue(line.label, rows.any { (it.tag as String) == line.label })
+        val hidden = ResearchProject.entries.filter { !it.isRetired && !matches(it) }
+        for (line in hidden) assertTrue("${line.label} hidden", rows.none { (it.tag as String) == line.label })
+        // Groups with no match are omitted.
+        val presentGroups = ResearchTab.entries.filter { g -> visible.any { it.tab == g } }.map { "researchGroup:${it.name}" }
+        val missingGroups = ResearchTab.entries.filter { g -> visible.none { it.tab == g } }.map { "researchGroup:${it.name}" }
+        for (tag in presentGroups) assertNotNull(tag, a.window.decorView.findViewWithTag<View>(tag))
+        for (tag in missingGroups) assertNull(tag, a.window.decorView.findViewWithTag(tag))
+        a.v("researchSearch").performClick() // Clear
+        assertNotNull(a.v("researchGroup:CORE"))
+        assertNotNull(a.v("researchGroup:ASSAULT"))
+        assertNotNull(a.v("researchGroup:SHIELD"))
+        assertNotNull(a.v("researchGroup:LEDGER"))
+    }
+
+    @Test(timeout = 60_000) fun everyGroupStaysOpenWithItsTilesVisible() {
+        val a = menu(); a.v("nav:RESEARCH").performClick()
+        for (g in ResearchTab.entries) assertNotNull(a.v("researchGroup:${g.name}"))
+        // A tile from each group is visible without tapping a header.
+        assertNotNull(a.v(ResearchProject.GAME_SPEED.label))
+        assertNotNull(a.v(ResearchProject.LAB_DAMAGE.label))
+        assertNotNull(a.v(ResearchProject.LAB_HEALTH.label))
+        assertNotNull(a.v(ResearchProject.STARTING_CASH.label))
+        a.v("researchGroup:CORE").performClick()
+        assertNotNull("groups do not collapse", a.v(ResearchProject.GAME_SPEED.label))
+    }
+
+    private fun findEdit(d: AlertDialog): EditText? {
+        fun walk(v: View): EditText? {
+            if (v is EditText) return v
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))?.let { return it }
+            return null
+        }
+        return walk(d.window!!.decorView)
     }
 }

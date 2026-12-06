@@ -199,12 +199,48 @@ enum class ResearchProject(
             "${u.label} Workshop levels past the base cap of ${u.maxLevel}."
     } ?: baseDescription
 
-    /** Research Bay tab this line is listed under. */
+    /** Research Bay group this line is listed under. */
     val tab: ResearchTab get() = when (this) {
+        LAB_DAMAGE, LAB_ATTACK_SPEED, LIGHT_SPEED_SHOTS, PROJECTILE_VELOCITY -> ResearchTab.ASSAULT
+        LAB_HEALTH -> ResearchTab.SHIELD
+        STARTING_CASH, BOUNTY_BONUS, CORE_YIELD -> ResearchTab.LEDGER
+        GAME_SPEED, RESEARCH_SPEED, RESEARCH_DISCOUNT, BOSS_FREQUENCY,
+        AUTO_RESTART, CHRONO_LEAP, RIFT_ODDS, GHOST_GARRISON, WATCHFIRE_CONVERGENCE -> ResearchTab.CORE
         OD_DAMAGE, OD_FIRE_RATE, OD_RANGE -> ResearchTab.ASSAULT
         OD_HULL, OD_REPAIR, OD_BARRIER -> ResearchTab.SHIELD
         OD_EMBER, OD_TRIBUTE, OD_INTEREST -> ResearchTab.LEDGER
-        else -> WorkshopLabs.upgradeOf(this)?.let { ResearchTab.valueOf(it.tab.name) } ?: ResearchTab.MAIN
+        else -> WorkshopLabs.upgradeOf(this)?.let { ResearchTab.valueOf(it.tab.name) } ?: ResearchTab.CORE
+    }
+
+    /** Short caption on a Research Bay tile. The tile's tag stays [label] so tests stay unique. */
+    val shortName: String get() = when (this) {
+        LIGHT_SPEED_SHOTS -> "Light Speed"
+        STARTING_CASH -> "Start Cash"
+        LAB_DAMAGE -> "Rounds"
+        LAB_HEALTH -> "Hull Lab"
+        LAB_ATTACK_SPEED -> "Breech"
+        PROJECTILE_VELOCITY -> "Velocity"
+        BOUNTY_BONUS -> "Ledger"
+        CORE_YIELD -> "Siphon"
+        GAME_SPEED -> "Game Speed"
+        RESEARCH_SPEED -> "Lab Speed"
+        RESEARCH_DISCOUNT -> "Discount"
+        BOSS_FREQUENCY -> "Bosses"
+        AUTO_RESTART -> "Restart"
+        CHRONO_LEAP -> "Leap"
+        RIFT_ODDS -> "Rift"
+        GHOST_GARRISON -> "Garrison"
+        WATCHFIRE_CONVERGENCE -> "Watchfire"
+        OD_DAMAGE -> "Damage OD"
+        OD_FIRE_RATE -> "Rate OD"
+        OD_RANGE -> "Range OD"
+        OD_HULL -> "Hull OD"
+        OD_REPAIR -> "Repair OD"
+        OD_BARRIER -> "Barrier OD"
+        OD_EMBER -> "Ember OD"
+        OD_TRIBUTE -> "Tribute OD"
+        OD_INTEREST -> "Interest OD"
+        else -> WorkshopLabs.upgradeOf(this)?.let { shortUpgradeLabel(it.label) } ?: label
     }
 
     /**
@@ -474,5 +510,28 @@ object Overdrive {
     fun of(save: SaveData, p: ResearchProject): Double = mult(save.level(p))
 }
 
-/** Research Bay screen tabs. MAIN holds Game Speed, the meta labs and the classic projects. */
-enum class ResearchTab(val label: String) { MAIN("MAIN"), ASSAULT("ASSAULT"), SHIELD("SHIELD"), LEDGER("LEDGER") }
+private fun shortUpgradeLabel(label: String) = when (label) {
+    "Hull Integrity" -> "Hull"
+    "Core Repair" -> "Repair"
+    "Interest Per Wave" -> "Interest"
+    "Crit Chance" -> "Crits"
+    "Crit Factor" -> "Crit x"
+    "Crit Surge" -> "Surge"
+    "Super Crit" -> "Super"
+    "Fire Rate" -> "Rate"
+    "Ember Gain" -> "Ember"
+    "True Damage" -> "True Dmg"
+    "Chain Barrage" -> "Barrage"
+    "Echo Reach" -> "Echo"
+    "Shred Armor" -> "Shred"
+    "Rend Armor" -> "Rend"
+    else -> label
+}
+
+/**
+ * Research Bay list groups. CORE holds run- and bay-wide systems that are not a
+ * workshop category (Game Speed, research meta, Auto Restart, Chrono Leap, and similar).
+ */
+enum class ResearchTab(val label: String) {
+    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Ledger");
+}

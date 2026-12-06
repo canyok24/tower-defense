@@ -40,7 +40,7 @@ class ResearchBayOverhaulTest {
     @Test fun gameSpeedFoldedInUnchanged() {
         val p = ResearchProject.GAME_SPEED
         assertEquals(14, p.maxLevel)
-        assertEquals(ResearchTab.MAIN, p.tab)
+        assertEquals(ResearchTab.CORE, p.tab)
         for (l in 0 until 14) {
             assertEquals(GameSpeeds.emberCost(l + 2), p.emberCost(l), 0.0)
             assertEquals(GameSpeeds.durationMs(l + 2), p.durationMs(l))
@@ -173,7 +173,7 @@ class ResearchBayOverhaulTest {
     @Test fun metaLabsMath() {
         val sp = ResearchProject.RESEARCH_SPEED; val dc = ResearchProject.RESEARCH_DISCOUNT
         assertEquals(99, sp.maxLevel); assertEquals(99, dc.maxLevel)
-        assertEquals(ResearchTab.MAIN, sp.tab); assertEquals(ResearchTab.MAIN, dc.tab)
+        assertEquals(ResearchTab.CORE, sp.tab); assertEquals(ResearchTab.CORE, dc.tab)
         assertEquals(2.98, sp.effect(99), 1e-9)
         assertEquals(0.703, dc.effect(99), 1e-9)
         val s = SaveData().apply { research[sp.name] = 99; research[dc.name] = 99 }

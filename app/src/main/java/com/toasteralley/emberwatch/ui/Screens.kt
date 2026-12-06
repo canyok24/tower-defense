@@ -95,20 +95,21 @@ class EnhancementActivity : ListScreenActivity() {
 
 /**
  * 5. Research Bay: 5 slots (slot 1 free, 2–5 bought with Gems), real wall-clock timers,
- * Gem rush, per-slot auto-research, and tabs MAIN / ASSAULT / SHIELD / LEDGER plus search.
+ * Gem rush, per-slot auto-research, and a grouped tile grid (Core / Assault / Shield / Ledger) plus search.
  */
 class ResearchActivity : ListScreenActivity() {
     override val screenTitle = "Research Bay"
     override val refreshMs = 1000L
-    private var tab = com.toasteralley.emberwatch.core.ResearchTab.MAIN
     private var query = ""
     override fun onTick() { app.tickResearch() }
 
     override fun buildRows() {
-        addBulkSelector(BulkPanel.RESEARCH)
-        ResearchRows.build(sink, tab, query) {
-            list.addView(ResearchRows.tabStrip(this, tab, query, { tab = it; query = ""; build() }, { query = it; build() }))
-        }
+        list.addView(ResearchRows.searchBar(this, query) { query = it; build() },
+            android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(8) })
+        ResearchRows.build(sink, query, this, afterBuy = { app.persist(); build() })
     }
 }
 
