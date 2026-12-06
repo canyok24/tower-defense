@@ -324,12 +324,14 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
     }
 
-    /** The tower is a plain filled circle with a thin outline ring. */
+    /** The tower is a hollow ring in the same steel colour, with no fill. */
     private fun drawTower(c: Canvas) {
         val e = engine
-        val cx = sx(e.towerX); val cy = sy(e.towerY); val r = GameEngine.TOWER_RADIUS * scale
-        fill.color = Palette.STEEL_LIGHT; fill.alpha = 255; c.drawCircle(cx, cy, r, fill)
-        stroke.color = Palette.TEXT; stroke.alpha = 255; stroke.strokeWidth = 1.5f * density
+        val cx = sx(e.towerX); val cy = sy(e.towerY)
+        val width = 2.5f * density
+        stroke.color = Palette.STEEL_LIGHT; stroke.alpha = 255; stroke.strokeWidth = width
+        // Inset by half the stroke so the outer edge stays at TOWER_RADIUS (gameplay size).
+        val r = (GameEngine.TOWER_RADIUS * scale - width / 2f).coerceAtLeast(width)
         c.drawCircle(cx, cy, r, stroke)
         stroke.strokeWidth = 2f * density
     }

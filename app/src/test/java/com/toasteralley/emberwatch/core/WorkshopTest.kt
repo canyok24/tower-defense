@@ -154,13 +154,10 @@ class WorkshopTest {
         val u = Upgrade.HULL_INTEGRITY
         assertEquals(10_000, u.maxLevel)
         assertEquals(12.0, u.value(0), 1e-12)
-        assertEquals(1.24e7, u.value(1000), 1.24e7 * 0.02)
-        assertEquals(3.14e14, u.value(10_000), 3.14e14 * 0.02)
+        assertEquals(Upgrade.hullEarly(100), u.value(100), 0.0)
+        assertEquals(12 * Math.pow(1.017, 100.0), u.value(100), 1e-9)
         var prev = -1.0
         for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
-        // relative gain shrinks through the middle, then accelerates past L5000
-        fun rel(l: Int) = u.value(l + 1) / u.value(l)
-        assertTrue(rel(100) > rel(1000)); assertTrue(rel(1000) > rel(6900)); assertTrue(rel(8000) > rel(5000)); assertTrue(rel(9500) > rel(8000))
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(20 * Math.pow(1.13, 5000.0)), u.emberCost(5000), 0.0)
         // Hull Integrity Research still composes multiplicatively

@@ -8,6 +8,12 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.20** (versionCode 24)
+- **Hollow tower, a little lower.** The watchtower is drawn as a steel ring (outline only, no fill) on the battlefield. Its centre sits at `worldH - 0.11` (was `worldH - 0.16`), so the full ring plus a small gap stays visible above the in-run upgrade bar on a 360dp phone, including when the bar is collapsed to HIDE. Spawn rules (never below the vertical midline) and Range math (L0 = `0.25 × worldH`) are unchanged.
+- **Damage and Hull Integrity are table-driven curves.** Both use a shared `WorkshopGrowth` table: early levels, a list of `(endLevel, ratePct)` tiers, a linear ramp, last-10 jumps, and a single `DAMAGE_CURVE_SCALE` / `HULL_CURVE_SCALE` (currently 1.0) applied to the L101–L9990 rates and to post-cap extensions. Last-10 jumps are unscaled. Values are an O(1) lookup through L10,000. Research Bay extensions past 10,000 continue at the scaled end-of-ramp rate (4% / 4.5% at scale 1.0), not the last-ten jump. In-run Cash Damage and Hull Integrity use the same `Upgrade.value` (total workshop + run level). Number formatting already handles these magnitudes (`aa`…`zz`, then scientific). Stacked max stats stay well below `1e308`, so no overflow clamp was added.
+- **Damage through L100 is unchanged** (`10*(1+0.25L)*1.012^L`). Past L100 it compounds from that L100 value with the published tiers (1.3%…2.1%, then a 3%→4% ramp, last 10: 5%…50%), still floored at the 1.3.19 formula so no Damage level is weaker.
+- **Hull Integrity is a flat 1.7% per level from 12 through L100** (`12 × 1.017^L`, ≈64.8 at L100) — not the old polynomial, and with no legacy floor (early health is intentionally lower than 1.3.19). Past L100 it compounds from that L100 value with the Damage tiers plus 0.5 percentage points (1.8%…2.6%, then a 3.5%→4.5% ramp, last 10: 10%…100%).
+
 **1.3.19** (versionCode 23)
 - **No "Not enough Cash" toast on the in-run upgrade bar.** Tapping or holding an unaffordable Cash upgrade on any of the three in-run tabs (ASSAULT, SHIELD, LEDGER) does nothing silently: the button stays faded and still shows `Lv N / max`. Workshop, Research Bay, Mastery, and the pause-overlay Ember/Mithril panels (ULTIMATES, EMBERFORGE) are unchanged and still toast when you cannot afford a buy.
 - **Spawns only from the top half.** Enemies and bosses spawn on the perimeter just outside the field, but never below the vertical midline (halfway down the screen). About 72% of spawns come from the top edge; the rest come from the left or right edge between the top and the midline. They still charge the tower in a straight line. Ghost Garrison uses the same engine, so the same rule applies. Split children still appear at the parent.
@@ -341,7 +347,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
-| **Damage** | Damage per shot | `10.0 * (1 + 0.25 * l) * 1.012.pow(l)` | 10,000 | 25 × 1.14^L, ×1.008/level after L5000 | 15 × 1.16^L, ×1.03/level after L2500 | — |
+| **Damage** | Damage per shot | L≤100: `10*(1+0.25L)*1.012^L`; L>100: table-driven tiers (1.3%…2.1%, 3%→4% ramp, last 10: 5%…50%) × `DAMAGE_CURVE_SCALE`, floored at the old formula | 10,000 | 25 × 1.14^L, ×1.008/level after L5000 | 15 × 1.16^L, ×1.03/level after L2500 | — |
 | **Fire Rate** | Shots per second (1000/s at L1000) | `Upgrade.fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)` = `max(1 + 0.039 l, 1000^(l/1000))` | 1000 | 30 × 1.15^L, ×1.05/level after L300 | 20 × 1.18^L, ×1.06/level after L300 | — |
 | **Range** | Targeting distance from the tower (0.25 of field height at L0, full height at L90) | `0.25 + 0.75 * (l / 90)` × worldH | 90 | 40 × 1.17^L | 25 × 1.20^L | — |
 | **Bounce Shot** (retired 1.3.17; hidden from the shop, save levels still apply) | Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces) | `(0.5 * l / 60.0).coerceAtMost(0.5)` · secondary `(1 + 2 * l / 60).coerceAtMost(3).toDouble()` | 60 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
@@ -361,7 +367,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
-| **Hull Integrity** | Tower max health | `hullIntegrity(l)` | 10,000 | 20 × 1.13^L, ×1.008/level after L5000 | 15 × 1.15^L, ×1.03/level after L2500 | — |
+| **Hull Integrity** | Tower max health | L≤100: `12 × 1.017^L` (≈64.8 at L100); L>100: table-driven tiers (1.8%…2.6%, 3.5%→4.5% ramp, last 10: 10%…100%) × `HULL_CURVE_SCALE`; no legacy floor | 10,000 | 20 × 1.13^L, ×1.008/level after L5000 | 15 × 1.15^L, ×1.03/level after L2500 | — |
 | **Core Repair** | Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s) | `0.01 × hullIntegrity(l)` HP/s (0 at L0), effective `min(that, 0.028 × maxHP)` | 10,000 | 30 × 1.15^L, ×1.008/level after L4500 | 20 × 1.18^L, ×1.03/level after L2500 | — |
 | **Barrier** | Damage reduction (cap 75%) | `0.75 * (1 - 0.985.pow(l))` | 300 | 40 × 1.16^L | 30 × 1.19^L | — |
 | **Plating** | Flat damage removed from every hit (after Barrier, min 10% of the hit gets through) | `plating(l)` | 10,000 | 35 × 1.15^L, ×1.008/level after L4500 | 25 × 1.18^L, ×1.03/level after L2500 | wave 3 |
@@ -738,6 +744,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 
 ## Tests
 `./gradlew testDebugUnitTest` covers:
+- 1.3.20: Damage and Hull Integrity are table-driven (`WorkshopGrowth` + a mid-rate scale, currently 1.0); Damage is floored at the 1.3.19 formula; Hull Integrity is 1.7%/level from 12 through L100 with no legacy floor; the tower is a hollow ring at `worldH - 0.11`
 - 1.3.19: in-run Cash bar is silent when a tap or hold cannot afford a level; random spawns (mobs and bosses) have y at or above the vertical midline and mostly come from the top edge; base Range is 0.25 of field height and grows with upgrades; shots do not travel or hit past range; in-run hold is 60/s after 250 ms (workshop/research stay 50/s); Shred Armor and Splash values keep growing past the old 200%/100% enhancement ceilings; Chain Barrage caps at 49 (50 targets) with workshop Ember ×1.5 from L31 and unchanged Cash costs
 - 1.3.18: Ember Gain workshop/in-run cap is a hard 1,000 with `max(1 + 0.03·L, 100^(L/1000))` exactly ×100 at L1000, monotonic, no level weaker than the 1.3.17 linear formula, Ember/Cash costs unchanged through L200; Ember Gain Extension is retired and ignored (workshop levels >1000 clamp to 1000; other extensions untouched)
 - 1.3.17: Research Bay and Mastery line buttons show only `Lv N / max` (no `+`, no Ember cost) with time kept in the row, locked lines dimmed, unaffordable rows tappable; every Management Override Unlock row toggles to Lock and back, persists, and reverts cleanly; upgrade rows show only name + current value + level button; Bounce Shot and Super Crit retired from the ASSAULT shop (Ricochet, Echo Reach and Crit Surge already existed)
@@ -756,7 +763,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Ember Gain in the Ember pipeline and Tribute in the cash pipeline
 - Last Stand (0 at L0, ~30% at max, leaves 1% HP), the Fortification absorbing damage before the tower, Plating floor and Counterfire, Max Recovery capping Recovery
 - Assault max levels and caps (Damage 10,000, Fire Rate 1000 = 1000/s, Range 90 = 1.0 × worldH (0.25 × worldH at L0), Chain Barrage 49 = 50 targets, Bounce Shot 60, Super Crit 95); Ember Gain 1000 = ×100; retired lines (Crit Chance, Crit Factor, Multishot, Rapid Fire, Rend Armor, Bounce Shot, Super Crit) still load and apply, exact cost curves below the softening thresholds, batched fire above 60/s
-- Hull Integrity (12 at L0, slow middle, steeper past L7000), Core Repair (= 1% of Hull Integrity at the same level, scaled by research, capped at 2.8% of max HP/s in stats and in the engine) and Plating (~2.15e7 at L6000) curves: monotonic, finite to L10,000, finite costs
+- Hull Integrity (12 at L0, then 1.7%/level through L100, then table-driven tiers with no legacy floor) and Damage (1.3.19 formula through L100, then table-driven tiers floored at legacy), Core Repair (= 1% of Hull Integrity at the same level, scaled by research, capped at 2.8% of max HP/s in stats and in the engine) and Plating (~2.15e7 at L6000) curves: monotonic, finite to L10,000 (and at extension levels), finite costs
 - no retired Shield label in any upgrade label, description, value text or research name
 - number formatting (K/M/B/T/aa…/zz, rounding edges, ∞)
 - boss reward scaling

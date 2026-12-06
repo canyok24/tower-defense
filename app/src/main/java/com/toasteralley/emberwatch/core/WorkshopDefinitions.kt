@@ -122,7 +122,7 @@ enum class Upgrade(
 
     /** Primary effect at TOTAL level [l] (units in [format]). */
     fun value(l: Int): Double = when (this) {
-        DAMAGE -> 10.0 * (1 + 0.25 * l) * 1.012.pow(l)
+        DAMAGE -> damageAt(l)
         ATTACK_SPEED -> fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)
         CRIT_CHANCE -> (0.01 * l).coerceAtMost(0.90)
         CRIT_FACTOR -> 1.5 + 0.08 * l
@@ -296,20 +296,76 @@ enum class Upgrade(
     }
 
     companion object {
-        /**
-         * Hull Integrity (max health) curve, shaped like The Tower's Health: 12 at L0, relative per-level
-         * gains shrink through the middle (cubic: ~3/(l+10) per level), then an exponential kicker from
-         * L7000 steepens it again. Smooth (C1) and monotonic, finite to L10,000.
-         *   12 x (1 + l/10)^3 x exp(HULL_KICKER x max(0, (l - 7000)/1000)^2),  HULL_KICKER = 1.13
-         * L1000 ~1.24e7 · L3000 ~3.27e8 · L5000 ~1.51e9 · L7000 ~4.13e9 · L8000 ~1.91e10 · L10000 ~3.1e14
-         */
-        fun hullIntegrity(l: Int): Double {
+        /** 1.3.19 Damage formula: live value through L100, and a floor past L100 so no Damage level is weaker. */
+        fun legacyDamage(l: Int): Double = 10.0 * (1 + 0.25 * l) * 1.012.pow(l)
+
+        /** 1.3.19 Hull Integrity curve, kept for comparison only. Health no longer uses this as a floor. */
+        fun legacyHullIntegrity(l: Int): Double {
             val poly = 12.0 * (1 + l / 10.0).pow(3)
             val over = ((l - HULL_KICK_FROM) / 1000.0).coerceAtLeast(0.0)
             return poly * kotlin.math.exp(HULL_KICKER * over * over)
         }
         const val HULL_KICK_FROM = 7000
         const val HULL_KICKER = 1.13
+        const val CURVE_CAP = 10_000
+        const val HULL_BASE = 12.0
+        /** Compounding per-level health gain for L1..L100. L100 = 12 × 1.017^100 ≈ 64.8. */
+        const val HULL_EARLY_RATE = 0.017
+
+        /**
+         * Multiplier on the L101..L9990 (and extension) rates only; last-10 jumps are unscaled.
+         * 1.0 is the specified tier percentages (overshoots the 2e24 / 1e28 L10000 targets;
+         * retune these two constants once the targets are confirmed).
+         */
+        const val DAMAGE_CURVE_SCALE = 1.0
+        const val HULL_CURVE_SCALE = 1.0
+
+        fun hullEarly(l: Int): Double = HULL_BASE * (1.0 + HULL_EARLY_RATE).pow(l.coerceAtLeast(0))
+
+        val DAMAGE_CURVE = WorkshopGrowth(
+            earlyThrough = 100,
+            earlyAt = ::legacyDamage,
+            tiers = listOf(
+                WorkshopRateTier(500, 1.3),
+                WorkshopRateTier(1500, 1.4),
+                WorkshopRateTier(2100, 1.5),
+                WorkshopRateTier(3000, 1.6),
+                WorkshopRateTier(5000, 1.7),
+                WorkshopRateTier(8000, 2.1),
+            ),
+            rampTo = 9990,
+            rampStartPct = 3.0,
+            rampEndPct = 4.0,
+            cap = CURVE_CAP,
+            lastStepPct = 5.0,
+            scale = DAMAGE_CURVE_SCALE,
+            floorAt = ::legacyDamage,
+        )
+
+        val HULL_CURVE = WorkshopGrowth(
+            earlyThrough = 100,
+            earlyAt = ::hullEarly,
+            tiers = listOf(
+                WorkshopRateTier(500, 1.8),
+                WorkshopRateTier(1500, 1.9),
+                WorkshopRateTier(2100, 2.0),
+                WorkshopRateTier(3000, 2.1),
+                WorkshopRateTier(5000, 2.2),
+                WorkshopRateTier(8000, 2.6),
+            ),
+            rampTo = 9990,
+            rampStartPct = 3.5,
+            rampEndPct = 4.5,
+            cap = CURVE_CAP,
+            lastStepPct = 10.0,
+            scale = HULL_CURVE_SCALE,
+            floorAt = null,
+        )
+
+        fun damageGain(l: Int): Double = DAMAGE_CURVE.gain(l)
+        fun hullGain(l: Int): Double = HULL_CURVE.gain(l)
+        fun damageAt(l: Int): Double = DAMAGE_CURVE.value(l)
+        fun hullIntegrity(l: Int): Double = HULL_CURVE.value(l)
         /** Core Repair at level L restores this fraction of Hull Integrity(L) per second. */
         const val CORE_REPAIR_FRACTION = 0.01
         /** Effective Core Repair = min(flat HP/s, this x current max health) per second. */

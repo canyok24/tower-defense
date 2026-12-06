@@ -112,6 +112,8 @@ class GameEngine(
         const val MAX_FX = 120
         const val MAX_MINES = 6
         const val TOWER_RADIUS = 0.07f
+        /** World units from the bottom of the field (the upgrade bar) to the tower centre. */
+        const val TOWER_Y_OFFSET = 0.11f
         const val WAVE_SPAWN_SECONDS = 16f
         const val WAVE_OVERTIME = 10f
         const val ORBIT_RADIUS = 0.17f
@@ -138,7 +140,7 @@ class GameEngine(
         fun rangeRadius(l: Int, worldH: Float): Double = rangeFrac(l) * worldH
         /** Farthest reach needed to cover the top spawn edge and upper side corners. */
         fun fieldCoverRange(worldH: Float): Double {
-            val towerY = worldH - 0.16f
+            val towerY = worldH - TOWER_Y_OFFSET
             return hypot(0.5 + SPAWN_MARGIN, (towerY + SPAWN_MARGIN).toDouble()).toDouble()
                 .coerceAtLeast(RANGE_MAX_FRAC * worldH)
         }
@@ -174,7 +176,7 @@ class GameEngine(
             refreshStats()
         }
     val towerX = 0.5f
-    val towerY get() = worldH - 0.16f
+    val towerY get() = worldH - TOWER_Y_OFFSET
     /** Vertical midline of the field: the lowest y a random spawn may use. */
     val spawnMidY get() = worldH * 0.5f
     /** Combat range in this field's world units (L0 = a quarter of the field height). */
