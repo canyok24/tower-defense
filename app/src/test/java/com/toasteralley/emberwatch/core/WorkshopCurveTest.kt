@@ -6,15 +6,32 @@ import org.junit.Test
 
 class WorkshopCurveTest {
 
-    private fun closedDamage(l: Int) = 10.0 * (1 + 0.25 * l) * kotlin.math.exp(kotlin.math.ln(1.012) * l / (1 + l / 529.0))
+    private fun closedUnscaledDamage(l: Int) = 10.0 * (1 + 0.25 * l) * kotlin.math.exp(kotlin.math.ln(1.012) * l / (1 + l / 529.0))
+    private fun closedDamage(l: Int) = closedUnscaledDamage(l) / Upgrade.damageScaleDivisor(l)
     private fun closedHull(l: Int) = 200.0 * (1 + 0.25 * l) * kotlin.math.exp(kotlin.math.ln(1.012) * l / (1 + l / 680.0))
 
-    @Test fun damageUsesTheBentCurveAtEveryLevel() {
-        for (l in 0..10_000) assertEquals("L$l", closedDamage(l), Upgrade.DAMAGE.value(l), closedDamage(l) * 1e-12)
+    @Test fun damageDivisorIsASingleConstantBlendedInByLevel1000() {
+        assertEquals(200.0, Upgrade.DAMAGE_SCALE_DIVISOR, 0.0)
+        assertEquals(1_000, Upgrade.DAMAGE_DIVISOR_BLEND_LEVEL)
+        assertEquals(1.0, Upgrade.damageScaleDivisor(0), 0.0)
+        assertEquals(Upgrade.DAMAGE_SCALE_DIVISOR, Upgrade.damageScaleDivisor(1_000), 0.0)
+        assertEquals(Upgrade.DAMAGE_SCALE_DIVISOR, Upgrade.damageScaleDivisor(10_000), 0.0)
+        assertEquals(Upgrade.DAMAGE_SCALE_DIVISOR, Upgrade.damageScaleDivisor(11_000), 0.0)
+        // A later retune to 275 is one constant; L0 must stay 10 so a stage 1 wave-1 mob (6 health) is still one shot.
         assertEquals(10.0, Upgrade.DAMAGE.value(0), 0.0)
-        assertEquals(12.65, Upgrade.DAMAGE.value(1), 0.01)          // same as the old 1.012^L curve
-        assertEquals(709.0, Upgrade.DAMAGE.value(100), 1.0)
-        assertEquals(1.556e5, Upgrade.DAMAGE.value(1_000), 1e3)
+        assertTrue(Upgrade.DAMAGE.value(0) >= 1.0 && Upgrade.DAMAGE.value(10) >= 1.0)
+    }
+
+    @Test fun damageUsesTheBentCurveDividedByTheBlendedDivisor() {
+        for (l in 0..10_000) assertEquals("L$l", closedDamage(l), Upgrade.DAMAGE.value(l), closedDamage(l) * 1e-12)
+        assertEquals(closedUnscaledDamage(100), Upgrade.workshopDamageUnscaled(100), closedUnscaledDamage(100) * 1e-12)
+        assertEquals(10.0, Upgrade.DAMAGE.value(0), 0.0)
+        assertEquals(closedDamage(1), Upgrade.DAMAGE.value(1), 1e-12)
+        assertEquals(13.1, Upgrade.DAMAGE.value(10), 0.2)
+        assertEquals(33.9, Upgrade.DAMAGE.value(100), 0.2)
+        assertEquals(778.0, Upgrade.DAMAGE.value(1_000), 2.0)
+        // Hull is not divided: still the 1.3.24 curve, ~20x the *unscaled* early Damage at L0 (200 vs 10).
+        assertEquals(200.0, Upgrade.HULL_INTEGRITY.value(0), 0.0)
     }
 
     @Test fun hullUsesTheBentCurveAtEveryLevel() {
@@ -25,10 +42,11 @@ class WorkshopCurveTest {
         assertEquals(6.274e6, u.value(1_000), 1e4)
     }
 
-    @Test fun workshopMaxIsAboutTenMillionDamageAndOneBillionHealth() {
+    @Test fun workshopMaxIsAboutFiftyThousandDamageAndOneBillionHealth() {
         val d = Upgrade.DAMAGE.value(10_000); val h = Upgrade.HULL_INTEGRITY.value(10_000)
-        assertTrue("damage cap $d", d > 0.95e7 && d < 1.05e7)
-        assertTrue("hull cap $h", h > 0.95e9 && h < 1.05e9)
+        assertTrue("damage cap $d", d > 4.9e4 && d < 5.2e4)
+        assertEquals(Upgrade.workshopDamageUnscaled(10_000) / Upgrade.DAMAGE_SCALE_DIVISOR, d, d * 1e-12)
+        assertTrue("hull cap $h (unchanged)", h > 0.95e9 && h < 1.05e9)
     }
 
     @Test fun bothCurvesAreMonotonicAndFiniteThroughTheCap() {

@@ -308,18 +308,46 @@ enum class Upgrade(
         /** Extension research: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
         const val EXTENSION_DOUBLING_LEVELS = 1_000.0
 
+        /**
+         * 1.3.26: Workshop Damage is the 1.3.24 bent curve divided by this (200 now; change to 275 later if
+         * we want a fully researched tower with average crit to take 20 s on the stage 25 wave-20,000 boss).
+         * Raise or lower this single constant; the early-game blend below keeps L0 at 10 damage/shot.
+         */
+        const val DAMAGE_SCALE_DIVISOR = 200.0
+        /**
+         * The divisor eases linearly from 1 at L0 to [DAMAGE_SCALE_DIVISOR] at this level, so a new run
+         * still has 10 damage per shot (a stage 1 wave-1 mob has 6 health). A pure /200 at L0 would be 0.05.
+         * From this level on, including Extensions past 10,000, the full divisor applies. Chosen so the
+         * curve stays strictly monotonic (faster blends make buying a level reduce damage).
+         */
+        const val DAMAGE_DIVISOR_BLEND_LEVEL = 1_000
+
+        /** 1 at L0, [DAMAGE_SCALE_DIVISOR] at L >= [DAMAGE_DIVISOR_BLEND_LEVEL]. */
+        fun damageScaleDivisor(l: Int): Double {
+            val n = l.coerceAtLeast(0)
+            val t = minOf(n, DAMAGE_DIVISOR_BLEND_LEVEL).toDouble() / DAMAGE_DIVISOR_BLEND_LEVEL
+            return 1.0 + (DAMAGE_SCALE_DIVISOR - 1.0) * t
+        }
+
         /** x2 per [EXTENSION_DOUBLING_LEVELS] past [CURVE_CAP] (smooth, finite). */
         private fun extension(l: Int): Double = 2.0.pow((l - CURVE_CAP) / EXTENSION_DOUBLING_LEVELS)
 
+        /** The 1.3.24 bent Damage curve, before the 1.3.26 divisor. */
+        fun workshopDamageUnscaled(l: Int): Double {
+            val n = l.coerceAtLeast(0)
+            if (n > CURVE_CAP) return workshopDamageUnscaled(CURVE_CAP) * extension(n)
+            return 10.0 * (1 + 0.25 * n) * kotlin.math.exp(EARLY_GROWTH * n / (1 + n / DAMAGE_BEND))
+        }
+
         /**
-         * Workshop Damage (1.3.24): 10 x (1 + 0.25L) x exp(ln1.012 x L / (1 + L/529)).
-         * Early levels match the old 1.012^L curve (L10 ~39, L100 ~709); the growth bends over so
-         * L1000 ~1.6e5, L5000 ~3.8e6 and L10,000 ~1.0e7. Extension levels: x2 at L11,000.
+         * Workshop Damage (1.3.26): [workshopDamageUnscaled] / [damageScaleDivisor].
+         * L0 = 10 (unchanged), L10 ~13, L100 ~34, L1000 ~778, L5000 ~18.8K, L10,000 ~50.1K.
+         * Extension levels: x2 at L11,000 (~100K). Hull Integrity is not divided.
          */
         fun workshopDamage(l: Int): Double {
             val n = l.coerceAtLeast(0)
             if (n > CURVE_CAP) return workshopDamage(CURVE_CAP) * extension(n)
-            return 10.0 * (1 + 0.25 * n) * kotlin.math.exp(EARLY_GROWTH * n / (1 + n / DAMAGE_BEND))
+            return workshopDamageUnscaled(n) / damageScaleDivisor(n)
         }
 
         /**

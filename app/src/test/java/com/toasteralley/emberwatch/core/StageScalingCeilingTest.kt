@@ -6,10 +6,11 @@ import org.junit.Test
 import kotlin.math.log10
 
 /**
- * 1.3.24 scaling. Workshop Damage tops out near 1e7 and Hull near 1e9; research, perks, Mastery,
- * Overdrive and the Emberforge multiply on top (~x1e7). Enemies are anchored so the stage 25 wave-20,000
- * boss takes a fully researched tower about 30,000 hits (crits and Ultimate Weapons excluded).
- * Wave 20,000 is every stage's final milestone, not a cap: formulas keep going and stay finite.
+ * 1.3.26: Workshop Damage is the 1.3.24 curve divided by DAMAGE_SCALE_DIVISOR (200), blended in by L1000.
+ * Research, perks, Mastery, Overdrive and the Emberforge still multiply on top. Enemies are unchanged
+ * from 1.3.25. A fully researched tower at 1,500 shots/s with average crit (~x275) kills the stage 25
+ * wave-20,000 boss in about 14–15 seconds (20 s x 200 / 275). Wave 20,000 is every stage's final milestone,
+ * not a cap: formulas keep going and stay finite.
  */
 class StageScalingCeilingTest {
     private fun hpMult(stage: Int) = StageDefinitions.planned(stage).hpMult
@@ -18,7 +19,7 @@ class StageScalingCeilingTest {
     private fun bossDamage(stage: Int, wave: Int) = WaveRules.bossDamage(wave, damageMult(stage), GameEngine.ENEMY_DAMAGE_SCALE)
 
     private fun fullyResearched(): TowerStats = TowerStats.resolve(SaveData().apply {
-        for (u in Upgrade.entries) workshop[u.name] = u.maxLevel
+        for (u in Upgrade.entries) if (!u.retired) workshop[u.name] = u.maxLevel
         for (d in DiamondPerk.entries) perks[d.name] = d.maxLevel
         for (r in ResearchProject.entries) research[r.name] = r.maxLevel
         for (m in Mastery.entries) masteries[m.name] = m.maxLevel
@@ -84,21 +85,41 @@ class StageScalingCeilingTest {
     @Test fun fullyResearchedTowerMatchesTheDesign() {
         val t = fullyResearched()
         println("FULL damage=%.3e health=%.3e plating=%.3e crit=%.2f super=%.2f".format(t.damage, t.maxHealth, t.defenseAbs, t.critFactor, t.superCritFactor))
-        assertEquals(log10(2.07e14), log10(t.damage), 0.1)
+        assertEquals(log10(1.035e12), log10(t.damage), 0.1)
         assertEquals(log10(2.05e16), log10(t.maxHealth), 0.1)
         assertEquals(log10(6e12), log10(t.defenseAbs), 0.05)
         assertEquals(50.0, t.critFactor, 1.0)
         assertEquals(10.0, t.superCritFactor, 0.5)
     }
 
-    @Test fun stage25WaveTwentyThousandBossTakesAbout30000FullyResearchedHits() {
+    @Test fun stage25WaveTwentyThousandBossTakesAbout25To30ThousandUncritHits() {
         val t = fullyResearched()
         val hp = bossHp(25, 20_000); val effective = hp * (1 + MobProfiles.of(MobShape.SPIRAL).shield)
         val hits = effective / t.damage
         println("S25 W20000 boss hp=%.3e dmg=%.3e hits=%.0f".format(hp, bossDamage(25, 20_000), hits))
-        assertTrue("hits $hits", hits > 25_000 && hits < 35_000)
-        // The boss hits for about 1/2000 of the fully researched health (before Barrier and Plating).
+        // 1.3.25 was ~30,000 hits; the /200 divisor makes it ~6 million uncrit hits. Health is unchanged.
+        assertTrue("hits $hits", hits > 5.0e6 && hits < 7.5e6)
         assertEquals(log10(t.maxHealth / 2000), log10(bossDamage(25, 20_000)), 0.15)
+    }
+
+    /** Average crit at the x50 / x10 caps: every shot crits (Emberforge pushes chance past 100%), half super-crit. */
+    private fun averageCrit(t: TowerStats): Double {
+        val p = t.critChance.coerceIn(0.0, 1.0)
+        val s = t.superCritChance.coerceIn(0.0, 1.0)
+        return (1 - p) + p * (1 - s) * t.critFactor + p * s * t.critFactor * t.superCritFactor
+    }
+
+    @Test fun fullyResearchedTowerWithAverageCritKillsTheStage25BossInAboutFifteenSeconds() {
+        val t = fullyResearched()
+        val effective = bossHp(25, 20_000) * (1 + MobProfiles.of(MobShape.SPIRAL).shield)
+        val crit = averageCrit(t)
+        val dps = t.damage * TowerStats.MAX_FIRE_RATE * crit
+        val seconds = effective / dps
+        println("S25 W20000 TTK=%.2fs E[crit]=%.1f dps=%.3e rate=%s".format(seconds, crit, dps, TowerStats.MAX_FIRE_RATE))
+        assertEquals(275.0, crit, 5.0)
+        // /200 on a 20 s no-crit fight, with x275 average crit, is 20 x 200 / 275 ≈ 14.5 s.
+        // (A 25–30 s fight would need a divisor around 375; the chosen 200 is the first step, 275 later if needed.)
+        assertTrue("TTK $seconds s (expected ~14.5)", seconds in 12.0..18.0)
     }
 
     @Test fun valuesStayFinitePastTheMilestoneOnStage25() {
