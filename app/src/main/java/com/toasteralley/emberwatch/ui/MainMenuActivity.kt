@@ -219,7 +219,7 @@ class MainMenuActivity : AppCompatActivity() {
             clipToPadding = true
         }
         stageCardHost.addView(makeStageCard(s), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        selector.addView(stageCardHost, LinearLayout.LayoutParams(homeContentWidth(dp(320)), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        selector.addView(stageCardHost, LinearLayout.LayoutParams(homeStageCardWidth(), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12)
         })
         homeBlock.addView(selector, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -233,6 +233,9 @@ class MainMenuActivity : AppCompatActivity() {
         return minOf(preferred, available.coerceAtLeast(dp(200)))
     }
 
+    /** Stage card is 8 dp in from each side of the Battle button, including on narrow phones. */
+    private fun homeStageCardWidth(): Int = (homeContentWidth(dp(280)) - dp(16)).coerceAtLeast(dp(160))
+
     private fun makeStageCard(stage: Int): LinearLayout {
         val unlocked = Stages.isUnlocked(save, stage, app.bypassGates)
         val def = StageDefinitions.get(stage)
@@ -242,7 +245,7 @@ class MainMenuActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_HORIZONTAL
             tag = "stageCard"
             background = roundedBg(0x00000000, if (unlocked) Palette.CORAL else Palette.STEEL, dp(16).toFloat(), strokePx = dp(2))
-            setPadding(dp(12), dp(12), dp(12), dp(10))
+            setPadding(dp(10), dp(10), dp(10), dp(8))
             alpha = if (unlocked) 1f else 0.92f
         }
         // Simple Emberwatch sigil: a hollow steel ring around the stage numeral (not stock game-UI art).
@@ -255,16 +258,17 @@ class MainMenuActivity : AppCompatActivity() {
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
         }
         card.addView(art, LinearLayout.LayoutParams(dp(80), dp(80)).apply { bottomMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
+        fun textLp() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         card.addView(label("STAGE $stage", 22f, if (unlocked) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
             gravity = Gravity.CENTER; tag = "stageLabel"; letterSpacing = 0.08f
             contentDescription = "Stage $stage" + if (unlocked) "" else ", locked"
             isSelected = true
             alpha = fade
-        })
+        }, textLp())
         card.addView(label(StageDefinitions.rewardMultiplierLabel(stage), 13f, if (unlocked) Palette.STEEL_LIGHT else Palette.TEXT_DIM).apply {
             gravity = Gravity.CENTER; tag = "stageReward"
             alpha = fade
-        })
+        }, textLp())
         val info = if (!unlocked) {
             "Stage $stage unlocks at wave ${def.unlockWave} on Stage ${stage - 1} (best ${Stages.best(save, stage - 1)})"
         } else {
@@ -272,12 +276,12 @@ class MainMenuActivity : AppCompatActivity() {
         }
         card.addView(label(info, 13f, if (unlocked) Palette.TEXT else Palette.CORAL).apply {
             gravity = Gravity.CENTER; tag = "stageInfo"; setPadding(0, dp(6), 0, 0)
-        })
+        }, textLp())
         card.addView(label("Milestones ›", 13f, Palette.STEEL_LIGHT, bold = true).apply {
             gravity = Gravity.CENTER; tag = "milestones"; contentDescription = "Stage $stage milestones"
             setPadding(dp(12), dp(8), dp(12), dp(4))
             setOnClickListener { milestonesPanel.open(save.selectedStage) }
-        })
+        }, textLp())
         return card
     }
 

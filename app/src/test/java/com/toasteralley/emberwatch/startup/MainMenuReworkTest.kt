@@ -309,6 +309,19 @@ class MainMenuReworkTest {
             val cx = midX(v)
             assertTrue("$name center $cx vs screen mid $mid (w=${v.width}, screen=${a.window.decorView.width})", kotlin.math.abs(cx - mid) <= slack)
         }
+        val inset = (8 * a.resources.displayMetrics.density).toInt().coerceAtLeast(8)
+        val gap = battle.width - card.width
+        assertTrue("card is 8dp in from each side of Battle (card=${card.width}, battle=${battle.width}, expected gap=${inset * 2})", kotlin.math.abs(gap - inset * 2) <= 2)
+        val stageCard = a.v("stageCard")
+        assertTrue("card content is laid out", stageCard.width > 0 && stageCard.height > 0)
+        fun assertFits(v: android.view.View, parent: android.view.View, name: String) {
+            val vp = loc(v); val pp = loc(parent)
+            assertTrue("$name left ${vp[0]} >= card ${pp[0]}", vp[0] >= pp[0] - 1)
+            assertTrue("$name right ${vp[0] + v.width} <= card ${pp[0] + parent.width}", vp[0] + v.width <= pp[0] + parent.width + 1)
+        }
+        for (tag in listOf("stageArt", "stageLabel", "stageReward", "stageInfo", "milestones")) {
+            assertFits(a.v(tag), stageCard, tag)
+        }
     }
 
 }

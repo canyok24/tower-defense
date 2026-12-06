@@ -8,6 +8,9 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.29** (versionCode 33)
+- **Stage card is a little narrower than the Battle button.** The card is 264 dp — 8 dp in from each side of the 280 dp Battle button — and both stay centered. On a narrow phone the button may shrink to fit, and the card stays 16 dp narrower than the button.
+
 **1.3.28** (versionCode 32)
 - **Home stage selector is centered.** The up/down stage arrows now sit in a horizontal row directly under the EMBERWATCH title (same outlined chevron buttons: up = next stage, down = previous, dimmed at the ends). The stage card is centered under the arrows, and the Battle button is centered under the card, so the stack lines up on narrow and wide phones.
 
