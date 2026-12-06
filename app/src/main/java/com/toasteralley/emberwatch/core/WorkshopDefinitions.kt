@@ -122,7 +122,7 @@ enum class Upgrade(
 
     /** Primary effect at TOTAL level [l] (units in [format]). */
     fun value(l: Int): Double = when (this) {
-        DAMAGE -> legacyDamage(l)
+        DAMAGE -> workshopDamage(l)
         ATTACK_SPEED -> fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)
         CRIT_CHANCE -> (0.01 * l).coerceAtMost(0.90)
         CRIT_FACTOR -> 1.5 + 0.08 * l
@@ -137,7 +137,7 @@ enum class Upgrade(
         FIRESTORM -> 2.0 + 0.1 * l                                     // burst seconds; L0 = 2
         RICOCHET -> (1 + l).toDouble()                                 // bounces; L0 = 1
         ECHO_REACH -> 0.35 + 0.01 * l                                  // bounce range; L0 = current BOUNCE_RANGE
-        CRIT_SURGE -> 1.0 + 0.05 * l                                   // super-crit factor; L0 = 1 (no extra)
+        CRIT_SURGE -> 1.0 + 0.0125 * l                                 // super-crit factor; L0 = 1, L80 = x2
         SHRED_ARMOR -> 2.0 * l / 60.0                                  // max shred; L0 = 0
         SPLASH -> (0.5 * l / 60.0)                                     // chance
         TRUE_DAMAGE -> (0.5 * l / 50.0)                                // portion that bypasses shields; L0 = 0
@@ -213,7 +213,8 @@ enum class Upgrade(
     val enhancementScales: Boolean get() = when (this) {
         ATTACK_SPEED, RANGE, CHAIN_BARRAGE, FIRESTORM, RICOCHET, ECHO_REACH,
         SATELLITE_SPIN, PULSE_REACH, CHARGE_BLAST, CHARGE_YIELD, IMPACT,
-        SATELLITES, PULSE, FORTIFICATION, RECONSTRUCTION, CHARGES, BURN -> false
+        SATELLITES, PULSE, FORTIFICATION, RECONSTRUCTION, CHARGES, BURN,
+        CRIT_FACTOR, CRIT_SURGE -> false
         else -> true
     }
 
@@ -223,7 +224,8 @@ enum class Upgrade(
             DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
             WAVE_STIPEND, WAVE_BOUNTY, INTEREST_CAP, COUNTERFIRE,
             CRIT_CHANCE -> v * enh
-            CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE, CRIT_SURGE -> 1.0 + (v - 1.0) * enh
+            BOUNTY_GAIN, TRIBUTE -> 1.0 + (v - 1.0) * enh
+            CRIT_FACTOR, CRIT_SURGE -> v   // 1.3.24: Emberforge no longer scales crit factors
             BARRIER -> (v * enh).coerceAtMost(EnhancementCaps.BARRIER)
             DRAIN -> (v * enh).coerceAtMost(EnhancementCaps.LIFESTEAL)
             LAST_STAND -> (v * enh).coerceAtMost(EnhancementCaps.DEATH_DEFY)
@@ -253,7 +255,7 @@ enum class Upgrade(
             RAPID_FIRE -> 1.0 + (s - 1.0) * enh
             SPLASH -> s * enh
             REND_ARMOR -> (s * enh).coerceAtMost(EnhancementCaps.REND_MAX)
-            SUPER_CRIT -> 1.0 + (s - 1.0) * enh
+            SUPER_CRIT -> s
             ENEMY_DEGRADE -> s
             else -> s
         }
@@ -296,41 +298,38 @@ enum class Upgrade(
     }
 
     companion object {
-        /** Live Workshop Damage formula (unchanged from 1.3.19), including extension levels past 10,000. */
-        fun legacyDamage(l: Int): Double = 10.0 * (1 + 0.25 * l) * 1.012.pow(l)
-
         const val CURVE_CAP = 10_000
-        /** Last Workshop level that stays a flat 20× Damage; L9991..L10000 apply the last-ten jumps. */
-        const val HULL_FLAT_THROUGH = 9_990
-        /**
-         * Product of the last-ten health jumps: ×1.1 × 1.2 × … × 2.0 = 20! / (10! × 10^10).
-         * Applied on top of 20× Damage(9990) to reach L10,000.
-         */
-        const val HULL_LAST_TEN_PRODUCT = 67.04425728
+        /** ln(1.012): the early per-level growth both curves start from (same feel as the 1.3.19 curve). */
+        val EARLY_GROWTH = kotlin.math.ln(1.012)
+        /** Damage bend: growth fades as L passes this, so L10,000 lands at ~1.0e7. */
+        const val DAMAGE_BEND = 529.0
+        /** Hull bend: L10,000 lands at ~1.0e9. */
+        const val HULL_BEND = 680.0
+        /** Extension research: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
+        const val EXTENSION_DOUBLING_LEVELS = 1_000.0
+
+        /** x2 per [EXTENSION_DOUBLING_LEVELS] past [CURVE_CAP] (smooth, finite). */
+        private fun extension(l: Int): Double = 2.0.pow((l - CURVE_CAP) / EXTENSION_DOUBLING_LEVELS)
 
         /**
-         * Cumulative product of ×(1 + 0.1j) for j = 1..[jumps] (the L9991..L10000 jumps).
+         * Workshop Damage (1.3.24): 10 x (1 + 0.25L) x exp(ln1.012 x L / (1 + L/529)).
+         * Early levels match the old 1.012^L curve (L10 ~39, L100 ~709); the growth bends over so
+         * L1000 ~1.6e5, L5000 ~3.8e6 and L10,000 ~1.0e7. Extension levels: x2 at L11,000.
          */
-        fun hullLastTenProduct(jumps: Int): Double {
-            val n = jumps.coerceIn(0, 10)
-            var p = 1.0
-            for (j in 1..n) p *= 1.0 + 0.1 * j
-            return p
+        fun workshopDamage(l: Int): Double {
+            val n = l.coerceAtLeast(0)
+            if (n > CURVE_CAP) return workshopDamage(CURVE_CAP) * extension(n)
+            return 10.0 * (1 + 0.25 * n) * kotlin.math.exp(EARLY_GROWTH * n / (1 + n / DAMAGE_BEND))
         }
 
         /**
-         * Live Hull Integrity: 20 × Damage(L) through L9990, then the last-ten jumps on top
-         * of 20 × Damage(9990). Extension levels past 10,000 keep the L10,000 spike and
-         * then follow Damage's growth (so health stays monotonic and finite).
+         * Hull Integrity (1.3.24): 200 x (1 + 0.25L) x exp(ln1.012 x L / (1 + L/680)).
+         * L0 200, L100 ~14,700, L1000 ~6.3e6, L5000 ~3.2e8, L10,000 ~9.9e8. Extension levels: x2 at L11,000.
          */
         fun hullIntegrity(l: Int): Double {
             val n = l.coerceAtLeast(0)
-            val base = 20.0 * legacyDamage(HULL_FLAT_THROUGH)
-            return when {
-                n <= HULL_FLAT_THROUGH -> 20.0 * legacyDamage(n)
-                n <= CURVE_CAP -> base * hullLastTenProduct(n - HULL_FLAT_THROUGH)
-                else -> base * hullLastTenProduct(10) * legacyDamage(n) / legacyDamage(CURVE_CAP)
-            }
+            if (n > CURVE_CAP) return hullIntegrity(CURVE_CAP) * extension(n)
+            return 200.0 * (1 + 0.25 * n) * kotlin.math.exp(EARLY_GROWTH * n / (1 + n / HULL_BEND))
         }
         /** Core Repair at level L restores this fraction of Hull Integrity(L) per second. */
         const val CORE_REPAIR_FRACTION = 0.01
@@ -338,19 +337,21 @@ enum class Upgrade(
         const val CORE_REPAIR_MAX_FRACTION = 0.028
 
         /**
-         * Plating (flat damage block) curve, shaped like The Tower's Defense Absolute: 0 at L0, relative
-         * per-level gains (1/l + 1.5/(l+40)) shrink through the middle, then the same kind of kicker
-         * accelerates it past L5000. Smooth and monotonic.
-         *   0.6 x l x (1 + l/40)^1.5 x exp(K x max(0, (l - 5000)/1000)^2),  K chosen so L6000 ~ 2.15e7
-         * L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.3e6 · L6000 ~2.15e7 · L8000 ~5.1e11 · L10000 ~1.2e20
+         * Plating (flat damage block) curve: 0 at L0, relative per-level gains (1/l + 1.5/(l+40)) shrink
+         * through the middle, then a smooth kicker accelerates it past L5000 up to 1e10 at L10,000:
+         *   0.6 x l x (1 + l/40)^1.5 x exp(K x max(0, (l - 5000)/1000)^2),  K chosen so L10,000 = 1e10
+         * L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · L6000 ~8.5e6 · L8000 ~1.2e8 · L10000 1e10.
+         * Extension levels: x2 at L11,000. Fully researched (x2 Mastery, x150 Emberforge) ~6e12.
          */
         fun plating(l: Int): Double {
             if (l <= 0) return 0.0
+            if (l > CURVE_CAP) return plating(CURVE_CAP) * extension(l)
             val poly = 0.6 * l * (1 + l / 40.0).pow(1.5)
             val over = ((l - 5000) / 1000.0).coerceAtLeast(0.0)
             return poly * kotlin.math.exp(PLATING_KICKER * over * over)
         }
-        val PLATING_KICKER = kotlin.math.ln(2.15e7 / (0.6 * 6000 * (1 + 6000 / 40.0).pow(1.5)))
+        const val PLATING_MAX = 1e10
+        val PLATING_KICKER = kotlin.math.ln(PLATING_MAX / (0.6 * 10_000 * (1 + 10_000 / 40.0).pow(1.5))) / 25.0
         /** Workshop Fire Rate reaches this at L1000 (1000x the base 1 shot/s). */
         const val MAX_WORKSHOP_FIRE_RATE = 1000.0
         /**

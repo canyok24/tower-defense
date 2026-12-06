@@ -8,6 +8,14 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.24** (versionCode 28)
+- **Workshop Damage tops out at about 10 million and Hull Integrity at about 1 billion.** Both use a bent curve that matches the old one for early levels, then levels off: Damage `10 × (1 + 0.25L) × exp(ln1.012 × L / (1 + L/529))` (L10 ≈ 39, L100 ≈ 709, L1000 ≈ 156K, L5000 ≈ 3.8M, **L10,000 ≈ 10.0M**); Hull `200 × (1 + 0.25L) × exp(ln1.012 × L / (1 + L/680))` (L100 ≈ 14.7K, L1000 ≈ 6.3M, L5000 ≈ 316M, **L10,000 ≈ 995M**). Core Repair still follows Hull. Research (Ember Rounds / Hull Research ×3.4), Mastery (×2), Gem perks (×101), Overdrive (×100) and the Emberforge (×150 with its research line) still multiply on top, and Ultimate Weapons still multiply the resulting tower damage. A fully researched tower has about **207 trillion damage per shot** and **20.5 quadrillion health**.
+- **Damage, Hull Integrity and Plating Extension research** now give ×2 over the Workshop max across their full 100 levels (1,000 extra levels, ×2^(extra/1000)).
+- **Plating** keeps its smooth shape, with the late kicker retuned to reach **10 billion at L10,000** (20 billion with the Extension). Fully researched (Plating Mastery ×2, Emberforge ×150) it blocks about **6 trillion** per hit.
+- **Crits no longer scale with the Emberforge.** Fully researched normal crits are **×50** (Advanced Crit Factor is now ×1.026 per level) and super crits **×10** (Super Crits +0.035 factor per level; Crit Surge `1 + 0.0125L`, ×2 at L80). Both are clamped at those ceilings, so retired legacy crit levels cannot exceed them. Crit chance is unchanged.
+- **Enemy scaling re-anchored for 25 stages.** Normal HP `6 × w^0.566 × 1.00002^(w−1)`, damage `4 × w^0.612 × 1.00002^(w−1)`; bosses have ×30 × (1 + w/100) HP (about ×6,000 at wave 20,000; was ×60), plus the unchanged 0.5 shield and ×25 damage. Each stage is **×3 HP and ×2.4 damage** over the one before. The Stage 25 wave 20,000 boss (~4.1 quintillion HP + 50% shield) takes a fully researched tower about **30,000 hits** (~20 s at 1,500 shots/s), not counting crits or Ultimate Weapons. Stage 1 wave 1 is unchanged (6 HP mobs).
+- **Stage unlocks:** clear wave **100** on stages 1–10, **200** on 11–15, **300** on 16–20 and **1,000** on 21–25 to open the next stage (was 500 / 600 / 650 / 750). Wave 20,000 stays every stage's final milestone; waves are endless after it.
+
 **1.3.23** (versionCode 27)
 - **25-stage enemy scaling, with wave 20,000 as every stage's final milestone.** Enemy HP is now `6 × (1 + 0.22(w−1)) × 1.00099^(w−1)` and damage `4 × (1 + 0.12(w−1)) × 1.00087^(w−1)` (the old 1.035 / 1.025 knee at wave 1,000 and the wave⁴ / wave³ terms are gone). Each stage multiplies enemy HP by **56×** and damage by **68×** over the one before (was 4× / 3×); speed is still ×1.03 per stage. Planned stages: **25**. At wave 20,000 a Stage 25 boss has about 1e59 HP and 1e56 damage (the matching maxed player is Damage/Hull L10,000), and a Stage 5 boss about 1e24 HP (was about 1e31). Stage 1 is much easier than before (wave 1,000 now needs roughly Damage L174 instead of about L2,700).
 - **Wave 20,000 is the final milestone on every stage, not a cap.** Every stage's 11 milestones are now at waves 20, 50, 100, 200, 500, 1,000, 2,000, 5,000, 10,000, 15,000 and 20,000 (the last completes the stage's Gem/Ember/bonus rewards). Waves keep going with no limit afterwards. The formulas have no cap and are clamped to a finite double, so endless runs stay stable past wave 700,000. A single Rift Leap still lands on the milestone wave rather than jumping over it; after it, leaps work normally again.
@@ -365,14 +373,14 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 - **Fire Rate** is `max(1 + 0.039 × l, 1000^(l/1000))`, reaching **1000 shots/s at L1000** (L1 1.04, L100 4.9, L250 10.75, L500 31.6, L750 177.8). Research (including Fire Rate Overdrive) can push the tower to at most 1500/s. Up to 60/s the 1/60 s simulation fires individual projectiles (several per step when needed); above 60/s it fires in batches as hitscan with no per-shot objects (see 1.3.16).
 - **Hull Integrity** (max health) is shaped like The Tower's Health curve: `12 × (1 + l/10)^3 × exp(1.13 × max(0, (l − 7000)/1000)^2)`. Relative per-level gains shrink slowly through the middle and steepen again past L7000. Values: L0 12 · L1000 ~1.24e7 · L3000 ~3.27e8 · L5000 ~1.51e9 · L7000 ~4.13e9 · L8000 ~1.91e10 · L10000 ~3.1e14. Hull Integrity Research, the Gem Perk and Emberforge still multiply it.
 - **Core Repair** is a flat HP/s: `0.01 × HullIntegrity(l)` (0 at L0), i.e. 1% of the Hull Integrity value at the same level, multiplied by the same research / perk / Emberforge multipliers as max health, with a **ceiling of 2.8% of current max health per second** (effective regen = `min(flat, 0.028 × maxHP)`; the UI shows `X/s (max 2.8%/s)`). Max level 10,000; old Health Regen levels (≤ 50) carry over 1:1.
-- **Plating** (flat block) is shaped like The Tower's Defense Absolute: `0.6 × l × (1 + l/40)^1.5 × exp(K × max(0, (l − 5000)/1000)^2)`, K ≈ 1.169. Values: L1 0.62 · L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · **L6000 ~2.15e7** · L8000 ~5.1e11 · L10000 ~1.2e20. At least 10% of every hit still gets through.
+- **Plating** (flat block) is shaped like The Tower's Defense Absolute: `0.6 × l × (1 + l/40)^1.5 × exp(K × max(0, (l − 5000)/1000)^2)`, K ≈ 0.2415 (1.3.24). Values: L1 0.62 · L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · L6000 ~8.5e6 · L8000 ~1.2e8 · **L10000 = 1e10** (10 billion); the Extension doubles it to 2e10, and Plating Mastery ×2 with the Emberforge ×150 bring a fully researched tower to ~6e12 (6 trillion). At least 10% of every hit still gets through.
 - **Early balance:** Hull Integrity starts at 12 instead of 100, so all enemy damage is scaled by 0.12 (`GameEngine.ENEMY_DAMAGE_SCALE`). Counterfire reflects in the old units and Drain heals in the new ones, so both keep their old strength. A fresh tower still reaches wave 11 in the simulation test.
 
 ### ASSAULT (13)
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
-| **Damage** | Damage per shot | `10*(1+0.25L)*1.012^L` at every level, including extensions past 10,000 (≈1.60e56 at L10,000) | 10,000 | 25 × 1.14^L, ×1.008/level after L5000 | 15 × 1.16^L, ×1.03/level after L2500 | — |
+| **Damage** | Damage per shot | `10*(1+0.25L)*exp(ln1.012*L/(1+L/529))` (L100 ≈ 709, L1000 ≈ 156K, **L10,000 ≈ 10.0M**); Extension levels ×2^((L−10000)/1000), ×2 at L11,000 | 10,000 | 25 × 1.14^L, ×1.008/level after L5000 | 15 × 1.16^L, ×1.03/level after L2500 | — |
 | **Fire Rate** | Shots per second (1000/s at L1000) | `Upgrade.fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)` = `max(1 + 0.039 l, 1000^(l/1000))` | 1000 | 30 × 1.15^L, ×1.05/level after L300 | 20 × 1.18^L, ×1.06/level after L300 | — |
 | **Range** | Targeting distance from the tower (0.25 of field height at L0, full height at L90) | `0.25 + 0.75 * (l / 90)` × worldH | 90 | 40 × 1.17^L | 25 × 1.20^L | — |
 | **Bounce Shot** (retired 1.3.17; hidden from the shop, save levels still apply) | Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces) | `(0.5 * l / 60.0).coerceAtMost(0.5)` · secondary `(1 + 2 * l / 60).coerceAtMost(3).toDouble()` | 60 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
@@ -382,7 +390,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Firestorm** | Rapid Fire burst duration (L0 = 2 s, the old fixed duration) | `2.0 + 0.1 * l` | 35 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
 | **Ricochet** | Bounce Shot jumps (L0 = 1; existing Bounce Shot levels still apply) | `1 + l` | 8 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
 | **Echo Reach** | Bounce Shot range (L0 = 0.35, the old hardcoded range) | `0.35 + 0.01 * l` | 50 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
-| **Crit Surge** | Super-crit multiplier (L0 = 1, no extra; existing Super Crit levels still apply) | `1.0 + 0.05 * l` | 80 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
+| **Crit Surge** | Super-crit multiplier (L0 = 1, no extra; existing Super Crit levels still apply) | `1.0 + 0.0125 * l` (×2 at L80; not scaled by the Emberforge) | 80 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
 | **Shred Armor** | Maximum Rend shred (L0 = 0; existing Rend Armor levels still apply) | `2.0 * l / 60.0` | 60 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 | **Splash** | Chance a hit also damages nearby enemies (numerical only, no visuals; L0 = 0) | chance `0.5 * l / 60` · portion `0.25 * l / 60` | 60 | 200 × 1.21^L | 90 × 1.23^L | wave 15 |
 | **True Damage** | Portion of damage that bypasses enemy shields (numerical only; L0 = 0) | `0.5 * l / 50.0` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 18 |
@@ -392,7 +400,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
-| **Hull Integrity** | Tower max health | L≤9990: `20 × damage(L)` (L0 = 200, L100 ≈ 17,140, L1000 ≈ 7.61e9, L5000 ≈ 2e31, L9990 ≈ 2.83e57); L9991–10000: ×(1+0.1j) for j=1..10 on 20× Damage(9990), L10,000 ≈ 1.90e59 | 10,000 | 20 × 1.13^L, ×1.008/level after L5000 | 15 × 1.15^L, ×1.03/level after L2500 | — |
+| **Hull Integrity** | Tower max health | `200*(1+0.25L)*exp(ln1.012*L/(1+L/680))` (L0 = 200, L100 ≈ 14.7K, L1000 ≈ 6.3M, L5000 ≈ 316M, **L10,000 ≈ 995M**); Extension levels ×2 at L11,000 | 10,000 | 20 × 1.13^L, ×1.008/level after L5000 | 15 × 1.15^L, ×1.03/level after L2500 | — |
 | **Core Repair** | Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s) | `0.01 × hullIntegrity(l)` HP/s (0 at L0), effective `min(that, 0.028 × maxHP)` | 10,000 | 30 × 1.15^L, ×1.008/level after L4500 | 20 × 1.18^L, ×1.03/level after L2500 | — |
 | **Barrier** | Damage reduction (cap 75%) | `0.75 * (1 - 0.985.pow(l))` | 300 | 40 × 1.16^L | 30 × 1.19^L | — |
 | **Plating** | Flat damage removed from every hit (after Barrier, min 10% of the hit gets through) | `plating(l)` | 10,000 | 35 × 1.15^L, ×1.008/level after L4500 | 25 × 1.18^L, ×1.03/level after L2500 | wave 3 |
@@ -434,7 +442,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Enemy Bulk Skip** | Chance a spawning enemy keeps a lower wave's health (L0 = 0) | `0.35 * l / 80.0` | 80 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
 
 
-**Research Bay Extensions.** Every Workshop upgrade (all three tabs) has a matching Research Bay project named *<Upgrade> Extension*, with 10 levels. Since the v11 overhaul each line is a deep research line of 25–100 levels (100 for caps ≥ 1,000, 75 for ≥ 200, 50 for ≥ 100, 40 for ≥ 80, 30 for ≥ 50, else 25); each level adds +10 (cap ≥ 10,000), +5 (cap ≥ 1,000) or +2 extra workshop levels. The total extra levels per upgrade equal the old 10-level extensions. Values at the original workshop cap are unchanged; buying the extra levels continues the formula past that cap. Lines are listed in the Research Bay under the Assault / Shield / Ledger groups.
+**Research Bay Extensions.** Every Workshop upgrade (all three tabs) has a matching Research Bay project named *<Upgrade> Extension*, with 10 levels. Since the v11 overhaul each line is a deep research line of 25–100 levels (100 for caps ≥ 1,000, 75 for ≥ 200, 50 for ≥ 100, 40 for ≥ 80, 30 for ≥ 50, else 25); each level adds +10 (cap ≥ 10,000), +5 (cap ≥ 1,000) or +2 extra workshop levels. The total extra levels per upgrade equal the old 10-level extensions. Values at the original workshop cap are unchanged; buying the extra levels continues the formula past that cap (Damage, Hull Integrity and Plating: ×2 over the L10,000 value across the full 1,000 extra levels). Lines are listed in the Research Bay under the Assault / Shield / Ledger groups.
 
 **The Tower comparison (for mapping only).** The Tower's workshop tabs are Attack, Defense and Utility (48 upgrades). Emberwatch's third tab is **LEDGER**, not Utility. New Emberwatch upgrades use our own names; The Tower's Utility / Defense labels are a comparison note only and do not appear in the app.
 
@@ -709,16 +717,25 @@ The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **25 
 
 | | Formula | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 |
 |---|---|---|---|---|---|---|
-| Unlock (waves cleared in previous stage) | 500 × 1.15^(n−2), rounded to 50 | — | 500 | 600 | 650 | 750 |
+| Unlock (waves cleared in previous stage) | 100 after stages 1–10, 200 after 11–15, 300 after 16–20, 1,000 after 21–24 | — | 100 | 100 | 100 | 100 |
 | Final milestone (full rewards) at wave | 20,000 on every stage; waves continue after it | 20,000 | 20,000 | 20,000 | 20,000 | 20,000 |
-| Mob HP | 56^(n−1) | ×1 | ×56 | ×3,136 | ×175,616 | ×9,834,496 |
-| Mob damage | 68^(n−1) | ×1 | ×68 | ×4,624 | ×314,432 | ×21,381,376 |
+| Mob HP | 3^(n−1) | ×1 | ×3 | ×9 | ×27 | ×81 |
+| Mob damage | 2.4^(n−1) | ×1 | ×2.4 | ×5.76 | ×13.8 | ×33.2 |
 | Mob speed | 1 + 0.03 × (n−1) | ×1.00 | ×1.03 | ×1.06 | ×1.09 | ×1.12 |
 | Ember reward multiplier (`REWARD_MULTIPLIER`) | table (was 2.2^(n−1) = ×1 / ×2.2 / ×4.84 / ×10.648 / ×23.4256) | ×1.6 | ×2.9 | ×4.1 | ×5.8 | ×7.9 |
 
 Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) are clamped to Stage 5 on load; per-stage progress above 5 is kept for the later update.
 
-**Per-wave enemy scaling (all stages).** Base HP `6 × (1 + 0.22(w−1)) × 1.00099^(w−1)` and base damage `4 × (1 + 0.12(w−1)) × 1.00087^(w−1)`, multiplied by the stage's ×56^(n−1) HP and ×68^(n−1) damage. Bosses add ×60 × (1 + w/100) HP. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN. Boss values at wave 20,000 (code-computed): see `StageScalingCeilingTest`; a Stage 25 boss is about 1e59 HP / 1e56 damage and a Stage 5 boss about 1e24 HP.
+**Per-wave enemy scaling (all stages).** Base HP `6 × w^0.566 × 1.00002^(w−1)` and base damage `4 × w^0.612 × 1.00002^(w−1)` (then ×0.12 enemy damage scale), multiplied by the stage's ×3^(n−1) HP and ×2.4^(n−1) damage. Bosses have ×30 × (1 + w/100) HP (≈ ×6,000 at wave 20,000) with a 50% shield, and ×25 damage. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN.
+
+Anchor: the Stage 25 wave 20,000 boss has about 4.1 quintillion HP (plus the 50% shield) and hits for about 10 trillion, so a fully researched tower (~207 trillion damage per shot before crits and Ultimate Weapons, ~20.5 quadrillion health) needs about 30,000 hits (~20 seconds at 1,500 shots/s) and takes about 1/2000 of its health per boss hit before Barrier and Plating. `StageScalingCeilingTest` checks this.
+
+| Boss at wave 20,000 | Stage 1 | Stage 5 | Stage 10 | Stage 25 |
+|---|---|---|---|---|
+| Health | 14.7 million | 1.19 billion | 289 billion | 4.1 quintillion |
+| Damage per hit | 7,680 | 255 thousand | 20.3 million | 10.2 trillion |
+
+All 25 planned stages are defined by these formulas (`StageDefinitions.planned(n)`); 5 are released.
 
 **Milestone rewards (per stage).** There are 11 milestones per stage, at these fractions of the stage's final-milestone wave (20,000): 0.1%, 0.25%, 0.5%, 1%, 2.5%, 5%, 10%, 25%, 50%, 75% and 100%. On every stage that's waves 20, 50, 100, 200, 500, 1,000, 2,000, 5,000, 10,000, 15,000 and **20,000**. The 20,000 milestone completes that stage's rewards; the run keeps going afterwards with no wave limit.
 
@@ -776,7 +793,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - the enemy pool per Emberforge level at the boundaries 0/1/1000/1001/3000/3001/5000/5001, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
 - the Spiral Boss being bigger than the largest normal mob (any size tier), slower and tankier, and its reward going into the banked Ember
 - Research tab (Mastery): locked until all workshop upgrades are maxed at their base cap (with progress text), fake-clock timers and its own 2 slots, Mastery effects applied in the damage / health / crit / Barrier / Plating / Ember / cash / interest / degrade pipelines with ceilings kept, costs monotonic and finite
-- stages: exactly 5 stages with the formula values, saves above Stage 5 clamping to 5, Stage 2 unlocking after clearing 500, every stage completing its rewards at the wave-20,000 final milestone with endless waves after it (no cap), `StageScalingCeilingTest` (Stage 25 wave 20,000 boss about 1e59 HP / 1e56 damage, Stage 5 about 1e24 HP, finite values at wave 100,000 and beyond), milestones paid once along the way, stage multipliers
+- stages: exactly 5 stages with the formula values, saves above Stage 5 clamping to 5, Stage 2 unlocking after clearing 100 (unlock waves 100 / 200 / 300 / 1,000 for all 25 planned stages), every stage completing its rewards at the wave-20,000 final milestone with endless waves after it (no cap), `StageScalingCeilingTest` (Stage 25 wave 20,000 boss takes a fully researched tower about 30,000 hits; fully researched damage / health / plating / crit / super crit ≈ 2.07e14 / 2.05e16 / 6e12 / ×50 / ×10; finite values at wave 100,000 and beyond), milestones paid once along the way, stage multipliers
 - save migration v1 → v2, v2 → v3 (old six workshop stats into the new tabs), v3 → v4 (Shield renames, clamping to new max levels), clamp-on-load and v1 → current
 - Workshop tabs: ASSAULT 20, SHIELD 19, LEDGER 16 (the third tab stays named LEDGER), no retired labels, cost curves monotonic and finite to max and to the Research Bay effective cap, L0 of split/new upgrades equals previous behaviour, every upgrade has a matching 10-level Research Bay Extension that raises the cap, v10 merging bounty+cores into Ember 1:1 and renaming diamonds→gems, stones→mithril (old JSON keys still load)
 - permanent + in-run levels stacking, gates and max level in-run, permanent Ember purchases
@@ -785,7 +802,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - Ember Gain in the Ember pipeline and Tribute in the cash pipeline
 - Last Stand (0 at L0, ~30% at max, leaves 1% HP), the Fortification absorbing damage before the tower, Plating floor and Counterfire, Max Recovery capping Recovery
 - Assault max levels and caps (Damage 10,000, Fire Rate 1000 = 1000/s, Range 90 = 1.0 × worldH (0.25 × worldH at L0), Chain Barrage 49 = 50 targets, Bounce Shot 60, Super Crit 95); Ember Gain 1000 = ×100; retired lines (Crit Chance, Crit Factor, Multishot, Rapid Fire, Rend Armor, Bounce Shot, Super Crit) still load and apply, exact cost curves below the softening thresholds, batched fire above 60/s
-- Hull Integrity (20× Damage through L9990, last-ten jumps to ≈1.90e59 at L10,000, then Damage-rate extensions) and Damage (1.3.19 formula `10*(1+0.25L)*1.012^L` at every level, ≈1.60e56 at L10,000), Core Repair (= 1% of Hull Integrity at the same level, scaled by research, capped at 2.8% of max HP/s in stats and in the engine) and Plating (~2.15e7 at L6000) curves: monotonic, finite to L10,000 (and at extension levels), finite costs
+- Hull Integrity (bent curve, ≈995M at L10,000) and Damage (bent curve, ≈10.0M at L10,000), Extensions ×2 at L11,000, Core Repair (= 1% of Hull Integrity at the same level, scaled by research, capped at 2.8% of max HP/s in stats and in the engine) and Plating (1e10 at L10,000, ~6e12 fully researched) curves: monotonic, finite to L10,000 (and at extension levels), finite costs
 - no retired Shield label in any upgrade label, description, value text or research name
 - number formatting (K/M/B/T/aa…/zz, rounding edges, ∞)
 - boss reward scaling

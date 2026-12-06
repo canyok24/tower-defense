@@ -51,7 +51,7 @@ object MobProfiles {
         MobShape.CLOVER -> MobProfile(8.0, 3.0, 0.08f, Movement.DASH_PAUSE, splits = true, bounty = 5.0, radius = 0.042f)
         MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.STRAIGHT, regen = 0.04, bounty = 5.0, radius = 0.042f)
         MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.STRAIGHT, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = 0.05f)
-        MobShape.SPIRAL -> MobProfile(60.0, 25.0, 0.025f, Movement.STRAIGHT, shield = 0.5, bounty = 0.0, radius = 0.11f)
+        MobShape.SPIRAL -> MobProfile(30.0, 25.0, 0.025f, Movement.STRAIGHT, shield = 0.5, bounty = 0.0, radius = 0.11f)
     }
 }
 
@@ -72,31 +72,37 @@ object WaveRules {
 
     fun mobCount(wave: Int): Int = (8 + wave * 1.1).toInt().coerceAtMost(70)
 
-    /** Per-wave exponential growth of enemy HP (stage multipliers are applied separately by StageDefinitions). */
-    const val HP_GROWTH = 1.00099
-    /** Per-wave exponential growth of enemy damage. */
-    const val DAMAGE_GROWTH = 1.00087
+    /** Wave exponent of enemy HP (w^0.566). */
+    const val HP_WAVE_EXPONENT = 0.566
+    /** Wave exponent of enemy damage (w^0.612). */
+    const val DAMAGE_WAVE_EXPONENT = 0.612
+    /** Mild per-wave exponential on both, so endless play past wave 20,000 keeps climbing. */
+    const val HP_GROWTH = 1.00002
+    const val DAMAGE_GROWTH = 1.00002
+    /** Boss HP = hpScale x 30 (Spiral profile) x (1 + w/100): about x6,000 at wave 20,000. */
+    const val BOSS_HP_WAVE_DIVISOR = 100.0
 
     /**
-     * Baseline HP for an "ellipse" at [wave]:
-     *   6 x (1 + 0.22(w-1)) x 1.00099^(w-1)
-     * There is no cap: the formula keeps going past a stage's wave-20,000 final milestone. Doubles
-     * overflow near wave ~700,000; the result is clamped at [Double.MAX_VALUE] (never Infinity or NaN)
-     * so endless runs stay stable.
+     * Baseline HP for an "ellipse" at [wave] (stage multipliers are applied by StageDefinitions):
+     *   6 x w^0.566 x 1.00002^(w-1)
+     * Wave 1 = 6 (same as before); wave 100 ~ 82; wave 20,000 ~ 2,430. There is no cap: the formula keeps
+     * going past a stage's wave-20,000 final milestone and is clamped at [Double.MAX_VALUE] (never Infinity
+     * or NaN) so endless runs stay stable.
      */
     fun hpScale(wave: Int): Double {
-        val w = (wave - 1).coerceAtLeast(0)
-        return finite(6.0 * (1 + 0.22 * w) * HP_GROWTH.pow(w))
+        val w = wave.coerceAtLeast(1)
+        return finite(6.0 * w.toDouble().pow(HP_WAVE_EXPONENT) * HP_GROWTH.pow(w - 1.0))
     }
 
+    /** Baseline contact damage for an "ellipse" at [wave]: 4 x w^0.612 x 1.00002^(w-1); clamped finite. */
     fun damageScale(wave: Int): Double {
-        val w = (wave - 1).coerceAtLeast(0)
-        return finite(4.0 * (1 + 0.12 * w) * DAMAGE_GROWTH.pow(w))
+        val w = wave.coerceAtLeast(1)
+        return finite(4.0 * w.toDouble().pow(DAMAGE_WAVE_EXPONENT) * DAMAGE_GROWTH.pow(w - 1.0))
     }
 
     /** Boss health at [wave] on a stage with HP multiplier [stageHpMult] (Spiral Boss profile x (1 + w/100)); finite. */
     fun bossHealth(wave: Int, stageHpMult: Double): Double =
-        finite(hpScale(wave) * MobProfiles.of(MobShape.SPIRAL).hp * stageHpMult * (1 + wave / 100.0))
+        finite(hpScale(wave) * MobProfiles.of(MobShape.SPIRAL).hp * stageHpMult * (1 + wave / BOSS_HP_WAVE_DIVISOR))
 
     /** Boss contact damage at [wave] on a stage with damage multiplier [stageDamageMult]; finite. */
     fun bossDamage(wave: Int, stageDamageMult: Double, enemyDamageScale: Double): Double =

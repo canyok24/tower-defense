@@ -10,19 +10,19 @@ class StageTest {
     @Test fun tableShape() {
         assertEquals(5, StageDefinitions.ALL.size)
         assertEquals(5, StageDefinitions.STAGE_COUNT)
-        assertEquals(listOf(0, 500, 600, 650, 750), StageDefinitions.ALL.map { it.unlockWave })
+        assertEquals(listOf(0, 100, 100, 100, 100), StageDefinitions.ALL.map { it.unlockWave })
         assertEquals(listOf(20_000, 20_000, 20_000, 20_000, 20_000), StageDefinitions.ALL.map { it.fullRewardWave })
         assertEquals(listOf(1.6, 2.9, 4.1, 5.8, 7.9), StageDefinitions.ALL.map { it.bountyMult })
         assertEquals(doubleArrayOf(1.6, 2.9, 4.1, 5.8, 7.9).toList(), StageDefinitions.REWARD_MULTIPLIER.toList())
         for (d in StageDefinitions.ALL) {
             assertEquals(StageDefinitions.rewardMultiplier(d.number), d.bountyMult, 0.0)
             assertEquals("Reward multiplier ×%.1f".format(Locale.US, d.bountyMult), StageDefinitions.rewardMultiplierLabel(d.number))
-            assertEquals(Math.pow(56.0, d.number - 1.0), d.hpMult, 1e-9 * d.hpMult)
-            assertEquals(Math.pow(68.0, d.number - 1.0), d.damageMult, 1e-9 * d.damageMult); assertEquals(1 + 0.03 * (d.number - 1), d.speedMult, 1e-9)
+            assertEquals(Math.pow(3.0, d.number - 1.0), d.hpMult, 1e-9 * d.hpMult)
+            assertEquals(Math.pow(2.4, d.number - 1.0), d.damageMult, 1e-9 * d.damageMult); assertEquals(1 + 0.03 * (d.number - 1), d.speedMult, 1e-9)
         }
         val s1 = StageDefinitions.get(1); val s2 = StageDefinitions.get(2)
         assertEquals(20_000, s1.fullRewardWave)
-        assertEquals(500, s2.unlockWave)
+        assertEquals(100, s2.unlockWave)
         assertEquals(20_000, s1.milestones.last().wave)
         for (i in 1 until StageDefinitions.STAGE_COUNT) {
             val a = StageDefinitions.ALL[i - 1]; val b = StageDefinitions.ALL[i]
@@ -35,16 +35,31 @@ class StageTest {
         }
     }
 
-    @Test fun stage2UnlocksAfterClearing500InStage1() {
+    @Test fun stage2UnlocksAfterClearing100InStage1() {
         val s = SaveData()
         assertTrue(Stages.isUnlocked(s, 1)); assertFalse(Stages.isUnlocked(s, 2))
-        RunRewards.applyRunEnd(s, waveReached = 500, stage = 1)  // died on 500 -> cleared 499
+        RunRewards.applyRunEnd(s, waveReached = 100, stage = 1)  // died on 100 -> cleared 99
         assertFalse(Stages.isUnlocked(s, 2))
-        RunRewards.applyRunEnd(s, waveReached = 501, stage = 1)  // cleared 500
+        RunRewards.applyRunEnd(s, waveReached = 101, stage = 1)  // cleared 100
         assertTrue(Stages.isUnlocked(s, 2)); assertFalse(Stages.isUnlocked(s, 3))
         assertEquals(2, Stages.highestUnlocked(s))
+        // Clearing wave 100 on stage 2 opens stage 3 (stages 1-10 all need wave 100).
+        RunRewards.applyRunEnd(s, waveReached = 101, stage = 2)
+        assertTrue(Stages.isUnlocked(s, 3))
         assertTrue(Stages.isUnlocked(s, 5, bypass = true)); assertFalse(Stages.isUnlocked(s, 6, bypass = true))
         assertEquals(5, Stages.highestUnlocked(s, bypass = true))
+    }
+
+    @Test fun unlockWavesForAllTwentyFivePlannedStages() {
+        val expected = listOf(0) + List(10) { 100 } + List(5) { 200 } + List(5) { 300 } + List(4) { 1_000 }
+        assertEquals(25, StageDefinitions.PLANNED_STAGE_COUNT)
+        assertEquals(expected, (1..25).map { StageDefinitions.planned(it).unlockWave })
+        for (n in 1..10) assertEquals(100, StageDefinitions.waveToUnlockNext(n))
+        for (n in 11..15) assertEquals(200, StageDefinitions.waveToUnlockNext(n))
+        for (n in 16..20) assertEquals(300, StageDefinitions.waveToUnlockNext(n))
+        for (n in 21..25) assertEquals(1_000, StageDefinitions.waveToUnlockNext(n))
+        for (n in 1..25) assertEquals(20_000, StageDefinitions.planned(n).fullRewardWave)
+        assertEquals(5, StageDefinitions.STAGE_COUNT)
     }
 
     @Test fun stageRewardsCompleteAtFinalMilestone20000() {

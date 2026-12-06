@@ -51,7 +51,7 @@ class EnhancementMultiplierTest {
         assertEquals(a.damage * enh100, b.damage, a.damage * 1e-9)
         assertEquals(a.maxHealth * enh100, b.maxHealth, a.maxHealth * 1e-9)
         assertEquals(a.critChance * enh100, b.critChance, a.critChance * 1e-9)
-        assertEquals(1 + (a.critFactor - 1) * enh100, b.critFactor, 1e-9)
+        assertEquals(a.critFactor, b.critFactor, 1e-9)   // 1.3.24: Emberforge no longer scales crit factors
         assertEquals(a.damagePerMeter * enh100, b.damagePerMeter, a.damagePerMeter * 1e-9)
         // derived from damage
         assertEquals(a.orbDamage * enh100, b.orbDamage, a.orbDamage * 1e-9)

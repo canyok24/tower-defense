@@ -58,6 +58,15 @@ data class TowerStats(
         const val RAPID_FIRE_SECONDS = 2f
         /** Tower fire-rate ceiling after research and Fire Rate extensions (workshop alone reaches 1000/s). */
         const val MAX_FIRE_RATE = 1500.0
+        /**
+         * 1.3.24 crit tuning (Emberforge no longer scales crit factors). Fully researched:
+         * crit = (1.5 + 0.15 x 50) x 1.026^40 x 2 (Mastery) ~ x50; super crit = 1 + (2.75 x 2 - 1) x 2 = x10.
+         * Retired legacy crit levels are clamped to the same ceilings.
+         */
+        const val ADV_CRIT_FACTOR_STEP = 1.026
+        const val SUPER_CRIT_PERK_STEP = 0.035
+        const val MAX_CRIT_FACTOR = 50.0
+        const val MAX_SUPER_CRIT_FACTOR = 10.0
 
         /**
          * Resolution: workshop level = permanent + [runLevels] (in-run, indexed by
@@ -68,8 +77,8 @@ data class TowerStats(
          *    amounts, interest cap, …) are multiplied by [enh]
          *  - percent / chance bonuses are multiplied by [enh] then clamped to their
          *    existing caps
-         *  - factors that start at 1 (Ember Gain, Tribute, Rapid Fire multiplier,
-         *    crit / super-crit factors) scale the bonus part: 1 + (v − 1) × enh
+         *  - factors that start at 1 (Ember Gain, Tribute, Rapid Fire multiplier) scale the
+         *    bonus part: 1 + (v − 1) × enh. Crit and super-crit factors are NOT scaled (1.3.24).
          *  - counts and geometry (orb/bounce/target counts, radii, range, periods,
          *    projectile speed, fire-rate cap, knockback distance) stay unscaled
          *
@@ -105,11 +114,12 @@ data class TowerStats(
                 (1 + 0.04 * p(DiamondPerk.MULT_CRIT_RATE)) + 0.005 * p(DiamondPerk.ADV_CRIT_RATE) +
                 m(Mastery.CRIT_CHANCE_MASTERY)
             val rawCritFactor = (Upgrade.CRIT_FACTOR.value(lv(Upgrade.CRIT_FACTOR)) +
-                0.15 * p(DiamondPerk.CRIT_FACTOR)) * 1.05.pow(p(DiamondPerk.ADV_CRIT_FACTOR)) *
+                0.15 * p(DiamondPerk.CRIT_FACTOR)) * ADV_CRIT_FACTOR_STEP.pow(p(DiamondPerk.ADV_CRIT_FACTOR)) *
                 (1 + m(Mastery.CRIT_FACTOR_MASTERY))
             val sc = p(DiamondPerk.SUPER_CRITS)
             val perkSuperChance = chance((0.01 * sc).coerceAtMost(EnhancementCaps.SUPER_CRIT_PERK_CHANCE), EnhancementCaps.SUPER_CRIT_PERK_CHANCE)
-            val perkSuperFactor = if (sc > 0) 1 + (1.0 + 0.25 * sc) * enh else 1.0
+            // 1.3.24: Emberforge no longer multiplies crit or super-crit factors.
+            val perkSuperFactor = 1.0 + SUPER_CRIT_PERK_STEP * sc
             fun v(u: Upgrade) = WorkshopLabs.extendedValue(u, lv(u))
             fun s2(u: Upgrade) = WorkshopLabs.extendedSecondary(u, lv(u))
             fun mx(a: Double, b: Double) = kotlin.math.max(a, b)
@@ -117,7 +127,7 @@ data class TowerStats(
             val wsSuperChance = chance(WorkshopLabs.extendedValue(Upgrade.SUPER_CRIT, wsl), EnhancementCaps.SUPER_CRIT_CHANCE)
             val legacySurge = if (wsl > 0) WorkshopLabs.extendedSecondary(Upgrade.SUPER_CRIT, wsl) else 1.0
             val critSurge = WorkshopLabs.extendedValue(Upgrade.CRIT_SURGE, lv(Upgrade.CRIT_SURGE))
-            val wsSuperFactor = 1 + (mx(legacySurge, critSurge) - 1) * enh
+            val wsSuperFactor = mx(legacySurge, critSurge)
             val lightSpeed = r(ResearchProject.LIGHT_SPEED_SHOTS) > 0
             val velocityLvl = r(ResearchProject.PROJECTILE_VELOCITY)
             val velocityToRate = if (lightSpeed) 1 + 0.03 * velocityLvl else 1.0
@@ -135,9 +145,9 @@ data class TowerStats(
                 defenseAbs = mag(v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY))),
                 fireRate = fireRate.coerceAtMost(MAX_FIRE_RATE),
                 critChance = mag(rawCritChance),
-                critFactor = 1 + (rawCritFactor - 1) * enh,
+                critFactor = rawCritFactor.coerceIn(1.0, MAX_CRIT_FACTOR),
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance),
-                superCritFactor = 1 + (perkSuperFactor * wsSuperFactor - 1) * (1 + m(Mastery.SUPER_CRIT_MASTERY)),
+                superCritFactor = (1 + (perkSuperFactor * wsSuperFactor - 1) * (1 + m(Mastery.SUPER_CRIT_MASTERY))).coerceIn(1.0, MAX_SUPER_CRIT_FACTOR),
                 projectileSpeed = if (lightSpeed) Double.POSITIVE_INFINITY
                     else BASE_PROJECTILE_SPEED * ResearchProject.PROJECTILE_VELOCITY.effect(velocityLvl),
                 lightSpeed = lightSpeed,

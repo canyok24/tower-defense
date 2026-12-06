@@ -60,8 +60,8 @@ enum class DiamondPerk(val label: String, val description: String, val maxLevel:
     MULT_CRIT_RATE("Crit Rate Multiplier", "+4% of crit chance per level", 25),
     CRIT_FACTOR("Critical Factor", "+0.15 crit factor per level", 50),
     ADV_CRIT_RATE("Advanced Crit Rate", "+0.5% flat crit chance per level", 40),
-    ADV_CRIT_FACTOR("Advanced Crit Factor", "x1.05 crit factor per level (compounding)", 40),
-    SUPER_CRITS("Super Crits", "Crit-on-crit: +1% chance & +0.25 super factor per level", 50);
+    ADV_CRIT_FACTOR("Advanced Crit Factor", "x1.026 crit factor per level (compounding)", 40),
+    SUPER_CRITS("Super Crits", "Crit-on-crit: +1% chance & +0.035 super factor per level", 50);
 
     /** Gems to buy level [level] + 1. */
     fun cost(level: Int): Long = (5 + 3 * level + 0.15 * level * level).toLong()

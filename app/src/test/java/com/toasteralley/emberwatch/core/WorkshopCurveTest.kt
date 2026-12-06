@@ -6,84 +6,64 @@ import org.junit.Test
 
 class WorkshopCurveTest {
 
-    private fun relD(l: Int) = Upgrade.DAMAGE.value(l) / Upgrade.DAMAGE.value(l - 1)
-    private fun relH(l: Int) = Upgrade.HULL_INTEGRITY.value(l) / Upgrade.HULL_INTEGRITY.value(l - 1)
+    private fun closedDamage(l: Int) = 10.0 * (1 + 0.25 * l) * kotlin.math.exp(kotlin.math.ln(1.012) * l / (1 + l / 529.0))
+    private fun closedHull(l: Int) = 200.0 * (1 + 0.25 * l) * kotlin.math.exp(kotlin.math.ln(1.012) * l / (1 + l / 680.0))
 
-    @Test fun damageUsesThe13019FormulaAtEveryLevel() {
-        for (l in 0..10_000) assertEquals("L$l", Upgrade.legacyDamage(l), Upgrade.DAMAGE.value(l), 0.0)
-        assertEquals(Upgrade.legacyDamage(11_000), Upgrade.DAMAGE.value(11_000), 0.0)
-        assertEquals(Upgrade.legacyDamage(11_000), WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000), 0.0)
+    @Test fun damageUsesTheBentCurveAtEveryLevel() {
+        for (l in 0..10_000) assertEquals("L$l", closedDamage(l), Upgrade.DAMAGE.value(l), closedDamage(l) * 1e-12)
+        assertEquals(10.0, Upgrade.DAMAGE.value(0), 0.0)
+        assertEquals(12.65, Upgrade.DAMAGE.value(1), 0.01)          // same as the old 1.012^L curve
+        assertEquals(709.0, Upgrade.DAMAGE.value(100), 1.0)
+        assertEquals(1.556e5, Upgrade.DAMAGE.value(1_000), 1e3)
     }
 
-    @Test fun hullIsTwentyTimesDamageThroughLevel9990() {
+    @Test fun hullUsesTheBentCurveAtEveryLevel() {
         val u = Upgrade.HULL_INTEGRITY
         assertEquals(200.0, u.value(0), 0.0)
-        for (l in 0..9_990) {
-            val expected = 20.0 * Upgrade.legacyDamage(l)
-            assertEquals("L$l", expected, u.value(l), expected * 1e-12)
-        }
-        assertEquals(20.0 * Upgrade.DAMAGE.value(100), u.value(100), 0.0)
-        assertEquals(17_141.7277809973, u.value(100), 0.01)
-        assertEquals(7.607049126e9, u.value(1_000), 1e7)
-        assertEquals(1.999170452e31, u.value(5_000), 1e23)
-        assertEquals(2.831582778e57, u.value(9_990), 1e49)
+        for (l in 0..10_000) assertEquals("L$l", closedHull(l), u.value(l), closedHull(l) * 1e-12)
+        assertEquals(1.471e4, u.value(100), 10.0)
+        assertEquals(6.274e6, u.value(1_000), 1e4)
     }
 
-    @Test fun damageAtCapIsThe13019Maximum() {
-        val cap = Upgrade.DAMAGE.value(10_000)
-        assertEquals(Upgrade.legacyDamage(10_000), cap, 0.0)
-        assertTrue("cap=$cap", cap > 1.59e56 && cap < 1.61e56)
+    @Test fun workshopMaxIsAboutTenMillionDamageAndOneBillionHealth() {
+        val d = Upgrade.DAMAGE.value(10_000); val h = Upgrade.HULL_INTEGRITY.value(10_000)
+        assertTrue("damage cap $d", d > 0.95e7 && d < 1.05e7)
+        assertTrue("hull cap $h", h > 0.95e9 && h < 1.05e9)
     }
 
     @Test fun bothCurvesAreMonotonicAndFiniteThroughTheCap() {
         var pd = 0.0; var ph = 0.0
-        for (l in 0..10_000) {
-            val d = Upgrade.DAMAGE.value(l); val h = Upgrade.HULL_INTEGRITY.value(l)
+        for (l in 0..11_000) {
+            val d = WorkshopLabs.extendedValue(Upgrade.DAMAGE, l); val h = WorkshopLabs.extendedValue(Upgrade.HULL_INTEGRITY, l)
             assertTrue("damage L$l $d", d.isFinite() && d > pd); pd = d
             assertTrue("hull L$l $h", h.isFinite() && h > ph); ph = h
         }
-        assertTrue(Upgrade.DAMAGE.value(10_000) > 1.59e56 && Upgrade.DAMAGE.value(10_000) < 1.61e56)
-        val hullCap = Upgrade.HULL_INTEGRITY.value(10_000)
-        val expected = 20.0 * Upgrade.legacyDamage(9_990) * Upgrade.hullLastTenProduct(10)
-        assertEquals(expected, hullCap, expected * 1e-12)
-        assertTrue("hullCap=$hullCap", hullCap > 1.89e59 && hullCap < 1.91e59)
         assertTrue(NumberFormat.compact(Upgrade.DAMAGE.value(10_000)).let { it.isNotEmpty() && "inf" !in it })
-        val shown = NumberFormat.compact(hullCap)
-        assertTrue("format $shown", shown.isNotEmpty() && "inf" !in shown.lowercase())
     }
 
-    @Test fun damageFollowsThe13019FormulaGrowth() {
-        for (l in listOf(1, 100, 101, 1000, 5000, 8000, 9990, 10_000, 11_000)) {
-            assertEquals("L$l", Upgrade.legacyDamage(l) / Upgrade.legacyDamage(l - 1), relD(l), 1e-12)
+    @Test fun extensionResearchDoublesTheWorkshopMax() {
+        for (u in listOf(Upgrade.DAMAGE, Upgrade.HULL_INTEGRITY, Upgrade.PLATING)) {
+            val cap = u.value(10_000)
+            assertEquals(u.name, 10_000 + WorkshopLabs.extraLevels(u, WorkshopLabs.lineLevels(u)), 11_000)
+            assertEquals(u.name, 2.0 * cap, WorkshopLabs.extendedValue(u, 11_000), cap * 1e-9)
+            assertTrue(WorkshopLabs.extendedValue(u, 10_500) > cap && WorkshopLabs.extendedValue(u, 10_500) < 2 * cap)
         }
     }
 
-    @Test fun hullTracksDamageUntilTheLastTenJumps() {
-        for (l in listOf(1, 100, 101, 1000, 5000, 8000, 9990)) {
-            assertEquals("L$l", relD(l), relH(l), 1e-12)
+    @Test fun platingIsSmoothAndReachesTenBillionAtTheCap() {
+        val u = Upgrade.PLATING
+        assertEquals(0.0, u.value(0), 0.0)
+        assertEquals(1e10, u.value(10_000), 1e10 * 1e-9)
+        var prev = -1.0
+        for (l in 0..11_000) { val v = WorkshopLabs.extendedValue(u, l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
+        // Fully researched (extension x2, Plating Mastery x2, Emberforge x150) is about 6 trillion.
+        val s = SaveData().apply {
+            workshop[u.name] = 11_000; research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+            masteries[Mastery.PLATING_MASTERY.name] = Mastery.PLATING_MASTERY.maxLevel
+            enhancement = Enhancement.ENHANCEMENT_CAP; research[ResearchProject.EMBERFORGE_EXT.name] = ResearchProject.EMBERFORGE_EXT.maxLevel
         }
-        assertEquals(1.10, relH(9991), 1e-12)
-        assertEquals(2.00, relH(10_000), 1e-12)
-        for (l in 9991..10_000) assertEquals("L$l", 1.0 + 0.10 * (l - 9990), relH(l), 1e-12)
-        val cap = Upgrade.HULL_INTEGRITY.value(10_000)
-        val fromFlat = 20.0 * Upgrade.legacyDamage(9_990) * Upgrade.hullLastTenProduct(10)
-        assertEquals(fromFlat, cap, fromFlat * 1e-12)
-        assertEquals(1.898413643e59, cap, 1e51)
-    }
-
-    @Test fun extensionLevelsContinueTheLiveFormulas() {
-        // Damage keeps the 1.3.19 closed form past the cap.
-        assertEquals(Upgrade.legacyDamage(10_001), Upgrade.DAMAGE.value(10_001), 0.0)
-        assertEquals(Upgrade.legacyDamage(11_000), WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000), 0.0)
-        // Hull Integrity keeps the L10,000 last-ten spike and then follows Damage's growth.
-        val hCap = Upgrade.HULL_INTEGRITY.value(10_000)
-        val hNext = hCap * Upgrade.legacyDamage(10_001) / Upgrade.legacyDamage(10_000)
-        assertEquals(hNext, Upgrade.HULL_INTEGRITY.value(10_001), hNext * 1e-12)
-        val hExt = WorkshopLabs.extendedValue(Upgrade.HULL_INTEGRITY, 11_000)
-        val expected = hCap * Upgrade.legacyDamage(11_000) / Upgrade.legacyDamage(10_000)
-        assertEquals(expected, hExt, expected * 1e-12)
-        assertTrue(hExt.isFinite() && hExt > hCap)
-        assertEquals(relD(10_001), relH(10_001), 1e-12)
+        val abs = TowerStats.resolve(s).defenseAbs
+        assertTrue("plating $abs", abs > 5.5e12 && abs < 6.5e12)
     }
 
     @Test fun inRunLevelsUseTheSameValueFunction() {

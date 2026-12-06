@@ -154,8 +154,8 @@ class WorkshopTest {
         val u = Upgrade.HULL_INTEGRITY
         assertEquals(10_000, u.maxLevel)
         assertEquals(200.0, u.value(0), 0.0)
-        assertEquals(20.0 * Upgrade.legacyDamage(100), u.value(100), 0.0)
-        assertEquals(17_141.7277809973, u.value(100), 0.01)
+        assertEquals(Upgrade.hullIntegrity(100), u.value(100), 0.0)
+        assertEquals(1.471e4, u.value(100), 10.0)
         var prev = -1.0
         for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue("L$l $v", v > prev && v.isFinite()); prev = v }
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
@@ -205,7 +205,8 @@ class WorkshopTest {
         val u = Upgrade.PLATING
         assertEquals(10_000, u.maxLevel)
         assertEquals(0.0, u.value(0), 0.0)
-        assertEquals(2.15e7, u.value(6000), 2.15e7 * 0.05)
+        assertEquals(8.5e6, u.value(6000), 8.5e6 * 0.05)
+        assertEquals(1e10, u.value(10_000), 1e10 * 1e-9)
         var prev = -1.0
         for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
         fun rel(l: Int) = u.value(l + 1) / u.value(l)

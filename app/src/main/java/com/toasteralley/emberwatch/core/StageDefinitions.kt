@@ -1,7 +1,6 @@
 package com.toasteralley.emberwatch.core
 
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import java.util.Locale
 
 /** Reward granted the first time a stage's best wave reaches a milestone. */
@@ -35,9 +34,11 @@ data class StageDef(
 /**
  * THE stage table. All stage tuning lives here.
  *
- *  unlockWave(n)     = 500 x 1.15^(n-2), rounded to 50       (stage 2: 500, 3: 600, 4: 650, 5: 750)
+ *  unlockWave(n)     = waveToUnlockNext(n-1): 100 on stages 1-10, 200 on 11-15, 300 on 16-20, 1,000 on 21-25
  *  fullRewardWave(n) = 20,000 for every stage (the FINAL MILESTONE; waves continue endlessly after it)
- *  hpMult(n)         = 56^(n-1)      damageMult(n) = 68^(n-1)   (stage 25 wave 20,000: ~1e59 HP, ~1e56 damage)
+ *  hpMult(n)         = 3^(n-1)       damageMult(n) = 2.4^(n-1)
+ *  Anchor: the stage 25 wave-20,000 boss (~4.1e18 HP + 50% shield) takes a fully researched tower
+ *  (~2.1e14 damage per shot, before crits and Ultimate Weapons) about 30,000 hits (~20 s at 1,500/s).
  *  speedMult(n)      = 1 + 0.03 x (n-1)                      (stage 5: x1.12)
  *  bountyMult(n)       = REWARD_MULTIPLIER[n-1]                 (1.6, 2.9, 4.1, 5.8, 7.9)
  *
@@ -75,24 +76,37 @@ object StageDefinitions {
     /** Final milestone wave of EVERY stage. Waves continue endlessly after it. */
     const val FINAL_MILESTONE_WAVE = 20_000
     /** Enemy HP multiplier per stage step (stage n = HP_STAGE_STEP^(n-1)). */
-    const val HP_STAGE_STEP = 56.0
-    /** Enemy damage multiplier per stage step. */
-    const val DAMAGE_STAGE_STEP = 68.0
-    const val STAGE_2_UNLOCK_WAVE = 500
+    const val HP_STAGE_STEP = 3.0
+    /** Enemy damage multiplier per stage step (smaller than HP so enemy damage still grows within a stage). */
+    const val DAMAGE_STAGE_STEP = 2.4
+
+    /**
+     * Best cleared wave needed on stage n to open stage n+1 (n = 1..25; stage 25 is the last):
+     * stages 1-10: 100, stages 11-15: 200, stages 16-20: 300, stages 21-25: 1,000.
+     */
+    fun waveToUnlockNext(stage: Int): Int = when {
+        stage <= 10 -> 100
+        stage <= 15 -> 200
+        stage <= 20 -> 300
+        else -> 1_000
+    }
 
     private val MILESTONE_FRACTIONS = intArrayOf(10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 7500, 10000)
     private val BASE_DIAMONDS = longArrayOf(10, 15, 25, 40, 60, 100, 150, 250, 400, 500, 1000)
     private val BASE_EMBER = longArrayOf(2, 4, 6, 10, 20, 35, 50, 80, 120, 160, 300)
     private val BOUNTY_BONUS = doubleArrayOf(0.0, 0.0, 0.0, 0.01, 0.01, 0.01, 0.02, 0.02, 0.02, 0.02, 0.03)
 
-    private fun round50(v: Double) = ((v / 50).roundToInt() * 50).coerceAtLeast(50)
+    /** Stage data for any of the [PLANNED_STAGE_COUNT] planned stages (only [STAGE_COUNT] are released). */
+    fun planned(n: Int): StageDef = build(n.coerceIn(1, PLANNED_STAGE_COUNT))
 
-    val ALL: List<StageDef> = (1..STAGE_COUNT).map { n ->
+    val ALL: List<StageDef> = (1..STAGE_COUNT).map { build(it) }
+
+    private fun build(n: Int): StageDef = run {
         val full = FINAL_MILESTONE_WAVE
         val scale = 1 + 0.5 * (n - 1)
         StageDef(
             number = n,
-            unlockWave = if (n == 1) 0 else round50(STAGE_2_UNLOCK_WAVE * 1.15.pow(n - 2)),
+            unlockWave = if (n == 1) 0 else waveToUnlockNext(n - 1),
             fullRewardWave = full,
             hpMult = HP_STAGE_STEP.pow(n - 1),
             damageMult = DAMAGE_STAGE_STEP.pow(n - 1),
