@@ -299,50 +299,39 @@ enum class Upgrade(
         /** Live Workshop Damage formula (unchanged from 1.3.19), including extension levels past 10,000. */
         fun legacyDamage(l: Int): Double = 10.0 * (1 + 0.25 * l) * 1.012.pow(l)
 
-        /** 1.3.19 Hull Integrity curve, kept for comparison only. Health no longer uses this as a floor. */
-        fun legacyHullIntegrity(l: Int): Double {
-            val poly = 12.0 * (1 + l / 10.0).pow(3)
-            val over = ((l - HULL_KICK_FROM) / 1000.0).coerceAtLeast(0.0)
-            return poly * kotlin.math.exp(HULL_KICKER * over * over)
-        }
-        const val HULL_KICK_FROM = 7000
-        const val HULL_KICKER = 1.13
         const val CURVE_CAP = 10_000
-        const val HULL_BASE = 12.0
-        /** Compounding per-level health gain for L1..L100. L100 = 12 × 1.017^100 ≈ 64.8. */
-        const val HULL_EARLY_RATE = 0.017
+        /** Last Workshop level that stays a flat 20× Damage; L9991..L10000 apply the last-ten jumps. */
+        const val HULL_FLAT_THROUGH = 9_990
+        /**
+         * Product of the last-ten health jumps: ×1.1 × 1.2 × … × 2.0 = 20! / (10! × 10^10).
+         * Applied on top of 20× Damage(9990) to reach L10,000.
+         */
+        const val HULL_LAST_TEN_PRODUCT = 67.04425728
 
         /**
-         * Multiplier on Hull Integrity's L101..L9990 (and extension) rates only; last-10 jumps
-         * stay unscaled. Solved so [hullIntegrity](10,000) matches [legacyHullIntegrity](10,000)
-         * ≈ 3.142e14.
+         * Cumulative product of ×(1 + 0.1j) for j = 1..[jumps] (the L9991..L10000 jumps).
          */
-        const val HULL_CURVE_SCALE = 0.096787611
+        fun hullLastTenProduct(jumps: Int): Double {
+            val n = jumps.coerceIn(0, 10)
+            var p = 1.0
+            for (j in 1..n) p *= 1.0 + 0.1 * j
+            return p
+        }
 
-        fun hullEarly(l: Int): Double = HULL_BASE * (1.0 + HULL_EARLY_RATE).pow(l.coerceAtLeast(0))
-
-        val HULL_CURVE = WorkshopGrowth(
-            earlyThrough = 100,
-            earlyAt = ::hullEarly,
-            tiers = listOf(
-                WorkshopRateTier(500, 1.8),
-                WorkshopRateTier(1500, 1.9),
-                WorkshopRateTier(2100, 2.0),
-                WorkshopRateTier(3000, 2.1),
-                WorkshopRateTier(5000, 2.2),
-                WorkshopRateTier(8000, 2.6),
-            ),
-            rampTo = 9990,
-            rampStartPct = 3.5,
-            rampEndPct = 4.5,
-            cap = CURVE_CAP,
-            lastStepPct = 10.0,
-            scale = HULL_CURVE_SCALE,
-            floorAt = null,
-        )
-
-        fun hullGain(l: Int): Double = HULL_CURVE.gain(l)
-        fun hullIntegrity(l: Int): Double = HULL_CURVE.value(l)
+        /**
+         * Live Hull Integrity: 20 × Damage(L) through L9990, then the last-ten jumps on top
+         * of 20 × Damage(9990). Extension levels past 10,000 keep the L10,000 spike and
+         * then follow Damage's growth (so health stays monotonic and finite).
+         */
+        fun hullIntegrity(l: Int): Double {
+            val n = l.coerceAtLeast(0)
+            val base = 20.0 * legacyDamage(HULL_FLAT_THROUGH)
+            return when {
+                n <= HULL_FLAT_THROUGH -> 20.0 * legacyDamage(n)
+                n <= CURVE_CAP -> base * hullLastTenProduct(n - HULL_FLAT_THROUGH)
+                else -> base * hullLastTenProduct(10) * legacyDamage(n) / legacyDamage(CURVE_CAP)
+            }
+        }
         /** Core Repair at level L restores this fraction of Hull Integrity(L) per second. */
         const val CORE_REPAIR_FRACTION = 0.01
         /** Effective Core Repair = min(flat HP/s, this x current max health) per second. */

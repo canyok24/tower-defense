@@ -6,7 +6,9 @@ import kotlin.math.pow
 data class WorkshopRateTier(val endLevel: Int, val ratePct: Double)
 
 /**
- * Table-driven workshop growth used by Hull Integrity.
+ * Table-driven workshop growth. Retired from Hull Integrity in 1.3.20
+ * (health is now 20× Damage through L9990, then last-ten jumps); kept as
+ * a utility if another upgrade needs a tiered curve.
  *
  * - Levels 0..[earlyThrough] use [earlyAt] directly (not scaled).
  * - Then constant-rate [tiers], then a linear percent ramp through [rampTo], then

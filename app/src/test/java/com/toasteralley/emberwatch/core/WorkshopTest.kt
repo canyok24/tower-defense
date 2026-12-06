@@ -153,11 +153,11 @@ class WorkshopTest {
     @Test fun hullIntegrityCurve() {
         val u = Upgrade.HULL_INTEGRITY
         assertEquals(10_000, u.maxLevel)
-        assertEquals(12.0, u.value(0), 1e-12)
-        assertEquals(Upgrade.hullEarly(100), u.value(100), 0.0)
-        assertEquals(12 * Math.pow(1.017, 100.0), u.value(100), 1e-9)
+        assertEquals(200.0, u.value(0), 0.0)
+        assertEquals(20.0 * Upgrade.legacyDamage(100), u.value(100), 0.0)
+        assertEquals(17_141.7277809973, u.value(100), 0.01)
         var prev = -1.0
-        for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
+        for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue("L$l $v", v > prev && v.isFinite()); prev = v }
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(20 * Math.pow(1.13, 5000.0)), u.emberCost(5000), 0.0)
         // Hull Integrity Research still composes multiplicatively
