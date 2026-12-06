@@ -76,7 +76,7 @@ data class TowerStats(
          * Damage-derived values (orb / shock / mine / wall HP, ultimate damage) inherit
          * enhancement from [damage] / [maxHealth] and are not multiplied again.
          */
-        fun resolve(save: SaveData, runLevels: IntArray? = null): TowerStats {
+        fun resolve(save: SaveData, runLevels: IntArray? = null, worldH: Float = GameEngine.DEFAULT_WORLD_H): TowerStats {
             fun lv(u: Upgrade) = (save.level(u) + (runLevels?.get(u.ordinal) ?: 0)).coerceAtMost(WorkshopLabs.effectiveMax(u, save))
             val enh = Enhancement.multiplier(save.enhancement)
             val p = { d: DiamondPerk -> save.level(d) }
@@ -125,8 +125,9 @@ data class TowerStats(
                 ResearchProject.LAB_ATTACK_SPEED.effect(r(ResearchProject.LAB_ATTACK_SPEED)) * velocityToRate *
                 (1 + m(Mastery.ATTACK_SPEED_MASTERY)) * od(ResearchProject.OD_FIRE_RATE)
             val odRange = od(ResearchProject.OD_RANGE)
-            val baseRange = v(Upgrade.RANGE)
-            val range = if (odRange == 1.0) baseRange else (baseRange * odRange).coerceAtMost(maxOf(baseRange, MAX_RANGE))
+            val baseRange = GameEngine.rangeRadius(lv(Upgrade.RANGE), worldH)
+            val cover = GameEngine.fieldCoverRange(worldH)
+            val range = if (odRange == 1.0) baseRange else (baseRange * odRange).coerceAtMost(maxOf(baseRange, cover))
             return TowerStats(
                 maxHealth = health,
                 damage = dmg,
@@ -153,9 +154,9 @@ data class TowerStats(
                 bounces = mx(s2(Upgrade.BOUNCE_SHOT), v(Upgrade.RICOCHET)).toInt(),
                 bounceRange = v(Upgrade.ECHO_REACH).toFloat(),
                 rendPerHit = chance(v(Upgrade.REND_ARMOR), EnhancementCaps.REND_PER_HIT),
-                rendMax = chance(mx(s2(Upgrade.REND_ARMOR), v(Upgrade.SHRED_ARMOR)), EnhancementCaps.REND_MAX),
-                splashChance = chance(v(Upgrade.SPLASH), EnhancementCaps.SPLASH_CHANCE),
-                splashPortion = chance(s2(Upgrade.SPLASH), EnhancementCaps.SPLASH_PORTION),
+                rendMax = mag(mx(s2(Upgrade.REND_ARMOR), v(Upgrade.SHRED_ARMOR))),
+                splashChance = mag(v(Upgrade.SPLASH)),
+                splashPortion = mag(s2(Upgrade.SPLASH)),
                 splashRadius = (0.12 + 0.002 * lv(Upgrade.SPLASH)).toFloat(),
                 trueDamage = chance(v(Upgrade.TRUE_DAMAGE), EnhancementCaps.TRUE_DAMAGE),
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
@@ -209,8 +210,6 @@ object EnhancementCaps {
     const val MULTISHOT_CHANCE = 0.5
     const val RAPID_CHANCE = 0.25
     const val BOUNCE_CHANCE = 0.5
-    const val SPLASH_CHANCE = 1.0
-    const val SPLASH_PORTION = 1.0
     const val TRUE_DAMAGE = 1.0
     const val REND_PER_HIT = 0.2
     const val REND_MAX = 2.0

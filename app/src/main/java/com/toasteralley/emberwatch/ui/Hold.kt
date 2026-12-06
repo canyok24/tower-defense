@@ -44,7 +44,7 @@ class HoldTouch(
             repeater.advance(now())
             if (repeater.repeating && before == 0) view.parent?.requestDisallowInterceptTouchEvent(true)
             if (repeater.count > before && repeater.shouldHaptic()) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            if (repeater.active) handler.postDelayed(this, repeater.intervalMs) else finish()
+            if (repeater.active) handler.postDelayed(this, repeater.intervalMs.toLong().coerceAtLeast(1L)) else finish()
         }
     }
     private var ended = true

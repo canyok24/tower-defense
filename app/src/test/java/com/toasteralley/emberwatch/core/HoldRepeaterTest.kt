@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Press-and-hold auto-repeat on upgrade buttons: 250 ms delay, then 50 buys/s (every 20 ms), driven by a fake clock. */
+/** Press-and-hold auto-repeat on upgrade buttons: 250 ms delay, then 50 buys/s (workshop) or 60 buys/s (in-run), driven by a fake clock. */
 class HoldRepeaterTest {
     private class Driver(val results: (Int) -> HoldStep = { HoldStep.CONTINUE }) {
         var t = 0L; val times = ArrayList<Long>()
@@ -16,6 +16,21 @@ class HoldRepeaterTest {
 
     @Test fun constantsMatchTheSpec() {
         assertEquals(250L, HoldRepeater.INITIAL_DELAY_MS); assertEquals(20L, HoldRepeater.INTERVAL_MS)
+        assertEquals(1000.0 / 60.0, HoldRepeater.RUN_INTERVAL_MS, 0.0)
+    }
+
+    @Test fun inRunHoldGoesStraightTo60PerSecond() {
+        val times = ArrayList<Long>()
+        var t = 0L
+        val r = HoldRepeater(intervalMs = HoldRepeater.RUN_INTERVAL_MS) { times += t; HoldStep.CONTINUE }
+        r.press(0)
+        while (t < 249) { t++; r.advance(t) }
+        assertTrue(times.isEmpty())
+        t = 250; r.advance(250); assertEquals(listOf(250L), times)
+        while (t < 1250) { t++; r.advance(t) }
+        assertEquals("60 per second after the 250 ms delay", 61, times.size)
+        // no ramp: the last buy is due at exactly 250 + 60*(1000/60) = 1250
+        assertEquals(1250L, times.last())
     }
 
     @Test fun nothingBeforeTheInitialDelayThenStraightTo50PerSecond() {

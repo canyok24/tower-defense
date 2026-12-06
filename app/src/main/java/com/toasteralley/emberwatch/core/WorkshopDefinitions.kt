@@ -40,7 +40,7 @@ enum class Upgrade(
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
-    RANGE(WorkshopTab.ASSAULT, "Range", "Targeting distance from the tower (cap 2.4 at L90)", 90, 40.0, 1.17, 25.0, 1.20),
+    RANGE(WorkshopTab.ASSAULT, "Range", "Targeting distance from the tower (a quarter of the field at L0, covers the field at L90)", 90, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Multishot", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     RAPID_FIRE(WorkshopTab.ASSAULT, "Rapid Fire", "Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10, retired = true),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Bounce Shot", "Chance a hit bounces to nearby enemies (cap 50%, up to 3 bounces)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
@@ -48,7 +48,7 @@ enum class Upgrade(
     REND_ARMOR(WorkshopTab.ASSAULT, "Rend Armor", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
-    CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Extra targets when Multishot fires", 8, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
+    CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Extra targets when Multishot fires", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
     FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a Rapid Fire burst lasts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "How many times a Bounce Shot can jump", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "How far a Bounce Shot can jump", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
@@ -103,8 +103,19 @@ enum class Upgrade(
     ENEMY_FORCE_SKIP(WorkshopTab.LEDGER, "Enemy Force Skip", "Chance a spawning enemy keeps a lower wave's damage", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     ENEMY_BULK_SKIP(WorkshopTab.LEDGER, "Enemy Bulk Skip", "Chance a spawning enemy keeps a lower wave's health", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15);
 
-    /** base x growth^L up to softFrom, then x softGrowth^(L - softFrom). Finite at every L <= maxLevel. */
-    fun emberCost(permanentLevel: Int): Double = curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
+    /**
+     * Workshop Ember cost at the current permanent level (price of the next level).
+     * Chain Barrage keeps `150 × 1.22^L` through the price of L30 (`emberCost(29)`);
+     * from L31 through L49 each level is the previous Ember cost × 1.5, continuous
+     * from that L30 price. In-run Cash cost is unchanged ([cashCost]).
+     */
+    fun emberCost(permanentLevel: Int): Double {
+        if (this == CHAIN_BARRAGE && permanentLevel >= 30) {
+            return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, 29) *
+                1.5.pow(permanentLevel - 29)
+        }
+        return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
+    }
     fun cashCost(runLevel: Int): Double = curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
     private fun curve(base: Double, g: Double, from: Int, soft: Double, l: Int): Double =
         if (l <= from) floor(base * g.pow(l)) else floor(base * g.pow(from) * soft.pow(l - from))
@@ -115,7 +126,7 @@ enum class Upgrade(
         ATTACK_SPEED -> fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)
         CRIT_CHANCE -> (0.01 * l).coerceAtMost(0.90)
         CRIT_FACTOR -> 1.5 + 0.08 * l
-        RANGE -> (1.2 + 1.2 * l / 90.0).coerceAtMost(2.4)
+        RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
         MULTISHOT -> (0.5 * l / 110.0).coerceAtMost(0.5)
         RAPID_FIRE -> (0.25 * l / 60.0).coerceAtMost(0.25)
         BOUNCE_SHOT -> (0.5 * l / 60.0).coerceAtMost(0.5)
@@ -227,8 +238,8 @@ enum class Upgrade(
             BOUNCE_SHOT -> (v * enh).coerceAtMost(EnhancementCaps.BOUNCE_CHANCE)
             SUPER_CRIT -> (v * enh).coerceAtMost(EnhancementCaps.SUPER_CRIT_CHANCE)
             REND_ARMOR -> (v * enh).coerceAtMost(EnhancementCaps.REND_PER_HIT)
-            SHRED_ARMOR -> (v * enh).coerceAtMost(EnhancementCaps.REND_MAX)
-            SPLASH -> (v * enh).coerceAtMost(EnhancementCaps.SPLASH_CHANCE)
+            SHRED_ARMOR -> v * enh
+            SPLASH -> v * enh
             TRUE_DAMAGE -> (v * enh).coerceAtMost(EnhancementCaps.TRUE_DAMAGE)
             CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL -> (v * enh).coerceAtMost(EnhancementCaps.PARCEL)
             ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> (v * enh).coerceAtMost(EnhancementCaps.SKIP)
@@ -240,7 +251,7 @@ enum class Upgrade(
         val s = secondary(l)
         return when (this) {
             RAPID_FIRE -> 1.0 + (s - 1.0) * enh
-            SPLASH -> (s * enh).coerceAtMost(EnhancementCaps.SPLASH_PORTION)
+            SPLASH -> s * enh
             REND_ARMOR -> (s * enh).coerceAtMost(EnhancementCaps.REND_MAX)
             SUPER_CRIT -> 1.0 + (s - 1.0) * enh
             ENEMY_DEGRADE -> s

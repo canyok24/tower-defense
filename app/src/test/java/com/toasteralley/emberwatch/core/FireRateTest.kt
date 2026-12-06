@@ -26,7 +26,7 @@ class FireRateTest {
     @Test fun batchedFireDealsPerShotDamageTimesRate() {
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
-        val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.6f)
+        val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f)
         m.hp = 1e12; m.shield = 0.0
         val perShot = e.effectiveDamage
         val crit = 1 + e.stats.critChance * (e.stats.critFactor - 1)
@@ -40,7 +40,7 @@ class FireRateTest {
 
     @Test fun lowRatesStillUseIndividualProjectiles() {
         val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
-        val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.6f); m.hp = 1e12
+        val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e12
         repeat(30) { e.step() }
         assertTrue(e.effectiveFireRate <= GameEngine.BATCH_FIRE_RATE)
         assertTrue("1 shot/s base rate", e.shotsFired in 1..2)

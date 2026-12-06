@@ -22,10 +22,27 @@ class RadialSeekTest {
         repeat(400) {
             val m = if (it % 20 == 0) e.spawnBoss() else e.spawnMob(MobShape.ELLIPSE)
             assertTrue("spawn too close: ${dist(e, m)}", dist(e, m) >= GameEngine.MIN_SPAWN_DIST - 1e-4f)
-            assertTrue("spawns on the outer rectangle", m.x <= -GameEngine.SPAWN_MARGIN + 1e-4f || m.x >= 1f + GameEngine.SPAWN_MARGIN - 1e-4f || m.y <= -GameEngine.SPAWN_MARGIN + 1e-4f || m.y >= e.worldH + GameEngine.SPAWN_MARGIN - 1e-4f)
+            assertTrue("y below midline: ${m.y} mid=${e.spawnMidY}", m.y <= e.spawnMidY + 1e-4f)
+            val onTop = m.y <= -GameEngine.SPAWN_MARGIN + 1e-4f
+            val onSide = m.x <= -GameEngine.SPAWN_MARGIN + 1e-4f || m.x >= 1f + GameEngine.SPAWN_MARGIN - 1e-4f
+            assertTrue("spawns on the top or upper side edge", onTop || onSide)
             if (m.x < 0f) left = true; if (m.x > 1f) right = true; if (m.y < 0f) top = true; if (m.y > e.worldH) bottom = true
         }
-        assertTrue("all four sides are used: $left $right $top $bottom", left && right && top && bottom)
+        assertTrue("top and both upper sides are used: $left $right $top", left && right && top)
+        assertFalse("nothing spawns from the bottom edge", bottom)
+    }
+
+    @Test fun randomSpawnsNeverAppearBelowTheVerticalMidlineAndMostlyComeFromTheTop() {
+        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
+        val n = 2000
+        var top = 0
+        repeat(n) {
+            val m = if (it % 25 == 0) e.spawnBoss() else e.spawnMob(MobShape.ELLIPSE)
+            assertTrue("L$it y=${m.y} mid=${e.spawnMidY}", m.y <= e.spawnMidY + 1e-4f)
+            if (m.y <= -GameEngine.SPAWN_MARGIN + 1e-4f) top++
+        }
+        val share = top.toDouble() / n
+        assertTrue("top-edge share $share, expected around ${GameEngine.TOP_SPAWN_SHARE}", share >= 0.65)
     }
 
     @Test fun everyEnemyChargesStraightAtTheTowerRegardlessOfSpawnFields() {

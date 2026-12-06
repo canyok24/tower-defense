@@ -66,7 +66,11 @@ class WorkshopTest {
         assertEquals(Math.pow(1000.0, 0.5), Upgrade.ATTACK_SPEED.value(500), 1e-9)
         assertEquals(0.90, Upgrade.CRIT_CHANCE.value(90), 1e-9); assertEquals(0.89, Upgrade.CRIT_CHANCE.value(89), 1e-9)
         assertEquals(1.5 + 0.08 * 175, Upgrade.CRIT_FACTOR.value(175), 1e-9)
-        assertEquals(2.4, Upgrade.RANGE.value(90), 1e-9); assertTrue(Upgrade.RANGE.value(89) < 2.4)
+        assertEquals(GameEngine.RANGE_BASE_FRAC * GameEngine.DEFAULT_WORLD_H, Upgrade.RANGE.value(0), 1e-12)
+        assertEquals(GameEngine.RANGE_MAX_FRAC * GameEngine.DEFAULT_WORLD_H, Upgrade.RANGE.value(90), 1e-12)
+        assertTrue(Upgrade.RANGE.value(89) < Upgrade.RANGE.value(90))
+        assertTrue(Upgrade.RANGE.value(45) > Upgrade.RANGE.value(0))
+
         assertEquals(0.5, Upgrade.MULTISHOT.value(110), 1e-9); assertEquals(3.0, Upgrade.MULTISHOT.secondary(110), 0.0)
         assertTrue(Upgrade.MULTISHOT.value(109) < 0.5)
         assertEquals(0.25, Upgrade.RAPID_FIRE.value(60), 1e-9); assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
@@ -137,7 +141,7 @@ class WorkshopTest {
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; workshop[Upgrade.DAMAGE.name] = 0 }
         assertEquals(1000.0, TowerStats.resolve(s).fireRate, 1e-9)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
-        val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.6f); m.hp = 1e300
+        val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e300
         repeat(600) { e.step() }                               // 10 s
         // 1000 shots/s in batches (floor(accum) per tick): ~10,000 shots in 10 s
         assertTrue("shots=${e.shotsFired}", e.shotsFired in 9_900..10_100)
@@ -364,5 +368,92 @@ class WorkshopTest {
         assertEquals(labels.size, labels.toSet().size)
         assertFalse("Attack Speed" in labels)
         for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor")) assertFalse(n in labels)
+    }
+
+    @Test fun shredArmorValueKeepsGrowingAtMaxWithEnhancement() {
+        val enh = 1.5
+        val u = Upgrade.SHRED_ARMOR
+        assertTrue(u.maxLevel == 60)
+        val v59 = u.value(59) * enh
+        val v60 = u.value(60) * enh
+        assertTrue("base formula must still grow L59→L60", u.value(60) > u.value(59))
+        assertTrue("enhanced shred must grow L59→L60, got $v59 then $v60", v60 > v59)
+        assertTrue(v60 > 2.0) // past the old 200% ceiling
+        val f59 = u.formatEnhanced(59, enh, showBase = false)
+        val f60 = u.formatEnhanced(60, enh, showBase = false)
+        fun pct(s: String) = s.removePrefix("max ").removeSuffix("%").toDouble()
+        assertTrue("display $f59 -> $f60", pct(f60) > pct(f59))
+        fun statsAt(level: Int): TowerStats {
+            val s = SaveData().apply {
+                workshop[Upgrade.SHRED_ARMOR.name] = level
+                enhancement = 100
+            }
+            return TowerStats.resolve(s)
+        }
+        val a = statsAt(59); val b = statsAt(60)
+        assertTrue(a.enhancement > 1.0)
+        assertTrue("combat rendMax ${a.rendMax} -> ${b.rendMax}", b.rendMax > a.rendMax)
+    }
+
+    @Test fun splashValueKeepsGrowingAtMaxWithEnhancement() {
+        val enh = 3.0 // would have pinned chance at the old 100% cap from L48
+        val u = Upgrade.SPLASH
+        assertEquals(60, u.maxLevel)
+        assertTrue(u.value(60) * enh > 1.0)
+        assertTrue(u.value(60) > u.value(59))
+        assertTrue(u.secondary(60) > u.secondary(59))
+        val f59 = u.formatEnhanced(59, enh, showBase = false)
+        val f60 = u.formatEnhanced(60, enh, showBase = false)
+        assertTrue("display $f59 -> $f60", f59 != f60)
+        fun chance(s: String) = s.substringBefore("%").toDouble()
+        fun portion(s: String) = s.substringAfter("for ").removeSuffix("%").toDouble()
+        assertTrue(chance(f60) > chance(f59))
+        assertTrue(portion(f60) > portion(f59))
+        fun statsAt(level: Int): TowerStats {
+            val s = SaveData().apply {
+                workshop[Upgrade.SPLASH.name] = level
+                enhancement = 100
+            }
+            return TowerStats.resolve(s)
+        }
+        val a = statsAt(59); val b = statsAt(60)
+        assertTrue(a.enhancement > 1.0)
+        assertTrue("splashChance ${a.splashChance} -> ${b.splashChance}", b.splashChance > a.splashChance)
+        assertTrue("splashPortion ${a.splashPortion} -> ${b.splashPortion}", b.splashPortion > a.splashPortion)
+    }
+
+    @Test fun chainBarrageCapsAt49AndFiftyTargets() {
+        val u = Upgrade.CHAIN_BARRAGE
+        assertEquals(49, u.maxLevel)
+        assertEquals(1.0, u.value(0), 0.0)
+        assertEquals(9.0, u.value(8), 0.0)
+        assertEquals(50.0, u.value(49), 0.0)
+        assertEquals(49, WorkshopLabs.effectiveMax(u, SaveData()))
+        val stats = TowerStats.resolve(SaveData().apply { workshop[u.name] = 49 })
+        assertEquals(50, stats.multishotTargets)
+        // In-run levels use the same cap and 1+L value
+        val run = TowerStats.resolve(SaveData(), runLevels = IntArray(Upgrade.entries.size).also { it[u.ordinal] = 49 })
+        assertEquals(50, run.multishotTargets)
+        // Cash curve is unchanged (still 70 × 1.24^L, including past L30)
+        for (l in listOf(0, 29, 30, 31, 48)) {
+            assertEquals("cash L$l", kotlin.math.floor(70 * Math.pow(1.24, l.toDouble())), u.cashCost(l), 0.0)
+        }
+    }
+
+    @Test fun chainBarrageWorkshopCostSteepensAfterLevel30() {
+        val u = Upgrade.CHAIN_BARRAGE
+        // L1–L30 (emberCost(0)…emberCost(29)) stay on 150 × 1.22^L
+        for (l in 0..29) {
+            assertEquals("ember L$l", kotlin.math.floor(150 * Math.pow(1.22, l.toDouble())), u.emberCost(l), 0.0)
+        }
+        assertEquals(1.5, u.emberCost(30) / u.emberCost(29), 1e-12)
+        for (l in 30..48) assertEquals("×1.5 at L${l + 1}", 1.5, u.emberCost(l) / u.emberCost(l - 1), 1e-12)
+        // Bulk-buy quotes the same emberCost function
+        val save = SaveData().apply { ember = 1e18; workshop[u.name] = 29 }
+        val quote = BulkBuy.quote(29, u.maxLevel, save.ember, BulkTier.X10) { u.emberCost(it) }
+        var expected = 0.0
+        for (l in 29 until 29 + quote.levels) expected += u.emberCost(l)
+        assertEquals(expected, quote.cost, 1e-6)
+        assertTrue(quote.levels >= 2)
     }
 }

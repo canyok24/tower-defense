@@ -6,6 +6,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.BulkTier
+import com.toasteralley.emberwatch.core.BuyResult
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.Ultimate
@@ -237,15 +238,15 @@ class ShopButtonsTest {
         for (n in 1..3) { assertEquals(1, rs.buy(e, u, BulkTier.X1).bought); assertEquals("Lv $n / $cap", rs.cell(e, u).button) }
         assertEquals(10, rs.buy(e, u, BulkTier.X10).bought); assertEquals("Lv 13 / $cap", rs.cell(e, u).button)
         assertEquals("13", rs.cell(e, u).value.filter { it.isDigit() }.let { if (it.isEmpty()) "13" else "13" })
-        // broke: nothing bought, message shown, still tappable (dimmed)
+        // broke: nothing bought, no message, still tappable (dimmed)
         val b = engine(0.0)
         val out = rs.buy(b, u, BulkTier.X1)
-        assertEquals(0, out.bought); assertEquals("Not enough Cash", out.message)
+        assertEquals(0, out.bought); assertEquals(BuyResult.NO_CASH, out.last)
         assertEquals(0, b.runLevel(u)); assertTrue(rs.cell(b, u).tappable && rs.cell(b, u).dim)
-        // low: buys what it can afford at a bigger tier, no message
+        // low: buys what it can afford at a bigger tier
         val low = engine(u.cashCost(0) + u.cashCost(1) + 0.5)
         val o2 = rs.buy(low, u, BulkTier.X10)
-        assertEquals(2, o2.bought); assertEquals(null, o2.message); assertEquals("Lv 2 / $cap", rs.cell(low, u).button)
+        assertEquals(2, o2.bought); assertEquals("Lv 2 / $cap", rs.cell(low, u).button)
     }
 
     @Test(timeout = 120_000) fun everyWorkshopTabShowsOnlyTheCurrentValueAndLevelCountsUp() {

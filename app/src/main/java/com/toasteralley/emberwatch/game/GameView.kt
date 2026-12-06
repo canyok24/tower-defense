@@ -16,6 +16,7 @@ import android.view.SurfaceView
 import android.view.WindowInsets
 import com.toasteralley.emberwatch.core.FxKind
 import com.toasteralley.emberwatch.core.GameEngine
+import com.toasteralley.emberwatch.core.BulkTier
 import com.toasteralley.emberwatch.core.HoldRepeater
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.RunShop
@@ -51,7 +52,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fun debugAvailable(): Boolean
         /** Player tapped the outlined chart icon next to pause. */
         fun onStatsRequested() {}
-        /** A short message for the player (e.g. "Not enough Cash"). */
+        /** A short message for the player. Unused for unaffordable in-run buys (those are silent). */
         fun onMessage(msg: String) {}
         /** A Chrono Leap rift just jumped [waves] waves. */
         fun onRiftLeap(waves: Int) {}
@@ -83,6 +84,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val statsBtn = RectF()
     private val bar = RectF()
     private val collapseBtn = RectF()
+    private val bulkBtns = Array(BulkTier.entries.size) { RectF() }
     // in-run upgrade panel: 3 tabs + paged 3x2 grid (collapsible; state on the save)
     private val tabBtns = WorkshopTab.entries.map { RectF() }
     private val pagePrev = RectF(); private val pageNext = RectF()
@@ -189,7 +191,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val collapsed = engine.save.runPanelCollapsed
         val barH = if (collapsed) pad + toggleH + pad else pad + toggleH + pad + tabH + pad + 2 * cellH + pad + pad
         bar.set(0f, h - insetBottom - barH, w, h - insetBottom.toFloat())
-        collapseBtn.set(w - pad - 72 * density, bar.top + pad, w - pad, bar.top + pad + toggleH)
+        val collapseW = 72f * density
+        collapseBtn.set(w - pad - collapseW, bar.top + pad, w - pad, bar.top + pad + toggleH)
+        val gap = 3f * density
+        val avail = (collapseBtn.left - pad - pad).coerceAtLeast(0f)
+        val bw = if (BulkTier.entries.isEmpty()) 0f else (avail - gap * (BulkTier.entries.size - 1)) / BulkTier.entries.size
+        bulkBtns.forEachIndexed { i, r ->
+            val x = pad + i * (bw + gap)
+            r.set(x, bar.top + pad, x + bw, bar.top + pad + toggleH)
+        }
         val pageW = 36 * density
         val tabsW = w - pad * 2 - (pageW + pad) * 2
         val tw = (tabsW - pad * (tabBtns.size - 1)) / tabBtns.size
@@ -397,6 +407,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val e = engine
         fill.color = Palette.BG_PANEL; c.drawRect(0f, bar.top, w, h, fill)
         val collapsed = e.save.runPanelCollapsed
+        val selected = e.save.bulkTier(RunShop.panelOf(tab))
+        BulkTier.entries.forEachIndexed { i, tier ->
+            chip(c, bulkBtns[i], tier.label, tier == selected)
+        }
         button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", true)
         if (!collapsed) {
         tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, WorkshopTab.entries[i] == tab) }
@@ -502,6 +516,18 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         }
     }
 
+    /** Compact bulk-tier chip for the in-run top bar (fits x1…Max next to HIDE). */
+    private fun chip(c: Canvas, r: RectF, label: String, selected: Boolean) {
+        if (r.width() <= 0f) return
+        fill.color = if (selected) Palette.STEEL else Palette.BG; fill.alpha = if (selected) 140 else 255
+        c.drawRoundRect(r, 6 * density, 6 * density, fill); fill.alpha = 255
+        stroke.color = if (selected) Palette.STEEL_LIGHT else Palette.STEEL; c.drawRoundRect(r, 6 * density, 6 * density, stroke)
+        text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT
+        text.textSize = 9f * density
+        c.drawText(label, r.centerX(), r.centerY() + 3.2f * density, text)
+        text.textAlign = Paint.Align.LEFT
+    }
+
     private fun drawOverlay(c: Canvas, title: String, b1: String, b2: String?) {
         val e = engine
         fill.color = Palette.BG; fill.alpha = 215; c.drawRect(0f, 0f, w, h, fill); fill.alpha = 255
@@ -532,7 +558,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         return true
     }
 
-    // ---- press-and-hold auto-repeat on the in-run upgrade bar (250 ms delay, then 50 buys/s) ----
+    // ---- press-and-hold auto-repeat on the in-run upgrade bar (250 ms delay, then 60 buys/s) ----
     private var heldBtn: RectF? = null
     private var holdRepeater: HoldRepeater? = null
     private val holdTick = object : Runnable {
@@ -541,9 +567,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val before = r.count
             synchronized(engine) { r.advance(SystemClock.uptimeMillis()) }
             if (r.count > before && r.shouldHaptic()) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            if (r.active) postDelayed(this, r.intervalMs)
+            if (r.active) postDelayed(this, r.intervalMs.toLong().coerceAtLeast(1L))
             else {
-                if (r.stopReason == HoldStep.BROKE) listener?.onMessage(RunShop.NOT_ENOUGH_CASH)   // once per hold
                 heldBtn = null
             }
         }
@@ -556,7 +581,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (i < 0) return
         val u = synchronized(e) { tabUpgrades().getOrNull(page * PER_PAGE + i) } ?: return
         heldBtn = upBtns[i]
-        holdRepeater = HoldRepeater { RunShop.holdStep(e, u, e.save.bulkTier(RunShop.panelOf(u.tab))) }.also { it.press(SystemClock.uptimeMillis()) }
+        holdRepeater = HoldRepeater(intervalMs = HoldRepeater.RUN_INTERVAL_MS) {
+            RunShop.holdStep(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
+        }.also { it.press(SystemClock.uptimeMillis()) }
         removeCallbacks(holdTick); postDelayed(holdTick, HoldRepeater.INITIAL_DELAY_MS)
     }
 
@@ -565,7 +592,6 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val r = holdRepeater ?: return false
         removeCallbacks(holdTick)
         val swallow = r.release() || r.repeating
-        if (r.stopReason == HoldStep.BROKE && !r.active && heldBtn != null) { /* toast already shown by the tick */ }
         holdRepeater = null; heldBtn = null
         return swallow
     }
@@ -575,6 +601,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (e.gameOver) { if (overlayBtn.contains(x, y)) post { listener?.onReturnToMenu() }; return }
         if (e.paused) return   // pause UI is the Android panel on GameActivity
         when {
+            bulkBtns.any { it.contains(x, y) && it.width() > 0f } -> {
+                val i = bulkBtns.indexOfFirst { it.contains(x, y) && it.width() > 0f }
+                if (i >= 0) e.save.setBulkTier(RunShop.panelOf(tab), BulkTier.entries[i])
+            }
             collapseBtn.contains(x, y) -> {
                 e.save.runPanelCollapsed = !e.save.runPanelCollapsed
                 layout(width, height)
@@ -595,8 +625,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 tabBtns.forEachIndexed { i, r -> if (r.contains(x, y)) { tab = WorkshopTab.entries[i]; page = 0 } }
                 upBtns.forEachIndexed { i, r ->
                     if (r.contains(x, y)) tabUpgrades().getOrNull(page * PER_PAGE + i)?.let { u ->
-                        val out = RunShop.buy(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
-                        out.message?.let { msg -> post { listener?.onMessage(msg) } }
+                        RunShop.buy(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
                     }
                 }
             }

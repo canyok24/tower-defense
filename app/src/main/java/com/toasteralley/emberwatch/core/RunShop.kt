@@ -3,10 +3,9 @@ package com.toasteralley.emberwatch.core
 /**
  * The in-run upgrade bar (Cash-bought temporary levels for ASSAULT / SHIELD / LEDGER) as plain data, so the
  * canvas view and the tests share one definition. Buttons show only "Lv N / max" (or MAX): no cost, no "+N",
- * no preview of the next value. An unaffordable level stays tappable and just shows a "Not enough Cash" message.
+ * no preview of the next value. An unaffordable level stays tappable and dimmed; the tap does nothing (no toast).
  */
 object RunShop {
-    const val NOT_ENOUGH_CASH = "Not enough Cash"
     /** Hard bound on levels bought by one tap (Max tier). */
     private const val MAX_PER_TAP = 1000
 
@@ -26,10 +25,7 @@ object RunShop {
         val dim get() = tappable && !affordable
     }
 
-    class Outcome(val bought: Int, val last: BuyResult) {
-        /** Message to show (null when something was bought, or when a locked/maxed button is simply inert). */
-        val message: String? get() = if (bought == 0 && last == BuyResult.NO_CASH) NOT_ENOUGH_CASH else null
-    }
+    class Outcome(val bought: Int, val last: BuyResult)
 
     fun cell(e: GameEngine, u: Upgrade): Cell {
         val open = e.isRunUpgradeOpen(u)

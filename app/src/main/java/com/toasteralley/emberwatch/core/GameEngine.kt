@@ -121,10 +121,27 @@ class GameEngine(
         const val MINE_SPLASH = 0.12f
         const val BOUNCE_RANGE = 0.35f
         const val WALL_OFFSET = 0.14f
+        /** Default field height (width = 1). Range and menus use this until the view sets the aspect. */
+        const val DEFAULT_WORLD_H = 2.1f
+        /** L0 attack range is this fraction of field height (halfway from a centered tower to the top edge). */
+        const val RANGE_BASE_FRAC = 0.25
+        /** Workshop Range L90 covers the full field height, reaching the top spawn edge. */
+        const val RANGE_MAX_FRAC = 1.0
         /** Mobs spawn on a rectangle this far outside the field and charge straight at the tower. */
         const val SPAWN_MARGIN = 0.06f
         /** Spawn points closer than this to the tower are rejected (nothing appears on top of it). */
         const val MIN_SPAWN_DIST = 0.45f
+        /** Share of random spawns that appear on the top edge; the rest use the upper left/right edges. */
+        const val TOP_SPAWN_SHARE = 0.72f
+        /** Range as a fraction of field height: a quarter at L0, full height at workshop L90. */
+        fun rangeFrac(l: Int): Double = RANGE_BASE_FRAC + (RANGE_MAX_FRAC - RANGE_BASE_FRAC) * (l / 90.0)
+        fun rangeRadius(l: Int, worldH: Float): Double = rangeFrac(l) * worldH
+        /** Farthest reach needed to cover the top spawn edge and upper side corners. */
+        fun fieldCoverRange(worldH: Float): Double {
+            val towerY = worldH - 0.16f
+            return hypot(0.5 + SPAWN_MARGIN, (towerY + SPAWN_MARGIN).toDouble()).toDouble()
+                .coerceAtLeast(RANGE_MAX_FRAC * worldH)
+        }
         /** Ranged mobs stop this far from the tower centre and shoot. */
         const val RANGED_STANDOFF = 0.5f
         /** Seconds between contact hits while a melee mob touches the tower (bosses: [BOSS_CONTACT_COOLDOWN]). */
@@ -149,10 +166,19 @@ class GameEngine(
 
     private val rng = Random(seed)
     val stageDef = StageDefinitions.get(stage)
-    var worldH = 2.1f
-        set(v) { field = v.coerceIn(1.2f, 3f) }
+    var worldH = DEFAULT_WORLD_H
+        set(v) {
+            val n = v.coerceIn(1.2f, 3f)
+            if (n == field) return
+            field = n
+            refreshStats()
+        }
     val towerX = 0.5f
     val towerY get() = worldH - 0.16f
+    /** Vertical midline of the field: the lowest y a random spawn may use. */
+    val spawnMidY get() = worldH * 0.5f
+    /** Combat range in this field's world units (L0 = a quarter of the field height). */
+    val attackRange get() = stats.range
     /** Radius of the Wall (Shield tab): a ring around the tower; mobs press on it while it stands. */
     val wallRadius get() = TOWER_RADIUS + 0.02f + WALL_OFFSET
     /** True while [m] is inside the visible field (off-field spawns cannot be targeted or hit by UWs). */
@@ -166,7 +192,7 @@ class GameEngine(
 
     // tower state
     val runLevels = IntArray(Upgrade.entries.size)
-    var stats: TowerStats = TowerStats.resolve(save, runLevels); private set
+    var stats: TowerStats = TowerStats.resolve(save, runLevels, worldH); private set
     val maxHealth get() = stats.maxHealth
     var health = stats.maxHealth; private set
     var cash = stats.startingCash; private set
@@ -436,21 +462,32 @@ class GameEngine(
         return (wave - (1 + rng.nextInt(stats.degradeMaxWaves.coerceAtLeast(1)))).coerceAtLeast(1)
     }
 
-    /** Random point on the rectangle just outside the field, at least [MIN_SPAWN_DIST] from the tower. */
+    /**
+     * Random spawn on the top and upper sides only: never below the vertical midline,
+     * never from the bottom edge. About [TOP_SPAWN_SHARE] of spawns are on the top edge;
+     * the rest are on the left or right edge between the top and [spawnMidY].
+     * At least [MIN_SPAWN_DIST] from the tower. Ghost Garrison uses this same engine.
+     */
     private fun perimeterSpawn(): Pair<Float, Float> {
-        val w = 1f + 2 * SPAWN_MARGIN; val h = worldH + 2 * SPAWN_MARGIN
+        val left = -SPAWN_MARGIN
+        val right = 1f + SPAWN_MARGIN
+        val top = -SPAWN_MARGIN
+        val mid = spawnMidY
         repeat(30) {
-            var d = rng.nextFloat() * 2 * (w + h)
             val px: Float; val py: Float
-            if (d < w) { px = -SPAWN_MARGIN + d; py = -SPAWN_MARGIN }
-            else { d -= w
-                if (d < h) { px = 1f + SPAWN_MARGIN; py = -SPAWN_MARGIN + d }
-                else { d -= h
-                    if (d < w) { px = 1f + SPAWN_MARGIN - d; py = worldH + SPAWN_MARGIN }
-                    else { d -= w; px = -SPAWN_MARGIN; py = worldH + SPAWN_MARGIN - d } } }
+            if (rng.nextFloat() < TOP_SPAWN_SHARE) {
+                px = left + rng.nextFloat() * (right - left)
+                py = top
+            } else if (rng.nextFloat() < 0.5f) {
+                px = left
+                py = top + rng.nextFloat() * (mid - top)
+            } else {
+                px = right
+                py = top + rng.nextFloat() * (mid - top)
+            }
             if (hypot(px - towerX, py - towerY) >= MIN_SPAWN_DIST) return px to py
         }
-        return towerX to -SPAWN_MARGIN
+        return towerX to top
     }
 
     /**
@@ -623,7 +660,7 @@ class GameEngine(
     val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0)
 
     private fun distToTower(m: Mob) = hypot(m.x - towerX, m.y - towerY)
-    private fun inRange(m: Mob) = hypot(m.x - towerX, m.y - towerY) <= stats.range + m.radius
+    private fun inRange(m: Mob) = hypot(m.x - towerX, m.y - towerY) <= attackRange + m.radius
 
     private fun pickTarget(exclude: Collection<Mob> = emptyList()): Mob? {
         var best: Mob? = null
@@ -752,16 +789,20 @@ class GameEngine(
             if (t != null && t.alive) {
                 val dx = t.x - s.x; val dy = t.y - s.y
                 val d = hypot(dx, dy)
-                if (d <= sp * dt + t.radius) { hit(t, s.damage, HitSource.TOWER, s.kind, s.crit); s.alive = false; continue }
+                if (d <= sp * dt + t.radius) {
+                    if (inRange(t)) hit(t, s.damage, HitSource.TOWER, s.kind, s.crit)
+                    s.alive = false; continue
+                }
                 s.vx = dx / d; s.vy = dy / d
             } else {
                 s.target = null
-                for (m in mobs.toList()) if (m.alive && abs(m.x - s.x) < m.radius && abs(m.y - s.y) < m.radius) {
+                for (m in mobs.toList()) if (m.alive && inRange(m) && abs(m.x - s.x) < m.radius && abs(m.y - s.y) < m.radius) {
                     hit(m, s.damage, HitSource.TOWER, s.kind, s.crit); s.alive = false; break
                 }
             }
             s.x += s.vx * sp * dt; s.y += s.vy * sp * dt
-            if (s.y < -0.2f || s.y > worldH + 0.2f || s.x < -0.1f || s.x > 1.1f) s.alive = false
+            val travelled = hypot(s.x - towerX, s.y - towerY)
+            if (travelled > attackRange || s.y < -0.2f || s.y > worldH + 0.2f || s.x < -0.1f || s.x > 1.1f) s.alive = false
         }
         shots.removeAll { !it.alive }
     }
@@ -1253,7 +1294,7 @@ class GameEngine(
         val oldMax = stats.maxHealth
         val oldWallMax = stats.wallMaxHp
         val oldShock = stats.shockPeriod; val oldMine = stats.mineInterval
-        stats = TowerStats.resolve(save, runLevels)
+        stats = TowerStats.resolve(save, runLevels, worldH)
         if (stats.maxHealth > oldMax) health += stats.maxHealth - oldMax
         if (stats.wallMaxHp > oldWallMax && (wallHp > 0 || oldWallMax == 0.0)) wallHp += stats.wallMaxHp - oldWallMax
         if (oldShock == 0.0 && stats.shockPeriod > 0) shockTimer = stats.shockPeriod.toFloat()

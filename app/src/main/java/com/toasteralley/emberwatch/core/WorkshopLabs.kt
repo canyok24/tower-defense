@@ -74,7 +74,7 @@ object WorkshopLabs {
         return when (u) {
             Upgrade.ATTACK_SPEED -> Upgrade.fireRateAt(l)
             Upgrade.CRIT_CHANCE -> 0.01 * l
-            Upgrade.RANGE -> 1.2 + 1.2 * l / 90.0
+            Upgrade.RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
             Upgrade.MULTISHOT -> 0.5 * l / 110.0
             Upgrade.RAPID_FIRE -> 0.25 * l / 60.0
             Upgrade.BOUNCE_SHOT -> 0.5 * l / 60.0
