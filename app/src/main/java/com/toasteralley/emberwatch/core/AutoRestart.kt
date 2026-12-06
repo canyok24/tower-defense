@@ -48,7 +48,7 @@ object AutoRestart {
     fun emberCost(level: Int): Double = FIRST_LEVEL_EMBER * EMBER_RATIO.pow(level.coerceIn(0, MAX_LEVEL - 1))
 
     /**
-     * Research time of [level] -> [level] + 1 (before Research Speed): geometric from 2 h to exactly 10 days
+     * Research time of [level] -> [level] + 1 (before Mind of the Flame): geometric from 2 h to exactly 10 days
      * (ratio 120 over nine steps, rounded to the minute), so 2 h, 3 h 24 m, 5 h 48 m, 9 h 52 m, 16 h 48 m, 1 d 4 h 35 m, 2 d 0 h 39 m, 3 d 10 h 50 m, 5 d 20 h 59 m, ending at 10 d.
      */
     fun durationMs(level: Int): Long {

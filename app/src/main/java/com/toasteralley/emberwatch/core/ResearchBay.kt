@@ -15,7 +15,7 @@ import kotlin.math.pow
  * - Gem rush finishes a slot's entire remaining time ([rushPrice]).
  * - Auto-research: when a slot's level finishes, the next level of the same line is
  *   queued in that slot if it is affordable (also chains through offline time).
- * - Meta labs: Research Speed shortens new timers, Research Discount cuts Ember costs.
+ * - Meta labs: Mind of the Flame shortens new timers, Research Discount cuts Ember costs.
  *   Neither affects its own levels.
  */
 class ResearchBay(private val save: SaveData, private val clock: Clock = SystemClock) {
@@ -84,7 +84,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         return if (p == ResearchProject.RESEARCH_DISCOUNT) base else floor(base * discountMultiplier(save))
     }
 
-    /** Duration for [p] level [level] -> +1, after Research Speed (which never speeds itself up). */
+    /** Duration for [p] level [level] -> +1, after Mind of the Flame (which never speeds itself up). */
     fun duration(p: ResearchProject, level: Int): Long {
         val base = p.durationMs(level)
         return if (p == ResearchProject.RESEARCH_SPEED) base
@@ -118,7 +118,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
      * Bulk research: how many consecutive levels of [p] [tier] would fund right now. Every level's own
      * Ember cost (after Research Discount) is summed against current Ember, stopping at the first level
      * that does not fit or at the line's cap; [Quote.durationMs] is the sum of each level's own time
-     * (after Research Speed). A line still runs as ONE timer in ONE slot: the batch is a single
+     * (after Mind of the Flame). A line still runs as ONE timer in ONE slot: the batch is a single
      * [ActiveResearch] whose target level is current + n.
      */
     data class Quote(val levels: Int, val cost: Double, val durationMs: Long) { val any get() = levels > 0 }

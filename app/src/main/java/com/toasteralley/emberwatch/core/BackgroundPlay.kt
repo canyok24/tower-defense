@@ -55,7 +55,7 @@ object BackgroundPlay {
     /** Ember to research level [level] -> [level] + 1 (before Research Discount): 1M tripling to 81M. */
     fun emberCost(level: Int): Double = FIRST_LEVEL_EMBER * EMBER_RATIO.pow(level.coerceIn(0, MAX_LEVEL - 1))
 
-    /** Research time of [level] -> [level] + 1 (before Research Speed): geometric 1 h to exactly 3 days, rounded to the minute. */
+    /** Research time of [level] -> [level] + 1 (before Mind of the Flame): geometric 1 h to exactly 3 days, rounded to the minute. */
     fun durationMs(level: Int): Long {
         val k = level.coerceIn(0, MAX_LEVEL - 1)
         if (k == MAX_LEVEL - 1) return LAST_LEVEL_MS

@@ -114,6 +114,9 @@ class BannedTowerNamesTest {
         assertFalse("no Rend tile in the Bay", listed.any { Regex("\\brend\\b", RegexOption.IGNORE_CASE).containsMatchIn(it.label + " " + it.shortName) })
         assertEquals(ResearchProject.LIGHT_SPEED_SHOTS.label, "Instant Ember")
         assertEquals(ResearchProject.LIGHT_SPEED_SHOTS.shortName, "Instant")
+        assertEquals(ResearchProject.RESEARCH_SPEED.label, "Mind of the Flame")
+        assertEquals(ResearchProject.RESEARCH_SPEED.shortName, "Mind")
+        assertEquals("save key unchanged", "RESEARCH_SPEED", ResearchProject.RESEARCH_SPEED.name)
         for (u in Upgrade.entries.filter { it.retired }) {
             val p = WorkshopLabs.project(u)
             assertTrue("${u.name} research is hidden from the Bay", p.isRetired)

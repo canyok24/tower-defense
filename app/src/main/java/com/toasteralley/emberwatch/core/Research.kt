@@ -39,7 +39,7 @@ enum class ResearchProject(
     GAME_SPEED("Game Speed",
         "Each level unlocks the next game-speed button (level 1 = 2x, …, level 14 = 15x). 1x is always free.", 14, 0),
     /** Meta lab: +0.02x research speed per level (x2.98 at 99). Does not speed up its own levels. */
-    RESEARCH_SPEED("Research Speed",
+    RESEARCH_SPEED("Mind of the Flame",
         "+0.02x research speed per level (x2.98 at max). Does not speed up its own levels.", 99, 0),
     /** Meta lab: -0.3% Ember cost per level (-29.7% at 99). Does not discount its own levels. */
     RESEARCH_DISCOUNT("Research Discount",
@@ -234,7 +234,7 @@ enum class ResearchProject(
         BOUNTY_BONUS -> "Ledger"
         CORE_YIELD -> "Siphon"
         GAME_SPEED -> "Game Speed"
-        RESEARCH_SPEED -> "Lab Speed"
+        RESEARCH_SPEED -> "Mind"
         RESEARCH_DISCOUNT -> "Discount"
         BOSS_FREQUENCY -> "Bosses"
         AUTO_RESTART -> "Restart"
@@ -277,7 +277,7 @@ enum class ResearchProject(
     }
 
     /**
-     * Base duration of level [level] -> [level] + 1, before Research Speed.
+     * Base duration of level [level] -> [level] + 1, before Mind of the Flame.
      * Workshop lines: 10 min at L0 growing geometrically to 7 days at the last level.
      * Meta labs: 30 min x 1.06^L (about 6.3 days at L98).
      */
@@ -395,7 +395,7 @@ object BossFrequency {
         else -> 25_000_000.0
     }
 
-    /** Base duration of level [level] -> [level] + 1 (1 day, 2 days, …, 5 days), before Research Speed. */
+    /** Base duration of level [level] -> [level] + 1 (1 day, 2 days, …, 5 days), before Mind of the Flame. */
     fun durationMs(level: Int): Long = (level + 1).coerceIn(1, MAX_LEVEL) * GameSpeeds.DAY_MS
 
     fun rowDescription(save: SaveData): String {
@@ -506,7 +506,7 @@ object GameSpeeds {
  * exactly ×100 at level 1000 (L250 = ×3.16, L500 = ×10, L750 = ×31.6). Only COMPLETED levels count (the level is
  * written when the timer finishes). Caps that already existed on a stat still clamp the result.
  *
- * Cost: 500 Ember at L0 growing geometrically to 5e16 at L999. Time (before Research Speed; same for all nine
+ * Cost: 500 Ember at L0 growing geometrically to 5e16 at L999. Time (before Mind of the Flame; same for all nine
  * lines): levels 1-100 take 24 h in total (864 s each), levels 101-1000 take 100 days in total (9,600 s = 2 h 40 min each).
  */
 object Overdrive {
@@ -523,7 +523,7 @@ object Overdrive {
     fun mult(level: Int): Double = MAX_MULT.pow(level.coerceIn(0, MAX_LEVEL) / MAX_LEVEL.toDouble())
     private fun frac(level: Int) = level.coerceIn(0, MAX_LEVEL - 1) / (MAX_LEVEL - 1).toDouble()
     fun emberCost(level: Int): Double = floor(FIRST_EMBER * (LAST_EMBER / FIRST_EMBER).pow(frac(level)))
-    /** Base time of level [level] -> [level] + 1 (0-based), before Research Speed. */
+    /** Base time of level [level] -> [level] + 1 (0-based), before Mind of the Flame. */
     fun durationMs(level: Int): Long = if (level.coerceAtLeast(0) < EARLY_LEVELS) EARLY_LEVEL_MS else LATE_LEVEL_MS
     /** Multiplier of one line for a save (completed levels only). */
     fun of(save: SaveData, p: ResearchProject): Double = mult(save.level(p))
