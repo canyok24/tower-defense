@@ -8,6 +8,9 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.28** (versionCode 32)
+- **Home stage selector is centered.** The up/down stage arrows now sit in a horizontal row directly under the EMBERWATCH title (same outlined chevron buttons: up = next stage, down = previous, dimmed at the ends). The stage card is centered under the arrows, and the Battle button is centered under the card, so the stack lines up on narrow and wide phones.
+
 **1.3.27** (versionCode 31)
 - **Ledger bottom-nav icon is the crimson-and-gold treasury** (option 9): crimson pediment and steps, gold columns, gold coin in the pediment, and a small coin stack on the steps. It replaces the old stroke-only pale-blue building.
 - **Assault bottom-nav icon is minigun option 1**, the tilted right-facing rotary gun with gold rings and a muzzle flash, cropped out of its tile and dropped in as a transparent PNG in the density buckets. It replaces the previous vector minigun. Research Bay tiles still use letter monograms, and Workshop rows have no icon slot, so this graphic only appears on the Assault tab.

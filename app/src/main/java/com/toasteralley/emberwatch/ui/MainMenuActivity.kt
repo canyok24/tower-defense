@@ -36,8 +36,8 @@ import com.toasteralley.emberwatch.debug.DebugTools
 import kotlinx.coroutines.launch
 
 /**
- * Hub: title, an always-visible single-stage selector (up/down arrows stacked on the right of a hollow
- * outlined card; only the selected stage is shown, with its reward multiplier, best wave and a Milestones link),
+ * Hub: title, an always-visible single-stage selector (up/down arrows in a centered row under the title,
+ * then a centered hollow outlined card; only the selected stage is shown, with its reward multiplier, best wave and a Milestones link),
  * and a single Battle button that starts the selected unlocked stage immediately.
  * The gear opens Settings as a pop-up panel on this screen. A bottom bar (always visible) has six tabs,
  * left to right: ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE, RESEARCH; each opens its panel as a pop-up.
@@ -160,12 +160,12 @@ class MainMenuActivity : AppCompatActivity() {
                 if (unlocked) Palette.CORAL else Palette.STEEL,
                 dp(12).toFloat(),
             )
-        }, LinearLayout.LayoutParams(dp(280), dp(60)).apply { topMargin = dp(16) })
+        }, LinearLayout.LayoutParams(homeContentWidth(dp(280)), dp(60)).apply { topMargin = dp(16) })
         content.post { layoutHomeBlock() }
     }
 
     /**
-     * Sit the whole home stack (title, stage card, battle) slightly
+     * Sit the whole home stack (title, arrows, stage card, battle) slightly
      * above vertical centre of the scroll area, never overlapping the bottom bar.
      * If the stack is taller than the viewport, no spacer is added and it scrolls.
      */
@@ -191,35 +191,46 @@ class MainMenuActivity : AppCompatActivity() {
     }
 
     /**
-     * A hollow single-stage card with up/down steppers stacked on the right. The whole card
-     * (art, name, multiplier, best wave, milestones) slides vertically when the stage changes.
+     * Centered under the title: a horizontal up/down stepper, then the hollow
+     * outlined stage card. The whole card (art, name, multiplier, best wave,
+     * milestones) slides vertically when the stage changes.
      */
     private fun addStageSelector() {
         val count = StageDefinitions.STAGE_COUNT
         if (save.selectedStage !in 1..count) { save.selectedStage = save.selectedStage.coerceIn(1, count); app.persist() }
         val s = save.selectedStage
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = "stageSelector" }
+        val selector = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            tag = "stageSelector"
+        }
+        val arrows = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            tag = "stageArrows"
+        }
+        arrows.addView(stageArrow(up = true, "stageUp", "Next stage", enabled = s < count) { selectStage(s + 1) })
+        arrows.addView(stageArrow(up = false, "stageDown", "Previous stage", enabled = s > 1) { selectStage(s - 1) },
+            LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+        selector.addView(arrows, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         stageCardHost = FrameLayout(this).apply {
             tag = "stageCardHost"
             clipChildren = true
             clipToPadding = true
         }
         stageCardHost.addView(makeStageCard(s), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        row.addView(stageCardHost, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginEnd = dp(8)
+        selector.addView(stageCardHost, LinearLayout.LayoutParams(homeContentWidth(dp(320)), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(12)
         })
-        val arrows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            tag = "stageArrows"
-        }
-        arrows.addView(stageArrow(up = true, "stageUp", "Next stage", enabled = s < count) { selectStage(s + 1) })
-        arrows.addView(stageArrow(up = false, "stageDown", "Previous stage", enabled = s > 1) { selectStage(s - 1) },
-            LinearLayout.LayoutParams(dp(48), dp(48)).apply { topMargin = dp(8) })
-        row.addView(arrows, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT))
-        homeBlock.addView(row, LinearLayout.LayoutParams(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL
+        homeBlock.addView(selector, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(4); gravity = Gravity.CENTER_HORIZONTAL
         })
+    }
+
+    /** Cap a centered block to [preferred] px so it stays on-screen on narrow phones. */
+    private fun homeContentWidth(preferred: Int): Int {
+        val available = resources.displayMetrics.widthPixels - dp(40)
+        return minOf(preferred, available.coerceAtLeast(dp(200)))
     }
 
     private fun makeStageCard(stage: Int): LinearLayout {
@@ -332,7 +343,7 @@ class MainMenuActivity : AppCompatActivity() {
         }
     }
 
-    /** 48 dp outlined chevron box, stacked on the right of the stage card. */
+    /** 48 dp outlined chevron box, used in the horizontal stepper under the title. */
     @SuppressLint("ClickableViewAccessibility")
     private fun stageArrow(up: Boolean, tag: String, description: String, enabled: Boolean, onClick: () -> Unit) =
         StageArrowView(up, tag, description, enabled).apply {

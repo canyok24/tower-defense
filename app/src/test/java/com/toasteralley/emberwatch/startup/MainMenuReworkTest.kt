@@ -2,6 +2,7 @@ package com.toasteralley.emberwatch.startup
 
 import android.content.Context
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.toasteralley.emberwatch.EmberwatchApp
@@ -92,6 +93,21 @@ class MainMenuReworkTest {
         assertEquals(5, save.selectedStage)
         a.v("stageDown").performClick()
         assertEquals("STAGE 4", a.shownStage())
+    }
+
+    @Test(timeout = 60_000) @Config(qualifiers = "w360dp-h780dp-port-xhdpi")
+    fun stageArrowsSitUnderTheTitleAndTheCardIsCentered() {
+        assertHomeStageStackCentered(menu())
+    }
+
+    @Test(timeout = 60_000) @Config(qualifiers = "w320dp-h568dp-port-mdpi")
+    fun stageStackStaysCenteredOnANarrowPhone() {
+        assertHomeStageStackCentered(menu())
+    }
+
+    @Test(timeout = 60_000) @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun stageStackStaysCenteredOnAWidePhone() {
+        assertHomeStageStackCentered(menu())
     }
 
     @Test(timeout = 60_000) fun lockedStagesCanBeSteppedToButBattleIsDisabled() {
@@ -268,6 +284,31 @@ class MainMenuReworkTest {
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
         walk(root); return out
+    }
+
+    private fun assertHomeStageStackCentered(a: MainMenuActivity) {
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val title = a.v("title")
+        val arrows = a.v("stageArrows") as LinearLayout
+        val up = a.v("stageUp")
+        val down = a.v("stageDown")
+        val card = a.v("stageCardHost")
+        val battle = a.v("battle")
+        assertEquals(LinearLayout.HORIZONTAL, arrows.orientation)
+        fun loc(v: View): IntArray { val p = IntArray(2); v.getLocationInWindow(p); return p }
+        val tLoc = loc(title); val ar = loc(arrows); val u = loc(up); val d = loc(down); val c = loc(card); val b = loc(battle)
+        assertTrue("arrows under the title (arrows.top=${ar[1]} title.bottom=${tLoc[1] + title.height})", ar[1] >= tLoc[1] + title.height - 2)
+        assertTrue("card under the arrows (card.top=${c[1]} arrows.bottom=${ar[1] + arrows.height})", c[1] >= ar[1] + arrows.height - 2)
+        assertTrue("Battle under the card (battle.top=${b[1]} card.bottom=${c[1] + card.height})", b[1] >= c[1] + card.height - 2)
+        assertTrue("up and down share a row", kotlin.math.abs((u[1] + up.height / 2) - (d[1] + down.height / 2)) <= 2)
+        assertTrue("up is to the left of down", u[0] + up.width <= d[0] + 1)
+        fun midX(v: View): Int { val p = loc(v); return p[0] + v.width / 2 }
+        val mid = a.window.decorView.width / 2
+        val slack = (8 * a.resources.displayMetrics.density).toInt().coerceAtLeast(8)
+        for ((name, v) in listOf("title" to title, "arrows" to arrows, "card" to card, "battle" to battle)) {
+            val cx = midX(v)
+            assertTrue("$name center $cx vs screen mid $mid (w=${v.width}, screen=${a.window.decorView.width})", kotlin.math.abs(cx - mid) <= slack)
+        }
     }
 
 }
