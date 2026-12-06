@@ -119,7 +119,7 @@ class DebugMenuUnlockTest {
         val entries = listOf(
             Triple("Unlock all stages", { Stages.isUnlocked(app.save, StageDefinitions.STAGE_COUNT) && app.save.legacyUnlockedStage >= StageDefinitions.STAGE_COUNT }, { !Stages.isUnlocked(app.save, StageDefinitions.STAGE_COUNT) }),
             Triple("Unlock Research tab", { app.save.debugResearchTabUnlocked }, { !app.save.debugResearchTabUnlocked }),
-            Triple("Unlock Light Speed Shots only", { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1 }, { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) == 0 }),
+            Triple("Unlock Instant Ember only", { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1 }, { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) == 0 }),
             Triple("Unlock all game speeds", { GameSpeeds.allUnlocked(app.save) }, { GameSpeeds.unlockedCount(app.save) == 0 }),
             Triple("Unlock all Ultimates", { Ultimate.active.all { Ultimates.isUnlocked(app.save, it) } }, { Ultimate.active.none { Ultimates.isUnlocked(app.save, it) } }),
             Triple("Unlock all Ultimate Weapon Plus", { Ultimate.active.all { Ultimates.hasPlus(app.save, it) } }, { Ultimate.active.none { Ultimates.hasPlus(app.save, it) } }),
@@ -163,8 +163,8 @@ class DebugMenuUnlockTest {
         app.save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
         app.persist()
         val menu = launchMenu()
-        assertUnlockedButton(row(menu, "Unlock Light Speed Shots only"), "already on")
-        row(menu, "Unlock Light Speed Shots only").performClick()
+        assertUnlockedButton(row(menu, "Unlock Instant Ember only"), "already on")
+        row(menu, "Unlock Instant Ember only").performClick()
         assertEquals(0, app.save.level(ResearchProject.LIGHT_SPEED_SHOTS))
         assertFalse(app.save.activeResearch.any { it.project == ResearchProject.LIGHT_SPEED_SHOTS })
     }

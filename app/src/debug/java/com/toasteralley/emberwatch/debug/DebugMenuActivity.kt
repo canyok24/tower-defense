@@ -110,8 +110,8 @@ class DebugMenuActivity : ListScreenActivity() {
             GameSpeeds.unlockAll(save)
             toast("All research maxed, including all game speeds")
         }
-        unlockRow("Unlock Light Speed Shots only", "Level 1 of the flagship research. Lock cancels a running timer and returns the line to L0.",
-            "Light Speed Shots", unlocked = save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1,
+        unlockRow("Unlock Instant Ember only", "Level 1 of the flagship research. Lock cancels a running timer and returns the line to L0.",
+            "Instant Ember", unlocked = save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1,
             unlock = {
                 save.activeResearch.removeAll { it.project == ResearchProject.LIGHT_SPEED_SHOTS }
                 save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1

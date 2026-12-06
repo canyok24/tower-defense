@@ -24,13 +24,13 @@ enum class ResearchProject(
     private val baseMaxLevel: Int,
     val gateWave: Int,
 ) {
-    LIGHT_SPEED_SHOTS("Light Speed Shots",
+    LIGHT_SPEED_SHOTS("Instant Ember",
         "Shots hit instantly (hitscan beam). Projectile Velocity research converts into pure fire rate.", 1, 10),
     STARTING_CASH("Starting Cash", "+30 opening run cash per level", 25, 0),
     LAB_DAMAGE("Ember Rounds", "+6% damage per level", 40, 3),
     LAB_HEALTH("Hull Integrity Research", "+6% hull integrity (max health) per level", 40, 3),
     LAB_ATTACK_SPEED("Rapid Breech", "+3% fire rate per level", 30, 5),
-    PROJECTILE_VELOCITY("Projectile Velocity", "+12% shot speed per level (after Light Speed: +3% fire rate per level)", 10, 4),
+    PROJECTILE_VELOCITY("Projectile Velocity", "+12% shot speed per level (after Instant Ember: +3% fire rate per level)", 10, 4),
     BOUNTY_BONUS("Ember Ledger", "+4% Ember per level (multiplies all Ember income)", 30, 8),
     CORE_YIELD("Ember Siphon", "+10% Ember per level", 20, 12),
     /** Retired in v11 (slots are bought with Gems). Kept so old saves parse; v11 turns its levels into slots. */
@@ -73,16 +73,16 @@ enum class ResearchProject(
         "Raises the Crit Factor workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     RANGE_EXT("Range Extension",
         "Raises the Range workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    MULTISHOT_EXT("Multishot Extension",
-        "Raises the Multishot workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    RAPID_FIRE_EXT("Rapid Fire Extension",
-        "Raises the Rapid Fire workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
-    BOUNCE_SHOT_EXT("Bounce Shot Extension",
-        "Raises the Bounce Shot workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
+    MULTISHOT_EXT("Legacy Extra Targets Extension",
+        "Retired workshop research line.", 10, 8),
+    RAPID_FIRE_EXT("Legacy Fire-rate Burst Extension",
+        "Retired workshop research line.", 10, 10),
+    BOUNCE_SHOT_EXT("Legacy Jump Shot Extension",
+        "Retired workshop research line.", 10, 12),
     SUPER_CRIT_EXT("Super Crit Extension",
         "Raises the Super Crit workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 25),
-    REND_ARMOR_EXT("Rend Armor Extension",
-        "Raises the Rend Armor workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
+    REND_ARMOR_EXT("Legacy Armor Shred Extension",
+        "Retired workshop research line.", 10, 20),
     FIRESTRIKE_EXT("Firestrike Extension",
         "Raises the Firestrike workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     CHAIN_BARRAGE_EXT("Chain Barrage Extension",
@@ -189,7 +189,8 @@ enum class ResearchProject(
 
     /** True for the 55 Workshop research lines. */
     val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
-    val isRetired: Boolean get() = this == BAY_EXPANSION || this == BOUNTY_GAIN_EXT
+    val isRetired: Boolean get() = this == BAY_EXPANSION || this == BOUNTY_GAIN_EXT ||
+        (WorkshopLabs.upgradeOf(this)?.retired == true)
     /** One of the nine Overdrive lines. */
     val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT
@@ -224,7 +225,7 @@ enum class ResearchProject(
 
     /** Short caption on a Research Bay tile. The tile's tag stays [label] so tests stay unique. */
     val shortName: String get() = when (this) {
-        LIGHT_SPEED_SHOTS -> "Light Speed"
+        LIGHT_SPEED_SHOTS -> "Instant"
         STARTING_CASH -> "Start Cash"
         LAB_DAMAGE -> "Rounds"
         LAB_HEALTH -> "Hull Lab"
@@ -428,7 +429,7 @@ object GameSpeeds {
     }
     fun durationMs(speed: Int): Long = (durationDays(speed) * DAY_MS).toLong()
 
-    /** Ember cost of unlocking [speed]. Escalates along the chain; 5x matches Light Speed Shots (3M). */
+    /** Ember cost of unlocking [speed]. Escalates along the chain; 5x matches Instant Ember (3M). */
     fun emberCost(speed: Int): Double = when (speed) {
         2 -> 250_000.0; 3 -> 750_000.0; 4 -> 1_500_000.0; 5 -> 3_000_000.0
         6 -> 6_000_000.0; 7 -> 12_000_000.0; 8 -> 25_000_000.0; 9 -> 50_000_000.0
@@ -542,7 +543,6 @@ private fun shortUpgradeLabel(label: String) = when (label) {
     "Chain Barrage" -> "Barrage"
     "Echo Reach" -> "Echo"
     "Shred Armor" -> "Shred"
-    "Rend Armor" -> "Rend"
     else -> label
 }
 

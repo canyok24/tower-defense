@@ -91,8 +91,8 @@ object LiveStatsPolicy {
 /** Primary damage channel (mutually exclusive). Crit / True Damage are also tracked as overlapping subtotals. */
 enum class DamageKind(val label: String) {
     TOWER("Tower shots"),
-    MULTISHOT("Multishot / Chain Barrage"),
-    BOUNCE("Ricochet / bounce"),
+    MULTISHOT("Chain Barrage"),
+    BOUNCE("Ricochet"),
     SPLASH("Splash"),
     BURN("Burn"),
     THORNS("Counterfire"),

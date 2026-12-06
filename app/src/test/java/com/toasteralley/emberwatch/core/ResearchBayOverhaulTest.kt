@@ -31,7 +31,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100, total)   // Ember Gain Extension retired in 1.3.18 (−100); + Watchfire Convergence; + nine Overdrive lines; + Emberforge Extension (100)
+        assertEquals(2_839 + 9 * 1000 + 100 - 270, total)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred)
         assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)

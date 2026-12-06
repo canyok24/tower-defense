@@ -4,7 +4,7 @@ import kotlin.math.floor
 import kotlin.math.pow
 
 /**
- * The "Research" tab (Mastery research). Separate from the Research Bay (which keeps Light Speed Shots
+ * The "Research" tab (Mastery research). Separate from the Research Bay (which keeps Instant Ember
  * and its other projects unchanged). It unlocks only once EVERY Assault, Shield and Ledger workshop
  * upgrade is at its max PERMANENT level, so it is an endgame sink:
  *  - costs Ember up front, escalating per level, finite at every level
