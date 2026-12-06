@@ -11,23 +11,23 @@ class StageTest {
         assertEquals(5, StageDefinitions.ALL.size)
         assertEquals(5, StageDefinitions.STAGE_COUNT)
         assertEquals(listOf(0, 500, 600, 650, 750), StageDefinitions.ALL.map { it.unlockWave })
-        assertEquals(listOf(10_000, 12_500, 15_000, 17_500, 20_000), StageDefinitions.ALL.map { it.fullRewardWave })
+        assertEquals(listOf(20_000, 20_000, 20_000, 20_000, 20_000), StageDefinitions.ALL.map { it.fullRewardWave })
         assertEquals(listOf(1.6, 2.9, 4.1, 5.8, 7.9), StageDefinitions.ALL.map { it.bountyMult })
         assertEquals(doubleArrayOf(1.6, 2.9, 4.1, 5.8, 7.9).toList(), StageDefinitions.REWARD_MULTIPLIER.toList())
         for (d in StageDefinitions.ALL) {
             assertEquals(StageDefinitions.rewardMultiplier(d.number), d.bountyMult, 0.0)
             assertEquals("Reward multiplier ×%.1f".format(Locale.US, d.bountyMult), StageDefinitions.rewardMultiplierLabel(d.number))
-            assertEquals(Math.pow(4.0, d.number - 1.0), d.hpMult, 1e-9)
-            assertEquals(Math.pow(3.0, d.number - 1.0), d.damageMult, 1e-9); assertEquals(1 + 0.03 * (d.number - 1), d.speedMult, 1e-9)
+            assertEquals(Math.pow(56.0, d.number - 1.0), d.hpMult, 1e-9 * d.hpMult)
+            assertEquals(Math.pow(68.0, d.number - 1.0), d.damageMult, 1e-9 * d.damageMult); assertEquals(1 + 0.03 * (d.number - 1), d.speedMult, 1e-9)
         }
         val s1 = StageDefinitions.get(1); val s2 = StageDefinitions.get(2)
-        assertEquals(10_000, s1.fullRewardWave)
+        assertEquals(20_000, s1.fullRewardWave)
         assertEquals(500, s2.unlockWave)
-        assertEquals(10_000, s1.milestones.last().wave)
+        assertEquals(20_000, s1.milestones.last().wave)
         for (i in 1 until StageDefinitions.STAGE_COUNT) {
             val a = StageDefinitions.ALL[i - 1]; val b = StageDefinitions.ALL[i]
             assertTrue(b.unlockWave >= a.unlockWave)
-            assertTrue(b.fullRewardWave > a.fullRewardWave)
+            assertEquals(a.fullRewardWave, b.fullRewardWave)  // 20,000 final milestone on every stage
             assertTrue(b.hpMult > a.hpMult && b.damageMult > a.damageMult && b.speedMult > a.speedMult && b.bountyMult > a.bountyMult)
             assertTrue("unlock within previous stage's range", b.unlockWave <= a.fullRewardWave)
             assertEquals(b.fullRewardWave, b.milestones.last().wave)
@@ -47,29 +47,32 @@ class StageTest {
         assertEquals(5, Stages.highestUnlocked(s, bypass = true))
     }
 
-    @Test fun stage1RewardsCompleteAt10000() {
+    @Test fun stageRewardsCompleteAtFinalMilestone20000() {
         val s = SaveData()
-        val r1 = Stages.recordWave(s, 1, 9_999)
+        val r1 = Stages.recordWave(s, 1, 19_999)
         assertFalse(Stages.isComplete(s, 1))
-        assertEquals(10_000, Stages.nextMilestone(s, 1)!!.wave)
-        val r2 = Stages.recordWave(s, 1, 10_000)
+        assertEquals(20_000, Stages.nextMilestone(s, 1)!!.wave)
+        val r2 = Stages.recordWave(s, 1, 20_000)
         assertTrue(Stages.isComplete(s, 1))
         val all = StageDefinitions.get(1).milestones
         assertEquals(all.sumOf { it.reward.diamonds }, r1.diamonds + r2.diamonds)
         assertEquals(all.sumOf { it.reward.diamonds }, s.gems)
         assertEquals(all.sumOf { it.reward.ember }.toDouble(), s.ember, 0.0)
         // replaying pays nothing
-        assertEquals(0L, Stages.recordWave(s, 1, 10_000).diamonds)
+        assertEquals(0L, Stages.recordWave(s, 1, 20_000).diamonds)
+        // Waves are endless: the best wave keeps recording past the final milestone, with nothing more to pay.
+        assertEquals(0L, Stages.recordWave(s, 1, 55_000).diamonds)
+        assertEquals(55_000, Stages.best(s, 1))
         assertEquals(all.fold(1.0) { m, x -> m * (1 + x.reward.bountyBonus) }, Stages.bountyBonus(s), 1e-12)
     }
 
     @Test fun milestonesPaidAlongTheWay() {
         val s = SaveData()
-        assertEquals(10L, Stages.recordWave(s, 1, 10).diamonds)
-        assertEquals(0L, Stages.recordWave(s, 1, 24).diamonds)
-        assertEquals(15L + 25L, Stages.recordWave(s, 1, 60).diamonds)
+        assertEquals(10L, Stages.recordWave(s, 1, 20).diamonds)
+        assertEquals(0L, Stages.recordWave(s, 1, 49).diamonds)
+        assertEquals(15L + 25L, Stages.recordWave(s, 1, 100).diamonds)
         assertEquals(3, Stages.claimed(s, 1))
-        assertEquals(60, Stages.best(s, 1))
+        assertEquals(100, Stages.best(s, 1))
         assertEquals(0, Stages.best(s, 2))
     }
 

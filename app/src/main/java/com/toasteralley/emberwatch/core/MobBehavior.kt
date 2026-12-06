@@ -72,19 +72,43 @@ object WaveRules {
 
     fun mobCount(wave: Int): Int = (8 + wave * 1.1).toInt().coerceAtMost(70)
 
-    /** Exponential growth runs to this wave; after it growth turns polynomial so 67,500+ waves stay finite. */
-    const val EXP_KNEE = 1000
+    /** Per-wave exponential growth of enemy HP (stage multipliers are applied separately by StageDefinitions). */
+    const val HP_GROWTH = 1.00099
+    /** Per-wave exponential growth of enemy damage. */
+    const val DAMAGE_GROWTH = 1.00087
 
     /**
      * Baseline HP for an "ellipse" at [wave]:
-     *   6 x (1 + 0.22(w-1)) x 1.035^min(w-1, 1000) x (max(w,1000)/1000)^4
-     * (wave 1000 ~ 1.2e18 base; wave 67,500 ~ 1.5e27 - finite for every stage).
+     *   6 x (1 + 0.22(w-1)) x 1.00099^(w-1)
+     * There is no cap: the formula keeps going past a stage's wave-20,000 final milestone. Doubles
+     * overflow near wave ~700,000; the result is clamped at [Double.MAX_VALUE] (never Infinity or NaN)
+     * so endless runs stay stable.
      */
-    fun hpScale(wave: Int): Double =
-        6.0 * (1 + 0.22 * (wave - 1)) * 1.035.pow(minOf(wave - 1, EXP_KNEE)) * (maxOf(wave, EXP_KNEE) / EXP_KNEE.toDouble()).pow(4)
+    fun hpScale(wave: Int): Double {
+        val w = (wave - 1).coerceAtLeast(0)
+        return finite(6.0 * (1 + 0.22 * w) * HP_GROWTH.pow(w))
+    }
 
-    fun damageScale(wave: Int): Double =
-        4.0 * (1 + 0.12 * (wave - 1)) * 1.025.pow(minOf(wave - 1, EXP_KNEE)) * (maxOf(wave, EXP_KNEE) / EXP_KNEE.toDouble()).pow(3)
+    fun damageScale(wave: Int): Double {
+        val w = (wave - 1).coerceAtLeast(0)
+        return finite(4.0 * (1 + 0.12 * w) * DAMAGE_GROWTH.pow(w))
+    }
+
+    /** Boss health at [wave] on a stage with HP multiplier [stageHpMult] (Spiral Boss profile x (1 + w/100)); finite. */
+    fun bossHealth(wave: Int, stageHpMult: Double): Double =
+        finite(hpScale(wave) * MobProfiles.of(MobShape.SPIRAL).hp * stageHpMult * (1 + wave / 100.0))
+
+    /** Boss contact damage at [wave] on a stage with damage multiplier [stageDamageMult]; finite. */
+    fun bossDamage(wave: Int, stageDamageMult: Double, enemyDamageScale: Double): Double =
+        finite(damageScale(wave) * MobProfiles.of(MobShape.SPIRAL).damage * stageDamageMult * enemyDamageScale)
+
+    /** Clamp to a finite double: NaN -> MAX_VALUE, +/-Infinity -> +/-MAX_VALUE. */
+    fun finite(v: Double): Double = when {
+        v.isNaN() -> Double.MAX_VALUE
+        v > Double.MAX_VALUE -> Double.MAX_VALUE
+        v < -Double.MAX_VALUE -> -Double.MAX_VALUE
+        else -> v
+    }
 
     /**
      * Veteran traits: because dangerous / boss-level shapes stay locked until high

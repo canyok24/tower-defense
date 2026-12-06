@@ -17,7 +17,7 @@ data class StageReward(
 data class StageMilestone(val wave: Int, val reward: StageReward)
 
 /**
- * One of the stages (5 in the initial build; 24 are planned for a later update).
+ * One of the stages (5 in the initial build; 25 are planned, released over time).
  * @param unlockWave wave that must be cleared in the PREVIOUS stage to unlock this one (0 for Stage 1)
  * @param fullRewardWave waves cleared at which every reward of this stage has been earned
  */
@@ -36,14 +36,15 @@ data class StageDef(
  * THE stage table. All stage tuning lives here.
  *
  *  unlockWave(n)     = 500 x 1.15^(n-2), rounded to 50       (stage 2: 500, 3: 600, 4: 650, 5: 750)
- *  fullRewardWave(n) = 10,000 + 2,500 x (n-1)                (stage 1: 10,000 ... stage 5: 20,000)
- *  hpMult(n)         = 4^(n-1)       damageMult(n) = 3^(n-1)
+ *  fullRewardWave(n) = 20,000 for every stage (the FINAL MILESTONE; waves continue endlessly after it)
+ *  hpMult(n)         = 56^(n-1)      damageMult(n) = 68^(n-1)   (stage 25 wave 20,000: ~1e59 HP, ~1e56 damage)
  *  speedMult(n)      = 1 + 0.03 x (n-1)                      (stage 5: x1.12)
  *  bountyMult(n)       = REWARD_MULTIPLIER[n-1]                 (1.6, 2.9, 4.1, 5.8, 7.9)
  *
  * Milestones: 11 per stage at these fractions of fullRewardWave
  *   (10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 7500, 10000) / 10,000
- * i.e. Stage 1 pays at waves 10, 25, 50, ... 10,000; the last one completes the stage.
+ * i.e. every stage pays at waves 20, 50, 100, 200, 500, 1000, 2000, 5000, 10,000, 15,000, 20,000; the last
+ * one completes the stage's rewards. Play continues past it with no wave limit.
  * Rewards scale by (1 + 0.5 x (n-1)) per stage; bounty bonuses are the same each stage
  * (+14.4% per fully completed stage, ~x1.96 across all 5).
  */
@@ -65,13 +66,18 @@ object StageDefinitions {
         "Reward multiplier ×${"%.1f".format(Locale.US, rewardMultiplier(n))}"
 
     /**
-     * Initial build ships 5 stages. 24 stages are planned for a later update: raising this constant is
+     * Initial build ships 5 stages. 25 stages are planned, released over time: raising this constant is
      * all that is needed (same formulas); saves keep per-stage progress for stages above the count.
      */
     const val STAGE_COUNT = 5
-    /** Planned stage count for a later update (documentation only). */
-    const val PLANNED_STAGE_COUNT = 24
-    const val STAGE_1_FULL_REWARD_WAVE = 10_000
+    /** Planned stage count (documentation only). */
+    const val PLANNED_STAGE_COUNT = 25
+    /** Final milestone wave of EVERY stage. Waves continue endlessly after it. */
+    const val FINAL_MILESTONE_WAVE = 20_000
+    /** Enemy HP multiplier per stage step (stage n = HP_STAGE_STEP^(n-1)). */
+    const val HP_STAGE_STEP = 56.0
+    /** Enemy damage multiplier per stage step. */
+    const val DAMAGE_STAGE_STEP = 68.0
     const val STAGE_2_UNLOCK_WAVE = 500
 
     private val MILESTONE_FRACTIONS = intArrayOf(10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 7500, 10000)
@@ -82,14 +88,14 @@ object StageDefinitions {
     private fun round50(v: Double) = ((v / 50).roundToInt() * 50).coerceAtLeast(50)
 
     val ALL: List<StageDef> = (1..STAGE_COUNT).map { n ->
-        val full = STAGE_1_FULL_REWARD_WAVE + 2_500 * (n - 1)
+        val full = FINAL_MILESTONE_WAVE
         val scale = 1 + 0.5 * (n - 1)
         StageDef(
             number = n,
             unlockWave = if (n == 1) 0 else round50(STAGE_2_UNLOCK_WAVE * 1.15.pow(n - 2)),
             fullRewardWave = full,
-            hpMult = 4.0.pow(n - 1),
-            damageMult = 3.0.pow(n - 1),
+            hpMult = HP_STAGE_STEP.pow(n - 1),
+            damageMult = DAMAGE_STAGE_STEP.pow(n - 1),
             speedMult = 1 + 0.03 * (n - 1),
             bountyMult = rewardMultiplier(n),
             milestones = MILESTONE_FRACTIONS.indices.map { i ->

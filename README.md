@@ -8,6 +8,11 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.23** (versionCode 27)
+- **25-stage enemy scaling, with wave 20,000 as every stage's final milestone.** Enemy HP is now `6 × (1 + 0.22(w−1)) × 1.00099^(w−1)` and damage `4 × (1 + 0.12(w−1)) × 1.00087^(w−1)` (the old 1.035 / 1.025 knee at wave 1,000 and the wave⁴ / wave³ terms are gone). Each stage multiplies enemy HP by **56×** and damage by **68×** over the one before (was 4× / 3×); speed is still ×1.03 per stage. Planned stages: **25**. At wave 20,000 a Stage 25 boss has about 1e59 HP and 1e56 damage (the matching maxed player is Damage/Hull L10,000), and a Stage 5 boss about 1e24 HP (was about 1e31). Stage 1 is much easier than before (wave 1,000 now needs roughly Damage L174 instead of about L2,700).
+- **Wave 20,000 is the final milestone on every stage, not a cap.** Every stage's 11 milestones are now at waves 20, 50, 100, 200, 500, 1,000, 2,000, 5,000, 10,000, 15,000 and 20,000 (the last completes the stage's Gem/Ember/bonus rewards). Waves keep going with no limit afterwards. The formulas have no cap and are clamped to a finite double, so endless runs stay stable past wave 700,000. A single Rift Leap still lands on the milestone wave rather than jumping over it; after it, leaps work normally again.
+- Mithril milestone waves (10 … 10,000) are unchanged. Saves keep their claimed-milestone count, so players who already finished Stage 1 at wave 10,000 stay complete.
+
 **1.3.22** (versionCode 26)
 - **Mind of the Flame** is the new name for the Core research line previously shown as Lab Speed / Research Speed. The Research Bay tile short name is **Mind**. The save key (`RESEARCH_SPEED`) is unchanged.
 
@@ -135,7 +140,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - **Spiral Boss every 10 waves** (the default; [Boss Frequency](#research-bay) research shortens this to every 9, 8, 7, 6 or 5 waves). It is drawn as one plain, thick circle outline (no fill, glow, pulse, rotation, inner shape, hit flash or shield ring), so it reads as the boss by size and outline weight. It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Ember reward is `50 × (wave ÷ 10)`, times the full Ember multiplier. That Ember is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Gems. It no longer drops Mithril — farmable Mithril is 1 each time a run clears a multiple of 100 waves (50 per 5,000 waves), independent of Boss Frequency. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
 - Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x). Each frame also has a 10 ms step budget: a very slow device plays in slow motion instead of falling behind and freezing the UI.
-- **5 Stages** (24 planned for a later update), chosen with the up/down stage selector above Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Ember multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
+- **5 Stages** (25 planned, released over time), chosen with the up/down stage selector above Battle on the main menu. Each stage raises mob HP, damage and speed, pays a bigger Ember multiplier, keeps its own best wave, and has its own milestone reward table. See [Stages](#stages).
 
 **Mobs: simple shapes, difficulty comes from behaviour**
 - There are 20 shapes, each a cached unit-size `Path`: pentagon, hexagon, heptagon, octagon, nonagon, decagon, star, crescent, cross, arrowhead, chevron, parallelogram, trapezoid, ellipse, rounded rectangle, ring, heart, clover, yin-yang and spiral. Square, triangle and diamond are never used, and a unit test enforces this; the circle is used only to draw the boss (its shape key stays `SPIRAL` for saves and tests).
@@ -554,7 +559,7 @@ Leap size distribution at the rank-100 cap of 50, P(k) ∝ k^{-1.49} (α was tun
 
 At max ranks, the expected number of exact 50-wave leaps in 10,000 played (cleared) waves is 10,000 × 80% × P(k=50) ≈ **10**. A seeded statistical test in `RiftLeapTest` checks the 8–12 band around that target, and that every k in 1..50 is reachable. The run RNG (seeded per run) draws both the trigger and the size, so a given seed is reproducible.
 
-Boss waves between the cleared wave and the landing wave are skipped: no boss spawns, no boss kill, no boss bounty or boss gems. Those skipped boss waves still grant ordinary (non-boss) wave Ember and the other non-boss clear rewards listed above. If the landing wave itself is a boss wave, the player lands on it and must fight that boss. Leaps clamp to the stage's `fullRewardWave` (stage 1: 10,000) and do not fire once that cap has been cleared. A **RIFT LEAP +N** toast shows the waves actually jumped. Stats (run and lifetime) record leaps triggered, waves leapt, and the largest leap. Source: `core/RiftLeap.kt`.
+Boss waves between the cleared wave and the landing wave are skipped: no boss spawns, no boss kill, no boss bounty or boss gems. Those skipped boss waves still grant ordinary (non-boss) wave Ember and the other non-boss clear rewards listed above. If the landing wave itself is a boss wave, the player lands on it and must fight that boss. A leap never jumps over the stage's final milestone `fullRewardWave` (wave 20,000 on every stage), so that wave is always played; once it is cleared there is no cap and leaps work normally in the endless waves after it. A **RIFT LEAP +N** toast shows the waves actually jumped. Stats (run and lifetime) record leaps triggered, waves leapt, and the largest leap. Source: `core/RiftLeap.kt`.
 
 **Buying research (1.3.21).** The Bay no longer has buy-amount chips. Each tap (or hold-to-repeat tick) queues one level of a line. Hold still adds levels to the running batch as a single timer. Workshop, Ultimates, and Emberforge keep the x1 / x10 / x25 / x50 / x100 / Max selector.
 
@@ -700,20 +705,22 @@ All seven cost 11,250 Mithril.
 
 All stage tuning lives in **`app/src/main/java/com/toasteralley/emberwatch/core/StageDefinitions.kt`**. These are the formulas behind the table:
 
-The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **24 stages are planned for a later update**; the formulas below already cover them, so the update only raises the constant.
+The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **25 stages are planned, released over time**; the formulas below already cover them, so each release only raises the constant. Wave **20,000 is each stage's final milestone, not a limit**: waves continue endlessly after it.
 
 | | Formula | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 |
 |---|---|---|---|---|---|---|
 | Unlock (waves cleared in previous stage) | 500 × 1.15^(n−2), rounded to 50 | — | 500 | 600 | 650 | 750 |
-| Full rewards at wave | 10,000 + 2,500 × (n−1) | 10,000 | 12,500 | 15,000 | 17,500 | 20,000 |
-| Mob HP | 4^(n−1) | ×1 | ×4 | ×16 | ×64 | ×256 |
-| Mob damage | 3^(n−1) | ×1 | ×3 | ×9 | ×27 | ×81 |
+| Final milestone (full rewards) at wave | 20,000 on every stage; waves continue after it | 20,000 | 20,000 | 20,000 | 20,000 | 20,000 |
+| Mob HP | 56^(n−1) | ×1 | ×56 | ×3,136 | ×175,616 | ×9,834,496 |
+| Mob damage | 68^(n−1) | ×1 | ×68 | ×4,624 | ×314,432 | ×21,381,376 |
 | Mob speed | 1 + 0.03 × (n−1) | ×1.00 | ×1.03 | ×1.06 | ×1.09 | ×1.12 |
 | Ember reward multiplier (`REWARD_MULTIPLIER`) | table (was 2.2^(n−1) = ×1 / ×2.2 / ×4.84 / ×10.648 / ×23.4256) | ×1.6 | ×2.9 | ×4.1 | ×5.8 | ×7.9 |
 
 Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) are clamped to Stage 5 on load; per-stage progress above 5 is kept for the later update.
 
-**Milestone rewards (per stage).** There are 11 milestones per stage, at these fractions of the stage's full-reward wave: 0.1%, 0.25%, 0.5%, 1%, 2.5%, 5%, 10%, 25%, 50%, 75% and 100%. For Stage 1 that's waves 10, 25, 50, 100, 250, 500, 1,000, 2,500, 5,000, 7,500 and **10,000**. The 10,000 milestone completes every Stage 1 reward.
+**Per-wave enemy scaling (all stages).** Base HP `6 × (1 + 0.22(w−1)) × 1.00099^(w−1)` and base damage `4 × (1 + 0.12(w−1)) × 1.00087^(w−1)`, multiplied by the stage's ×56^(n−1) HP and ×68^(n−1) damage. Bosses add ×60 × (1 + w/100) HP. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN. Boss values at wave 20,000 (code-computed): see `StageScalingCeilingTest`; a Stage 25 boss is about 1e59 HP / 1e56 damage and a Stage 5 boss about 1e24 HP.
+
+**Milestone rewards (per stage).** There are 11 milestones per stage, at these fractions of the stage's final-milestone wave (20,000): 0.1%, 0.25%, 0.5%, 1%, 2.5%, 5%, 10%, 25%, 50%, 75% and 100%. On every stage that's waves 20, 50, 100, 200, 500, 1,000, 2,000, 5,000, 10,000, 15,000 and **20,000**. The 20,000 milestone completes that stage's rewards; the run keeps going afterwards with no wave limit.
 
 | Milestone # | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 (full) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -769,7 +776,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - the enemy pool per Emberforge level at the boundaries 0/1/1000/1001/3000/3001/5000/5001, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
 - the Spiral Boss being bigger than the largest normal mob (any size tier), slower and tankier, and its reward going into the banked Ember
 - Research tab (Mastery): locked until all workshop upgrades are maxed at their base cap (with progress text), fake-clock timers and its own 2 slots, Mastery effects applied in the damage / health / crit / Barrier / Plating / Ember / cash / interest / degrade pipelines with ceilings kept, costs monotonic and finite
-- stages: exactly 5 stages with the formula values, saves above Stage 5 clamping to 5, Stage 2 unlocking after clearing 500, Stage 1 completing at 10,000, milestones paid once along the way, stage multipliers
+- stages: exactly 5 stages with the formula values, saves above Stage 5 clamping to 5, Stage 2 unlocking after clearing 500, every stage completing its rewards at the wave-20,000 final milestone with endless waves after it (no cap), `StageScalingCeilingTest` (Stage 25 wave 20,000 boss about 1e59 HP / 1e56 damage, Stage 5 about 1e24 HP, finite values at wave 100,000 and beyond), milestones paid once along the way, stage multipliers
 - save migration v1 → v2, v2 → v3 (old six workshop stats into the new tabs), v3 → v4 (Shield renames, clamping to new max levels), clamp-on-load and v1 → current
 - Workshop tabs: ASSAULT 20, SHIELD 19, LEDGER 16 (the third tab stays named LEDGER), no retired labels, cost curves monotonic and finite to max and to the Research Bay effective cap, L0 of split/new upgrades equals previous behaviour, every upgrade has a matching 10-level Research Bay Extension that raises the cap, v10 merging bounty+cores into Ember 1:1 and renaming diamonds→gems, stones→mithril (old JSON keys still load)
 - permanent + in-run levels stacking, gates and max level in-run, permanent Ember purchases

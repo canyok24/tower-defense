@@ -502,10 +502,10 @@ class GameEngine(
         val dmgWave = if (stats.forceSkip > 0 && rng.nextDouble() < stats.forceSkip) (sw - 1).coerceAtLeast(1) else sw
         val prof = WaveRules.veteran(MobProfiles.of(shape), sw).let { if (child) it.copy(splits = false) else it }
         val look = MobLook.random(shape, rng).let { if (child) it.copy(size = SizeTier.SMALL) else it }
-        val hp = WaveRules.hpScale(hpWave) * prof.hp * stageDef.hpMult * (if (child) 0.35 else 1.0)
+        val hp = WaveRules.finite(WaveRules.hpScale(hpWave) * prof.hp * stageDef.hpMult * (if (child) 0.35 else 1.0))
         val m = Mob(
             look = look, profile = prof, maxHp = hp,
-            damage = WaveRules.damageScale(dmgWave) * prof.damage * stageDef.damageMult * ENEMY_DAMAGE_SCALE,
+            damage = WaveRules.finite(WaveRules.damageScale(dmgWave) * prof.damage * stageDef.damageMult * ENEMY_DAMAGE_SCALE),
             x = px, y = py,
             speed = prof.speed * WaveRules.speedScale(sw) * stageDef.speedMult.toFloat() * worldH,
             radius = prof.radius * look.size.scale,
@@ -523,10 +523,10 @@ class GameEngine(
         val prof = MobProfiles.of(MobShape.SPIRAL)
         // Plain look: drawn as a thick circle outline only (see ShapeRenderer.drawBoss).
         val look = MobLook(MobShape.SPIRAL, 0, OutlineStyle.SOLID, SizeTier.LARGE)
-        val hp = WaveRules.hpScale(wave) * prof.hp * stageDef.hpMult * (1 + wave / 100.0)
+        val hp = WaveRules.bossHealth(wave, stageDef.hpMult)
         val (bx, by) = perimeterSpawn()
         val m = Mob(
-            look, prof, hp, WaveRules.damageScale(wave) * prof.damage * stageDef.damageMult * ENEMY_DAMAGE_SCALE,
+            look, prof, hp, WaveRules.bossDamage(wave, stageDef.damageMult, ENEMY_DAMAGE_SCALE),
             x = bx, y = by, speed = prof.speed * worldH, radius = prof.radius,
             bounty = WaveRules.bossReward(wave), cash = WaveRules.cashScale(wave) * 25, isBoss = true, statWave = wave,
         )

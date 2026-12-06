@@ -21,9 +21,10 @@ import kotlin.random.Random
  * (non-boss) wave Ember, cash, interest, recovery, the +1 Ember every 5
  * waves, and the Mithril stone on every 100th wave. If the landing wave
  * itself is a boss wave, the player arrives there and must fight that boss;
- * its clear rewards wait until it is actually cleared. Leaps never go past
- * the stage's [StageDefinitions.fullRewardWave] cap. After that cap is
- * reached, further clears do not leap.
+ * its clear rewards wait until it is actually cleared. A single leap never jumps over
+ * the stage's [StageDefinitions.fullRewardWave] final milestone (wave 20,000), so that milestone is always
+ * played. The run itself does not end there: after it, waves continue endlessly and leaps work normally
+ * again (no further cap).
  *
  * α was tuned so that at max ranks (80% Rift Odds, cap 50) the expected
  * number of exact-50 leaps is about 10 per 10,000 played waves
@@ -134,13 +135,14 @@ object RiftLeap {
     /**
      * Wave the run should start after completing [completed], given a rolled
      * leap of [leap] waves and a stage cap of [cap] (`fullRewardWave`). Returns
-     * [completed]+1 when the leap cannot move the run (zero leap, already at
-     * or past the cap, or the cap is the very next wave).
+     * [completed]+1 when the leap cannot move the run (zero leap or the cap is the very next wave).
+     * A leap that starts before [cap] lands at most on [cap]; once [cap] is completed leaps are uncapped.
      */
     fun destination(completed: Int, leap: Int, cap: Int): Int {
         val next = completed + 1
         if (leap < 1 || completed < 1 || cap < 1) return next
-        if (completed >= cap) return next
+        // Past the final milestone there is no cap: waves are endless, so leaps work normally.
+        if (completed >= cap) return completed + 1 + leap
         val land = (completed + 1 + leap).coerceAtMost(cap)
         if (land <= next) return next
         return land

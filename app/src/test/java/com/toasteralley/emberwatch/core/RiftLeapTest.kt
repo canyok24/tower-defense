@@ -79,9 +79,10 @@ class RiftLeapTest {
         // Next wave is the cap: no leap (the player plays the cap wave).
         assertEquals(10_000, RiftLeap.destination(9_999, 50, cap))
         assertEquals(0, RiftLeap.jumpedCount(9_999, 10_000))
-        // Already at or past the cap: no leap.
-        assertEquals(10_001, RiftLeap.destination(10_000, 50, cap))
-        assertEquals(0, RiftLeap.jumpedCount(10_000, 10_001))
+        // Once the final milestone is completed there is no cap: leaps work normally (endless waves).
+        assertEquals(10_051, RiftLeap.destination(10_000, 50, cap))
+        assertEquals(50, RiftLeap.jumpedCount(10_000, 10_051))
+        assertEquals(10_001, RiftLeap.destination(10_000, 0, cap))
     }
 
     @Test fun powerLawMatchesFormulaAndBounds() {
@@ -237,18 +238,18 @@ class RiftLeapTest {
 
     @Test fun leapStopsAtTheStageCap() {
         val cap = StageDefinitions.get(1).fullRewardWave
-        assertEquals(10_000, cap)
-        val e = engine(unlocked = true, start = 9_950, forceLeap = true, forceSize = 50)
+        assertEquals(20_000, cap)
+        val e = engine(unlocked = true, start = 19_950, forceLeap = true, forceSize = 50)
         e.debugFinishWave()
         assertEquals(cap, e.wave)
-        assertEquals(cap - 9_951, e.runStats.wavesLeapt) // jumped 9951..9999
+        assertEquals(cap - 19_951, e.runStats.wavesLeapt) // jumped 19951..19999
         assertEquals(1, e.runStats.riftLeaps)
-        // Completing the cap wave does not leap past it.
+        // The final milestone does not end the run or cap leaps: past it waves are endless.
         e.testForceLeap = true
         e.testForceLeapSize = 50
         e.debugFinishWave()
-        assertEquals(cap + 1, e.wave)
-        assertEquals(1, e.runStats.riftLeaps)
+        assertEquals(cap + 51, e.wave)
+        assertEquals(2, e.runStats.riftLeaps)
     }
 
     @Test fun largestLeapTracksTheBestJumpAndFoldsIntoLifetime() {

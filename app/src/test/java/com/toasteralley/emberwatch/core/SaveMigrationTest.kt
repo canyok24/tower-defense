@@ -16,9 +16,9 @@ class SaveMigrationTest {
         assertEquals(2, m.selectedStage)
         assertTrue(Stages.isUnlocked(m, 3)); assertFalse(Stages.isUnlocked(m, 4))
         assertEquals(60, Stages.best(m, 1))                  // reached 61 -> cleared 60
-        assertEquals(3, Stages.claimed(m, 1))                // milestones 10, 25, 50
-        assertEquals(30L + 10 + 15 + 25, m.gems)
-        val paidEmber = StageDefinitions.get(1).milestones.take(3).sumOf { it.reward.ember }
+        assertEquals(2, Stages.claimed(m, 1))                // milestones 20, 50 (wave 60 cleared)
+        assertEquals(30L + 10 + 15, m.gems)
+        val paidEmber = StageDefinitions.get(1).milestones.take(2).sumOf { it.reward.ember }
         assertEquals(1234.0 + paidEmber, m.ember, 0.0)
     }
 
