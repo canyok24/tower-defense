@@ -168,7 +168,7 @@ data class TowerStats(
                 splashChance = mag(v(Upgrade.SPLASH)),
                 splashPortion = mag(s2(Upgrade.SPLASH)),
                 splashRadius = (0.12 + 0.002 * lv(Upgrade.SPLASH)).toFloat(),
-                trueDamage = chance(v(Upgrade.TRUE_DAMAGE), EnhancementCaps.TRUE_DAMAGE),
+                trueDamage = (v(Upgrade.TRUE_DAMAGE) * Upgrade.trueDamageEmberforgeFactor(enh)).coerceAtMost(EnhancementCaps.TRUE_DAMAGE),
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
                 regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)) * od(ResearchProject.OD_REPAIR),
                 thorns = mag(v(Upgrade.COUNTERFIRE)),

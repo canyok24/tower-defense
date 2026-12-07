@@ -31,7 +31,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270, total)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred)
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30, total)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext
         assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
@@ -199,6 +199,8 @@ class ResearchBayOverhaulTest {
             for (u in Upgrade.entries) {
                 if (u == Upgrade.BOUNTY_GAIN) {
                     assertEquals("Ember Gain stays hard-capped at 1000", 1000, WorkshopLabs.effectiveMax(u, s))
+                } else if (u == Upgrade.TRUE_DAMAGE) {
+                    assertEquals("True Damage stays hard-capped at 50", 50, WorkshopLabs.effectiveMax(u, s))
                 } else {
                     assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
                 }
@@ -248,7 +250,10 @@ class ResearchBayOverhaulTest {
         for (u in Upgrade.entries.filter { !it.retired }) {
             val p = WorkshopLabs.project(u)
             if (p.isRetired) {
-                assertEquals("only Ember Gain's extension is retired from the Bay", Upgrade.BOUNTY_GAIN, u)
+                assertTrue(
+                    "only Ember Gain and True Damage extensions are retired from the Bay: ${u.name}",
+                    u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE,
+                )
                 continue
             }
             assertEquals(ResearchTab.valueOf(u.tab.name), p.tab)

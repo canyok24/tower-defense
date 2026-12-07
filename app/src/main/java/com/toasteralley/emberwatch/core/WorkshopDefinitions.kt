@@ -1,6 +1,7 @@
 package com.toasteralley.emberwatch.core
 
 import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.pow
 
 /** The three Workshop tabs (also the three tabs of the in-run upgrade panel). */
@@ -140,8 +141,8 @@ enum class Upgrade(
         CRIT_SURGE -> 1.0 + 0.0125 * l                                 // super-crit factor; L0 = 1, L80 = x2
         SHRED_ARMOR -> 2.0 * l / 60.0                                  // max shred; L0 = 0
         SPLASH -> (0.5 * l / 60.0)                                     // chance
-        // L50 × fully researched Emberforge == 100%. L0 = 0. Clamped later at 1.0.
-        TRUE_DAMAGE -> l.coerceAtLeast(0) / (maxLevel * Enhancement.maxMultiplier())
+        // 1% per Workshop level, capped at 50% (L50). Emberforge uses trueDamageEmberforgeFactor, then clamp 1.0.
+        TRUE_DAMAGE -> 0.01 * l.coerceIn(0, maxLevel)
         BURN -> (0.2 * l / 60.0)                                       // DPS as a portion of tower damage; L0 = 0
         IMPACT -> 0.02 + 0.0012 * l                                    // push distance; L0 = Repulse.secondary(0)
         SATELLITE_SPIN -> 2.5 + 0.1 * l                                // rad/s orbit; L0 = current 2.5
@@ -205,6 +206,12 @@ enum class Upgrade(
      */
     fun formatEnhanced(l: Int, enh: Double, showBase: Boolean = true): String {
         val base = format(l)
+        if (this == TRUE_DAMAGE) {
+            val factor = trueDamageEmberforgeFactor(enh)
+            if (factor == 1.0) return base
+            val total = format(l, enhancedPrimary(l, enh), enhancedSecondary(l, enh))
+            return if (showBase) "$base ×${"%.2f".format(factor)} = $total" else total
+        }
         if (enh == 1.0 || !enhancementScales) return base
         val total = format(l, enhancedPrimary(l, enh), enhancedSecondary(l, enh))
         return if (showBase) "$base ×${"%.2f".format(enh)} = $total" else total
@@ -243,7 +250,7 @@ enum class Upgrade(
             REND_ARMOR -> (v * enh).coerceAtMost(EnhancementCaps.REND_PER_HIT)
             SHRED_ARMOR -> v * enh
             SPLASH -> v * enh
-            TRUE_DAMAGE -> (v * enh).coerceAtMost(EnhancementCaps.TRUE_DAMAGE)
+            TRUE_DAMAGE -> (v * trueDamageEmberforgeFactor(enh)).coerceAtMost(EnhancementCaps.TRUE_DAMAGE)
             CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL -> (v * enh).coerceAtMost(EnhancementCaps.PARCEL)
             ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> (v * enh).coerceAtMost(EnhancementCaps.SKIP)
             else -> v
@@ -264,18 +271,6 @@ enum class Upgrade(
 
     private fun format(l: Int, primary: Double, secondary: Double): String {
         fun pct(v: Double) = "%.1f%%".format(v * 100)
-        // True Damage is a small fraction until the Emberforge is high; keep enough decimals to read it.
-        fun pctFine(v: Double): String {
-            val p = v * 100.0
-            val abs = kotlin.math.abs(p)
-            val fmt = when {
-                abs < 1e-12 -> "%.1f%%"
-                abs >= 1.0 - 1e-12 -> "%.1f%%"
-                abs >= 0.1 -> "%.2f%%"
-                else -> "%.3f%%"
-            }
-            return fmt.format(java.util.Locale.US, p)
-        }
         return when (this) {
             DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
             PLATING -> "-" + NumberFormat.compact(primary)
@@ -294,8 +289,7 @@ enum class Upgrade(
             CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(primary)
             SHRED_ARMOR -> "max ${pct(primary)}"
             SPLASH -> "${pct(primary)} for ${pct(secondary)}"
-            TRUE_DAMAGE -> pctFine(primary)
-            CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL, ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> pct(primary)
+            TRUE_DAMAGE, CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL, ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> pct(primary)
             BURN -> "${pct(primary)}/s ${"%.1f".format(secondary)}s"
             IMPACT -> "%.3f".format(primary)
             WAVE_STIPEND, WAVE_BOUNTY -> NumberFormat.compact(primary)
@@ -321,6 +315,18 @@ enum class Upgrade(
         const val HULL_BEND = 680.0
         /** Extension research: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
         const val EXTENSION_DOUBLING_LEVELS = 1_000.0
+
+        /**
+         * Emberforge factor for True Damage only. ×1 with no Emberforge, exactly ×2 at a fully
+         * researched Emberforge ([Enhancement.maxMultiplier]). Mid-game values interpolate by
+         * `1 + ln(enh) / ln(max)`, clamped to [1, 2]. Other stats still use the raw Emberforge multiplier.
+         */
+        fun trueDamageEmberforgeFactor(enh: Double): Double {
+            val max = Enhancement.maxMultiplier()
+            if (max <= 1.0) return 1.0
+            val t = ln(enh.coerceAtLeast(1.0)) / ln(max)
+            return (1.0 + t).coerceIn(1.0, 2.0)
+        }
 
         /**
          * 1.3.26: Workshop Damage is the 1.3.24 bent curve divided by this (200 now; change to 275 later if

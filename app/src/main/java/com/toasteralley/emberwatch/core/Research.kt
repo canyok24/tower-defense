@@ -190,7 +190,7 @@ enum class ResearchProject(
     /** True for the 55 Workshop research lines. */
     val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
     val isRetired: Boolean get() = this == BAY_EXPANSION || this == BOUNTY_GAIN_EXT ||
-        (WorkshopLabs.upgradeOf(this)?.retired == true)
+        this == TRUE_DAMAGE_EXT || (WorkshopLabs.upgradeOf(this)?.retired == true)
     /** One of the nine Overdrive lines. */
     val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT

@@ -8,6 +8,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.31** (versionCode 35)
+- **True Damage is 1% per Workshop level** (50% at L50 from the Workshop alone). The Emberforge no longer multiplies it by the full global factor (up to ×150). For True Damage only, it applies `1 + ln(emberforge) / ln(Enhancement.maxMultiplier())`, which runs from ×1 (no Emberforge) to exactly ×2 at a fully researched Emberforge. L50 + max Emberforge is exactly **100%**. Mid-game Emberforge (L100, about ×9.57) is about ×1.45. The 100% clamp is unchanged. Other stats still use the full Emberforge multiplier.
+- **True Damage Extension is retired** and hidden from the Research Bay (same treatment as Ember Gain Extension). Completed research stays in the save with no Ember refund; an in-flight timer is dropped without a refund when the save loads. Extra Workshop levels from the extension no longer raise the cap, and the Workshop contribution is capped at 50% (L50), so old levels past 50 do nothing extra.
+
 **1.3.30** (versionCode 34)
 - **True Damage now scales across all 50 Workshop levels.** The base portion is `L / (50 × Enhancement.maxMultiplier())`, so Workshop L50 times a fully researched Emberforge (currently ×150: cap level ×100 times the Emberforge research line ×1.50) is exactly **100%**. Mid-game Emberforge used to clamp True Damage at 100% by about Workshop L10, wasting levels 11–50. The 100% clamp is unchanged. The shop shows enough decimals to read small values (0.013%, 0.67%, 6.4%). True Damage Extension research is unchanged: it still adds up to 60 extra Workshop levels, which only help before the Emberforge is fully researched (at max Emberforge the clamp already hits at L50).
 
@@ -414,7 +418,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Crit Surge** | Super-crit multiplier (L0 = 1, no extra; existing Super Crit levels still apply) | `1.0 + 0.0125 * l` (×2 at L80; not scaled by the Emberforge) | 80 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
 | **Shred Armor** | Maximum Rend shred (L0 = 0; existing Rend Armor levels still apply) | `2.0 * l / 60.0` | 60 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 | **Splash** | Chance a hit also damages nearby enemies (numerical only, no visuals; L0 = 0) | chance `0.5 * l / 60` · portion `0.25 * l / 60` | 60 | 200 × 1.21^L | 90 × 1.23^L | wave 15 |
-| **True Damage** | Portion of damage that bypasses enemy shields (numerical only; L0 = 0). Emberforge multiplies it; the live value is clamped at 100%. | `l / (50 × Enhancement.maxMultiplier())` (L50 × max Emberforge, currently ×150, = 100%) | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 18 |
+| **True Damage** | Portion of damage that bypasses enemy shields (numerical only; L0 = 0). Workshop is 1%/level, capped at 50%. Emberforge applies a special ×1–×2 factor (not the full global multiplier); the live value is clamped at 100%. True Damage Extension is retired. | `0.01 × l` (capped at L50), times `1 + ln(emberforge) / ln(Enhancement.maxMultiplier())` clamped to [1, 2]; L50 × max Emberforge = 100% | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 18 |
 | **Burn** | Damage over time on hit (numerical only, no visuals; L0 = 0) | DPS `0.2 * l / 60` of tower damage · duration `2 + 0.05 * l` s | 60 | 200 × 1.21^L | 90 × 1.23^L | wave 16 |
 
 ### SHIELD (19)
