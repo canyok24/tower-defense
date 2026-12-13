@@ -66,6 +66,7 @@ class BannedTowerNamesTest {
             }
         }
         for (k in GameAchievement.entries) assertClean("GameAchievement.${k.name}", k.label)
+        for (k in MobShape.entries) assertClean("MobShape.${k.name}.label", k.label)
         for (k in WorkshopTab.entries) assertClean("WorkshopTab.${k.name}", k.label)
         for (k in ResearchTab.entries) assertClean("ResearchTab.${k.name}", k.label)
         for (k in NavTab.entries) {

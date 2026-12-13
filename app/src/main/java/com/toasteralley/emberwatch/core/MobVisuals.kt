@@ -1,52 +1,61 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * Mob visual vocabulary. Every mob is drawn from a cached unit-size Path for its
- * [MobShape], tinted with one of [Palette.MOB_COLORS] and stroked/filled with one
- * of the [OutlineStyle]s. Extras (size tier, rotation, pulse, inner shape) only
- * change the canvas transform or alpha, so the draw cost stays a handful of calls.
+ * Mob visual vocabulary. Every mob is a hollow, light-gray outline: a stroked closed contour from
+ * [MobOutlines], never filled. Extras (size tier and a slow spin) only change the canvas transform,
+ * so the draw cost stays one or two drawPath calls per mob.
  *
- * Deliberately excluded shapes: circle, square, triangle, diamond.
+ * Each constant is one of the 20 mob slots. The constant name is the stable save / stats key (stats
+ * arrays are indexed by ordinal), so it never changes; the geometry and the player-facing name come
+ * from [sheetNo] / [label], the numbered shape on the approved 50-shape reference sheet.
+ * Shapes get more intricate with rank: plain rounded shapes for common mobs, polygons, shields and
+ * arrows for dangerous ones, nested and starred outlines for boss-level mobs, the rarest elite a
+ * ring around a square, and the boss an eight-point star.
+ *
+ * Deliberately excluded sheet shapes (they resemble another game): circle (1), square (4),
+ * diamond (8) and the triangles (9, 10, 11).
  */
-enum class MobShape(val tier: MobTier) {
+enum class MobShape(val tier: MobTier, val sheetNo: Int, val label: String) {
     // common
-    ELLIPSE(MobTier.COMMON),
-    ROUNDED_RECT(MobTier.COMMON),
-    PARALLELOGRAM(MobTier.COMMON),
+    ELLIPSE(MobTier.COMMON, 2, "Ellipse"),
+    ROUNDED_RECT(MobTier.COMMON, 37, "Pill"),
+    PARALLELOGRAM(MobTier.COMMON, 19, "Parallelogram"),
     // mid
-    PENTAGON(MobTier.MID),
-    HEXAGON(MobTier.MID),
-    TRAPEZOID(MobTier.MID),
-    RING(MobTier.MID),
+    PENTAGON(MobTier.MID, 12, "Pentagon"),
+    HEXAGON(MobTier.MID, 14, "Hexagon"),
+    TRAPEZOID(MobTier.MID, 20, "Trapezoid"),
+    RING(MobTier.MID, 39, "Double ring"),
     // dangerous
-    HEPTAGON(MobTier.DANGEROUS),
-    OCTAGON(MobTier.DANGEROUS),
-    CHEVRON(MobTier.DANGEROUS),
-    ARROWHEAD(MobTier.DANGEROUS),
-    CROSS(MobTier.DANGEROUS),
+    HEPTAGON(MobTier.DANGEROUS, 15, "Heptagon"),
+    OCTAGON(MobTier.DANGEROUS, 26, "Shield"),
+    CHEVRON(MobTier.DANGEROUS, 25, "Chevron"),
+    ARROWHEAD(MobTier.DANGEROUS, 23, "Dart"),
+    CROSS(MobTier.DANGEROUS, 32, "Plus cross"),
     // boss-level (regular mobs that hit like mini-bosses)
-    NONAGON(MobTier.BOSS_LEVEL),
-    DECAGON(MobTier.BOSS_LEVEL),
-    STAR(MobTier.BOSS_LEVEL),
-    CLOVER(MobTier.BOSS_LEVEL),
-    HEART(MobTier.BOSS_LEVEL),
+    NONAGON(MobTier.BOSS_LEVEL, 17, "Nonagon"),
+    DECAGON(MobTier.BOSS_LEVEL, 41, "Nested hexagons"),
+    STAR(MobTier.BOSS_LEVEL, 28, "Five-point star"),
+    CLOVER(MobTier.BOSS_LEVEL, 42, "Nested pentagons"),
+    HEART(MobTier.BOSS_LEVEL, 44, "Heart"),
     // endgame
-    YIN_YANG(MobTier.ENDGAME),   // rare endgame elite
-    SPIRAL(MobTier.ENDGAME),     // reserved for the Spiral Boss
-    CRESCENT(MobTier.MID);       // listed last to keep ordinal ids stable for saves
+    YIN_YANG(MobTier.ENDGAME, 40, "Ring and square"),  // rare endgame elite
+    SPIRAL(MobTier.ENDGAME, 31, "Eight-point star"),   // reserved for the Boss
+    CRESCENT(MobTier.MID, 36, "Crescent");              // listed last to keep ordinal ids stable for saves
 
     companion object {
-        /** Names that must never appear in the shape list (they resemble another game). */
-        val FORBIDDEN = setOf("CIRCLE", "SQUARE", "TRIANGLE", "DIAMOND")
+        /** Reference-sheet numbers no mob may use: circle, square, diamond, three triangles. */
+        val FORBIDDEN_SHEET_NUMBERS = setOf(1, 4, 8, 9, 10, 11)
         /** Shapes regular (non-boss) waves may spawn. */
         val SPAWNABLE: List<MobShape> = entries.filter { it != SPIRAL }
         fun ofTier(t: MobTier) = SPAWNABLE.filter { it.tier == t }
+        /** Sheet numbers by rank, simplest to most intricate: common, mid, dangerous, boss-level, elite, boss. */
+        val RANKED: List<MobShape> =
+            ofTier(MobTier.COMMON) + ofTier(MobTier.MID) + ofTier(MobTier.DANGEROUS) +
+                ofTier(MobTier.BOSS_LEVEL) + ofTier(MobTier.ENDGAME) + SPIRAL
     }
 }
 
 enum class MobTier { COMMON, MID, DANGEROUS, BOSS_LEVEL, ENDGAME }
-
-enum class OutlineStyle { SOLID, DASHED, DOTTED, DOUBLE_LINE, GLOW }
 
 enum class SizeTier(val scale: Float) { SMALL(0.8f), MEDIUM(1f), LARGE(1.25f) }
 
@@ -66,49 +75,29 @@ object Palette {
     const val LAVA_DEEP = 0xFF8B1E10.toInt()
     const val VOID = 0xFF05070A.toInt()
 
-    /** 20 mob tints, desaturated to sit on the cold-black field. */
-    val MOB_COLORS: IntArray = intArrayOf(
-        0xFFD9776A.toInt(), 0xFFE0A26B.toInt(), 0xFFE3C77A.toInt(), 0xFFB9C97A.toInt(),
-        0xFF7FBF8E.toInt(), 0xFF6CC2B5.toInt(), 0xFF67AFC9.toInt(), 0xFF8FB3CC.toInt(),
-        0xFF6F8FD9.toInt(), 0xFF8C7FD6.toInt(), 0xFFAE7FCC.toInt(), 0xFFCC7FB8.toInt(),
-        0xFFD97F95.toInt(), 0xFFB5615A.toInt(), 0xFFC2B8A3.toInt(), 0xFF9AA5B1.toInt(),
-        0xFFD4D9DE.toInt(), 0xFF5E8A9E.toInt(), 0xFF7A9E5E.toInt(), 0xFFB08A5E.toInt(),
-    )
+    /** Every mob (boss included) is drawn in this one light gray (#C8CDD4). */
+    const val MOB_GRAY = 0xFFC8CDD4.toInt()
 }
 
 /**
- * Compact visual identity: shapeId + colorIndex + styleFlag, plus optional extras.
- * [innerShape] is -1 for none.
+ * Compact visual identity: the shape plus a size tier and an optional slow spin. Colour, fill and
+ * line style are no longer per mob: every mob is a hollow [Palette.MOB_GRAY] outline.
  */
 data class MobLook(
     val shape: MobShape,
-    val colorIndex: Int,
-    val style: OutlineStyle,
     val size: SizeTier = SizeTier.MEDIUM,
     val rotationSpeed: Float = 0f,  // rad/s, 0 = static
-    val pulsing: Boolean = false,
-    val innerShape: Int = -1,
 ) {
     companion object {
-        /** shape x color x style. */
-        fun baseComboCount(): Int =
-            MobShape.entries.size * Palette.MOB_COLORS.size * OutlineStyle.entries.size
-
-        /**
-         * Including extras: size tier (3) x rotating? (2) x pulsing? (2) x
-         * inner shape (none + 20 shapes = 21).
-         */
-        fun comboCountWithExtras(): Long =
-            baseComboCount().toLong() * SizeTier.entries.size * 2 * 2 * (MobShape.entries.size + 1)
-
-        fun random(shape: MobShape, rng: kotlin.random.Random): MobLook = MobLook(
-            shape = shape,
-            colorIndex = rng.nextInt(Palette.MOB_COLORS.size),
-            style = OutlineStyle.entries[rng.nextInt(OutlineStyle.entries.size)],
-            size = SizeTier.entries[rng.nextInt(SizeTier.entries.size)],
-            rotationSpeed = if (rng.nextFloat() < 0.4f) (rng.nextFloat() - 0.5f) * 3f else 0f,
-            pulsing = rng.nextFloat() < 0.25f,
-            innerShape = if (rng.nextFloat() < 0.2f) rng.nextInt(MobShape.entries.size) else -1,
-        )
+        fun random(shape: MobShape, rng: kotlin.random.Random): MobLook {
+            // The old colour / style / pulse / inner-shape rolls are still drawn and discarded so every
+            // seeded run keeps the exact same random sequence (spawn positions, waves) as before.
+            rng.nextInt(20); rng.nextInt(5)
+            val size = SizeTier.entries[rng.nextInt(SizeTier.entries.size)]
+            val spin = if (rng.nextFloat() < 0.4f) (rng.nextFloat() - 0.5f) * 3f else 0f
+            rng.nextFloat()
+            if (rng.nextFloat() < 0.2f) rng.nextInt(MobShape.entries.size)
+            return MobLook(shape = shape, size = size, rotationSpeed = spin)
+        }
     }
 }

@@ -521,8 +521,8 @@ class GameEngine(
 
     fun spawnBoss(): Mob {
         val prof = MobProfiles.of(MobShape.SPIRAL)
-        // Plain look: drawn as a thick circle outline only (see ShapeRenderer.drawBoss).
-        val look = MobLook(MobShape.SPIRAL, 0, OutlineStyle.SOLID, SizeTier.LARGE)
+        // Plain look: drawn as a thick eight-point-star outline only (see ShapeRenderer.drawBoss).
+        val look = MobLook(MobShape.SPIRAL, SizeTier.LARGE)
         val hp = WaveRules.bossHealth(wave, stageDef.hpMult)
         val (bx, by) = perimeterSpawn()
         val m = Mob(
@@ -929,7 +929,7 @@ class GameEngine(
                 health += gain; runStats.parcels++; runStats.healParcels += gain
             }
         }
-        addFx(Fx(FxKind.POP, m.x, m.y, m.radius, 0f, 0.25f, Palette.MOB_COLORS[m.look.colorIndex]))
+        addFx(Fx(FxKind.POP, m.x, m.y, m.radius, 0f, 0.25f, Palette.MOB_GRAY))
         if (m.isBoss) {
             bossAlive = mobs.any { it.alive && it.isBoss }
             runGems += 1 + wave / 50

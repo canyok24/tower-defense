@@ -48,7 +48,7 @@ object StatsReport {
     fun pct(v: Double) = if (!v.isFinite()) "—" else "%.1f%%".format(v * 100)
     fun dur(ms: Long) = if (ms <= 0) "—" else NumberFormat.duration(ms)
     fun gsec(s: Double) = if (!s.isFinite() || s <= 0) "—" else if (s < 60) "%.1fs".format(s) else NumberFormat.duration((s * 1000).toLong())
-    fun shapeName(s: MobShape) = s.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+    fun shapeName(s: MobShape) = s.label
     private fun share(part: Double, total: Double) = if (total <= 0) "" else " (${pct(part / total)})"
     private class B { val rows = ArrayList<StatRow>(); fun add(l: String, v: String) { rows += StatRow(l, v) }; fun group(title: String) { rows += StatRow(title, "", header = true) } }
     private fun sec(title: String, f: B.() -> Unit) = StatSection(title, B().apply(f).rows)
