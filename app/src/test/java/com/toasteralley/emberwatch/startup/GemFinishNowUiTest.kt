@@ -84,38 +84,38 @@ class GemFinishNowUiTest {
     }
 
     @Test fun tappingFinishNowOpensThePopupShowingCostAndBalanceWithoutSpending() {
-        runningTempo(gems = 10_000)
+        runningTempo(gems = 20_000)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         val card = dialogCard()
         val t = card.text()
         assertTrue(t, t.contains("Wave Tempo · L149 → L150"))
         assertTrue(t, t.contains("Time remaining: 119d") || t.contains("Time remaining: 120d"))
-        assertEquals("Cost: 7,436 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
-        assertEquals("Your Gems: 10,000", (card.byTag("finishNowBalance") as TextView).text.toString())
+        assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertEquals("Your Gems: 20,000", (card.byTag("finishNowBalance") as TextView).text.toString())
         assertNull("no shortfall line when affordable", card.byTag("finishNowNeed"))
         assertNull(card.byTag("finishNowGetGems"))
         assertNotNull(card.byTag("finishNowConfirm")); assertNotNull(card.byTag("finishNowCancel"))
-        assertEquals("opening the popup spends nothing", 10_000L, app.save.gems)
+        assertEquals("opening the popup spends nothing", 20_000L, app.save.gems)
         assertEquals(1, app.save.activeResearch.size)
         // Cancel: closes, nothing changes
         card.byTag("finishNowCancel")!!.performClick()
         assertFalse(ShadowDialog.getLatestDialog().isShowing)
-        assertEquals(10_000L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(20_000L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
     }
 
     @Test fun confirmingWithEnoughGemsSpendsFinishesAndPersists() {
-        runningTempo(gems = 10_000)
+        runningTempo(gems = 20_000)
         val price = GemRush.cost(120 * DAY)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         dialogCard().byTag("finishNowConfirm")!!.performClick()
         assertFalse(ShadowDialog.getLatestDialog().isShowing)
-        assertEquals(10_000 - price, app.save.gems)
+        assertEquals(20_000 - price, app.save.gems)
         assertEquals(150, app.save.level(ResearchProject.WAVE_TEMPO))
         assertTrue(app.save.activeResearch.isEmpty())
         val saved = SaveStore(ApplicationProvider.getApplicationContext()).load()
-        assertEquals(150, saved.level(ResearchProject.WAVE_TEMPO)); assertEquals(10_000 - price, saved.gems)
+        assertEquals(150, saved.level(ResearchProject.WAVE_TEMPO)); assertEquals(20_000 - price, saved.gems)
         assertNull(a.window.decorView.all().firstOrNull { it.tag == "finishNow" })   // list refreshed
     }
 
@@ -124,9 +124,9 @@ class GemFinishNowUiTest {
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         val card = dialogCard()
-        assertEquals("Cost: 7,436 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
         assertEquals("Your Gems: 5,000", (card.byTag("finishNowBalance") as TextView).text.toString())
-        assertEquals("Need 2,436 more Gems", (card.byTag("finishNowNeed") as TextView).text.toString())
+        assertEquals("Need 13,000 more Gems", (card.byTag("finishNowNeed") as TextView).text.toString())
         assertNull("no way to confirm without Gems", card.byTag("finishNowConfirm"))
         assertNotNull(card.byTag("finishNowCancel"))
         // Get Gems opens the Store
@@ -144,7 +144,7 @@ class GemFinishNowUiTest {
         val slotBtn = a.window.decorView.all().filterIsInstance<Button>().first { it.text.toString() == "Finish Now" && it.tag != "finishNow" }
         slotBtn.performClick()
         val card = dialogCard()
-        assertEquals("Cost: 7,436 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
         assertNotNull(card.byTag("finishNowGetGems"))
         assertEquals(5_000L, app.save.gems)
     }

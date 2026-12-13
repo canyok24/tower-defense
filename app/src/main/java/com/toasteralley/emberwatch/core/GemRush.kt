@@ -7,14 +7,15 @@ import kotlin.math.pow
  * "Finish Now": the Gem price to complete a running Research Bay timer immediately. Gems are the pay-to-win currency
  * (earned slowly in runs, or bought in the Store as [GemPacks]).
  *
- * Price = ceil(10 x hours ^ 0.83) Gems, at least 1, and 0 once nothing is left. A pure, strictly increasing function of the
+ * Price = ceil(18,000 x (hours / 2,880) ^ 0.83) Gems, at least 1, and 0 once nothing is left (1.3.41: the 120-day
+ * Wave Tempo L150 capstone is anchored at exactly 18,000 Gems, since Gems can be picked up for free in-run). A pure, strictly increasing function of the
  * REMAINING time, so the price falls smoothly as a timer ticks down. It is a power law: every doubling of the remaining
- * time costs about 1.78x more Gems (never more than double), so short timers are cheap and a 120-day timer is about
- * one top-tier ($100 / 7,500 Gem) pack.
+ * time costs about 1.78x more Gems (never more than double), so short timers are cheap and a 120-day timer costs 18,000 Gems.
  */
 object GemRush {
-    /** Gems for one hour of remaining time. */
-    const val GEMS_PER_HOUR = 10.0
+    /** Anchor: 120 days (2,880 hours) of remaining time costs exactly this many Gems. */
+    const val ANCHOR_GEMS = 18_000.0
+    const val ANCHOR_HOURS = 2_880.0
     /** Sub-linear exponent: cost grows slower than the time, so long timers are not punishing. */
     const val EXPONENT = 0.83
     private const val HOUR_MS = 3_600_000.0
@@ -23,7 +24,7 @@ object GemRush {
     fun cost(remainingMs: Long): Long {
         if (remainingMs <= 0) return 0
         val hours = remainingMs / HOUR_MS
-        val c = ceil(GEMS_PER_HOUR * hours.pow(EXPONENT))
+        val c = ceil(ANCHOR_GEMS * (hours / ANCHOR_HOURS).pow(EXPONENT))
         return if (c >= Long.MAX_VALUE.toDouble()) Long.MAX_VALUE else c.toLong().coerceAtLeast(1)
     }
 

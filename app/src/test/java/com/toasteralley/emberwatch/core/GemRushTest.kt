@@ -61,25 +61,25 @@ class GemRushTest {
     @Test fun milestoneCosts() {
         assertEquals(0L, GemRush.cost(0)); assertEquals(0L, GemRush.cost(-5))
         assertEquals(1L, GemRush.cost(1_000))
-        assertEquals(2L, GemRush.cost(5 * M))
-        assertEquals(10L, GemRush.cost(H))
-        assertEquals(140L, GemRush.cost(DAY))
-        assertEquals(704L, GemRush.cost(7 * DAY))
-        assertEquals(1_361L, GemRush.cost((15.5 * DAY).toLong()))
-        assertEquals(2_353L, GemRush.cost(30 * DAY))
-        assertEquals(3_774L, GemRush.cost(53 * DAY))
-        assertEquals(4_183L, GemRush.cost(60 * DAY))
-        assertEquals(7_436L, GemRush.cost(120 * DAY))
+        assertEquals(4L, GemRush.cost(5 * M))
+        assertEquals(25L, GemRush.cost(H))
+        assertEquals(339L, GemRush.cost(DAY))
+        assertEquals(843L, GemRush.cost(3 * DAY))
+        assertEquals(1_703L, GemRush.cost(7 * DAY))
+        assertEquals(3_293L, GemRush.cost((15.5 * DAY).toLong()))
+        assertEquals(5_696L, GemRush.cost(30 * DAY))
+        assertEquals(9_135L, GemRush.cost(53 * DAY))
+        assertEquals(10_126L, GemRush.cost(60 * DAY))
+        assertEquals(14_177L, GemRush.cost(90 * DAY))
+        assertEquals(18_000L, GemRush.cost(120 * DAY))
         assertEquals(GemRush.cost(90 * M), GemRush.costSeconds(90 * 60))
     }
 
     @Test fun costBandsMatchTheDesignTargets() {
-        assertTrue(GemRush.cost(5 * M) in 1..5)
-        assertTrue(GemRush.cost(H) in 10..15)
-        assertTrue(GemRush.cost(DAY) in 100..200)
-        // the 120-day Wave Tempo L150 capstone costs about one top ($100 / 7,500 Gem) pack
-        val c = GemRush.cost(120 * DAY)
-        assertTrue("120d = $c", c in 7_000..12_000)
+        assertEquals(4L, GemRush.cost(5 * M)); assertEquals(25L, GemRush.cost(H)); assertEquals(339L, GemRush.cost(DAY))
+        // the 120-day Wave Tempo L150 capstone is anchored at exactly 18,000 Gems
+        assertEquals(18_000L, GemRush.cost(120 * DAY))
+        assertEquals(18_000L, GemRush.costSeconds(120 * 86_400L))
     }
 
     @Test fun strictlyMonotonicAndProportional() {
@@ -106,7 +106,7 @@ class GemRushTest {
         val bay = ResearchBay(s, clock)
         assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.WAVE_TEMPO))
         var prev = bay.finishNowPrice(ResearchProject.WAVE_TEMPO)!!
-        assertTrue("start price $prev", prev in 7_000..12_000)
+        assertTrue("start price $prev", prev in 17_000..18_000)
         repeat(10) {
             clock.t += 12 * DAY
             val now = bay.finishNowPrice(ResearchProject.WAVE_TEMPO)!!
@@ -140,17 +140,32 @@ class GemRushTest {
         assertEquals(50_000 - price, s.gems)
     }
 
+    @Test fun dayOneToDay120ProgressionIsMonotonicAndProportional() {
+        var prev = 0L
+        for (d in 1..120) {
+            val c = GemRush.cost(d * DAY)
+            assertTrue("day $d: $c <= $prev", c > prev); prev = c
+        }
+        assertEquals(339L, prev.let { GemRush.cost(DAY) })
+        assertEquals(18_000L, prev)
+        // proportional: the price tracks the 18,000 * (t / 120d) ^ 0.83 power law within rounding
+        for (d in listOf(1, 3, 7, 30, 60, 90)) {
+            val expected = 18_000.0 * Math.pow(d / 120.0, 0.83)
+            assertTrue("day $d", kotlin.math.abs(GemRush.cost(d * DAY) - expected) <= 1.0 + expected * 0.002)
+        }
+    }
+
     @Test fun finishNowIsRejectedWithoutEnoughGemsAndChangesNothing() {
         val clock = FakeClock()
-        val s = SaveData().apply { ember = 1e300; gems = 7_435; bestWave = 100_000 }
+        val s = SaveData().apply { ember = 1e300; gems = 17_999; bestWave = 100_000 }
         s.research[ResearchProject.WAVE_TEMPO.name] = 149
         val bay = ResearchBay(s, clock)
         bay.start(ResearchProject.WAVE_TEMPO)
-        assertEquals(7_436L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
+        assertEquals(18_000L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
         assertFalse(bay.finishNow(ResearchProject.WAVE_TEMPO))
-        assertEquals(7_435L, s.gems); assertEquals(149, s.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(17_999L, s.gems); assertEquals(149, s.level(ResearchProject.WAVE_TEMPO))
         assertEquals(1, s.activeResearch.size)
-        s.gems = 7_436
+        s.gems = 18_000
         assertTrue(bay.finishNow(ResearchProject.WAVE_TEMPO))
         assertEquals(0L, s.gems); assertEquals(150, s.level(ResearchProject.WAVE_TEMPO))
     }
@@ -160,8 +175,8 @@ class GemRushTest {
         val s = SaveData().apply { ember = 1e300; gems = 100; bestWave = 100_000 }
         val bay = ResearchBay(s, clock)
         bay.start(ResearchProject.WAVE_TEMPO)   // level 1 takes 5 minutes
-        assertEquals(2L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
+        assertEquals(4L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
         assertTrue(bay.finishNow(ResearchProject.WAVE_TEMPO))
-        assertEquals(98L, s.gems); assertEquals(1, s.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(96L, s.gems); assertEquals(1, s.level(ResearchProject.WAVE_TEMPO))
     }
 }

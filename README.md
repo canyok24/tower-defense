@@ -8,6 +8,9 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.41** (versionCode 45)
+- **Finish Now costs more on long timers.** The price is now `ceil(18,000 x (hours / 2,880)^0.83)` Gems of remaining time (min 1, 0 when nothing is left), so the 120-day Wave Tempo L150 capstone costs exactly **18,000 Gems**. Milestones: 5 min **4**, 1 h **25**, 1 d **339**, 3 d **843**, 7 d **1,703**, 15.5 d **3,293**, 30 d **5,696**, 60 d **10,126**, 90 d **14,177**, 120 d **18,000**. Strictly increasing, so it still falls smoothly as a timer ticks down. The pop-up, button and Gem packs are unchanged.
+
 **1.3.40** (versionCode 44)
 - **Colour is back on the mobs, as shiny neon outlines.** Mobs are still hollow, razor-sharp mitred geometric outlines (same shapes and sizes), but every one of the 20 shapes now has its own vivid, fully saturated colour (`MobPalette`, full-brightness HSV, never muted or pastel), grouped by rank so a wave reads by danger: common lime to green, mid cyan to indigo, dangerous yellow to orange, boss-level violet to hot pink, the rare elite aqua-mint, the boss crimson red.
   - Each outline is drawn in four plain stroked passes (no blur filters, so it looks the same on every device): a wide soft outer glow (about 22% of the mob colour), a tighter mid glow (about 47%), the crisp saturated colour line, and a thin near-white specular hairline down its middle so the line itself looks shiny. A hit flashes the line white-hot. Death pops use the mob's colour.
