@@ -348,6 +348,7 @@ object StatsReport {
             sec(STORE) {
                 add("Store purchases (Mithril packs)", n(l.storePurchases))
                 add("Mithril bought", n(l.mithrilBought))
+                add("Gems bought", n(l.gemsBought))
                 add("Ember packs owned", "${ctx.ownedPacks} (x${"%.1f".format(ctx.packMultiplier)})")
                 add("Ultimates unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
                 add("Unlocks / stat upgrades / Plus bought", "${n(l.uwUnlocks)} / ${n(l.uwStatUpgrades)} / ${n(l.uwPlusBought)}")

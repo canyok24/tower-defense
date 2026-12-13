@@ -1,8 +1,6 @@
 package com.toasteralley.emberwatch.core
 
-import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.pow
 
 /**
  * Research Bay logic over a [SaveData]. Pure Kotlin; persistence is the caller's job.
@@ -12,7 +10,7 @@ import kotlin.math.pow
  * - Timers are wall-clock timestamps, so they keep running while the app is closed.
  *   A clock moved backwards never makes a timer longer than its own duration, and
  *   additions saturate instead of overflowing.
- * - Gem rush finishes a slot's entire remaining time ([rushPrice]).
+ * - Finish Now (Gem rush) completes a running timer's entire remaining time for Gems ([rushPrice] / [GemRush]).
  * - Auto-research: when a slot's level finishes, the next level of the same line is
  *   queued in that slot if it is affordable (also chains through offline time).
  * - Meta labs: Mind of the Flame shortens new timers, Research Discount cuts Ember costs.
@@ -23,19 +21,11 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         const val MAX_SLOTS = 5
         /** Gems to unlock slot index i (0-based). Slot 1 is free. */
         val SLOT_PRICES = longArrayOf(0, 50, 200, 700, 1_500)
-        const val RUSH_GEMS_PER_HOUR = 4.0
-        const val RUSH_EXPONENT = 0.95
-        const val RUSH_CAP = 750L
-        private const val HOUR_MS = 3_600_000.0
         /** Safety bound on auto-research chaining in one tick. */
         const val MAX_CHAIN = 10_000
 
-        /** Gems to rush [remainingMs]: ceil(4 × hours^0.95), at least 1, capped at 750; 0 if nothing is left. */
-        fun rushPrice(remainingMs: Long): Long {
-            if (remainingMs <= 0) return 0
-            val h = remainingMs / HOUR_MS
-            return ceil(RUSH_GEMS_PER_HOUR * h.pow(RUSH_EXPONENT)).toLong().coerceIn(1, RUSH_CAP)
-        }
+        /** Gems to Finish Now [remainingMs]: ceil(10 × hours^0.83), at least 1; 0 if nothing is left (see [GemRush]). */
+        fun rushPrice(remainingMs: Long): Long = GemRush.cost(remainingMs)
 
         fun speedMultiplier(save: SaveData) =
             ResearchProject.RESEARCH_SPEED.effect(save.level(ResearchProject.RESEARCH_SPEED))
@@ -222,6 +212,15 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         autoQueue(a, now)
         return true
     }
+
+    /** Slot holding [p]'s running timer, or null. */
+    fun slotOf(p: ResearchProject): Int? = save.activeResearch.firstOrNull { it.project == p }?.slot
+
+    /** Gems to Finish Now [p]'s running timer; null when it is not running. */
+    fun finishNowPrice(p: ResearchProject): Long? = slotOf(p)?.let { rushPrice(it) }
+
+    /** Finish Now on a research line's tile: pays the Gems, completes the running timer (level +1 per batched level) and frees the slot. */
+    fun finishNow(p: ResearchProject): Boolean = slotOf(p)?.let { rush(it) } ?: false
 
     fun isAuto(slot: Int) = slot in save.researchAutoSlots
     fun setAuto(slot: Int, on: Boolean) { if (on) save.researchAutoSlots += slot else save.researchAutoSlots -= slot }

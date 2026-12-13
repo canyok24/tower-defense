@@ -171,6 +171,17 @@ class StoreActivity : ListScreenActivity() {
     override fun buildRows() {
         val owned = app.owned
         val now = System.currentTimeMillis()
+        section("GEMS")
+        note("Gems are the pay-to-win currency: spend them on Finish Now in the Research Bay to complete any running timer instantly, and on research slots and Gem Perks. Consumable: buy as often as you like. You have ${"%,d".format(save.gems)} Gems.")
+        for (p in com.toasteralley.emberwatch.core.GemPacks.ALL) {
+            val price = app.billing.priceOf(p.id)
+            val gems = "%,d".format(p.gems)
+            addRow("${if (p.featured) "★ " else ""}$gems Gems",
+                "${p.title} · $${p.usd} pack" + (if (p.featured) " · DEFAULT PACK" else "") +
+                    (if (price == null) "\nUnavailable until published on Google Play" else ""),
+                price ?: p.listPrice, true, danger = p.featured) { app.billing.launchPurchase(this, p.id) }
+        }
+        section("EMBER PACKS")
         note("All packs are permanent and stack multiplicatively with each other and with research and Emberforge. " +
             "Current pack multiplier: x${"%.1f".format(EmberMultipliers.packs(owned))} · total Ember multiplier x${c(app.displayEmberMultiplier(now))}")
         for (p in Products.ALL) {

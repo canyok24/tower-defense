@@ -123,10 +123,10 @@ class ResearchBayOverhaulTest {
     @Test fun rushPricingAndFullFinish() {
         assertEquals(0L, ResearchBay.rushPrice(0))
         assertEquals(1L, ResearchBay.rushPrice(1))
-        assertEquals(4L, ResearchBay.rushPrice(H))
-        assertEquals(82L, ResearchBay.rushPrice(DAY))
-        assertEquals(521L, ResearchBay.rushPrice(7 * DAY))
-        assertEquals(750L, ResearchBay.rushPrice(365 * DAY))
+        assertEquals(10L, ResearchBay.rushPrice(H))
+        assertEquals(140L, ResearchBay.rushPrice(DAY))
+        assertEquals(704L, ResearchBay.rushPrice(7 * DAY))
+        assertEquals(7_436L, ResearchBay.rushPrice(120 * DAY))   // GemRush: no cap, scales on past 120 days
         var prev = 0L
         for (m in 1..(7 * 24 * 60) step 37) { val r = ResearchBay.rushPrice(m * 60_000L); assertTrue(r >= prev); prev = r }
 

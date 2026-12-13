@@ -37,6 +37,7 @@ class EmberwatchApp : Application() {
         })
         billing = BillingManager(this, EntitlementStore(this))
         billing.stoneGrant = { token, ids -> com.toasteralley.emberwatch.core.StonePacks.grant(save, token, ids).also { if (it > 0) persist() } }
+        billing.gemGrant = { token, ids -> com.toasteralley.emberwatch.core.GemPacks.grant(save, token, ids).also { if (it > 0) persist() } }
         // Billing is optional: a failure here must never stop the game from starting.
         try { billing.startConnection() } catch (t: Throwable) { android.util.Log.w("EmberwatchApp", "billing start failed", t) }
     }

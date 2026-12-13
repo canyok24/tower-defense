@@ -574,6 +574,7 @@ class LifetimeStats {
     // Store & Ultimates
     var storePurchases: Long = 0
     var mithrilBought: Long = 0
+    var gemsBought: Long = 0
     var gemsSpentPerks: Long = 0
     var enhancementLevelsBought: Long = 0
     var uwUnlocks: Long = 0
@@ -774,7 +775,7 @@ class LifetimeStats {
         pd("personalBests", JSONArray().also { a -> personalBests.forEach { a.put(it.toJson()) } })
         pd("uwLevelHistory", JSONArray().also { a -> uwLevelHistory.forEach { a.put(it.toJson()) } })
         pd("lastPlayed", lastPlayed); pd("daysPlayed", daysPlayed); pd("streak", streak); pd("bestStreak", bestStreak)
-        pd("storePurchases", storePurchases); pd("mithrilBought", mithrilBought); pd("gemsSpentPerks", gemsSpentPerks)
+        pd("storePurchases", storePurchases); pd("mithrilBought", mithrilBought); pd("gemsBought", gemsBought); pd("gemsSpentPerks", gemsSpentPerks)
         pd("enhancementLevelsBought", enhancementLevelsBought); pd("uwUnlocks", uwUnlocks); pd("uwStatUpgrades", uwStatUpgrades)
         pd("uwPlusBought", uwPlusBought); pd("stageMithrilEarned", stageMithrilEarned); pd("statsSince", statsSince)
     }
@@ -842,7 +843,7 @@ class LifetimeStats {
             j.optJSONArray("personalBests")?.let { a -> for (i in 0 until minOf(a.length(), Stats.PB_CAP)) a.optJSONObject(i)?.let { s.personalBests += PersonalBest.fromJson(it) } }
             j.optJSONArray("uwLevelHistory")?.let { a -> for (i in 0 until minOf(a.length(), Stats.UW_HISTORY_CAP)) a.optJSONObject(i)?.let { s.uwLevelHistory += UwLevelEvent.fromJson(it) } }
             s.lastPlayed = j.optString("lastPlayed"); s.daysPlayed = j.optInt("daysPlayed"); s.streak = j.optInt("streak"); s.bestStreak = j.optInt("bestStreak")
-            s.storePurchases = j.optLong("storePurchases"); s.mithrilBought = j.optLong("mithrilBought"); s.gemsSpentPerks = j.optLong("gemsSpentPerks")
+            s.storePurchases = j.optLong("storePurchases"); s.mithrilBought = j.optLong("mithrilBought"); s.gemsBought = j.optLong("gemsBought"); s.gemsSpentPerks = j.optLong("gemsSpentPerks")
             s.enhancementLevelsBought = j.optLong("enhancementLevelsBought"); s.uwUnlocks = j.optLong("uwUnlocks"); s.uwStatUpgrades = j.optLong("uwStatUpgrades")
             s.uwPlusBought = j.optLong("uwPlusBought"); s.stageMithrilEarned = j.optLong("stageMithrilEarned"); s.statsSince = j.optString("statsSince")
             return s

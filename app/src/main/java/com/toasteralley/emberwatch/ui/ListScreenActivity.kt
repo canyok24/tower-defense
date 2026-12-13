@@ -66,7 +66,7 @@ abstract class ListScreenActivity : AppCompatActivity() {
             addView(label("  $screenTitle", 22f, Palette.EMBER, bold = true).apply { gravity = android.view.Gravity.CENTER_VERTICAL },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         })
-        header.addView(label("Ember ${NumberFormat.compact(save.ember)}   Gems ${save.gems}   Mithril ${save.mithril}   Best wave ${save.bestWave}",
+        header.addView(label("Ember ${NumberFormat.compact(save.ember)}   Gems ${"%,d".format(save.gems)}   Mithril ${save.mithril}   Best wave ${save.bestWave}",
             13f, Palette.LINE).apply { setPadding(0, dp(8), 0, dp(4)) })
         list.removeAllViews()
         buildRows()

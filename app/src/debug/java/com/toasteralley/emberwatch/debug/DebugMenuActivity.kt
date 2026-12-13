@@ -183,6 +183,11 @@ class DebugMenuActivity : ListScreenActivity() {
             unlock = { ResearchBay(save).unlockAllSlots() },
             lock = { ResearchBay(save).lockExtraSlots() })
         addRow("Grant Gems", "+1,000 Gems (rush / slots testing)", "+1000") { save.gems += 1000 }
+        // Offline test purchase flow: same idempotent credit path as a real Play purchase (unique token per tap).
+        for (p in com.toasteralley.emberwatch.core.GemPacks.ALL)
+            addRow("Test purchase: ${p.title}", "Simulates the $${p.usd} pack: +${"%,d".format(p.gems)} Gems (no Play needed)", "$${p.usd}") {
+                com.toasteralley.emberwatch.core.GemPacks.grant(save, "debug-" + java.util.UUID.randomUUID(), listOf(p.id))
+            }
 
         section("BALANCES")
         addRow("Ember", "%.0f".format(save.ember), "Set") {

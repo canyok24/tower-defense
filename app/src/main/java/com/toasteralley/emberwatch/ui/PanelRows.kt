@@ -20,6 +20,7 @@ import com.toasteralley.emberwatch.core.EmberMultipliers
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.Gates
+import com.toasteralley.emberwatch.core.GemRush
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.ResearchBay
@@ -35,6 +36,9 @@ import com.toasteralley.emberwatch.core.WorkshopTab
 
 private fun c(v: Double) = NumberFormat.compact(v)
 
+/** Gem amounts: 1,234 with separators up to 999,999, compact beyond that. */
+internal fun gemsText(g: Long): String = if (g < 1_000_000) "%,d".format(g) else NumberFormat.compact(g.toDouble())
+
 /** Where progression rows are written: a full-screen list, or a pop-up panel. The host persists and rebuilds after [row] clicks. */
 interface RowSink {
     fun note(text: String)
@@ -49,6 +53,9 @@ interface RowSink {
     /** Host a pre-built view (used for the Research Bay tile grid). */
     fun custom(view: View) {}
 }
+
+/** "Finish Now" button state for a running research tile: [label] is the Gem price text, [onClick] pays and finishes it. */
+class FinishNow(val label: String, val affordable: Boolean, val onClick: () -> Unit)
 
 /** Cost label for Research bulk buy: "+37 • 1.2e9" (levels it funds, then the total Ember). */
 internal fun bulkLabel(levels: Int, cost: Double) = "+$levels • ${c(cost)}"
@@ -242,7 +249,7 @@ object ResearchRows {
      */
     fun tileView(
         ctx: Context, p: ResearchProject, spec: RowSpec, status: String,
-        hold: Hold?, onHoldStep: () -> Unit, afterBuy: () -> Unit, onClick: () -> Unit,
+        hold: Hold?, onHoldStep: () -> Unit, afterBuy: () -> Unit, finish: FinishNow? = null, onClick: () -> Unit,
     ): View {
         val nameView = ctx.label(p.shortName, 11f, Palette.TEXT, bold = true).apply {
             gravity = Gravity.CENTER; maxLines = 2
@@ -276,6 +283,20 @@ object ResearchRows {
             addView(nameView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(descView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(4) })
+            if (finish != null) {
+                // "Finish Now" lives INSIDE the tile while this line is researching: two short lines so it never crops in a 3-column tile.
+                val fb = ctx.emberButton("Finish Now\n${finish.label}", finish.affordable) { finish.onClick(); afterBuy() }.apply {
+                    tag = "finishNow"; contentDescription = "Finish Now ${p.label}"
+                    textSize = 10f; maxLines = 2; gravity = Gravity.CENTER
+                    minWidth = 0; minimumWidth = 0
+                    minHeight = ctx.dp(38); minimumHeight = ctx.dp(38)
+                    setPadding(ctx.dp(2), ctx.dp(2), ctx.dp(2), ctx.dp(2))
+                    isAllCaps = false
+                    // unaffordable stays tappable (toast), just dark like every other broke button
+                    styleEmber(true, dim = !finish.affordable)
+                }
+                addView(fb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(4) })
+            }
             if (spec.enabled) setOnClickListener { click() }
         }
         if (hold != null) {
@@ -332,7 +353,7 @@ object ResearchRows {
             val rush = bay.rushPrice(i)
             out.row("Slot ${i + 1}: ${a.project.label}  Lv ${a.targetLevel}",
                 "${(bay.progress(a) * 100).toInt()}% · ${NumberFormat.duration(bay.remainingMs(a))} left",
-                "Rush $rush Gems", save.gems >= rush) { bay.rush(i) }
+                "Finish Now ${gemsText(rush)} Gems", save.gems >= rush) { bay.rush(i) }
             out.progress(bay.progress(a))
             out.row("   Auto-research (slot ${i + 1})", "Queue the next level of the same line when one finishes, if affordable",
                 if (bay.isAuto(i)) "AUTO ON" else "AUTO OFF", true) { bay.setAuto(i, !bay.isAuto(i)) }
@@ -413,7 +434,15 @@ object ResearchRows {
                 for (p in group) {
                     val s = spec(p)
                     val h = if (!bay.gateOpen(p, bypass)) null else hold(p)
-                    tiles += tileView(ctx, p, s, compactStatus(p, s), h, onHoldStep, afterBuy) {
+                    val running = save.activeResearch.firstOrNull { it.project == p }
+                    val finish = if (running == null) null else {
+                        val price = GemRush.cost(bay.remainingMs(running))
+                        FinishNow("${gemsText(price)} Gems", save.gems >= price) {
+                            if (save.gems < price) android.widget.Toast.makeText(ctx.applicationContext, "Not enough Gems: get more in the Store", android.widget.Toast.LENGTH_SHORT).show()
+                            else bay.finishNow(p)
+                        }
+                    }
+                    tiles += tileView(ctx, p, s, compactStatus(p, s), h, onHoldStep, afterBuy, finish) {
                         val r = bay.addLevels(p, tier, bypass)
                         if (r == ResearchBay.StartResult.Blocked("Need Ember")) notEnough("Ember")
                     }
