@@ -140,7 +140,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val overlayBtn = RectF(); private val overlayBtn2 = RectF()
 
     private val density = resources.displayMetrics.density
-    private val shapes = ShapeRenderer(2.7f * density)
+    private val shapes = ShapeRenderer(1.9f * density)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * density }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT; textSize = 14f * density; Fonts.applyRun(this) }
@@ -299,8 +299,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         for (m in e.mobs) {
             if (!m.alive) continue
             val frac = (m.hp / m.maxHp).toFloat().coerceIn(0f, 1f)
-            if (m.isBoss) shapes.drawBoss(c, sx(m.x), sy(m.y), m.radius * scale)
-            else shapes.draw(c, m.look, sx(m.x), sy(m.y), m.radius * scale, m.age, m.hitFlash > 0)
+            val heading = ShapeRenderer.headingTo(m.x, m.y, e.towerX, e.towerY)
+            if (m.isBoss) shapes.drawBoss(c, sx(m.x), sy(m.y), m.radius * scale, heading)
+            else shapes.draw(c, m.look, sx(m.x), sy(m.y), m.radius * scale, heading, m.hitFlash > 0)
             if (m.isBoss || frac < 1f) {
                 val bw = m.radius * scale * 1.6f; val top = sy(m.y) - m.radius * scale - 8 * density
                 fill.color = Palette.BG_PANEL; fill.alpha = 255; c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) + bw / 2, top + 3 * density, fill)

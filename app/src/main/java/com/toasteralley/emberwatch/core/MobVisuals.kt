@@ -1,54 +1,54 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * Mob visual vocabulary. Every mob is a hollow, light-gray outline: a stroked closed contour from
- * [MobOutlines], never filled. Extras (size tier and a slow spin) only change the canvas transform,
- * so the draw cost stays one or two drawPath calls per mob.
+ * Mob visual vocabulary. Every mob is a hollow, light-gray, razor-sharp geometric outline: a mitred closed
+ * polygon from [MobOutlines] with a faint halo behind it, never filled. Every mob faces the tower (see
+ * [ShapeRenderer]), so a wave reads as one disciplined formation; only the size tier varies.
  *
  * Each constant is one of the 20 mob slots. The constant name is the stable save / stats key (stats
  * arrays are indexed by ordinal), so it never changes; the geometry and the player-facing name come
- * from [sheetNo] / [label], the numbered shape on the approved 50-shape reference sheet.
- * Shapes get more intricate with rank: plain rounded shapes for common mobs, polygons, shields and
- * arrows for dangerous ones, nested and starred outlines for boss-level mobs, the rarest elite a
- * ring around a square, and the boss an eight-point star.
+ * from [label] and [MobOutlines]. Shapes get more complex with rank: minimal chamfered and faceted bars
+ * for common mobs, regular polygons for mid, angular tactical shapes (chevrons, darts, stars, crosses) for
+ * dangerous, nested concentric polygons for boss-level, a framed octagon-and-star for the rare elite, and a
+ * star-and-octagon centrepiece for the boss.
  *
- * Deliberately excluded sheet shapes (they resemble another game): circle (1), square (4),
- * diamond (8) and the triangles (9, 10, 11).
+ * Deliberately excluded (they resemble another game): circle, square, diamond and triangle. Nothing
+ * organic (hearts, crescents, shields, pills) either: every outline is a straight-edged symmetrical polygon.
  */
-enum class MobShape(val tier: MobTier, val sheetNo: Int, val label: String) {
+enum class MobShape(val tier: MobTier, val label: String) {
     // common
-    ELLIPSE(MobTier.COMMON, 2, "Ellipse"),
-    ROUNDED_RECT(MobTier.COMMON, 37, "Pill"),
-    PARALLELOGRAM(MobTier.COMMON, 19, "Parallelogram"),
+    ELLIPSE(MobTier.COMMON, "Chamfered bar"),
+    ROUNDED_RECT(MobTier.COMMON, "Trapezoid"),
+    PARALLELOGRAM(MobTier.COMMON, "Parallelogram"),
     // mid
-    PENTAGON(MobTier.MID, 12, "Pentagon"),
-    HEXAGON(MobTier.MID, 14, "Hexagon"),
-    TRAPEZOID(MobTier.MID, 20, "Trapezoid"),
-    RING(MobTier.MID, 39, "Double ring"),
+    PENTAGON(MobTier.MID, "Pentagon"),
+    HEXAGON(MobTier.MID, "Hexagon"),
+    TRAPEZOID(MobTier.MID, "Heptagon"),
+    RING(MobTier.MID, "Octagon"),
     // dangerous
-    HEPTAGON(MobTier.DANGEROUS, 15, "Heptagon"),
-    OCTAGON(MobTier.DANGEROUS, 26, "Shield"),
-    CHEVRON(MobTier.DANGEROUS, 25, "Chevron"),
-    ARROWHEAD(MobTier.DANGEROUS, 23, "Dart"),
-    CROSS(MobTier.DANGEROUS, 32, "Plus cross"),
+    HEPTAGON(MobTier.DANGEROUS, "Four-point star"),
+    OCTAGON(MobTier.DANGEROUS, "Six-point star"),
+    CHEVRON(MobTier.DANGEROUS, "Chevron"),
+    ARROWHEAD(MobTier.DANGEROUS, "Dart"),
+    CROSS(MobTier.DANGEROUS, "Chamfered cross"),
     // boss-level (regular mobs that hit like mini-bosses)
-    NONAGON(MobTier.BOSS_LEVEL, 17, "Nonagon"),
-    DECAGON(MobTier.BOSS_LEVEL, 41, "Nested hexagons"),
-    STAR(MobTier.BOSS_LEVEL, 28, "Five-point star"),
-    CLOVER(MobTier.BOSS_LEVEL, 42, "Nested pentagons"),
-    HEART(MobTier.BOSS_LEVEL, 44, "Heart"),
+    NONAGON(MobTier.BOSS_LEVEL, "Nonagon"),
+    DECAGON(MobTier.BOSS_LEVEL, "Decagon"),
+    STAR(MobTier.BOSS_LEVEL, "Nested octagons"),
+    CLOVER(MobTier.BOSS_LEVEL, "Nested pentagons"),
+    HEART(MobTier.BOSS_LEVEL, "Nested hexagons"),
     // endgame
-    YIN_YANG(MobTier.ENDGAME, 40, "Ring and square"),  // rare endgame elite
-    SPIRAL(MobTier.ENDGAME, 31, "Eight-point star"),   // reserved for the Boss
-    CRESCENT(MobTier.MID, 36, "Crescent");              // listed last to keep ordinal ids stable for saves
+    YIN_YANG(MobTier.ENDGAME, "Octagon and star"),   // rare endgame elite
+    SPIRAL(MobTier.ENDGAME, "Star and octagon"),     // reserved for the Boss
+    CRESCENT(MobTier.MID, "Elongated hexagon");      // listed last to keep ordinal ids stable for saves
 
     companion object {
-        /** Reference-sheet numbers no mob may use: circle, square, diamond, three triangles. */
-        val FORBIDDEN_SHEET_NUMBERS = setOf(1, 4, 8, 9, 10, 11)
+        /** Words no mob label may contain: the basic shapes that resemble another game. */
+        val FORBIDDEN_WORDS = listOf("circle", "square", "triangle", "diamond")
         /** Shapes regular (non-boss) waves may spawn. */
         val SPAWNABLE: List<MobShape> = entries.filter { it != SPIRAL }
         fun ofTier(t: MobTier) = SPAWNABLE.filter { it.tier == t }
-        /** Sheet numbers by rank, simplest to most intricate: common, mid, dangerous, boss-level, elite, boss. */
+        /** Rank order: common, mid, dangerous, boss-level, elite, then the boss. */
         val RANKED: List<MobShape> =
             ofTier(MobTier.COMMON) + ofTier(MobTier.MID) + ofTier(MobTier.DANGEROUS) +
                 ofTier(MobTier.BOSS_LEVEL) + ofTier(MobTier.ENDGAME) + SPIRAL
@@ -101,24 +101,23 @@ object Palette {
 }
 
 /**
- * Compact visual identity: the shape plus a size tier and an optional slow spin. Colour, fill and
- * line style are no longer per mob: every mob is a hollow [Palette.MOB_GRAY] outline.
+ * Compact visual identity: the shape plus a size tier. Colour, fill, line style and spin are not per mob:
+ * every mob is a hollow [Palette.MOB_GRAY] outline that faces the tower.
  */
 data class MobLook(
     val shape: MobShape,
     val size: SizeTier = SizeTier.MEDIUM,
-    val rotationSpeed: Float = 0f,  // rad/s, 0 = static
 ) {
     companion object {
         fun random(shape: MobShape, rng: kotlin.random.Random): MobLook {
-            // The old colour / style / pulse / inner-shape rolls are still drawn and discarded so every
+            // The old colour / style / spin / pulse / inner-shape rolls are still drawn and discarded so every
             // seeded run keeps the exact same random sequence (spawn positions, waves) as before.
             rng.nextInt(20); rng.nextInt(5)
             val size = SizeTier.entries[rng.nextInt(SizeTier.entries.size)]
-            val spin = if (rng.nextFloat() < 0.4f) (rng.nextFloat() - 0.5f) * 3f else 0f
+            if (rng.nextFloat() < 0.4f) rng.nextFloat()
             rng.nextFloat()
             if (rng.nextFloat() < 0.2f) rng.nextInt(MobShape.entries.size)
-            return MobLook(shape = shape, size = size, rotationSpeed = spin)
+            return MobLook(shape = shape, size = size)
         }
     }
 }

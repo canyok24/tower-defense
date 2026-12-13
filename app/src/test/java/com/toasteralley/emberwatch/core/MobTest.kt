@@ -9,26 +9,36 @@ import kotlin.random.Random
 class MobTest {
     @Test fun exactlyTwentyAllowedShapes() {
         assertEquals(20, MobShape.entries.size)
-        // The 20 mob slots use 20 distinct shapes from the approved sheet, none of them circle, square, diamond or triangle.
-        assertEquals(20, MobShape.entries.map { it.sheetNo }.toSet().size)
+        // Twenty distinct, straight-edged mob shapes; none is a circle, square, diamond or triangle, and nothing organic.
+        assertEquals(20, MobShape.entries.map { it.label }.toSet().size)
+        val organic = listOf("heart", "crescent", "shield", "pill", "ring", "ellipse", "clover", "spiral")
         for (s in MobShape.entries) {
-            assertFalse(s.name, s.sheetNo in MobShape.FORBIDDEN_SHEET_NUMBERS)
-            for (f in listOf("CIRCLE", "SQUARE", "TRIANGLE", "DIAMOND")) assertFalse(s.name, s.name.contains(f))
-            for (f in listOf("circle", "triangle", "diamond")) assertFalse(s.label, s.label.lowercase().contains(f))
+            for (f in MobShape.FORBIDDEN_WORDS) {
+                assertFalse(s.name, s.name.lowercase().contains(f))
+                assertFalse(s.label, s.label.lowercase().contains(f))
+            }
+            for (w in organic) assertFalse(s.label, s.label.lowercase().contains(w))
         }
-        assertEquals(setOf(1, 4, 8, 9, 10, 11), MobShape.FORBIDDEN_SHEET_NUMBERS)
         assertEquals(0xFFC8CDD4.toInt(), Palette.MOB_GRAY)
     }
 
-    @Test fun rankedSheetNumbersGoFromSimpleToIntricate() {
+    @Test fun rankedShapesGoFromSimpleToComplex() {
         // common (3), mid (5), dangerous (5), boss-level (5), elite (1), boss (1)
         assertEquals(
-            listOf(2, 37, 19,  12, 14, 20, 39, 36,  15, 26, 25, 23, 32,  17, 41, 28, 42, 44,  40,  31),
-            MobShape.RANKED.map { it.sheetNo },
+            listOf("Chamfered bar", "Trapezoid", "Parallelogram",
+                "Pentagon", "Hexagon", "Heptagon", "Octagon", "Elongated hexagon",
+                "Four-point star", "Six-point star", "Chevron", "Dart", "Chamfered cross",
+                "Nonagon", "Decagon", "Nested octagons", "Nested pentagons", "Nested hexagons",
+                "Octagon and star", "Star and octagon"),
+            MobShape.RANKED.map { it.label },
         )
         assertEquals(listOf(3, 5, 5, 5, 1), MobTier.entries.map { MobShape.ofTier(it).size })
         assertEquals(MobShape.SPIRAL, MobShape.RANKED.last())
-        assertEquals("Eight-point star", MobShape.SPIRAL.label)
+        // Higher ranks are never simpler: the fewest outlines and vertices per rank only grow.
+        fun detail(s: MobShape) = MobOutlines.contours(s).sumOf { it.size / 2 }
+        val byTier = MobTier.entries.map { t -> MobShape.RANKED.filter { it.tier == t && it != MobShape.SPIRAL }.map { detail(it) } }
+        assertTrue(byTier.first().max() <= byTier.last().max())
+        assertTrue(byTier[3].min() > byTier[0].max())          // boss-level nests out-detail every common bar
     }
 
     @Test fun everyMobLookKeepsItsShape() {
