@@ -94,18 +94,18 @@ class SettingsPanel(private val activity: Activity, private val onClosed: () -> 
     init {
         tag = "settingsPanel"
         visibility = View.GONE
-        setBackgroundColor(0xB30B0E13.toInt())
+        setBackgroundColor(Palette.WS_SCRIM)
         isClickable = true
         setOnClickListener { close() }                                // tap outside the card
         card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             tag = "settingsCard"
             isClickable = true                                        // taps on the card don't close
-            background = roundedBg(Palette.BG_PANEL, Palette.STEEL, activity.dp(14).toFloat())
+            background = roundedBg(Palette.WS_CARD, Palette.ROW_BORDER, activity.dp(14).toFloat())
             setPadding(activity.dp(16), activity.dp(10), activity.dp(16), activity.dp(14))
             addView(LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                addView(activity.label("Settings", 20f, Palette.CORAL, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(activity.label("Settings", 20f, Palette.EMBER, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(activity.label("✕", 20f, Palette.TEXT).apply {
                     tag = "settingsClose"; contentDescription = "Close settings"
                     gravity = Gravity.CENTER; minWidth = activity.dp(44); minHeight = activity.dp(44)

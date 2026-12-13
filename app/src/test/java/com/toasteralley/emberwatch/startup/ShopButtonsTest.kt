@@ -18,6 +18,7 @@ import com.toasteralley.emberwatch.ui.GameActivity
 import com.toasteralley.emberwatch.ui.MainMenuActivity
 import com.toasteralley.emberwatch.ui.NavTab
 import com.toasteralley.emberwatch.ui.ProgressionPanel
+import com.toasteralley.emberwatch.core.Palette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
@@ -123,7 +124,7 @@ class ShopButtonsTest {
         val a = menu(); a.v("nav:SHIELD").performClick()
         val b = a.panel().rowCards().first().buttons().single()
         assertTrue(b.text.toString(), b.text.toString().startsWith("Lv 0 / "))
-        assertTrue("dimmed", b.alpha < 1f); assertTrue(b.isEnabled)
+        assertEquals("dark look", Palette.DARK_TEXT, b.currentTextColor); assertTrue(b.isEnabled)
     }
 
     @Test(timeout = 120_000) fun lowEmberMixOfAffordableAndUnaffordableRows() {

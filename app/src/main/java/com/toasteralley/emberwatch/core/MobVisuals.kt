@@ -60,20 +60,41 @@ enum class MobTier { COMMON, MID, DANGEROUS, BOSS_LEVEL, ENDGAME }
 enum class SizeTier(val scale: Float) { SMALL(0.8f), MEDIUM(1f), LARGE(1.25f) }
 
 object Palette {
-    // Brand: cold black / steel blue / muted coral
-    const val BG = 0xFF0B0E13.toInt()
-    const val BG_PANEL = 0xFF141A22.toInt()
-    const val STEEL = 0xFF4A6F8A.toInt()
-    const val STEEL_LIGHT = 0xFF8FB3CC.toInt()
-    const val CORAL = 0xFFD9776A.toInt()
-    const val CORAL_DIM = 0xFF9E5249.toInt()
-    const val TEXT = 0xFFE6EDF3.toInt()
-    const val TEXT_DIM = 0xFF8792A0.toInt()
+    // Brand (1.3.34): neutral black base, Ember Orange accent, Warm Cream text. Values come from option 1
+    // ("Ember Orange + Warm Cream") of the approved black + two-color sheet.
+    const val BG = 0xFF070707.toInt()              // menus and run backdrop
+    const val BG_TOP = 0xFF121212.toInt()          // top of the home gradient
+    const val BG_PANEL = 0xFF121212.toInt()        // dark neutral surfaces (HUD, nav, stats cards)
+    const val BORDER = 0xFF2C2C2C.toInt()          // neutral hairline on dark surfaces
+    const val NAV_BAR = 0xFF0C0C0C.toInt()
+    const val FIELD = 0xFF000000.toInt()           // battlefield
+    const val EMBER = 0xFFFF7A1A.toInt()           // primary accent: titles, outlines, shots, health
+    const val EMBER_FILL = 0xFF6B330B.toInt()      // solid dark ember (Battle button)
+    const val TEXT = 0xFFF6E7CC.toInt()            // Warm Cream
+    const val TEXT_DIM = 0xFF998F7E.toInt()
+    const val TEXT_SOFT = 0xFFD8C9AC.toInt()       // secondary text on lit ember fills
+    const val LINE = 0xFF877F70.toInt()            // tower ring, HUD button outlines, secondary labels
+    const val LINE_SOFT = 0xFF5D584E.toInt()       // inactive outlines
+    // Workshop / pop-up panels and the in-run upgrade bar: a tinted dark ember-brown
+    const val WS_BG = 0xFF2F1B0C.toInt()
+    const val WS_BG_TOP = 0xFF40230E.toInt()
+    const val WS_CARD = 0xFF3A210F.toInt()
+    const val WS_SCRIM = 0xD92F1B0C.toInt()        // see-through tint behind a pop-up card
+    const val HUD_PANEL = 0xFF2D1B0D.toInt()       // in-run upgrade bar
+    const val ROW_FILL = 0x59000000.toInt()        // translucent row card
+    const val ROW_BORDER = 0xFF58412D.toInt()
+    // Pressables: lit = affordable / pressable, active = selected chip or tab, dark = cannot afford
+    const val LIT_FILL = 0x57FF7A1A.toInt()        // Ember Orange at 34%
+    const val ACTIVE_FILL = 0x9EFF7A1A.toInt()     // Ember Orange at 62%
+    const val DARK_FILL = 0x8C050505.toInt()       // near-black at 55%
+    const val DARK_BORDER = 0xFF42413D.toInt()
+    const val DARK_TEXT = 0xFF6F685C.toInt()
+    const val SCRIM = 0xB3070707.toInt()
     // Ultimate Weapon accents (cheap primitives)
     const val GOLD = 0xFFE3C77A.toInt()
     const val LAVA = 0xFFE25A2A.toInt()
     const val LAVA_DEEP = 0xFF8B1E10.toInt()
-    const val VOID = 0xFF05070A.toInt()
+    const val VOID = 0xFF050505.toInt()
 
     /** Every mob (boss included) is drawn in this one light gray (#C8CDD4). */
     const val MOB_GRAY = 0xFFC8CDD4.toInt()

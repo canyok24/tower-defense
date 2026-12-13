@@ -51,7 +51,7 @@ class StatsPanelView(context: Context, private val host: Host) : FrameLayout(con
 
     var tab = Tab.RUN
     private var historyIndex = -1
-    private val title = context.label("STATS", 22f, Palette.CORAL, bold = true)
+    private val title = context.label("STATS", 22f, Palette.EMBER, bold = true)
     private val subtitle = context.label("", 12f, Palette.TEXT_DIM)
     private val tabRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
     private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, context.dp(32)) }
@@ -127,14 +127,14 @@ class StatsPanelView(context: Context, private val host: Host) : FrameLayout(con
     }
 
     private fun page(p: StatsPage) {
-        if (p.note.isNotEmpty()) content.addView(context.label(p.note, 12f, Palette.STEEL_LIGHT).apply { setPadding(0, context.dp(8), 0, 0) })
+        if (p.note.isNotEmpty()) content.addView(context.label(p.note, 12f, Palette.LINE).apply { setPadding(0, context.dp(8), 0, 0) })
         content.addView(coreCard(p.core))
         for (s in p.sections) content.addView(sectionCard(s))
     }
 
     private fun coreCard(rows: List<StatRow>) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
-        background = roundedBg(Stats.PANEL_CARD, Palette.STEEL, context.dp(12).toFloat())
+        background = roundedBg(Stats.PANEL_CARD, Palette.LINE_SOFT, context.dp(12).toFloat())
         setPadding(context.dp(8), context.dp(10), context.dp(8), context.dp(10))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(10) }
         for (r in rows) addView(LinearLayout(context).apply {
@@ -146,17 +146,17 @@ class StatsPanelView(context: Context, private val host: Host) : FrameLayout(con
 
     private fun sectionCard(s: StatSection): View = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = roundedBg(Stats.PANEL_CARD, 0xFF223040.toInt(), context.dp(12).toFloat())
+        background = roundedBg(Stats.PANEL_CARD, Palette.BORDER, context.dp(12).toFloat())
         setPadding(context.dp(14), context.dp(10), context.dp(14), context.dp(10))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(8) }
         val open = s.title !in collapsed
-        val head = context.label((if (open) "▾  " else "▸  ") + s.title, 15f, Palette.CORAL, bold = true).apply {
+        val head = context.label((if (open) "▾  " else "▸  ") + s.title, 15f, Palette.EMBER, bold = true).apply {
             tag = "statsSection:${s.title}"; contentDescription = s.title
             setPadding(0, context.dp(4), 0, context.dp(4))
             setOnClickListener { if (s.title in collapsed) collapsed -= s.title else collapsed += s.title; refresh() }
         }
         addView(head)
-        if (open) for (r in s.rows) addView(if (r.header) context.label(r.label.uppercase(), 11f, Palette.STEEL_LIGHT, bold = true).apply {
+        if (open) for (r in s.rows) addView(if (r.header) context.label(r.label.uppercase(), 11f, Palette.LINE, bold = true).apply {
             tag = "statsGroup:${s.title}/${r.label}"; setPadding(0, context.dp(10), 0, context.dp(2))
         } else statLine(r))
     }
@@ -182,7 +182,7 @@ class StatsPanelView(context: Context, private val host: Host) : FrameLayout(con
         }
         content.addView(context.emberButton("‹ All runs") { historyIndex = -1; refresh() }.apply { tag = "statsHistoryBack" },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(8) })
-        content.addView(context.label("Damage per wave (coral), damage taken (steel), health (gold dashed)", 12f, Palette.TEXT_DIM).apply { setPadding(0, context.dp(10), 0, context.dp(4)) })
+        content.addView(context.label("Damage per wave (ember), damage taken (gray), health (gold dashed)", 12f, Palette.TEXT_DIM).apply { setPadding(0, context.dp(10), 0, context.dp(4)) })
         content.addView(StatsChartView(context, sel.series).apply { tag = "statsChart" },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(180)))
         for (s in StatsReport.historyDetail(sel)) content.addView(sectionCard(s))
@@ -199,9 +199,9 @@ class StatsPanelView(context: Context, private val host: Host) : FrameLayout(con
 @SuppressLint("ViewConstructor")
 class StatsChartView(context: Context, private val series: WaveSeries) : View(context) {
     private val d = resources.displayMetrics.density
-    private val axis = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f * d; color = Palette.STEEL }
-    private val dealt = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * d; color = Palette.CORAL; strokeJoin = Paint.Join.ROUND }
-    private val taken = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * d; color = Palette.STEEL_LIGHT; strokeJoin = Paint.Join.ROUND }
+    private val axis = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f * d; color = Palette.LINE_SOFT }
+    private val dealt = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * d; color = Palette.EMBER; strokeJoin = Paint.Join.ROUND }
+    private val taken = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * d; color = Palette.LINE; strokeJoin = Paint.Join.ROUND }
     private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f * d; color = Palette.GOLD; pathEffect = android.graphics.DashPathEffect(floatArrayOf(6f * d, 4f * d), 0f) }
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT_DIM; textSize = 10f * d; typeface = Fonts.ui() }
     private val path = Path()

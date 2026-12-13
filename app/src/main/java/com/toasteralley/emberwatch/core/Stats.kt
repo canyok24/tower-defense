@@ -32,9 +32,9 @@ object Stats {
     const val SPEED_COUNT = 15
     const val STAGE_COUNT = 5
     /** Full-screen stats backdrop: ~90% opaque dark (0xE6 / 255 ≈ 90%). */
-    const val PANEL_SCRIM = 0xE60B0E13.toInt()
+    const val PANEL_SCRIM = 0xE6070707.toInt()
     /** Cards on the scrim, slightly more opaque so text stays readable. */
-    const val PANEL_CARD = 0xF0141A22.toInt()
+    const val PANEL_CARD = 0xF0121212.toInt()
     const val REFRESH_MS = 500L
     /** Workshop upgrades that own a damage source (Build Insight: share, spend vs damage, return). */
     val UPGRADE_DAMAGE: Map<Upgrade, DamageKind> = mapOf(

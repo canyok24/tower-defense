@@ -86,8 +86,9 @@ fun Context.bulkSelector(selected: BulkTier, onSelect: (BulkTier) -> Unit): Line
                 text = t.label; tag = "bulk:${t.label}"; contentDescription = "Buy ${t.label}"
                 textSize = 13f; gravity = Gravity.CENTER; isSelected = on
                 typeface = Fonts.ui(bold = on)
-                setTextColor(if (on) Palette.TEXT else Palette.TEXT_DIM)
-                background = roundedBg(if (on) Palette.CORAL_DIM else Palette.BG_PANEL, if (on) Palette.CORAL else Palette.STEEL, dp(8).toFloat())
+                setTextColor(Palette.TEXT)
+                // lit chip, or the stronger "active" fill with a thicker border for the selected tier
+                background = roundedBg(if (on) Palette.ACTIVE_FILL else Palette.LIT_FILL, Palette.EMBER, dp(8).toFloat(), if (on) dp(3) else dp(2))
                 minHeight = dp(48); minimumHeight = dp(48)
                 isClickable = true; isFocusable = true
                 setOnClickListener { onSelect(t) }
@@ -202,7 +203,7 @@ object ResearchRows {
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
             tag = "researchSearchBar"
             if (query.isNotEmpty()) {
-                addView(ctx.label("“$query”", 13f, Palette.STEEL_LIGHT).apply {
+                addView(ctx.label("“$query”", 13f, Palette.LINE).apply {
                     tag = "researchSearchLabel"
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             }
@@ -221,7 +222,7 @@ object ResearchRows {
         }
 
     fun groupHeaderView(ctx: Context, title: String, tag: String): TextView =
-        ctx.label(title.uppercase(), 13f, Palette.CORAL, bold = true).apply {
+        ctx.label(title.uppercase(), 13f, Palette.EMBER, bold = true).apply {
             this.tag = tag
             contentDescription = title
             letterSpacing = 0.08f
@@ -259,15 +260,15 @@ object ResearchRows {
             minHeight = ctx.dp(32); minimumHeight = ctx.dp(32)
             setPadding(ctx.dp(4), ctx.dp(2), ctx.dp(4), ctx.dp(2))
         }
-        val icon = ctx.label(monogram(p.shortName), 12f, Palette.CORAL, bold = true).apply {
+        val icon = ctx.label(monogram(p.shortName), 12f, Palette.EMBER, bold = true).apply {
             gravity = Gravity.CENTER
-            background = roundedBg(0x00000000, Palette.STEEL_LIGHT, ctx.dp(18).toFloat(), strokePx = ctx.dp(2))
+            background = roundedBg(0x00000000, Palette.EMBER, ctx.dp(18).toFloat(), strokePx = ctx.dp(2))
         }
         val tile = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             tag = p.label
             contentDescription = p.label
-            background = roundedBg(0x00000000, 0xFF223040.toInt(), ctx.dp(10).toFloat())
+            background = roundedBg(Palette.ROW_FILL, Palette.ROW_BORDER, ctx.dp(10).toFloat())
             setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(6))
             isClickable = spec.enabled
             isFocusable = spec.enabled

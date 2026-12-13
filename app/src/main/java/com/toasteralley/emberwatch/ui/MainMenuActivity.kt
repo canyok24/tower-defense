@@ -142,7 +142,7 @@ class MainMenuActivity : AppCompatActivity() {
             tag = "homeBlock"
         }
         content.addView(homeBlock, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val title = label(getString(R.string.menu_title), 40f, Palette.CORAL, bold = true).apply {
+        val title = label(getString(R.string.menu_title), 40f, Palette.EMBER, bold = true).apply {
             gravity = Gravity.CENTER; letterSpacing = 0.12f; setPadding(0, 0, 0, dp(12))
             tag = "title"
             setOnClickListener {
@@ -155,10 +155,11 @@ class MainMenuActivity : AppCompatActivity() {
         homeBlock.addView(emberButton(if (unlocked) getString(R.string.battle) else "Locked", unlocked) { battle() }.apply {
             textSize = 20f; tag = "battle"
             contentDescription = if (unlocked) getString(R.string.battle) else "Battle, locked"
+            setTextColor(if (unlocked) Palette.TEXT else Palette.DARK_TEXT)
             background = roundedBg(
-                if (unlocked) Palette.CORAL_DIM else Palette.BG_PANEL,
-                if (unlocked) Palette.CORAL else Palette.STEEL,
-                dp(12).toFloat(),
+                if (unlocked) Palette.LIT_FILL else Palette.DARK_FILL,
+                if (unlocked) Palette.EMBER else Palette.DARK_BORDER,
+                dp(12).toFloat(), dp(2),
             )
         }, LinearLayout.LayoutParams(homeContentWidth(dp(280)), dp(60)).apply { topMargin = dp(16) })
         content.post { layoutHomeBlock() }
@@ -244,15 +245,15 @@ class MainMenuActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             tag = "stageCard"
-            background = roundedBg(0x00000000, if (unlocked) Palette.CORAL else Palette.STEEL, dp(16).toFloat(), strokePx = dp(2))
+            background = roundedBg(0x00000000, if (unlocked) Palette.EMBER else Palette.LINE_SOFT, dp(16).toFloat(), strokePx = dp(2))
             setPadding(dp(10), dp(10), dp(10), dp(8))
             alpha = if (unlocked) 1f else 0.92f
         }
-        // Simple Emberwatch sigil: a hollow steel ring around the stage numeral (not stock game-UI art).
+        // Simple Emberwatch sigil: a hollow ring around the stage numeral (not stock game-UI art).
         val art = FrameLayout(this).apply {
             tag = "stageArt"
-            background = roundedBg(0x00000000, if (unlocked) Palette.CORAL else Palette.STEEL, dp(40).toFloat(), strokePx = dp(3))
-            addView(label("%02d".format(stage), 26f, if (unlocked) Palette.CORAL else Palette.TEXT_DIM, bold = true).apply {
+            background = roundedBg(0x00000000, if (unlocked) Palette.EMBER else Palette.LINE_SOFT, dp(40).toFloat(), strokePx = dp(3))
+            addView(label("%02d".format(stage), 26f, if (unlocked) Palette.EMBER else Palette.TEXT_DIM, bold = true).apply {
                 gravity = Gravity.CENTER
                 letterSpacing = 0.08f
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
@@ -265,7 +266,7 @@ class MainMenuActivity : AppCompatActivity() {
             isSelected = true
             alpha = fade
         }, textLp())
-        card.addView(label(StageDefinitions.rewardMultiplierLabel(stage), 13f, if (unlocked) Palette.STEEL_LIGHT else Palette.TEXT_DIM).apply {
+        card.addView(label(StageDefinitions.rewardMultiplierLabel(stage), 13f, if (unlocked) Palette.LINE else Palette.TEXT_DIM).apply {
             gravity = Gravity.CENTER; tag = "stageReward"
             alpha = fade
         }, textLp())
@@ -274,10 +275,10 @@ class MainMenuActivity : AppCompatActivity() {
         } else {
             "Best wave ${Stages.best(save, stage)}"
         }
-        card.addView(label(info, 13f, if (unlocked) Palette.TEXT else Palette.CORAL).apply {
+        card.addView(label(info, 13f, if (unlocked) Palette.TEXT else Palette.EMBER).apply {
             gravity = Gravity.CENTER; tag = "stageInfo"; setPadding(0, dp(6), 0, 0)
         }, textLp())
-        card.addView(label("Milestones ›", 13f, Palette.STEEL_LIGHT, bold = true).apply {
+        card.addView(label("Milestones ›", 13f, Palette.LINE, bold = true).apply {
             gravity = Gravity.CENTER; tag = "milestones"; contentDescription = "Stage $stage milestones"
             setPadding(dp(12), dp(8), dp(12), dp(4))
             setOnClickListener { milestonesPanel.open(save.selectedStage) }
@@ -338,10 +339,11 @@ class MainMenuActivity : AppCompatActivity() {
             b.isEnabled = unlocked
             b.text = if (unlocked) getString(R.string.battle) else "Locked"
             b.contentDescription = if (unlocked) getString(R.string.battle) else "Battle, locked"
+            b.setTextColor(if (unlocked) Palette.TEXT else Palette.DARK_TEXT)
             b.background = roundedBg(
-                if (unlocked) Palette.CORAL_DIM else Palette.BG_PANEL,
-                if (unlocked) Palette.CORAL else Palette.STEEL,
-                dp(12).toFloat(),
+                if (unlocked) Palette.LIT_FILL else Palette.DARK_FILL,
+                if (unlocked) Palette.EMBER else Palette.DARK_BORDER,
+                dp(12).toFloat(), dp(2),
             )
             b.setOnClickListener { battle() }
         }
@@ -424,7 +426,7 @@ class MainMenuActivity : AppCompatActivity() {
             isClickable = enabled
             isFocusable = enabled
             alpha = if (enabled) 1f else 0.35f
-            background = roundedBg(0x00000000, if (enabled) Palette.CORAL else Palette.STEEL, dp(10).toFloat(), strokePx = dp(2))
+            background = roundedBg(0x00000000, if (enabled) Palette.EMBER else Palette.LINE_SOFT, dp(10).toFloat(), strokePx = dp(2))
             glyph.invalidate()
         }
     }

@@ -37,7 +37,7 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
             gravity = Gravity.CENTER_VERTICAL
             setPadding(activity.dp(16), activity.dp(8), activity.dp(8), activity.dp(8))
             setBackgroundColor(Palette.BG_PANEL)
-            addView(activity.label("", 20f, Palette.CORAL, bold = true).apply {
+            addView(activity.label("", 20f, Palette.EMBER, bold = true).apply {
                 tag = "milestonesTitle"
                 letterSpacing = 0.04f
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -81,7 +81,7 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
         list.removeAllViews()
         list.setPadding(activity.dp(16), activity.dp(12), activity.dp(16), activity.dp(24))
 
-        list.addView(activity.label("Best wave $best", 14f, Palette.STEEL_LIGHT, bold = true).apply {
+        list.addView(activity.label("Best wave $best", 14f, Palette.LINE, bold = true).apply {
             tag = "milestonesBest"
             setPadding(0, 0, 0, activity.dp(12))
         })
@@ -128,7 +128,7 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
         }
     }
 
-    private fun section(title: String) = activity.label(title.uppercase(), 12f, Palette.CORAL, bold = true).apply {
+    private fun section(title: String) = activity.label(title.uppercase(), 12f, Palette.EMBER, bold = true).apply {
         letterSpacing = 0.08f
         setPadding(0, activity.dp(16), 0, activity.dp(8))
     }
@@ -143,9 +143,9 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
         onClaim: () -> Unit,
     ): View {
         val stroke = when {
-            claimed -> Palette.STEEL_LIGHT
-            claimable -> Palette.CORAL
-            else -> Palette.STEEL
+            claimed -> Palette.LINE
+            claimable -> Palette.EMBER
+            else -> Palette.LINE_SOFT
         }
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -157,10 +157,10 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
         }
         val text = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         text.addView(activity.label(title, 16f, Palette.TEXT, bold = true))
-        text.addView(activity.label(reward, 13f, Palette.STEEL_LIGHT).apply { setPadding(0, activity.dp(2), 0, 0) })
+        text.addView(activity.label(reward, 13f, Palette.LINE).apply { setPadding(0, activity.dp(2), 0, 0) })
         row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val state = when {
-            claimed -> activity.label("Claimed", 12f, Palette.STEEL_LIGHT, bold = true)
+            claimed -> activity.label("Claimed", 12f, Palette.LINE, bold = true)
             claimable -> activity.emberButton("Claim", true) { onClaim() }.apply {
                 textSize = 13f
                 this.tag = "$tag:claim"

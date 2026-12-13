@@ -7,7 +7,6 @@ import android.widget.OverScroller
 import kotlin.math.abs
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
@@ -274,23 +273,23 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val e = engine
         c.save(); c.clipRect(0f, fieldTop, w, fieldBottom)
         // Plain black battlefield: no grid, no lane or path line.
-        c.drawColor(Color.BLACK)
+        c.drawColor(Palette.FIELD)
         drawUltimatesUnder(c)
-        // Fortification (Shield tab): a steel ring around the tower whose brightness tracks its HP
+        // Fortification (Shield tab): a ring around the tower whose brightness tracks its HP
         if (e.stats.wallMaxHp > 0) {
             val frac = (e.wallHp / e.stats.wallMaxHp).toFloat().coerceIn(0f, 1f)
             if (e.wallUp) {
-                stroke.color = Palette.STEEL; stroke.alpha = (70 + 150 * frac).toInt(); stroke.strokeWidth = 5f * density
+                stroke.color = Palette.LINE_SOFT; stroke.alpha = (70 + 150 * frac).toInt(); stroke.strokeWidth = 5f * density
                 c.drawCircle(sx(e.towerX), sy(e.towerY), e.wallRadius * scale, stroke)
             } else {
-                stroke.color = Palette.STEEL; stroke.alpha = 60; stroke.strokeWidth = 1f * density
+                stroke.color = Palette.LINE_SOFT; stroke.alpha = 60; stroke.strokeWidth = 1f * density
                 c.drawCircle(sx(e.towerX), sy(e.towerY), e.wallRadius * scale, stroke)
             }
             stroke.strokeWidth = 2f * density; stroke.alpha = 255
             fill.alpha = 255
         }
-        // land mines: small coral crosses (tower-side, cheap)
-        stroke.color = Palette.CORAL; stroke.alpha = 220
+        // land mines: small ember crosses (tower-side, cheap)
+        stroke.color = Palette.EMBER; stroke.alpha = 220
         for (m in e.mines) {
             val mx = sx(m.x); val my = sy(m.y); val r = GameEngine.MINE_RADIUS * scale
             c.drawLine(mx - r, my, mx + r, my, stroke); c.drawLine(mx, my - r, mx, my + r, stroke)
@@ -305,10 +304,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             if (m.isBoss || frac < 1f) {
                 val bw = m.radius * scale * 1.6f; val top = sy(m.y) - m.radius * scale - 8 * density
                 fill.color = Palette.BG_PANEL; fill.alpha = 255; c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) + bw / 2, top + 3 * density, fill)
-                fill.color = Palette.STEEL_LIGHT
+                fill.color = Palette.LINE
                 c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) - bw / 2 + bw * frac, top + 3 * density, fill)
                 if (!m.isBoss && m.shield > 0 && m.maxShield > 0) {
-                    stroke.color = Palette.STEEL_LIGHT; stroke.alpha = (60 + 140 * (m.shield / m.maxShield)).toInt()
+                    stroke.color = Palette.LINE; stroke.alpha = (60 + 140 * (m.shield / m.maxShield)).toInt()
                     c.drawCircle(sx(m.x), sy(m.y), m.radius * scale * 1.35f, stroke)
                 }
             }
@@ -316,10 +315,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         // shots
         fill.alpha = 255
         for (s in e.shots) {
-            fill.color = when (s.crit) { 2 -> Palette.TEXT; 1 -> Palette.CORAL; else -> Palette.STEEL_LIGHT }
+            fill.color = when (s.crit) { 2 -> Palette.TEXT; 1 -> Palette.GOLD; else -> Palette.EMBER }
             c.drawCircle(sx(s.x), sy(s.y), 3.2f * density, fill)
         }
-        fill.color = Palette.CORAL_DIM
+        fill.color = Palette.EMBER_FILL
         for (s in e.enemyShots) c.drawCircle(sx(s.x), sy(s.y), 4f * density, fill)
         drawUltimatesOver(c)
         drawFx(c)
@@ -331,7 +330,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             stroke.strokeWidth = 2f * density; stroke.alpha = 255
         }
         // orbs
-        fill.color = Palette.STEEL_LIGHT; fill.alpha = 255
+        fill.color = Palette.TEXT; fill.alpha = 255
         for (i in 0 until e.stats.orbs) {
             val (ox, oy) = e.orbPosition(i)
             c.drawCircle(sx(ox), sy(oy), GameEngine.ORB_RADIUS * scale, fill)
@@ -360,12 +359,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
     }
 
-    /** The tower is a hollow ring in the same steel colour, with no fill. */
+    /** The tower is a hollow Warm Cream ring, with no fill. */
     private fun drawTower(c: Canvas) {
         val e = engine
         val cx = sx(e.towerX); val cy = sy(e.towerY)
         val width = 2.5f * density
-        stroke.color = Palette.STEEL_LIGHT; stroke.alpha = 255; stroke.strokeWidth = width
+        stroke.color = Palette.TEXT; stroke.alpha = 255; stroke.strokeWidth = width
         // Inset by half the stroke so the outer edge stays at TOWER_RADIUS (gameplay size).
         val r = (GameEngine.TOWER_RADIUS * scale - width / 2f).coerceAtLeast(width)
         c.drawCircle(cx, cy, r, stroke)
@@ -377,23 +376,23 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val a = (f.life / f.maxLife).coerceIn(0f, 1f)
             when (f.kind) {
                 FxKind.BEAM -> {
-                    stroke.color = if (f.color == 0) Palette.STEEL_LIGHT else Palette.CORAL; stroke.alpha = (255 * a).toInt()
+                    stroke.color = if (f.color == 0) Palette.LINE else Palette.EMBER; stroke.alpha = (255 * a).toInt()
                     stroke.strokeWidth = 3f * density; c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke)
                     stroke.strokeWidth = 2f * density
                 }
-                FxKind.CHAIN -> { stroke.color = Palette.STEEL_LIGHT; stroke.alpha = (255 * a).toInt(); c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke) }
-                FxKind.NOVA -> { stroke.color = Palette.CORAL; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1 - a * 0.7f), stroke) }
+                FxKind.CHAIN -> { stroke.color = Palette.LINE; stroke.alpha = (255 * a).toInt(); c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke) }
+                FxKind.NOVA -> { stroke.color = Palette.EMBER; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1 - a * 0.7f), stroke) }
                 FxKind.POP -> { stroke.color = f.color; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (2 - a), stroke) }
                 FxKind.GOLDEN -> { stroke.color = Palette.GOLD; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), GameEngine.TOWER_RADIUS * scale * (3 - 1.5f * a), stroke) }
-                FxKind.SHOCK -> { stroke.color = Palette.STEEL_LIGHT; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1.1f - a * 0.6f), stroke) }
+                FxKind.SHOCK -> { stroke.color = Palette.LINE; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1.1f - a * 0.6f), stroke) }
                 FxKind.FREE, FxKind.LAST_STAND -> {
-                    text.color = if (f.kind == FxKind.FREE) Palette.STEEL_LIGHT else Palette.CORAL; text.alpha = (255 * a).toInt()
+                    text.color = if (f.kind == FxKind.FREE) Palette.LINE else Palette.EMBER; text.alpha = (255 * a).toInt()
                     text.textSize = 16 * density; text.textAlign = Paint.Align.CENTER; Fonts.applyRun(text, bold = true)
                     c.drawText(if (f.kind == FxKind.FREE) "FREE UPGRADE" else "LAST STAND", sx(f.x), sy(f.y) - (1 - a) * 30 * density, text)
                     text.textAlign = Paint.Align.LEFT; text.alpha = 255
                 }
                 FxKind.BOSS_WARN -> {
-                    text.color = Palette.CORAL; text.alpha = (255 * a).toInt(); text.textSize = 22 * density; Fonts.applyRun(text, bold = true)
+                    text.color = Palette.EMBER; text.alpha = (255 * a).toInt(); text.textSize = 22 * density; Fonts.applyRun(text, bold = true)
                     text.textAlign = Paint.Align.CENTER; c.drawText("BOSS", w / 2, fieldTop + 60 * density, text)
                     text.textAlign = Paint.Align.LEFT; text.alpha = 255
                 }
@@ -413,19 +412,19 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         // health bar
         val hbL = waveLabel.left; val hbR = speedBtn.left - 10 * density; val hbT = hud.bottom - 10 * density
         fill.color = Palette.BG; c.drawRect(hbL, hbT, hbR, hbT + 5 * density, fill)
-        fill.color = if (e.godMode) Palette.STEEL_LIGHT else Palette.CORAL
+        fill.color = if (e.godMode) Palette.LINE else Palette.EMBER
         c.drawRect(hbL, hbT, hbL + (hbR - hbL) * (e.health / e.maxHealth).toFloat().coerceIn(0f, 1f), hbT + 5 * density, fill)
         text.color = Palette.TEXT; text.textAlign = Paint.Align.RIGHT
         c.drawText("${NumberFormat.compact(max(0.0, e.health))} / ${NumberFormat.compact(e.maxHealth)}", hbR, hbT - 4 * density, text)
         text.textAlign = Paint.Align.LEFT
-        button(c, speedBtn, "${e.speed}x" + if (e.rapidActive) "!" else "", true)
-        button(c, gearBtn, "II", true)
+        button(c, speedBtn, "${e.speed}x" + if (e.rapidActive) "!" else "", BtnStyle.OUTLINE)
+        button(c, gearBtn, "II", BtnStyle.OUTLINE)
         drawStatsIcon(c, statsBtn)
     }
 
     /** Outline-only bar-chart glyph: baseline plus three bars of rising height (no fill, no glow). */
     private fun drawStatsIcon(c: Canvas, r: RectF) {
-        button(c, r, "", true)
+        button(c, r, "", BtnStyle.OUTLINE)
         val pad = r.width() * 0.26f
         val left = r.left + pad; val right = r.right - pad; val bottom = r.bottom - pad; val top = r.top + pad
         val bw = (right - left) / 5f
@@ -443,15 +442,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
 
     private fun drawBar(c: Canvas) {
         val e = engine
-        fill.color = Palette.BG_PANEL; c.drawRect(0f, bar.top, w, h, fill)
+        fill.color = Palette.HUD_PANEL; c.drawRect(0f, bar.top, w, h, fill)
         val collapsed = e.save.runPanelCollapsed
         val selected = e.save.bulkTier(RunShop.panelOf(tab))
         BulkTier.entries.forEachIndexed { i, tier ->
             chip(c, bulkBtns[i], tier.label, tier == selected)
         }
-        button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", true)
+        button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", BtnStyle.LIT)
         if (!collapsed) {
-        tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, WorkshopTab.entries[i] == tab) }
+        tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, if (WorkshopTab.entries[i] == tab) BtnStyle.ACTIVE else BtnStyle.LIT) }
         drawUpgradeList(c)
         } // end if (!collapsed)
         // ultimate cooldown pips just above the bar (cooldown-based UWs; Watchfire / Firechain are always on)
@@ -461,8 +460,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             if (!e.has(uw)) continue
             val full = e.cooldownOf(uw)
             val cd = if (full == null || full <= 0f) 0f else ((e.uwCooldown[uw] ?: 0f).coerceAtLeast(0f) / full).coerceIn(0f, 1f)
-            stroke.color = Palette.STEEL; c.drawCircle(x + 7 * density, cy, 7 * density, stroke)
-            fill.color = if (uw == Ultimate.GOLDEN_TOWER) Palette.GOLD else Palette.CORAL; fill.alpha = if (cd <= 0f) 255 else 90
+            stroke.color = Palette.LINE_SOFT; c.drawCircle(x + 7 * density, cy, 7 * density, stroke)
+            fill.color = if (uw == Ultimate.GOLDEN_TOWER) Palette.GOLD else Palette.EMBER; fill.alpha = if (cd <= 0f) 255 else 90
             tmp.set(x, cy - 7 * density, x + 14 * density, cy + 7 * density)
             c.drawArc(tmp, -90f, 360f * (1 - cd), true, fill); fill.alpha = 255
             text.textSize = 9 * density; text.color = Palette.TEXT_DIM; Fonts.applyRun(text)
@@ -484,13 +483,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val u = ups[i]
             val cell = RunShop.cell(e, u)
             // Unaffordable-but-open cells are faded, not disabled; locked and maxed ones are drawn inert.
-            button(c, r, "", cell.tappable && !cell.dim)
-            val fade = if (cell.dim) 110 else 255
-            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.alpha = fade; text.textSize = 11.5f * density; Fonts.applyRun(text, bold = true)
+            // lit = affordable: translucent ember fill, crisp ember border, cream text. Dark = cannot afford / locked / maxed.
+            val lit = cell.tappable && !cell.dim
+            button(c, r, "", if (lit) BtnStyle.LIT else BtnStyle.DARK)
+            val fade = 255
+            text.textAlign = Paint.Align.CENTER; text.color = if (lit) Palette.TEXT else Palette.DARK_TEXT; text.alpha = fade; text.textSize = 11.5f * density; Fonts.applyRun(text, bold = true)
             c.drawText(cell.title, r.centerX(), r.top + r.height() * 0.32f, text)
-            text.color = Palette.STEEL_LIGHT; text.alpha = fade; text.textSize = 10.5f * density; Fonts.applyRun(text)
+            text.color = if (lit) Palette.TEXT_SOFT else Palette.DARK_TEXT; text.alpha = fade; text.textSize = 10.5f * density; Fonts.applyRun(text)
             c.drawText(cell.value, r.centerX(), r.top + r.height() * 0.58f, text)
-            text.color = if (cell.tappable) Palette.TEXT else Palette.TEXT_DIM; text.alpha = fade
+            text.color = if (lit) Palette.TEXT else Palette.DARK_TEXT; text.alpha = fade
             c.drawText(cell.button, r.centerX(), r.top + r.height() * 0.86f, text)
             text.alpha = 255
             text.textAlign = Paint.Align.LEFT
@@ -502,7 +503,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val top = gridView.top + (trackH - thumbH) * (scrollY / max)
             val bw = SCROLLBAR_DP * density
             val active = dragging || !scroller.isFinished
-            fill.color = Palette.STEEL_LIGHT; fill.alpha = if (active) 230 else 120
+            fill.color = Palette.LINE; fill.alpha = if (active) 230 else 120
             tmp.set(w - bw - 1.5f * density, top, w - 1.5f * density, top + thumbH)
             c.drawRoundRect(tmp, bw / 2, bw / 2, fill); fill.alpha = 255
         }
@@ -519,9 +520,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun drawUltimatesUnder(c: Canvas) {
         val e = engine
         if (e.chronoTimer > 0f) {
-            fill.color = Palette.STEEL_LIGHT; fill.alpha = 26
+            fill.color = Palette.LINE; fill.alpha = 26
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.CHRONO_RADIUS * scale, fill)
-            stroke.color = Palette.STEEL_LIGHT; stroke.alpha = 90
+            stroke.color = Palette.LINE; stroke.alpha = 90
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.CHRONO_RADIUS * scale, stroke)
         }
         if (e.swampTimer > 0f) {
@@ -559,7 +560,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (e.blackHoleTimer > 0f) {
             val r = e.ultimates.v(Ultimate.BLACK_HOLE, 0).toFloat() * scale
             fill.color = Palette.VOID; fill.alpha = 200; c.drawCircle(sx(e.blackHoleX), sy(e.blackHoleY), r * 0.25f, fill)
-            stroke.color = Palette.STEEL; stroke.alpha = 120; c.drawCircle(sx(e.blackHoleX), sy(e.blackHoleY), r, stroke)
+            stroke.color = Palette.LINE_SOFT; stroke.alpha = 120; c.drawCircle(sx(e.blackHoleX), sy(e.blackHoleY), r, stroke)
             fill.alpha = 255; stroke.alpha = 255
         }
     }
@@ -567,18 +568,34 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** Projectile-like UW effects drawn over the mobs: Inferno Ring. */
     private fun drawUltimatesOver(c: Canvas) {
         val e = engine
-        stroke.color = Palette.CORAL; stroke.alpha = 200; stroke.strokeWidth = 4f * density
+        stroke.color = Palette.EMBER; stroke.alpha = 200; stroke.strokeWidth = 4f * density
         for (dw in e.deathWaves) c.drawCircle(sx(e.towerX), sy(e.towerY), dw.r * scale, stroke)
         stroke.strokeWidth = 2f * density
         fill.alpha = 255; stroke.alpha = 255
     }
 
-    private fun button(c: Canvas, r: RectF, label: String, enabled: Boolean) {
-        fill.color = if (enabled) Palette.STEEL else Palette.BG; fill.alpha = if (enabled) 110 else 255
-        c.drawRoundRect(r, 10 * density, 10 * density, fill); fill.alpha = 255
-        stroke.color = if (enabled) Palette.STEEL_LIGHT else Palette.STEEL; c.drawRoundRect(r, 10 * density, 10 * density, stroke)
+    /** How a canvas button is drawn: LIT (pressable), ACTIVE (selected tab / chip), DARK (cannot afford), OUTLINE (HUD controls). */
+    private enum class BtnStyle { LIT, ACTIVE, DARK, OUTLINE }
+
+    private fun styled(c: Canvas, r: RectF, radius: Float, style: BtnStyle) {
+        val (fillColor, line, widthDp) = when (style) {
+            BtnStyle.LIT -> Triple(Palette.LIT_FILL, Palette.EMBER, 2f)
+            BtnStyle.ACTIVE -> Triple(Palette.ACTIVE_FILL, Palette.EMBER, 3.5f)
+            BtnStyle.DARK -> Triple(Palette.DARK_FILL, Palette.DARK_BORDER, 1.5f)
+            BtnStyle.OUTLINE -> Triple(0, Palette.LINE, 2f)
+        }
+        if (fillColor != 0) { fill.color = fillColor; c.drawRoundRect(r, radius, radius, fill); fill.alpha = 255 }
+        val old = stroke.strokeWidth
+        stroke.color = line; stroke.alpha = 255; stroke.strokeWidth = widthDp * density
+        c.drawRoundRect(r, radius, radius, stroke)
+        stroke.strokeWidth = old
+    }
+
+    private fun button(c: Canvas, r: RectF, label: String, style: BtnStyle) {
+        styled(c, r, 10 * density, style)
         if (label.isNotEmpty()) {
-            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.textSize = 15 * density; Fonts.applyRun(text, bold = true)
+            text.textAlign = Paint.Align.CENTER; text.color = if (style == BtnStyle.DARK) Palette.DARK_TEXT else Palette.TEXT
+            text.textSize = 15 * density; Fonts.applyRun(text, bold = true)
             c.drawText(label, r.centerX(), r.centerY() + 5 * density, text); text.textAlign = Paint.Align.LEFT
         }
     }
@@ -586,9 +603,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** Compact bulk-tier chip for the in-run top bar (fits x1…Max next to HIDE). */
     private fun chip(c: Canvas, r: RectF, label: String, selected: Boolean) {
         if (r.width() <= 0f) return
-        fill.color = if (selected) Palette.STEEL else Palette.BG; fill.alpha = if (selected) 140 else 255
-        c.drawRoundRect(r, 6 * density, 6 * density, fill); fill.alpha = 255
-        stroke.color = if (selected) Palette.STEEL_LIGHT else Palette.STEEL; c.drawRoundRect(r, 6 * density, 6 * density, stroke)
+        styled(c, r, 6 * density, if (selected) BtnStyle.ACTIVE else BtnStyle.LIT)
         text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT
         text.textSize = 9f * density; Fonts.applyRun(text, bold = true)
         c.drawText(label, r.centerX(), r.centerY() + 3.2f * density, text)
@@ -598,15 +613,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun drawOverlay(c: Canvas, title: String, b1: String, b2: String?) {
         val e = engine
         fill.color = Palette.BG; fill.alpha = 215; c.drawRect(0f, 0f, w, h, fill); fill.alpha = 255
-        text.textAlign = Paint.Align.CENTER; text.color = Palette.CORAL; text.textSize = 30 * density; Fonts.applyRun(text, bold = true)
+        text.textAlign = Paint.Align.CENTER; text.color = Palette.EMBER; text.textSize = 30 * density; Fonts.applyRun(text, bold = true)
         c.drawText(title, w / 2, h * 0.32f, text)
         text.color = Palette.TEXT; text.textSize = 16 * density; Fonts.applyRun(text)
         val lines = listOf("Wave ${e.wave}   Kills ${e.kills}", "Ember +${NumberFormat.compact(e.runEmber)}",
             "Gems +${e.runGems}")
         lines.forEachIndexed { i, s -> c.drawText(s, w / 2, h * 0.40f + i * 26 * density, text) }
         text.textAlign = Paint.Align.LEFT
-        button(c, overlayBtn, b1, true)
-        if (b2 != null) button(c, overlayBtn2, b2, true)
+        button(c, overlayBtn, b1, BtnStyle.LIT)
+        if (b2 != null) button(c, overlayBtn2, b2, BtnStyle.LIT)
     }
 
     // ---------------------------------------------------------------- input

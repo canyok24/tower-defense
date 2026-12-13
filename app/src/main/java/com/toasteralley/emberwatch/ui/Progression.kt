@@ -40,7 +40,7 @@ enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon
 class ProgressionBar(private val activity: Activity, private val onTab: (NavTab) -> Unit) : LinearLayout(activity) {
     init {
         orientation = HORIZONTAL; tag = "navBar"
-        setBackgroundColor(Palette.BG_PANEL)
+        setBackgroundColor(Palette.NAV_BAR)
         setPadding(activity.dp(0), activity.dp(2), activity.dp(0), activity.dp(2))
         for (t in NavTab.entries) addView(cell(t), LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }
@@ -66,7 +66,7 @@ class ProgressionBar(private val activity: Activity, private val onTab: (NavTab)
         }, LayoutParams(activity.dp(26), activity.dp(26)))
         addView(TextView(activity).apply {
             text = t.label; tag = "navLabel:${t.name}"
-            setTextColor(Palette.STEEL_LIGHT); typeface = Fonts.ui(bold = true)
+            setTextColor(Palette.TEXT_DIM); typeface = Fonts.ui(bold = true)
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             textSize = 9f
             androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
@@ -93,7 +93,7 @@ class ProgressionPanel(
     var current: BulkPanel? = null
         private set
     private var researchQuery = ""
-    private val title = activity.label("", 20f, Palette.CORAL, bold = true)
+    private val title = activity.label("", 20f, Palette.EMBER, bold = true)
     private val balance = activity.label("", 13f, Palette.TEXT_DIM)
     private val selectorHost = LinearLayout(activity)
     private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, activity.dp(8)) }
@@ -110,12 +110,12 @@ class ProgressionPanel(
     init {
         tag = "progressionPanel"
         visibility = View.GONE
-        setBackgroundColor(0xB30B0E13.toInt())
+        setBackgroundColor(Palette.WS_SCRIM)
         isClickable = true
         setOnClickListener { close() }
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; tag = "progressionCard"; isClickable = true
-            background = roundedBg(Palette.BG_PANEL, Palette.STEEL, activity.dp(14).toFloat())
+            background = roundedBg(Palette.WS_CARD, Palette.ROW_BORDER, activity.dp(14).toFloat())
             setPadding(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(12))
             addView(LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL

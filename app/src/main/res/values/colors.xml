@@ -1,11 +1,11 @@
 <resources>
-    <!-- Emberwatch palette: cold black / steel blue / muted coral -->
-    <color name="ember_black">#FF0B0E13</color>
-    <color name="ember_panel">#FF141A22</color>
-    <color name="steel">#FF4A6F8A</color>
-    <color name="steel_light">#FF8FB3CC</color>
-    <color name="coral">#FFD9776A</color>
-    <color name="coral_dim">#FF9E5249</color>
-    <color name="text">#FFE6EDF3</color>
-    <color name="ic_launcher_background">#FF0B0E13</color>
+    <!-- Emberwatch palette (1.3.34): neutral black / Ember Orange / Warm Cream -->
+    <color name="ember_black">#FF070707</color>
+    <color name="ember_panel">#FF121212</color>
+    <color name="line_soft">#FF5D584E</color>
+    <color name="line">#FF877F70</color>
+    <color name="ember_orange">#FFFF7A1A</color>
+    <color name="ember_fill">#FF6B330B</color>
+    <color name="text">#FFF6E7CC</color>
+    <color name="ic_launcher_background">#FF070707</color>
 </resources>

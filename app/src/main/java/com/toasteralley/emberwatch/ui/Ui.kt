@@ -36,8 +36,8 @@ fun Context.label(text: CharSequence, sizeSp: Float = 15f, color: Int = Palette.
     typeface = Fonts.ui(bold)
 }
 
-/** [dim] keeps an enabled (tappable) button visibly faded, e.g. a shop row you cannot afford yet; its text stays readable.
- *  [danger] paints the button coral (destructive actions such as debug Reset All). */
+/** [dim] keeps an enabled (tappable) button in the dark look, e.g. a shop row you cannot afford yet; it stays tappable and readable.
+ *  [danger] paints the button solid ember (destructive actions such as debug Reset All). */
 fun Context.emberButton(text: CharSequence, enabled: Boolean = true, dim: Boolean = false, danger: Boolean = false, onClick: () -> Unit) = Button(this).apply {
     this.text = text; isAllCaps = false; textSize = 15f
     typeface = Fonts.ui(bold = true)
@@ -52,19 +52,24 @@ fun Context.emberButton(text: CharSequence, enabled: Boolean = true, dim: Boolea
 fun Button.styleEmber(enabled: Boolean, dim: Boolean = false, danger: Boolean = false) {
     isEnabled = enabled
     isClickable = enabled
-    setTextColor(if (enabled) Palette.TEXT else Palette.TEXT_DIM)
-    val bg = when {
-        danger && enabled -> Palette.CORAL_DIM
-        enabled -> 0xFF22384A.toInt()
-        else -> Palette.BG_PANEL
+    val dark = !enabled || dim
+    val r = context.dp(10).toFloat()
+    when {
+        danger && enabled -> {
+            setTextColor(Palette.TEXT)
+            background = roundedBg(Palette.EMBER_FILL, Palette.EMBER, r, context.dp(2))
+        }
+        dark -> {   // cannot afford / maxed: near-black translucent, faint border, muted text
+            setTextColor(Palette.DARK_TEXT)
+            background = roundedBg(Palette.DARK_FILL, Palette.DARK_BORDER, r, context.dp(1.5f))
+        }
+        else -> {   // lit: translucent ember fill, crisp ember border, cream label
+            setTextColor(Palette.TEXT)
+            background = roundedBg(Palette.LIT_FILL, Palette.EMBER, r, context.dp(2))
+        }
     }
-    val stroke = when {
-        danger && enabled -> Palette.CORAL
-        enabled -> Palette.STEEL_LIGHT
-        else -> Palette.STEEL
-    }
-    background = roundedBg(bg, stroke, context.dp(10).toFloat())
-    alpha = if (dim) 0.6f else 1f
+    stateListAnimator = null
+    alpha = 1f
 }
 
 /** A card row: title + description on the left, an optional action button on the right.
@@ -86,7 +91,7 @@ fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, 
     var button: Button? = null
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        background = roundedBg(Palette.BG_PANEL, 0xFF223040.toInt(), dp(12).toFloat())
+        background = roundedBg(Palette.ROW_FILL, Palette.ROW_BORDER, dp(12).toFloat())
         setPadding(dp(14), dp(12), dp(12), dp(12))
         minimumHeight = dp(48)
         tag = title

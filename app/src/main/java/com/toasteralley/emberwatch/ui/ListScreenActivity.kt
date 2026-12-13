@@ -30,13 +30,15 @@ abstract class ListScreenActivity : AppCompatActivity() {
     }
 
     abstract val screenTitle: String
+    /** Screen backdrop; the Workshop overrides it with its tinted ember-brown. */
+    open val backdrop: Int get() = Palette.BG
     abstract fun buildRows()
     open fun onTick() {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setBackgroundColor(Palette.BG)
+            orientation = LinearLayout.VERTICAL; setBackgroundColor(backdrop)
             setPadding(dp(16), dp(8), dp(16), dp(8))
         }
         header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -61,11 +63,11 @@ abstract class ListScreenActivity : AppCompatActivity() {
         header.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(emberButton("‹ Back") { finish() })
-            addView(label("  $screenTitle", 22f, Palette.CORAL, bold = true).apply { gravity = android.view.Gravity.CENTER_VERTICAL },
+            addView(label("  $screenTitle", 22f, Palette.EMBER, bold = true).apply { gravity = android.view.Gravity.CENTER_VERTICAL },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         })
         header.addView(label("Ember ${NumberFormat.compact(save.ember)}   Gems ${save.gems}   Mithril ${save.mithril}   Best wave ${save.bestWave}",
-            13f, Palette.STEEL_LIGHT).apply { setPadding(0, dp(8), 0, dp(4)) })
+            13f, Palette.LINE).apply { setPadding(0, dp(8), 0, dp(4)) })
         list.removeAllViews()
         buildRows()
     }

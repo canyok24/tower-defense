@@ -6,15 +6,15 @@
   "package": "com.toasteralley.emberwatch",
   "play_store_url": "https://play.google.com/store/apps/details?id=com.toasteralley.emberwatch",
   "colors": {
-    "background": "#0B0E13",
-    "panel": "#141A22",
-    "steel": "#4A6F8A",
-    "steel_light": "#8FB3CC",
-    "coral": "#D9776A",
-    "coral_dim": "#9E5249",
-    "text": "#E6EDF3"
+    "background": "#070707",
+    "panel": "#121212",
+    "ember": "#FF7A1A",
+    "ember_fill": "#6B330B",
+    "line": "#877F70",
+    "line_soft": "#5D584E",
+    "text": "#F6E7CC"
   },
-  "theme_color": "#0B0E13",
+  "theme_color": "#070707",
   "icons": {
     "svg": "/icons/icon.svg",
     "192": "/icons/icon-192.png",

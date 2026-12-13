@@ -3,6 +3,7 @@ package com.toasteralley.emberwatch.ui
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.toasteralley.emberwatch.BuildConfig
+import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.BulkPanel
 import com.toasteralley.emberwatch.core.EmberMultipliers
 import com.toasteralley.emberwatch.core.DiamondPerk
@@ -31,6 +32,7 @@ private fun c(v: Double) = NumberFormat.compact(v)
  */
 open class WorkshopActivity : ListScreenActivity() {
     override val screenTitle = "Workshop"
+    override val backdrop: Int get() = Palette.WS_BG
     private var tab: WorkshopTab? = WorkshopTab.ASSAULT     // null = ULTIMATES tab
     protected open val startOnUltimates = false
 

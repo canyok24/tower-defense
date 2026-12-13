@@ -155,11 +155,11 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     private fun buildPausePanel(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        setBackgroundColor(0xCC0B0E13.toInt())
+        setBackgroundColor(0xCC070707.toInt())
         visibility = android.view.View.GONE
         tag = "pausePanel"
         val list = LinearLayout(this@GameActivity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        list.addView(label("PAUSED", 28f, Palette.CORAL, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(24), 0, dp(16)) })
+        list.addView(label("PAUSED", 28f, Palette.EMBER, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(24), 0, dp(16)) })
         fun item(title: String, cls: Class<*>?) {
             list.addView(emberButton(title) {
                 if (cls == null) resumeRun()
@@ -420,7 +420,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     private fun buildAutoPanel(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
         tag = "autoRestartPanel"; visibility = android.view.View.GONE
-        background = roundedBg(0xE6141A22.toInt(), Palette.STEEL_LIGHT, dp(12).toFloat())
+        background = roundedBg(0xE6121212.toInt(), Palette.EMBER, dp(12).toFloat())
         setPadding(dp(14), dp(8), dp(14), dp(8))
         autoText = label("", 17f, Palette.TEXT, bold = true).apply { tag = "autoRestartText"; gravity = Gravity.CENTER }
         addView(autoText)
