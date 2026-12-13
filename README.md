@@ -8,6 +8,17 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.38** (versionCode 42)
+- **New Research Bay line: Wave Tempo (150 levels, Core tab, opens at best wave 10).** It shortens every wave. At 1x a wave spawns its mobs over a spawn window and then waits up to an overtime window for the field to clear (it ends early once clear). Level 0 is the classic 16 s + 10 s, so **16-26 s per wave**.
+  - **Levels 1-149:** a smooth straight line down to 10 s spawn + 5 s overtime (spawn = 16 − 6 × level / 149, overtime = 10 − 5 × level / 149), so **10-15 s per wave at level 149**.
+  - **Level 150 capstone:** a full extra **2 s** off the spawn window (10 → 8 s) and 1 s off the overtime (5 → 4 s), landing on **8-12 s per wave**. Each normal level only trims about 0.04 s, so the capstone is worth about 50 levels in one step.
+  - **Research time (before Mind of the Flame, which speeds it up like every other line):** level 1 takes 5 min and climbs smoothly to 2 days at level 100 (300 s × 576^((L−1)/99)); the last 50 levels ramp steeply from 2 days to **120 days for level 150 itself** (2 d × 60^((L−100)/50)). Roughly: L50 about 1 h 56 min, L125 about 15.5 days, L140 about 53 days, L150 120 days.
+  - **Ember cost:** 500,000 at level 0 growing smoothly to about 5 billion for the last level.
+  - The Research Bay row shows the current wave length and the next step (for example `16.0–26.0s` then `16.0–25.9s`) and always mentions the level 150 capstone (`−2 s` jump to `8.0–12.0s`).
+  - Engine: `GameEngine` now reads the level at the start of each wave. `WAVE_SPAWN_SECONDS = 16f` and `WAVE_OVERTIME = 10f` stay as the level 0 baseline, so everything at level 0 behaves exactly as before.
+- **Durations show days.** Research timers of a day or more now read `2d`, `1d 5h` or `120d` instead of `2880h 0m`.
+- Tests: `WaveTempoTest` (timing at levels 0, 149 and 150, the duration curve and the last 50 levels growing faster, Research Speed, Ember cost, day formatting, and the engine using the shorter spawn window and overtime).
+
 **1.3.37** (versionCode 41)
 - **Boss health bar moved off the boss, under the tower.** The thin bar that floated above the boss is gone (damaged normal mobs keep their small bar). While a boss is alive, a slim bar is docked in the gap between the tower ring and the top edge of the upgrade panel: a dark ember track (`#2D1B0D`) with a crisp Ember Orange `#FF7A1A` border and fill, `BOSS` on the left and a Warm Cream `1.42M / 2.10M (68%)` readout on the right. It works with the upgrade panel open or collapsed (HIDE), never touches the tower ring or the buttons, and steps aside for the ultimate cooldown pips. To make room the tower sits 0.015 of the screen width (about 5 dp) higher (`TOWER_Y_OFFSET` 0.11 to 0.125).
 - **Mob count curve, wave 1 to wave 500.** `WaveRules.mobCount` now runs from 6 mobs on wave 1 up to 100 at wave 500 and beyond, rising fast early and gently later (wave 10 = 11, 25 = 16, 50 = 22, 100 = 34, 200 = 53, 350 = 78, 500+ = 100). Wave pacing is unchanged (16 s spawn window plus up to 10 s overtime). `GameEngine.MAX_MOBS` is now 100 (was 220): spawns, a pending boss and split children all respect it, so at most 100 mobs are ever alive.

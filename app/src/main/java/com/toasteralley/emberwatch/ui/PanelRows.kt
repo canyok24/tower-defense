@@ -249,7 +249,7 @@ object ResearchRows {
             ellipsize = TextUtils.TruncateAt.END
         }
         val descView = ctx.label(status, 9f, Palette.TEXT_DIM).apply {
-            gravity = Gravity.CENTER; maxLines = 3
+            gravity = Gravity.CENTER; maxLines = if (p == ResearchProject.WAVE_TEMPO) 5 else 3
             visibility = if (status.isEmpty()) View.GONE else View.VISIBLE
         }
         val click = { onClick(); afterBuy() }
@@ -355,6 +355,7 @@ object ResearchRows {
                 ResearchProject.AUTO_RESTART -> AutoRestart.rowDescription(save)
                 ResearchProject.GHOST_GARRISON -> BackgroundPlay.rowDescription(save)
                 ResearchProject.CHRONO_LEAP, ResearchProject.RIFT_ODDS -> RiftLeap.rowDescription(p, lvl)
+                ResearchProject.WAVE_TEMPO -> com.toasteralley.emberwatch.core.WaveTempo.rowDescription(save)
                 else -> p.formatEnhanced(lvl, enh)
             }
             val q = bay.quote(p, tier)
@@ -385,11 +386,13 @@ object ResearchRows {
             if (!bay.gateOpen(p, bypass)) return s.desc
             val running = save.activeResearch.firstOrNull { it.project == p }
             val lvl = save.level(p)
-            return when {
+            val progress = when {
                 lvl >= p.maxLevel -> "Complete"
                 running != null -> "Running: Lv ${running.targetLevel} · ${NumberFormat.duration(bay.remainingMs(running))} left"
                 else -> s.desc.lineSequence().firstOrNull { it.startsWith("Next:") } ?: ""
             }
+            if (p == ResearchProject.WAVE_TEMPO) return com.toasteralley.emberwatch.core.WaveTempo.tileStatus(save, progress)
+            return progress
         }
 
         val lines = ResearchProject.entries.filter { !it.isRetired }

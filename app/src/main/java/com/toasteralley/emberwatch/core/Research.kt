@@ -62,6 +62,9 @@ enum class ResearchProject(
     /** 1 level: every Watchfire covers the whole field. Requires wave 80 and all 4 Watchfires. */
     WATCHFIRE_CONVERGENCE("Watchfire Convergence",
         "Every Watchfire covers the entire field. Four lights at max Damage then multiply every enemy by 5 × 5 × 5 × 5 = 625.", 1, 80),
+    /** 150 levels (Core): shortens every wave; level 150 is a capstone that takes a further 2 s off. See [WaveTempo]. */
+    WAVE_TEMPO("Wave Tempo",
+        "Shortens every wave. Level 0 is 16-26 s per wave at 1x; level 149 is 10-15 s; the level 150 capstone takes a further full 2 s off, down to 8-12 s.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
     // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Damage Extension",
         "Raises the Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
@@ -242,6 +245,7 @@ enum class ResearchProject(
         RIFT_ODDS -> "Rift"
         GHOST_GARRISON -> "Garrison"
         WATCHFIRE_CONVERGENCE -> "Watchfire"
+        WAVE_TEMPO -> "Tempo"
         OD_DAMAGE -> "Damage OD"
         OD_FIRE_RATE -> "Rate OD"
         OD_RANGE -> "Range OD"
@@ -271,6 +275,7 @@ enum class ResearchProject(
         this == AUTO_RESTART -> AutoRestart.emberCost(level)
         this == GHOST_GARRISON -> BackgroundPlay.emberCost(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
+        this == WAVE_TEMPO -> WaveTempo.emberCost(level)
         isOverdrive -> Overdrive.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
@@ -290,6 +295,7 @@ enum class ResearchProject(
         this == AUTO_RESTART -> AutoRestart.durationMs(level)
         this == GHOST_GARRISON -> BackgroundPlay.durationMs(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
+        this == WAVE_TEMPO -> WaveTempo.durationMs(level)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
@@ -324,6 +330,7 @@ enum class ResearchProject(
         BOSS_FREQUENCY -> BossFrequency.interval(level).toDouble()
         CHRONO_LEAP -> RiftLeap.maxWaves(level).toDouble()
         RIFT_ODDS -> RiftLeap.chance(level)
+        WAVE_TEMPO -> WaveTempo.spawnSeconds(level).toDouble()   // seconds of spawn window at 1x
         OD_DAMAGE, OD_FIRE_RATE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
         EMBERFORGE_EXT -> EmberforgeLabs.effect(EmberforgeUpgrade.EMBERFORGE, level)
         else -> level.toDouble()               // workshop cap-extension level

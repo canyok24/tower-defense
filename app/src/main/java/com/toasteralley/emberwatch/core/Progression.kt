@@ -128,7 +128,10 @@ object NumberFormat {
     }
     fun duration(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)
-        val h = s / 3600; val m = (s % 3600) / 60; val sec = s % 60
-        return when { h > 0 -> "${h}h ${m}m"; m > 0 -> "${m}m ${sec}s"; else -> "${sec}s" }
+        val d = s / 86_400; val h = s / 3600; val hr = (s % 86_400) / 3600; val m = (s % 3600) / 60; val sec = s % 60
+        return when {
+            d > 0 -> if (hr > 0) "${d}d ${hr}h" else "${d}d"
+            h > 0 -> "${h}h ${m}m"; m > 0 -> "${m}m ${sec}s"; else -> "${sec}s"
+        }
     }
 }

@@ -227,6 +227,11 @@ class GameEngine(
     private var spawnTimer = 0f
     private var spawnInterval = 1f
     private var overtime = 0f
+    /** Seconds this wave may run past its last spawn (Wave Tempo research; [WAVE_OVERTIME] at level 0). */
+    private var waveOvertimeSeconds = WAVE_OVERTIME
+    /** Seconds this wave takes to spawn all its mobs (Wave Tempo research; [WAVE_SPAWN_SECONDS] at level 0). */
+    var waveSpawnSeconds = WAVE_SPAWN_SECONDS; private set
+    val waveOvertime: Float get() = waveOvertimeSeconds
     private var bossPending = false
     /** True when the current wave is a boss wave that has not yet spawned. */
     val bossIncoming: Boolean get() = bossPending
@@ -342,7 +347,11 @@ class GameEngine(
     private fun startWave(w: Int) {
         wave = w
         toSpawn = WaveRules.mobCount(w)
-        spawnInterval = WAVE_SPAWN_SECONDS / toSpawn
+        // Wave Tempo research shortens the spawn window and the overtime (level 0 = WAVE_SPAWN_SECONDS / WAVE_OVERTIME).
+        val tempo = save.level(ResearchProject.WAVE_TEMPO)
+        waveSpawnSeconds = WaveTempo.spawnSeconds(tempo)
+        waveOvertimeSeconds = WaveTempo.overtimeSeconds(tempo)
+        spawnInterval = waveSpawnSeconds / toSpawn
         spawnTimer = 0.5f
         overtime = 0f
         bossPending = WaveRules.isBossWave(w, WaveRules.bossInterval(save))
@@ -363,7 +372,7 @@ class GameEngine(
         }
         overtime += dt
         // Waves are timed: an unkilled boss carries over instead of stalling the run.
-        if (mobs.isEmpty() || overtime >= WAVE_OVERTIME) completeWave()
+        if (mobs.isEmpty() || overtime >= waveOvertimeSeconds) completeWave()
     }
 
     private fun completeWave() {
@@ -1300,7 +1309,7 @@ class GameEngine(
     /** Settle the current wave immediately (tests). */
     fun debugFinishWave() {
         mobs.clear(); shots.clear(); enemyShots.clear()
-        toSpawn = 0; bossAlive = false; overtime = WAVE_OVERTIME
+        toSpawn = 0; bossAlive = false; overtime = waveOvertimeSeconds
         completeWave()
     }
     fun debugSpawnBoss() { spawnBoss() }
