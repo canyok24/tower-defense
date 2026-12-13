@@ -1,8 +1,9 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * Mob visual vocabulary. Every mob is a hollow, light-gray, razor-sharp geometric outline: a mitred closed
- * polygon from [MobOutlines] with a faint halo behind it, never filled. Every mob faces the tower (see
+ * Mob visual vocabulary. Every mob is a hollow, razor-sharp, glowing neon geometric outline in its own vivid
+ * colour ([MobPalette]): a mitred closed polygon from [MobOutlines] with a two-pass coloured glow behind it
+ * and a bright specular hairline down its centre, never filled. Every mob faces the tower (see
  * [ShapeRenderer]), so a wave reads as one disciplined formation; only the size tier varies.
  *
  * Each constant is one of the 20 mob slots. The constant name is the stable save / stats key (stats
@@ -96,13 +97,53 @@ object Palette {
     const val LAVA_DEEP = 0xFF8B1E10.toInt()
     const val VOID = 0xFF050505.toInt()
 
-    /** Every mob (boss included) is drawn in this one light gray (#C8CDD4). */
-    const val MOB_GRAY = 0xFFC8CDD4.toInt()
 }
 
 /**
- * Compact visual identity: the shape plus a size tier. Colour, fill, line style and spin are not per mob:
- * every mob is a hollow [Palette.MOB_GRAY] outline that faces the tower.
+ * One vivid, fully saturated neon colour per mob shape (all 20 slots), so every shape reads as its own mob on the pure
+ * black battlefield. Hues are grouped by rank so a wave also reads by danger: common = lime to spring green, mid = cyan to
+ * indigo, dangerous = yellow to orange, boss-level = violet to hot pink, the rare elite = aqua-mint, the boss = crimson red.
+ * Every colour is a full-brightness HSV (value 1, saturation at least 0.85), never muted, pastel or chalky.
+ */
+object MobPalette {
+    /** Hue in degrees for each rank in [MobShape.RANKED] (common, mid, dangerous, boss-level, elite, boss). */
+    private val HUES = intArrayOf(
+        80, 105, 130,                    // common
+        185, 203, 221, 239, 257,         // mid
+        66, 54, 42, 30, 18,              // dangerous
+        275, 291, 307, 323, 339,         // boss-level
+        160,                             // elite
+        2,                               // boss
+    )
+
+    /** Neon colour of each shape, indexed by [MobShape.ordinal]. */
+    val COLORS: IntArray = IntArray(MobShape.entries.size).also { out ->
+        MobShape.RANKED.forEachIndexed { rank, s -> out[s.ordinal] = neon(HUES[rank]) }
+    }
+
+    fun of(shape: MobShape): Int = COLORS[shape.ordinal]
+
+    /** Bright, near-white tint of [color] used for the specular hairline down the middle of the outline. */
+    fun specular(color: Int): Int = mix(color, 0xFFFFFFFF.toInt(), 0.78f)
+
+    fun mix(a: Int, b: Int, t: Float): Int {
+        fun ch(shift: Int) = (((a shr shift) and 0xFF) * (1 - t) + ((b shr shift) and 0xFF) * t).toInt().coerceIn(0, 255)
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+
+    /** Full-value HSV colour; deep blues are eased slightly toward white so they stay luminous on black. */
+    private fun neon(hue: Int): Int {
+        val s = if (hue in 225..265) 0.86f else 1f
+        val h = hue / 60f; val i = h.toInt() % 6; val f = h - h.toInt()
+        val p = 1 - s; val q = 1 - s * f; val t = 1 - s * (1 - f)
+        val (r, g, b) = when (i) { 0 -> Triple(1f, t, p); 1 -> Triple(q, 1f, p); 2 -> Triple(p, 1f, t); 3 -> Triple(p, q, 1f); 4 -> Triple(t, p, 1f); else -> Triple(1f, p, q) }
+        return (0xFF shl 24) or ((r * 255 + 0.5f).toInt() shl 16) or ((g * 255 + 0.5f).toInt() shl 8) or (b * 255 + 0.5f).toInt()
+    }
+}
+
+/**
+ * Compact visual identity: the shape plus a size tier. Fill, line style and spin are not per mob: every mob is a
+ * hollow outline in its shape's [MobPalette] colour that faces the tower.
  */
 data class MobLook(
     val shape: MobShape,

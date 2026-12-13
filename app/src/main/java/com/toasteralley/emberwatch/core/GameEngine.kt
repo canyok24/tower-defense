@@ -943,7 +943,7 @@ class GameEngine(
                 health += gain; runStats.parcels++; runStats.healParcels += gain
             }
         }
-        addFx(Fx(FxKind.POP, m.x, m.y, m.radius, 0f, 0.25f, Palette.MOB_GRAY))
+        addFx(Fx(FxKind.POP, m.x, m.y, m.radius, 0f, 0.25f, MobPalette.of(if (m.isBoss) MobShape.SPIRAL else m.look.shape)))
         if (m.isBoss) {
             bossAlive = mobs.any { it.alive && it.isBoss }
             runGems += 1 + wave / 50

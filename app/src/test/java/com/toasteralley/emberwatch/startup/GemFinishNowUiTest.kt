@@ -25,6 +25,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
 
 /** 1.3.39: Finish Now inside a researching Research Bay tile, and the five Gem packs in the Store. */
@@ -48,46 +50,112 @@ class GemFinishNowUiTest {
     private fun View.text() = all().filterIsInstance<TextView>().joinToString("\n") { it.text }
     private fun android.app.Activity.tile(p: ResearchProject) = window.decorView.all().first { it is ViewGroup && it.tag == p.label } as ViewGroup
 
-    @Test fun finishNowButtonAppearsInsideTheRunningTileOnly() {
+    private fun dialogCard(): View {
+        val d = ShadowDialog.getLatestDialog()
+        assertNotNull("Finish Now popup should be open", d)
+        assertTrue(d.isShowing)
+        return d.window!!.decorView.all().first { it.tag == "finishNowDialog" }
+    }
+    private fun View.byTag(tag: String) = all().firstOrNull { it.tag == tag }
+
+    @Test fun finishNowButtonIsCleanInsideTheRunningTileOnly() {
         runningTempo(gems = 10_000)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
         val tile = a.tile(ResearchProject.WAVE_TEMPO)
         val btn = tile.all().filterIsInstance<Button>().firstOrNull { it.tag == "finishNow" }
         assertNotNull("Finish Now must be inside the running tile", btn)
-        assertTrue(btn!!.text.toString().startsWith("Finish Now"))
-        assertTrue(btn.text.toString(), btn.text.toString().contains("7,43"))   // ~7,436 Gems
-        assertTrue(btn.text.toString().endsWith("Gems"))
-        assertTrue(btn.isEnabled)
-        // exactly one researching line -> exactly one Finish Now in the whole screen
+        assertEquals("clean label, no Gem count", "Finish Now", btn!!.text.toString())
+        assertTrue(btn.isEnabled && btn.isClickable)
+        assertFalse("no Gem number anywhere in the tile", tile.text().contains("Gems") || tile.text().any { it == ',' } && tile.text().contains("7,4"))
         assertEquals(1, a.window.decorView.all().count { it.tag == "finishNow" })
-        // an idle tile has none
         val other = a.window.decorView.all().filter { it is ViewGroup && it.tag is String && it.tag != ResearchProject.WAVE_TEMPO.label }
             .firstOrNull { t -> (t as ViewGroup).all().any { it.tag == "rowButton" } }
         assertNotNull(other); assertNull((other as ViewGroup).all().firstOrNull { it.tag == "finishNow" })
     }
 
-    @Test fun tappingFinishNowSpendsGemsFinishesAndPersists() {
+    @Test fun finishNowStaysTappableEvenWithZeroGems() {
+        runningTempo(gems = 0)
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val btn = a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" } as Button
+        assertTrue(btn.isEnabled)
+        btn.performClick()
+        assertNotNull(dialogCard())
+        assertEquals(0L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
+    }
+
+    @Test fun tappingFinishNowOpensThePopupShowingCostAndBalanceWithoutSpending() {
+        runningTempo(gems = 10_000)
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
+        val card = dialogCard()
+        val t = card.text()
+        assertTrue(t, t.contains("Wave Tempo · L149 → L150"))
+        assertTrue(t, t.contains("Time remaining: 119d") || t.contains("Time remaining: 120d"))
+        assertEquals("Cost: 7,436 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertEquals("Your Gems: 10,000", (card.byTag("finishNowBalance") as TextView).text.toString())
+        assertNull("no shortfall line when affordable", card.byTag("finishNowNeed"))
+        assertNull(card.byTag("finishNowGetGems"))
+        assertNotNull(card.byTag("finishNowConfirm")); assertNotNull(card.byTag("finishNowCancel"))
+        assertEquals("opening the popup spends nothing", 10_000L, app.save.gems)
+        assertEquals(1, app.save.activeResearch.size)
+        // Cancel: closes, nothing changes
+        card.byTag("finishNowCancel")!!.performClick()
+        assertFalse(ShadowDialog.getLatestDialog().isShowing)
+        assertEquals(10_000L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
+    }
+
+    @Test fun confirmingWithEnoughGemsSpendsFinishesAndPersists() {
         runningTempo(gems = 10_000)
         val price = GemRush.cost(120 * DAY)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
+        dialogCard().byTag("finishNowConfirm")!!.performClick()
+        assertFalse(ShadowDialog.getLatestDialog().isShowing)
         assertEquals(10_000 - price, app.save.gems)
         assertEquals(150, app.save.level(ResearchProject.WAVE_TEMPO))
         assertTrue(app.save.activeResearch.isEmpty())
         val saved = SaveStore(ApplicationProvider.getApplicationContext()).load()
         assertEquals(150, saved.level(ResearchProject.WAVE_TEMPO)); assertEquals(10_000 - price, saved.gems)
-        // the rebuilt tile no longer offers Finish Now and the freed slot shows empty
-        assertNull(a.window.decorView.all().firstOrNull { it.tag == "finishNow" })
+        assertNull(a.window.decorView.all().firstOrNull { it.tag == "finishNow" })   // list refreshed
     }
 
-    @Test fun notEnoughGemsLooksDarkAndDoesNothing() {
-        runningTempo(gems = 100)
+    @Test fun shortOnGemsShowsHowManyMoreAreNeededAndNeverDeducts() {
+        runningTempo(gems = 5_000)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
-        val btn = a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" } as Button
-        btn.performClick()
-        assertEquals(100L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
+        a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
+        val card = dialogCard()
+        assertEquals("Cost: 7,436 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertEquals("Your Gems: 5,000", (card.byTag("finishNowBalance") as TextView).text.toString())
+        assertEquals("Need 2,436 more Gems", (card.byTag("finishNowNeed") as TextView).text.toString())
+        assertNull("no way to confirm without Gems", card.byTag("finishNowConfirm"))
+        assertNotNull(card.byTag("finishNowCancel"))
+        // Get Gems opens the Store
+        card.byTag("finishNowGetGems")!!.performClick()
+        assertFalse(ShadowDialog.getLatestDialog().isShowing)
+        val next = shadowOf(app).nextStartedActivity
+        assertEquals(StoreActivity::class.java.name, next.component!!.className)
+        assertEquals(5_000L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
         assertEquals(1, app.save.activeResearch.size)
-        assertNotNull(a.window.decorView.all().firstOrNull { it.tag == "finishNow" })
+    }
+
+    @Test fun slotRowFinishNowOpensTheSamePopup() {
+        runningTempo(gems = 5_000)
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val slotBtn = a.window.decorView.all().filterIsInstance<Button>().first { it.text.toString() == "Finish Now" && it.tag != "finishNow" }
+        slotBtn.performClick()
+        val card = dialogCard()
+        assertEquals("Cost: 7,436 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertNotNull(card.byTag("finishNowGetGems"))
+        assertEquals(5_000L, app.save.gems)
+    }
+
+    @Test fun popupHandlesQueuedBatches() {
+        runningTempo(gems = 100)
+        val a0 = app.save.activeResearch[0]
+        app.save.activeResearch[0] = a0.copy(targetLevel = 153)
+        val f = com.toasteralley.emberwatch.ui.FinishNowDialog.facts(ResearchProject.WAVE_TEMPO)!!
+        assertEquals("Wave Tempo · L149 → L153 (4 levels queued)", f.transition)
+        assertFalse(f.enough); assertEquals(f.cost - 100, f.missing)
     }
 
     @Test fun storeListsAllFivePacksWithDefaultFlagged() {

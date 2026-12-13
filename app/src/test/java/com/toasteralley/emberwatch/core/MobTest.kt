@@ -19,7 +19,6 @@ class MobTest {
             }
             for (w in organic) assertFalse(s.label, s.label.lowercase().contains(w))
         }
-        assertEquals(0xFFC8CDD4.toInt(), Palette.MOB_GRAY)
     }
 
     @Test fun rankedShapesGoFromSimpleToComplex() {

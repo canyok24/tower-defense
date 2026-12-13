@@ -20,7 +20,6 @@ import com.toasteralley.emberwatch.core.EmberMultipliers
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.Gates
-import com.toasteralley.emberwatch.core.GemRush
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.ResearchBay
@@ -54,8 +53,8 @@ interface RowSink {
     fun custom(view: View) {}
 }
 
-/** "Finish Now" button state for a running research tile: [label] is the Gem price text, [onClick] pays and finishes it. */
-class FinishNow(val label: String, val affordable: Boolean, val onClick: () -> Unit)
+/** "Finish Now" button for a running research tile: [onClick] opens the [FinishNowDialog] (the price is shown there, not in the tile). */
+class FinishNow(val onClick: () -> Unit)
 
 /** Cost label for Research bulk buy: "+37 • 1.2e9" (levels it funds, then the total Ember). */
 internal fun bulkLabel(levels: Int, cost: Double) = "+$levels • ${c(cost)}"
@@ -284,16 +283,15 @@ object ResearchRows {
             addView(descView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(4) })
             if (finish != null) {
-                // "Finish Now" lives INSIDE the tile while this line is researching: two short lines so it never crops in a 3-column tile.
-                val fb = ctx.emberButton("Finish Now\n${finish.label}", finish.affordable) { finish.onClick(); afterBuy() }.apply {
+                // "Finish Now" lives INSIDE the tile while this line is researching: a clean single-line button, always tappable
+                // (it opens the pop-up that shows the Gem cost; nothing is spent by the tap itself).
+                val fb = ctx.emberButton("Finish Now", true) { finish.onClick(); afterBuy() }.apply {
                     tag = "finishNow"; contentDescription = "Finish Now ${p.label}"
-                    textSize = 10f; maxLines = 2; gravity = Gravity.CENTER
+                    textSize = 11f; maxLines = 1; gravity = Gravity.CENTER
                     minWidth = 0; minimumWidth = 0
-                    minHeight = ctx.dp(38); minimumHeight = ctx.dp(38)
+                    minHeight = ctx.dp(32); minimumHeight = ctx.dp(32)
                     setPadding(ctx.dp(2), ctx.dp(2), ctx.dp(2), ctx.dp(2))
                     isAllCaps = false
-                    // unaffordable stays tappable (toast), just dark like every other broke button
-                    styleEmber(true, dim = !finish.affordable)
                 }
                 addView(fb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(4) })
             }
@@ -350,10 +348,9 @@ object ResearchRows {
         for (i in 0 until bay.slotsUnlocked) {
             val a = bay.inSlot(i)
             if (a == null) { out.row("Slot ${i + 1}: empty", "Pick a line below to start it here.", null, true) {}; continue }
-            val rush = bay.rushPrice(i)
             out.row("Slot ${i + 1}: ${a.project.label}  Lv ${a.targetLevel}",
                 "${(bay.progress(a) * 100).toInt()}% · ${NumberFormat.duration(bay.remainingMs(a))} left",
-                "Finish Now ${gemsText(rush)} Gems", save.gems >= rush) { bay.rush(i) }
+                "Finish Now", true) { FinishNowDialog.show(ctx, a.project) { afterBuy() } }
             out.progress(bay.progress(a))
             out.row("   Auto-research (slot ${i + 1})", "Queue the next level of the same line when one finishes, if affordable",
                 if (bay.isAuto(i)) "AUTO ON" else "AUTO OFF", true) { bay.setAuto(i, !bay.isAuto(i)) }
@@ -435,13 +432,7 @@ object ResearchRows {
                     val s = spec(p)
                     val h = if (!bay.gateOpen(p, bypass)) null else hold(p)
                     val running = save.activeResearch.firstOrNull { it.project == p }
-                    val finish = if (running == null) null else {
-                        val price = GemRush.cost(bay.remainingMs(running))
-                        FinishNow("${gemsText(price)} Gems", save.gems >= price) {
-                            if (save.gems < price) android.widget.Toast.makeText(ctx.applicationContext, "Not enough Gems: get more in the Store", android.widget.Toast.LENGTH_SHORT).show()
-                            else bay.finishNow(p)
-                        }
-                    }
+                    val finish = if (running == null) null else FinishNow { FinishNowDialog.show(ctx, p) { afterBuy() } }
                     tiles += tileView(ctx, p, s, compactStatus(p, s), h, onHoldStep, afterBuy, finish) {
                         val r = bay.addLevels(p, tier, bypass)
                         if (r == ResearchBay.StartResult.Blocked("Need Ember")) notEnough("Ember")
