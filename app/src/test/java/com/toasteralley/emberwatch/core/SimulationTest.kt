@@ -44,7 +44,7 @@ class SimulationTest {
         println("god mode from 990: wave ${e.wave}, mobs ${e.mobs.size}, diamonds ${e.runGems}")
         assertTrue(e.wave > 990)
         assertTrue(!e.gameOver)
-        assertTrue(e.mobs.size <= GameEngine.MAX_MOBS + 2)
+        assertTrue(e.mobs.size <= GameEngine.MAX_MOBS)
         e.debugSkipWaves(10); e.debugSpawnBoss()
         assertTrue(e.bossAlive)
     }

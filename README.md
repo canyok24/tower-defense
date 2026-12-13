@@ -8,6 +8,13 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.37** (versionCode 41)
+- **Boss health bar moved off the boss, under the tower.** The thin bar that floated above the boss is gone (damaged normal mobs keep their small bar). While a boss is alive, a slim bar is docked in the gap between the tower ring and the top edge of the upgrade panel: a dark ember track (`#2D1B0D`) with a crisp Ember Orange `#FF7A1A` border and fill, `BOSS` on the left and a Warm Cream `1.42M / 2.10M (68%)` readout on the right. It works with the upgrade panel open or collapsed (HIDE), never touches the tower ring or the buttons, and steps aside for the ultimate cooldown pips. To make room the tower sits 0.015 of the screen width (about 5 dp) higher (`TOWER_Y_OFFSET` 0.11 to 0.125).
+- **Mob count curve, wave 1 to wave 500.** `WaveRules.mobCount` now runs from 6 mobs on wave 1 up to 100 at wave 500 and beyond, rising fast early and gently later (wave 10 = 11, 25 = 16, 50 = 22, 100 = 34, 200 = 53, 350 = 78, 500+ = 100). Wave pacing is unchanged (16 s spawn window plus up to 10 s overtime). `GameEngine.MAX_MOBS` is now 100 (was 220): spawns, a pending boss and split children all respect it, so at most 100 mobs are ever alive.
+- **Instant Ember is a round projectile, not a line.** The straight tracer is replaced by a round glowing Ember Orange orb (gold for crits, cream for super crits) with a Warm Cream core and a soft glow. It comes into view about halfway along the tower-to-target path and flies in over 0.11 s with a short tapered wake (15% of the path), never a full line back to the tower.
+- **Fix:** land mines no longer risk a `ConcurrentModificationException` when a mine blast kills a mob that lays a new mine (the loop now walks a snapshot).
+- Tests: `MobCountCurveTest` (wave 1 = 6, wave 500 and 1000 = 100, monotonic, live mobs never above 100), `BossBarRenderTest` (real pixels: bar under the tower, open and collapsed, none without a boss, none on the boss itself).
+
 **1.3.36** (versionCode 40)
 - **Mobs are now clean, sharp, organised geometry.** The 1.3.35 mobs read as doodles (thick rounded lines, hearts, crescents, pills, shields). Every mob is now a razor-sharp, symmetrical, straight-edged polygon drawn as a precise hollow outline in light gray `#C8CDD4` on black:
   - **Line:** 1.9 dp core stroke for a normal mob (boss 1.42x, about 2.7 dp) with **mitred** corners (miter limit 6), so every vertex is a crisp point instead of a blob. A faint wider halo of the same gray (2.3x the core width, 12% opacity, round joins so it never spikes) sits behind it; the inside stays black.

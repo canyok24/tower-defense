@@ -19,6 +19,7 @@ import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowInsets
+import com.toasteralley.emberwatch.core.Fx
 import com.toasteralley.emberwatch.core.FxKind
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.BulkTier
@@ -74,6 +75,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         /** Max wall time one frame may spend stepping the simulation (see GameEngine.advance). */
         const val STEP_BUDGET_NS = 10_000_000L
         const val MIN_SLEEP_NS = 2_000_000L
+        /** Instant Ember orb: share of the tower-to-target path where it first appears, and the wake length as a share of the path. */
+        const val ORB_START = 0.45f
+        const val ORB_WAKE = 0.15f
     }
 
     var listener: Listener? = null
@@ -302,12 +306,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val heading = ShapeRenderer.headingTo(m.x, m.y, e.towerX, e.towerY)
             if (m.isBoss) shapes.drawBoss(c, sx(m.x), sy(m.y), m.radius * scale, heading)
             else shapes.draw(c, m.look, sx(m.x), sy(m.y), m.radius * scale, heading, m.hitFlash > 0)
-            if (m.isBoss || frac < 1f) {
+            if (!m.isBoss && frac < 1f) {
                 val bw = m.radius * scale * 1.6f; val top = sy(m.y) - m.radius * scale - 8 * density
                 fill.color = Palette.BG_PANEL; fill.alpha = 255; c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) + bw / 2, top + 3 * density, fill)
                 fill.color = Palette.LINE
                 c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) - bw / 2 + bw * frac, top + 3 * density, fill)
-                if (!m.isBoss && m.shield > 0 && m.maxShield > 0) {
+                if (m.shield > 0 && m.maxShield > 0) {
                     stroke.color = Palette.LINE; stroke.alpha = (60 + 140 * (m.shield / m.maxShield)).toInt()
                     c.drawCircle(sx(m.x), sy(m.y), m.radius * scale * 1.35f, stroke)
                 }
@@ -325,6 +329,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawFx(c)
         drawTower(c)
         drawStream(c)
+        drawBossBar(c)
         if (e.goldenTimer > 0f) {   // Gilded Flame: gold ring around the tower
             stroke.color = Palette.GOLD; stroke.alpha = 220; stroke.strokeWidth = 3f * density
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * 1.5f, stroke)
@@ -372,15 +377,87 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         stroke.strokeWidth = 2f * density
     }
 
+    /**
+     * Instant Ember: a round glowing orb that flies into view from about halfway along the tower-to-target path
+     * (progress 0.45 at launch, 1.0 on impact), with a short tapered wake (15% of the path) behind it. Never a full line.
+     */
+    private fun drawEmberOrb(c: Canvas, f: Fx, a: Float) {
+        val p = ORB_START + (1f - ORB_START) * (1f - a)
+        val dx = f.x2 - f.x; val dy = f.y2 - f.y
+        val hx = sx(f.x + dx * p); val hy = sy(f.y + dy * p)
+        val wx = sx(dx) * ORB_WAKE; val wy = dy * scale * ORB_WAKE
+        val body = when (f.color) { 2 -> Palette.TEXT; 1 -> Palette.GOLD; else -> Palette.EMBER }
+        val r = 6f * density
+        val steps = 12
+        for (i in 0 until steps) {
+            val t0 = i / steps.toFloat(); val t1 = (i + 1) / steps.toFloat()   // 0 = wake tip, 1 = at the orb
+            stroke.color = body; stroke.alpha = (230 * t1 * t1).toInt()
+            stroke.strokeWidth = 0.6f * density + (r * 1.3f - 0.6f * density) * t1
+            c.drawLine(hx - wx * (1 - t0), hy - wy * (1 - t0), hx - wx * (1 - t1), hy - wy * (1 - t1), stroke)
+        }
+        fill.color = body; fill.alpha = 38; c.drawCircle(hx, hy, r * 2.3f, fill)
+        fill.alpha = 78; c.drawCircle(hx, hy, r * 1.6f, fill)
+        fill.alpha = 255; c.drawCircle(hx, hy, r, fill)
+        fill.color = Palette.TEXT; c.drawCircle(hx, hy, r * 0.5f, fill)
+        stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
+    }
+
+    /**
+     * Boss health bar, docked in the gap between the tower ring and the top edge of the upgrade panel (expanded or
+     * collapsed). It never sits on the boss itself: BOSS label, a slim Ember Orange bar and the "current / max (pct)" readout.
+     */
+    private fun drawBossBar(c: Canvas) {
+        val e = engine
+        var hp = 0.0; var max = 0.0
+        for (m in e.mobs) if (m.alive && m.isBoss) { hp += m.hp.coerceAtLeast(0.0); max += m.maxHp }
+        if (max <= 0.0) return
+        val frac = (hp / max).toFloat().coerceIn(0f, 1f)
+        val pct = if (hp > 0.0) Math.round(frac * 100f).coerceAtLeast(1) else 0
+        val ringBottom = sy(e.towerY) + GameEngine.TOWER_RADIUS * scale
+        val gap = (fieldBottom - ringBottom).coerceAtLeast(0f)
+        val bh = minOf(14f * density, (gap - 3f * density).coerceAtLeast(6f * density))
+        val top = ringBottom + (gap - bh) / 2f
+        if (top + bh > fieldBottom) return
+        val margin = 8f * density
+        var x0 = margin
+        // The cooldown pips sit at the left of the same strip; start the bar to their right.
+        val pips = Ultimate.active.count { e.has(it) }
+        if (pips > 0) x0 = margin + 46f * density * pips + 4f * density
+        val x1 = w - margin
+        val cy = top + bh / 2f
+        text.textSize = bh * 0.72f; Fonts.applyRun(text, bold = true); text.textAlign = Paint.Align.LEFT
+        val base = cy - (text.fontMetrics.ascent + text.fontMetrics.descent) / 2f
+        val label = "BOSS"
+        val labelW = text.measureText(label)
+        var readout = "${NumberFormat.compact(hp)} / ${NumberFormat.compact(max)} ($pct%)"
+        var readW = text.measureText(readout)
+        val minTrack = 70f * density
+        if (x1 - x0 - labelW - readW - 16f * density < minTrack) { readout = "$pct%"; readW = text.measureText(readout) }
+        val tx0 = x0 + labelW + 6f * density; val tx1 = x1 - readW - 6f * density
+        text.color = Palette.EMBER; text.alpha = 255; c.drawText(label, x0, base, text)
+        text.color = Palette.TEXT; text.textAlign = Paint.Align.RIGHT; c.drawText(readout, x1, base, text)
+        text.textAlign = Paint.Align.LEFT
+        val bw = 1.5f * density
+        tmp.set(tx0, top, tx1, top + bh)
+        fill.color = Palette.HUD_PANEL; fill.alpha = 255; c.drawRoundRect(tmp, bh / 2, bh / 2, fill)
+        val inset = bw + 1.5f * density
+        val fx1 = tx0 + inset + (tx1 - tx0 - 2 * inset) * frac
+        if (frac > 0f) {
+            val ih = bh - 2 * inset
+            tmp.set(tx0 + inset, top + inset, maxOf(fx1, tx0 + inset + ih), top + bh - inset)
+            fill.color = Palette.EMBER; c.drawRoundRect(tmp, ih / 2, ih / 2, fill)
+        }
+        tmp.set(tx0, top, tx1, top + bh)
+        stroke.color = Palette.EMBER; stroke.alpha = 255; stroke.strokeWidth = bw
+        tmp.inset(bw / 2, bw / 2); c.drawRoundRect(tmp, bh / 2, bh / 2, stroke)
+        stroke.strokeWidth = 2f * density; fill.alpha = 255
+    }
+
     private fun drawFx(c: Canvas) {
         for (f in engine.fx) {
             val a = (f.life / f.maxLife).coerceIn(0f, 1f)
             when (f.kind) {
-                FxKind.BEAM -> {
-                    stroke.color = if (f.color == 0) Palette.LINE else Palette.EMBER; stroke.alpha = (255 * a).toInt()
-                    stroke.strokeWidth = 3f * density; c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke)
-                    stroke.strokeWidth = 2f * density
-                }
+                FxKind.BEAM -> drawEmberOrb(c, f, a)
                 FxKind.CHAIN -> { stroke.color = Palette.LINE; stroke.alpha = (255 * a).toInt(); c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke) }
                 FxKind.NOVA -> { stroke.color = Palette.EMBER; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1 - a * 0.7f), stroke) }
                 FxKind.POP -> { stroke.color = f.color; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (2 - a), stroke) }

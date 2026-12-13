@@ -108,12 +108,15 @@ class GameEngine(
         val SPEEDS = GameSpeeds.SPEEDS
         /** Ceiling so a 0.1 s hitch at 15x (90 steps) still catches up. Fixed dt stays 1/60 s. */
         const val MAX_STEPS_PER_FRAME = 120
-        const val MAX_MOBS = 220
+        /** Hard ceiling on live mobs on screen (reached from wave 500 on; see [WaveRules.mobCount]). */
+        const val MAX_MOBS = 100
+        /** Flight time of the round Instant Ember orb. */
+        const val BEAM_SECONDS = 0.11f
         const val MAX_FX = 120
         const val MAX_MINES = 6
         const val TOWER_RADIUS = 0.07f
         /** World units from the bottom of the field (the upgrade bar) to the tower centre. */
-        const val TOWER_Y_OFFSET = 0.11f
+        const val TOWER_Y_OFFSET = 0.125f
         const val WAVE_SPAWN_SECONDS = 16f
         const val WAVE_OVERTIME = 10f
         const val ORBIT_RADIUS = 0.17f
@@ -346,13 +349,15 @@ class GameEngine(
     }
 
     private fun updateWave(dt: Float) {
-        if (bossPending && toSpawn <= WaveRules.mobCount(wave) / 2) { spawnBoss(); bossPending = false }
+        if (bossPending && toSpawn <= WaveRules.mobCount(wave) / 2 && mobs.size < MAX_MOBS) { spawnBoss(); bossPending = false }
         if (toSpawn > 0) {
             spawnTimer -= dt
             if (spawnTimer <= 0f) {
                 spawnTimer += spawnInterval
                 toSpawn--
-                if (mobs.size < MAX_MOBS) spawnMob(WaveRules.pickShape(wave, rng, enhancementLevel))
+                // A pending boss keeps one slot free, so live mobs never pass MAX_MOBS.
+                val room = MAX_MOBS - (if (bossPending) 1 else 0)
+                if (mobs.size < room) spawnMob(WaveRules.pickShape(wave, rng, enhancementLevel))
             }
             return
         }
@@ -696,7 +701,7 @@ class GameEngine(
                 val kind = if (ti == 0) DamageKind.TOWER else DamageKind.MULTISHOT
                 runStats.shotsAttempted++
                 if (stats.lightSpeed) {
-                    if (fired == 1) addFx(Fx(FxKind.BEAM, towerX, towerY, t.x, t.y, 0.08f, crit))
+                    if (fired == 1) addFx(Fx(FxKind.BEAM, towerX, towerY, t.x, t.y, BEAM_SECONDS, crit))
                     hit(t, dmg, HitSource.TOWER, kind, crit)
                 } else {
                     shots += Shot(towerX, towerY, t, dmg, crit, kind)
@@ -947,7 +952,7 @@ class GameEngine(
             }
             stoneEvents += GameEvent.BossKill(stage)
         }
-        if (m.profile.splits && !m.isChild && mobs.size < MAX_MOBS - 2) {
+        if (m.profile.splits && !m.isChild && mobs.size + 2 <= MAX_MOBS) {
             for (s in listOf(-1, 1)) {
                 val c = spawnMob(m.look.shape, (m.x + s * 0.04f).coerceIn(0.05f, 0.95f), m.y, child = true)
                 c.spawnX = c.x; c.spawnY = c.y
@@ -998,7 +1003,7 @@ class GameEngine(
                 mineTimer = stats.mineInterval.toFloat()
                 if (mines.size < MAX_MINES) mines += Mine(0.1f + rng.nextFloat() * 0.8f, worldH * (0.35f + rng.nextFloat() * 0.3f))
             }
-            for (mine in mines) {
+            for (mine in mines.toList()) {   // snapshot: a kill inside this loop can lay a new mine
                 if (!mine.alive) continue
                 if (mobs.any { it.alive && hypot(it.x - mine.x, it.y - mine.y) < it.radius + MINE_RADIUS }) {
                     mine.alive = false

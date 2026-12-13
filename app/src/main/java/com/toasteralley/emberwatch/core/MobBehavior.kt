@@ -70,7 +70,22 @@ object WaveRules {
     /** Spiral Boss reward = base reward x (wave / 10). */
     fun bossReward(wave: Int): Double = BOSS_BASE_REWARD * (wave / 10.0)
 
-    fun mobCount(wave: Int): Int = (8 + wave * 1.1).toInt().coerceAtMost(70)
+    /** Wave at which the live-mob ceiling is reached. */
+    const val MOB_COUNT_CAP_WAVE = 500
+    /** Mobs spawned on wave 1. */
+    const val MOB_COUNT_FIRST = 6
+    /** Most mobs a wave spawns (and the most that are ever alive at once). */
+    const val MOB_COUNT_MAX = 100
+
+    /**
+     * Mobs per wave: 6 on wave 1, rising smoothly (fast early, gentler later) to 100 at wave 500 and beyond.
+     * Roughly: wave 10 = 11, 25 = 16, 50 = 22, 100 = 34, 200 = 53, 350 = 78, 500+ = 100.
+     */
+    fun mobCount(wave: Int): Int {
+        val t = (wave.coerceIn(1, MOB_COUNT_CAP_WAVE) - 1) / (MOB_COUNT_CAP_WAVE - 1).toDouble()
+        val n = MOB_COUNT_FIRST + (MOB_COUNT_MAX - MOB_COUNT_FIRST) * t.pow(0.75)
+        return Math.round(n).toInt().coerceIn(MOB_COUNT_FIRST, MOB_COUNT_MAX)
+    }
 
     /** Wave exponent of enemy HP (w^0.2577). */
     const val HP_WAVE_EXPONENT = 0.2577
