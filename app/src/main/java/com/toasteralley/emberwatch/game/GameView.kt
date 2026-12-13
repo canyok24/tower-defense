@@ -1,6 +1,10 @@
 package com.toasteralley.emberwatch.game
 
 import android.annotation.SuppressLint
+import android.view.VelocityTracker
+import android.view.ViewConfiguration
+import android.widget.OverScroller
+import kotlin.math.abs
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -62,7 +66,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     companion object {
-        const val COLS = 3; const val PER_PAGE = 6
+        const val COLS = 3
+        /** Rows fully visible in the in-run upgrade list; a sliver of the next row peeks out so it reads as scrollable. */
+        const val VISIBLE_ROWS = 2
+        const val PEEK_ROWS = 0.35f
+        /** Width of the slim scrollbar drawn on the right edge of the list. */
+        const val SCROLLBAR_DP = 3f
         /** Max wall time one frame may spend stepping the simulation (see GameEngine.advance). */
         const val STEP_BUDGET_NS = 10_000_000L
         const val MIN_SLEEP_NS = 2_000_000L
@@ -88,14 +97,47 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val bar = RectF()
     private val collapseBtn = RectF()
     private val bulkBtns = Array(BulkTier.entries.size) { RectF() }
-    // in-run upgrade panel: 3 tabs + paged 3x2 grid (collapsible; state on the save)
+    // in-run upgrade panel: 3 tabs + a vertically scrollable 3-column grid (collapsible; state on the save)
     private val tabBtns = WorkshopTab.entries.map { RectF() }
-    private val pagePrev = RectF(); private val pageNext = RectF()
-    private val upBtns = List(PER_PAGE) { RectF() }
     private var tab = WorkshopTab.ASSAULT
-    private var page = 0
     private fun tabUpgrades() = Upgrade.ofTab(tab)
-    private fun pageCount() = (tabUpgrades().size + PER_PAGE - 1) / PER_PAGE
+    /** Visible window of the scrollable upgrade list; cells are clipped to it. Empty while the panel is collapsed. */
+    private val gridView = RectF()
+    private var cellW = 0f; private var cellH = 0f; private var cellGap = 0f
+    private var scrollY = 0f
+    private val scroller = OverScroller(context)
+    private var velocity: VelocityTracker? = null
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    /** True from the moment a drag passes the touch slop until the finger lifts (then no tap or hold may fire). */
+    private var dragging = false
+    private var dragLastY = 0f
+    /** The gesture started while the list was still flinging: that touch only stops the list. */
+    private var stoppedFling = false
+    private var downInGrid = false
+    private fun rowCount() = (tabUpgrades().size + COLS - 1) / COLS
+    private fun contentHeight() = (rowCount() * cellH + (rowCount() - 1).coerceAtLeast(0) * cellGap)
+    private fun maxScroll() = (contentHeight() - gridView.height()).coerceAtLeast(0f)
+    private fun clampScroll() { scrollY = scrollY.coerceIn(0f, maxScroll()) }
+    private fun resetScroll() { scroller.forceFinished(true); scrollY = 0f; dragging = false }
+    /** Screen rect of upgrade cell [i] of the current tab at the current scroll offset (may lie outside [gridView]). */
+    private fun cellRect(i: Int, out: RectF): RectF {
+        val col = i % COLS; val row = i / COLS
+        val x = cellGap + col * (cellW + cellGap); val y = gridView.top + row * (cellH + cellGap) - scrollY
+        out.set(x, y, x + cellW, y + cellH); return out
+    }
+    /** Index of the upgrade cell under (x, y), or -1; taps outside the visible window never hit a cell. */
+    private fun cellAt(x: Float, y: Float): Int {
+        if (gridView.width() <= 0f || !gridView.contains(x, y)) return -1
+        val r = RectF()
+        for (i in tabUpgrades().indices) if (cellRect(i, r).contains(x, y)) return i
+        return -1
+    }
+    /** Test hooks. */
+    internal fun scrollOffsetPx() = scrollY
+    internal fun maxScrollPx() = synchronized(engine) { maxScroll() }
+    internal fun visibleCellRect(i: Int): RectF = RectF().also { synchronized(engine) { cellRect(i, it) } }
+    internal fun gridViewRect(): RectF = RectF(gridView)
+    internal fun currentTab() = tab
     private val overlayBtn = RectF(); private val overlayBtn2 = RectF()
 
     private val density = resources.displayMetrics.density
@@ -189,10 +231,11 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         speedBtn.set(statsBtn.left - bh * 1.4f - 8 * density, by, statsBtn.left - 8 * density, by + bh)
         waveLabel.set(10 * density, hud.top, w * 0.42f, hud.bottom)
         val pad = 6 * density
-        val tabH = 34f * density; val cellH = 52f * density
+        val tabH = 34f * density; val cellH0 = 52f * density
         val toggleH = 26f * density
         val collapsed = engine.save.runPanelCollapsed
-        val barH = if (collapsed) pad + toggleH + pad else pad + toggleH + pad + tabH + pad + 2 * cellH + pad + pad
+        val gridH = (VISIBLE_ROWS + PEEK_ROWS) * cellH0 + (VISIBLE_ROWS - 1) * pad
+        val barH = if (collapsed) pad + toggleH + pad else pad + toggleH + pad + tabH + pad + gridH + pad
         bar.set(0f, h - insetBottom - barH, w, h - insetBottom.toFloat())
         val collapseW = 72f * density
         collapseBtn.set(w - pad - collapseW, bar.top + pad, w - pad, bar.top + pad + toggleH)
@@ -203,27 +246,17 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val x = pad + i * (bw + gap)
             r.set(x, bar.top + pad, x + bw, bar.top + pad + toggleH)
         }
-        val pageW = 36 * density
-        val tabsW = w - pad * 2 - (pageW + pad) * 2
+        val tabsW = w - pad * 2
         val tw = (tabsW - pad * (tabBtns.size - 1)) / tabBtns.size
         val tabsTop = bar.top + pad + toggleH + pad
         tabBtns.forEachIndexed { i, r ->
             val x = pad + i * (tw + pad)
             if (collapsed) r.set(0f, 0f, 0f, 0f) else r.set(x, tabsTop, x + tw, tabsTop + tabH)
         }
-        if (collapsed) {
-            pagePrev.set(0f, 0f, 0f, 0f); pageNext.set(0f, 0f, 0f, 0f)
-        } else {
-            pagePrev.set(w - pad - pageW * 2 - pad, tabsTop, w - pad - pageW - pad, tabsTop + tabH)
-            pageNext.set(w - pad - pageW, tabsTop, w - pad, tabsTop + tabH)
-        }
         val gridTop = tabsTop + tabH + pad
-        val cw = (w - pad * (COLS + 1)) / COLS
-        upBtns.forEachIndexed { i, r ->
-            val col = i % COLS; val row = i / COLS
-            val x = pad + col * (cw + pad); val y = gridTop + row * (cellH + pad)
-            r.set(x, y, x + cw, y + cellH)
-        }
+        cellW = (w - pad * (COLS + 1)) / COLS; cellH = cellH0; cellGap = pad
+        if (collapsed) { gridView.set(0f, 0f, 0f, 0f); resetScroll() } else gridView.set(0f, gridTop, w, gridTop + gridH)
+        clampScroll()
         fieldTop = hud.bottom; fieldBottom = bar.top
         scale = w
         engine.worldH = (fieldBottom - fieldTop) / scale
@@ -419,25 +452,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", true)
         if (!collapsed) {
         tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, WorkshopTab.entries[i] == tab) }
-        val pages = pageCount()
-        button(c, pagePrev, "‹", page > 0); button(c, pageNext, "›", page < pages - 1)
-        val ups = tabUpgrades()
-        for (i in 0 until PER_PAGE) {
-            val u = ups.getOrNull(page * PER_PAGE + i) ?: continue
-            val r = upBtns[i]
-            val cell = RunShop.cell(e, u)
-            // Unaffordable-but-open cells are faded, not disabled; locked and maxed ones are drawn inert.
-            button(c, r, "", cell.tappable && !cell.dim)
-            val fade = if (cell.dim) 110 else 255
-            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.alpha = fade; text.textSize = 11.5f * density; Fonts.applyRun(text, bold = true)
-            c.drawText(cell.title, r.centerX(), r.top + r.height() * 0.32f, text)
-            text.color = Palette.STEEL_LIGHT; text.alpha = fade; text.textSize = 10.5f * density; Fonts.applyRun(text)
-            c.drawText(cell.value, r.centerX(), r.top + r.height() * 0.58f, text)
-            text.color = if (cell.tappable) Palette.TEXT else Palette.TEXT_DIM; text.alpha = fade
-            c.drawText(cell.button, r.centerX(), r.top + r.height() * 0.86f, text)
-            text.alpha = 255
-            text.textAlign = Paint.Align.LEFT
-        }
+        drawUpgradeList(c)
         } // end if (!collapsed)
         // ultimate cooldown pips just above the bar (cooldown-based UWs; Watchfire / Firechain are always on)
         var x = 8 * density
@@ -454,6 +469,44 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             c.drawText(uwShort(uw), x + 16 * density, cy + 3 * density, text)
             x += 46 * density
         }
+    }
+
+    /** The scrollable upgrade grid: clipped to [gridView], plus a slim scrollbar on the right edge when it overflows. */
+    private fun drawUpgradeList(c: Canvas) {
+        val e = engine
+        if (!scroller.isFinished && scroller.computeScrollOffset()) { scrollY = scroller.currY.toFloat(); clampScroll() }
+        val ups = tabUpgrades()
+        c.save(); c.clipRect(gridView)
+        val r = RectF()
+        for (i in ups.indices) {
+            cellRect(i, r)
+            if (r.bottom < gridView.top || r.top > gridView.bottom) continue
+            val u = ups[i]
+            val cell = RunShop.cell(e, u)
+            // Unaffordable-but-open cells are faded, not disabled; locked and maxed ones are drawn inert.
+            button(c, r, "", cell.tappable && !cell.dim)
+            val fade = if (cell.dim) 110 else 255
+            text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT; text.alpha = fade; text.textSize = 11.5f * density; Fonts.applyRun(text, bold = true)
+            c.drawText(cell.title, r.centerX(), r.top + r.height() * 0.32f, text)
+            text.color = Palette.STEEL_LIGHT; text.alpha = fade; text.textSize = 10.5f * density; Fonts.applyRun(text)
+            c.drawText(cell.value, r.centerX(), r.top + r.height() * 0.58f, text)
+            text.color = if (cell.tappable) Palette.TEXT else Palette.TEXT_DIM; text.alpha = fade
+            c.drawText(cell.button, r.centerX(), r.top + r.height() * 0.86f, text)
+            text.alpha = 255
+            text.textAlign = Paint.Align.LEFT
+        }
+        val max = maxScroll()
+        if (max > 0f) {
+            val trackH = gridView.height()
+            val thumbH = (trackH * trackH / (trackH + max)).coerceAtLeast(24 * density)
+            val top = gridView.top + (trackH - thumbH) * (scrollY / max)
+            val bw = SCROLLBAR_DP * density
+            val active = dragging || !scroller.isFinished
+            fill.color = Palette.STEEL_LIGHT; fill.alpha = if (active) 230 else 120
+            tmp.set(w - bw - 1.5f * density, top, w - 1.5f * density, top + thumbH)
+            c.drawRoundRect(tmp, bw / 2, bw / 2, fill); fill.alpha = 255
+        }
+        c.restore()
     }
 
     private fun uwShort(u: Ultimate) = when (u) {
@@ -560,13 +613,50 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downAt = System.currentTimeMillis(); downX = ev.x; downY = ev.y; startHold(ev.x, ev.y) }
-            MotionEvent.ACTION_MOVE -> heldBtn?.let { if (!it.contains(ev.x, ev.y)) endHold() }
-            MotionEvent.ACTION_CANCEL -> endHold()
+            MotionEvent.ACTION_DOWN -> {
+                downAt = System.currentTimeMillis(); downX = ev.x; downY = ev.y
+                dragging = false; dragLastY = ev.y
+                velocity?.recycle(); velocity = VelocityTracker.obtain().also { it.addMovement(ev) }
+                synchronized(engine) {
+                    downInGrid = gridView.width() > 0f && gridView.contains(ev.x, ev.y)
+                    // Touching a list that is still flinging just catches it: no buy or hold from this touch.
+                    stoppedFling = !scroller.isFinished
+                    if (stoppedFling) scroller.forceFinished(true)
+                }
+                if (!stoppedFling) startHold(ev.x, ev.y)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                velocity?.addMovement(ev)
+                if (downInGrid && !dragging && abs(ev.y - downY) > touchSlop) {
+                    dragging = true; dragLastY = ev.y; endHold()
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                if (dragging) {
+                    val dy = dragLastY - ev.y; dragLastY = ev.y
+                    synchronized(engine) { scrollY += dy; clampScroll() }
+                } else heldBtn?.let { if (!it.contains(ev.x, ev.y)) endHold() }
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                endHold(); dragging = false
+                velocity?.recycle(); velocity = null
+            }
             MotionEvent.ACTION_UP -> {
-                val held = System.currentTimeMillis() - downAt
-                val swallow = endHold()          // a hold that auto-repeated must not also count as a tap
-                if (!swallow) synchronized(engine) { tap(ev.x, ev.y, held) }
+                velocity?.addMovement(ev)
+                if (dragging) {
+                    val vt = velocity
+                    vt?.computeCurrentVelocity(1000, ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat())
+                    val vy = vt?.yVelocity ?: 0f
+                    dragging = false
+                    synchronized(engine) {
+                        if (abs(vy) > ViewConfiguration.get(context).scaledMinimumFlingVelocity)
+                            scroller.fling(0, scrollY.toInt(), 0, (-vy).toInt(), 0, 0, 0, maxScroll().toInt())
+                    }
+                } else if (!stoppedFling) {
+                    val held = System.currentTimeMillis() - downAt
+                    val swallow = endHold()          // a hold that auto-repeated must not also count as a tap
+                    if (!swallow) synchronized(engine) { tap(ev.x, ev.y, held) }
+                } else endHold()
+                velocity?.recycle(); velocity = null
             }
         }
         return true
@@ -591,10 +681,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun startHold(x: Float, y: Float) {
         val e = engine
         if (e.gameOver || e.paused) return
-        val i = upBtns.indexOfFirst { it.contains(x, y) }
-        if (i < 0) return
-        val u = synchronized(e) { tabUpgrades().getOrNull(page * PER_PAGE + i) } ?: return
-        heldBtn = upBtns[i]
+        val (u, rect) = synchronized(e) {
+            val i = cellAt(x, y)
+            if (i < 0) return
+            tabUpgrades()[i] to cellRect(i, RectF())
+        }
+        heldBtn = rect
         holdRepeater = HoldRepeater(intervalMs = HoldRepeater.RUN_INTERVAL_MS) {
             RunShop.holdStep(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
         }.also { it.press(SystemClock.uptimeMillis()) }
@@ -633,14 +725,11 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             waveLabel.contains(x, y) -> if (listener?.debugAvailable() == true && gesture.onTitleTap()) {
                 e.paused = true; post { listener?.onDebugGesture() }
             }
-            pagePrev.contains(x, y) -> if (page > 0) page--
-            pageNext.contains(x, y) -> if (page < pageCount() - 1) page++
             else -> {
-                tabBtns.forEachIndexed { i, r -> if (r.contains(x, y)) { tab = WorkshopTab.entries[i]; page = 0 } }
-                upBtns.forEachIndexed { i, r ->
-                    if (r.contains(x, y)) tabUpgrades().getOrNull(page * PER_PAGE + i)?.let { u ->
-                        RunShop.buy(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
-                    }
+                tabBtns.forEachIndexed { i, r -> if (r.contains(x, y)) { tab = WorkshopTab.entries[i]; resetScroll() } }
+                val i = cellAt(x, y)
+                if (i >= 0) tabUpgrades().getOrNull(i)?.let { u ->
+                    RunShop.buy(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
                 }
             }
         }
