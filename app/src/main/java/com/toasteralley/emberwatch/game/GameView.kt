@@ -140,7 +140,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val overlayBtn = RectF(); private val overlayBtn2 = RectF()
 
     private val density = resources.displayMetrics.density
-    private val shapes = ShapeRenderer(3.7f * density)
+    private val shapes = ShapeRenderer(2.7f * density)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * density }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT; textSize = 14f * density; Fonts.applyRun(this) }

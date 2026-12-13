@@ -8,6 +8,9 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.35** (versionCode 39)
+- **Mob outlines are a little less bold.** The user found the 3.7 dp mob lines in 1.3.33 "way too bold". Normal mobs are now stroked at 2.7 dp, and the boss at 1.45x that (about 3.9 dp) instead of 1.6x. Still slightly bolder than the old 2.2 dp lines. Hollow light-gray `#C8CDD4` outlines and the 20 ranked shapes are unchanged.
+
 **1.3.34** (versionCode 38)
 - **New colour theme: Ember Orange + Warm Cream on black.** The old navy / steel-blue / white look is gone. Base is near-black (`#070707` menus, pure `#000000` battlefield, `#121212` surfaces); the primary accent is Ember Orange `#FF7A1A` (titles, outlines, shots, health bar, tower-side mines) and the secondary is Warm Cream `#F6E7CC` (text, tower ring, orbs). Palette roles live in `core/MobVisuals.kt` (`Palette`) and are mirrored in `res/values/colors.xml`; the old `STEEL` / `CORAL` constants are now `LINE` / `EMBER`. The home gradient, settings gear, launcher icon (and its legacy PNGs, via `tools/render_icons.py`) and the PWA metadata in `public/` were recoloured to match. The custom bottom-nav icons are unchanged.
 - **Workshop and in-run upgrade panel have their own tinted background.** The Workshop pop-up, standalone Workshop screen, Settings card and the in-run upgrade bar use a dark ember-brown (`#2F1B0C` / card `#3A210F` / bar `#2D1B0D`) instead of the neutral black, so they read as a different space from the menus.

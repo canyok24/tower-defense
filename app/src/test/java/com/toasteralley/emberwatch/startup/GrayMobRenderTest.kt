@@ -27,7 +27,7 @@ import kotlin.math.abs
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
 class GrayMobRenderTest {
     private val size = 200
-    private val stroke = 3.7f * 3f          // the in-game mob stroke at xxhdpi
+    private val stroke = 2.7f * 3f          // the in-game mob stroke at xxhdpi
     private val gray = Palette.MOB_GRAY
 
     private fun render(draw: (ShapeRenderer, Canvas) -> Unit): IntArray {

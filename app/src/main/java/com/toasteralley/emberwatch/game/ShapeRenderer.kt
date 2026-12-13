@@ -22,7 +22,7 @@ class ShapeRenderer(strokePx: Float) {
     private val matrix = Matrix()
 
     private val line = strokePaint(strokePx)
-    private val boss = strokePaint(strokePx * 1.6f)
+    private val boss = strokePaint(strokePx * 1.45f)
 
     private fun strokePaint(w: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = w; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
