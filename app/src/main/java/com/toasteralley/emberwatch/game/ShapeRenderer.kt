@@ -61,7 +61,7 @@ class ShapeRenderer(strokePx: Float) {
         outline(c, look.shape, cx, cy, radiusPx, headingRad, outerGlow, midGlow, core, spec)
     }
 
-    /** The boss: its star-and-octagon outline in its own colour, heavier, facing the tower. No fill or flash. */
+    /** The boss: its hollow octagram (eight-pointed star) outline in its own colour, heavier, facing the tower. No fill or flash. */
     fun drawBoss(c: Canvas, cx: Float, cy: Float, radiusPx: Float, headingRad: Float) {
         paint(MobPalette.of(MobShape.SPIRAL), false, bossOuter, bossMid, bossCore, bossSpec)
         outline(c, MobShape.SPIRAL, cx, cy, radiusPx, headingRad, bossOuter, bossMid, bossCore, bossSpec)

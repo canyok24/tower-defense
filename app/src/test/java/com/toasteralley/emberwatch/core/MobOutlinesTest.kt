@@ -41,9 +41,9 @@ class MobOutlinesTest {
 
     @Test fun nestedShapesKeepAClearGapBetweenOutlines() {
         val multi = mapOf("Nested octagons" to 2, "Nested pentagons" to 2, "Nested hexagons" to 2,
-            "Octagon and star" to 2, "Star and octagon" to 2)
+            "Octagon and star" to 2)
         for (s in MobShape.entries) assertEquals(s.label, multi[s.label] ?: 1, MobOutlines.contours(s).size)
-        for (label in listOf("Nested octagons", "Nested pentagons", "Nested hexagons", "Octagon and star", "Star and octagon")) {
+        for (label in listOf("Nested octagons", "Nested pentagons", "Nested hexagons", "Octagon and star")) {
             val s = MobShape.entries.first { it.label == label }
             val sorted = MobOutlines.contours(s).sortedByDescending { MobOutlines.area(it) }
             // The inner outline sits well inside the outer one, leaving room for the line and its halo.
@@ -57,9 +57,59 @@ class MobOutlinesTest {
             val cs = MobOutlines.contours(s)
             val w = cs.maxOf { xs(it).max() } - cs.minOf { xs(it).min() }
             val h = cs.maxOf { ys(it).max() } - cs.minOf { ys(it).min() }
-            listOf(cs.size, cs.sumOf { n(it) }, (cs.sumOf { MobOutlines.area(it).toDouble() } * 20).toInt(), (w / h * 20).toInt())
+            // plus the closest an edge comes to the centre (tells a self-crossing star polygon from a convex polygon)
+            listOf(cs.size, cs.sumOf { n(it) }, (cs.sumOf { MobOutlines.area(it).toDouble() } * 20).toInt(), (w / h * 20).toInt(),
+                (cs.minOf { edgeReach(it) } * 20).toInt())
         }
         assertEquals(sigs.size, sigs.toSet().size)
+    }
+
+    /** Smallest distance from the origin to any edge of contour c. */
+    private fun edgeReach(c: FloatArray): Float = (0 until n(c)).minOf { i ->
+        val j = (i + 1) % n(c)
+        val ax = c[i * 2]; val ay = c[i * 2 + 1]; val dx = c[j * 2] - ax; val dy = c[j * 2 + 1] - ay
+        val len2 = dx * dx + dy * dy
+        val t = if (len2 == 0f) 0f else (-(ax * dx + ay * dy) / len2).coerceIn(0f, 1f)
+        hypot(ax + t * dx, ay + t * dy)
+    }
+
+    @Test fun bossIsASingleHollowOctagramOutline() {
+        assertEquals("Octagram", MobShape.SPIRAL.label)
+        val cs = MobOutlines.contours(MobShape.SPIRAL)
+        // One contour only: the inner octagon is gone, so nothing is drawn inside the star.
+        assertEquals(1, cs.size)
+        val c = cs.single()
+        assertEquals("8 points", 8, n(c))
+        val p = pts(c)
+        // All 8 points sit on one circle, evenly spaced every 45 degrees.
+        for ((x, y) in p) assertEquals(1f, hypot(x, y), 1e-3f)
+        val angles = p.map { (x, y) -> (Math.toDegrees(kotlin.math.atan2(y.toDouble(), x.toDouble())) + 360.0) % 360.0 }.sorted()
+        for (i in angles.indices) assertEquals(45.0, (angles[(i + 1) % 8] - angles[i] + 360.0) % 360.0, 0.01)
+        // {8/3}: each segment joins a point to the one 3 steps (135 degrees) ahead around the circle.
+        for (i in 0 until 8) {
+            val (x0, y0) = p[i]; val (x1, y1) = p[(i + 1) % 8]
+            val d = abs(Math.toDegrees(kotlin.math.atan2(y1.toDouble(), x1.toDouble()) - kotlin.math.atan2(y0.toDouble(), x0.toDouble())))
+            assertEquals(135.0, minOf(d, 360.0 - d), 0.01)
+        }
+        // The outline really crosses itself (a star polygon, not a convex octagon).
+        fun cross(o: Pair<Float, Float>, a: Pair<Float, Float>, b: Pair<Float, Float>) =
+            (a.first - o.first) * (b.second - o.second) - (a.second - o.second) * (b.first - o.first)
+        fun intersects(i: Int, j: Int): Boolean {
+            val a = p[i]; val b = p[(i + 1) % 8]; val cc = p[j]; val d = p[(j + 1) % 8]
+            return cross(a, b, cc) * cross(a, b, d) < 0 && cross(cc, d, a) * cross(cc, d, b) < 0
+        }
+        var crossings = 0
+        for (i in 0 until 8) for (j in i + 2 until 8) if (!(i == 0 && j == 7) && intersects(i, j)) crossings++
+        assertEquals("16 crossings make the eight-pointed star", 16, crossings)
+        // One point faces down (+y, toward the tower) and one faces up.
+        assertTrue(has(c, 0f, 1f)); assertTrue(has(c, 0f, -1f))
+    }
+
+    @Test fun rareEliteOctagonAndStarIsUnchanged() {
+        assertEquals("Octagon and star", MobShape.YIN_YANG.label)
+        val cs = MobOutlines.contours(MobShape.YIN_YANG)
+        assertEquals(2, cs.size)
+        assertEquals(8, n(cs[0])); assertEquals(8, n(cs[1]))
     }
 
     private fun side(c: FloatArray, i: Int): Float { val j = (i + 1) % n(c); return hypot(c[j * 2] - c[i * 2], c[j * 2 + 1] - c[i * 2 + 1]) }

@@ -105,6 +105,44 @@ class GlowMobRenderTest {
         assertTrue("boss line is heavier than a normal mob's", boss.count(::isCore) > normal.count(::isCore))
     }
 
+    @Test fun bossOctagramHasABlackHollowCentreAndAllFourGlowPasses() {
+        val color = MobPalette.of(MobShape.SPIRAL)
+        val boss = render { r, c -> r.drawBoss(c, size / 2f, size / 2f, 90f, down) }
+        val ctr = size / 2
+        fun at(x: Int, y: Int) = boss[y * size + x]
+        // The very centre is pure black: no fill and no inner octagon.
+        for (dy in -3..3) for (dx in -3..3) assertEquals("centre " + dx + "," + dy, Color.BLACK, at(ctr + dx, ctr + dy))
+        // Walking out from the centre along the downward axis we cross the octagram's strokes (the small central
+        // octagon formed by the crossing lines, then the lower point's edges) and nothing else.
+        var runs = 0; var inRun = false
+        for (y in ctr until size) {
+            val core = isCore(at(ctr, y))
+            if (core && !inRun) runs++
+            inRun = core
+        }
+        assertTrue("strokes crossed on the way out of the centre (" + runs + ")", runs >= 1)
+        // Four passes: wide dim outer glow, tighter mid glow, crisp core in the crimson colour, near-white hairline.
+        assertTrue("outer glow", boss.count { peak(it) in 12..80 } > 800)
+        assertTrue("mid glow", boss.count { peak(it) in 81..170 } > 800)
+        assertTrue("crimson core", boss.count { it == color } > 150)
+        val spec = MobPalette.specular(color)
+        assertTrue("specular hairline", boss.count { abs(Color.red(it) - Color.red(spec)) <= 12 && abs(Color.green(it) - Color.green(spec)) <= 12 && abs(Color.blue(it) - Color.blue(spec)) <= 12 } > 30)
+        assertTrue("hollow", enclosedInside(boss) > 400)
+        // Eight points: the outline touches its bounding circle at 8 evenly spaced tips. Count bright angular sectors
+        // at the outer rim that contain a core pixel.
+        val tips = BooleanArray(360)
+        for (y in 0 until size) for (x in 0 until size) if (isCore(at(x, y))) {
+            val rr = kotlin.math.hypot((x - ctr).toDouble(), (y - ctr).toDouble())
+            if (rr > 84) {   // beyond the concave valleys of the star
+                val a = ((Math.toDegrees(kotlin.math.atan2((y - ctr).toDouble(), (x - ctr).toDouble())) + 360.0) % 360.0).toInt() % 360
+                tips[a] = true
+            }
+        }
+        var groups = 0
+        for (a in 0 until 360) if (tips[a] && !tips[(a + 359) % 360]) groups++
+        assertEquals("eight tips", 8, groups)
+    }
+
     @Test fun hitFlashGoesWhiteHotButStaysHollowAndKeepsItsGlow() {
         val px = render { r, c -> r.draw(c, MobLook(MobShape.PENTAGON), size / 2f, size / 2f, 80f, down, true) }
         assertTrue(enclosedInside(px) > 400)

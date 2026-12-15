@@ -8,6 +8,9 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.42** (versionCode 46)
+- **Boss is a hollow octagram.** The boss's "Star and octagon" shape (an eight-point star around a concentric octagon) is replaced by a hollow **Octagram**: the {8/3} star polygon, eight line segments joining 8 points evenly spaced on a circle (each point to the one 3 steps ahead), stroked only, with nothing drawn inside. Same crimson colour, heavier line and four-pass shiny glow as before; size, facing, death pop and boss bar are unchanged. The rare elite ("Octagon and star") is unchanged.
+
 **1.3.41** (versionCode 45)
 - **Finish Now costs more on long timers.** The price is now `ceil(18,000 x (hours / 2,880)^0.83)` Gems of remaining time (min 1, 0 when nothing is left), so the 120-day Wave Tempo L150 capstone costs exactly **18,000 Gems**. Milestones: 5 min **4**, 1 h **25**, 1 d **339**, 3 d **843**, 7 d **1,703**, 15.5 d **3,293**, 30 d **5,696**, 60 d **10,126**, 90 d **14,177**, 120 d **18,000**. Strictly increasing, so it still falls smoothly as a timer ticks down. The pop-up, button and Gem packs are unchanged.
 
