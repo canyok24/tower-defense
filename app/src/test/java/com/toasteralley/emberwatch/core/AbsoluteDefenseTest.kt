@@ -1,0 +1,106 @@
+package com.toasteralley.emberwatch.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Absolute Defense (the old Plating row): flat block per hit, no level cap. */
+class AbsoluteDefenseTest {
+    private val u = Upgrade.PLATING
+
+    @Test fun rowIsAbsoluteDefenseAndUncappedNextToBarrier() {
+        assertEquals("Absolute Defense", u.label)
+        assertTrue(u.uncapped)
+        assertFalse(Upgrade.BARRIER.uncapped)
+        val shield = Upgrade.ofTab(WorkshopTab.SHIELD)
+        assertEquals(shield.indexOf(Upgrade.BARRIER) + 1, shield.indexOf(u))
+        assertTrue(u.format(1), u.format(1).endsWith("per hit"))
+    }
+
+    @Test fun blockValuesAndNoCap() {
+        val levels = listOf(1, 100, 10_000, 11_000, 20_000)
+        for (l in levels) {
+            val v = u.value(l)
+            println("Absolute Defense block L$l = $v (${NumberFormat.compact(v)})")
+            assertTrue("L$l $v", v.isFinite() && v > 0.0)
+        }
+        assertTrue("L1 small", u.value(1) > 0.0 && u.value(1) < 5.0)
+        assertEquals(1e10, u.value(10_000), 1.0)
+        assertEquals(2e10, u.value(11_000), 2.0)
+        // Cubic tail: 2e10 x (20000/11000)^3
+        assertEquals(2e10 * Math.pow(20_000.0 / 11_000.0, 3.0), u.value(20_000), u.value(20_000) * 1e-12)
+        var prev = -1.0
+        for (l in 0..25_000) {
+            val v = WorkshopLabs.extendedValue(u, l)
+            assertTrue("L$l $v", v > prev && v.isFinite()); prev = v
+        }
+        for (l in listOf(50_000, 1_000_000, 100_000_000, Upgrade.UNCAPPED_LEVEL_CEILING)) {
+            val v = u.value(l)
+            assertTrue("L$l $v", v > prev && v.isFinite()); prev = v
+        }
+        val s = SaveData().apply { workshop[u.name] = 20_000; ember = Double.MAX_VALUE / 2 }
+        assertTrue(WorkshopLabs.effectiveMax(u, s) > 20_000)
+        assertTrue(Workshop.buy(u, s, true))
+        assertEquals(20_001, s.level(u))
+    }
+
+    @Test fun hitsNeverGoBelowZero() {
+        val save = SaveData().apply { workshop[u.name] = 100 }
+        val block = TowerStats.resolve(save).defenseAbs
+        val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 1)
+        val hp0 = e.health
+        e.hurtTower(block * 0.01, piercing = false)
+        e.hurtTower(block * 0.5, piercing = false)
+        e.hurtTower(block, piercing = false)
+        assertEquals(hp0, e.health, 0.0)
+        e.hurtTower(block + 3.0, piercing = false)
+        assertEquals(hp0 - 3.0, e.health, 1e-9)
+        e.hurtTower(block + 3.0, piercing = true)
+        assertEquals(hp0 - 6.0, e.health, 1e-9)
+        assertTrue(e.health <= hp0)
+    }
+
+    @Test fun barrierStacksBeforeTheFlatBlock() {
+        val save = SaveData().apply { workshop[Upgrade.BARRIER.name] = 40; workshop[u.name] = 100 }
+        val st = TowerStats.resolve(save)
+        assertEquals(Upgrade.BARRIER.value(40), st.defense, 1e-12)
+        val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 1)
+        val raw = st.defenseAbs * 10
+        val hp0 = e.health
+        e.hurtTower(raw, piercing = false)
+        assertEquals(hp0 - (raw * (1 - st.defense) - st.defenseAbs), e.health, 1e-9)
+    }
+
+    @Test fun costsAreFiniteAndIncreasing() {
+        for ((name, cost) in listOf<Pair<String, (Int) -> Double>>("Ember" to { u.emberCost(it) }, "Cash" to { u.cashCost(it) })) {
+            var prev = 0.0
+            for (l in 0..40_000) {
+                val c = cost(l)
+                assertTrue("$name L$l $c", c > prev && c.isFinite()); prev = c
+            }
+            for (l in listOf(100_000, 10_000_000, Upgrade.UNCAPPED_LEVEL_CEILING)) {
+                val c = cost(l)
+                println("Absolute Defense $name cost at L$l = $c")
+                assertTrue("$name L$l $c", c > prev && c.isFinite()); prev = c
+            }
+            assertTrue("$name steep", cost(200) / cost(100) > 1_000.0)
+        }
+    }
+
+    @Test fun savesPastTenThousandAreNotClamped() {
+        for (lvl in listOf(10_001, 11_000, 12_345, 20_000, 1_000_000)) {
+            val s = SaveData().apply { workshop["PLATING"] = lvl }
+            SaveMigrations.clampWorkshop(s)
+            assertEquals(lvl, s.level(u))
+            SaveMigrations.normalize(s)
+            assertEquals(lvl, s.level(u))
+        }
+        // Other upgrades are still clamped to their max.
+        val other = SaveData().apply { workshop[Upgrade.BARRIER.name] = 99_999 }
+        SaveMigrations.clampWorkshop(other)
+        assertEquals(Upgrade.BARRIER.maxLevel, other.level(Upgrade.BARRIER))
+        // A save without the key defaults to 0.
+        assertEquals(0, SaveData().level(u))
+    }
+}

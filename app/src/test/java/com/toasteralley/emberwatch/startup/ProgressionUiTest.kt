@@ -24,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import com.toasteralley.emberwatch.core.NumberFormat
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -156,18 +157,19 @@ class ProgressionUiTest {
         assertEquals(1, save.enhancement)
     }
 
-    @Test(timeout = 60_000) fun bulkSelectorHasSixSegmentsInOrderAndRememberedPerPanel() {
+    @Test(timeout = 60_000) fun buyAmountButtonCyclesInOrderAndIsRememberedPerPanel() {
         val a = menu(); val p = a.panel()
         a.v("nav:ASSAULT").performClick()
-        val strip = a.v("bulkSelector") as LinearLayout
-        assertEquals(listOf("x1", "x10", "x25", "x50", "x100", "Max"), (0 until strip.childCount).map { (strip.getChildAt(it) as TextView).text.toString() })
-        assertTrue(a.v("bulk:x1").isSelected)
-        a.v("bulk:x100").performClick()
-        assertEquals(BulkTier.X100, save.bulkTier(BulkPanel.ASSAULT)); assertTrue(a.v("bulk:x100").isSelected)
+        assertNull("Workshop tabs use the cycling button, not the strip", p.findViewWithTag<View>("bulkSelector"))
+        val seen = mutableListOf<String>()
+        repeat(7) { val b = a.v("bulkCycle") as TextView; seen += b.text.toString(); b.performClick() }
+        assertEquals(listOf("Buy x1", "Buy x10", "Buy x25", "Buy x50", "Buy x100", "Buy MAX", "Buy x1"), seen)
+        with(WorkshopUiKit) { a.selectTier("x100") }
+        assertEquals(BulkTier.X100, save.bulkTier(BulkPanel.ASSAULT))
         a.v("progressionClose").performClick()
-        a.v("nav:SHIELD").performClick(); assertTrue("SHIELD keeps its own tier", a.v("bulk:x1").isSelected)
-        a.v("bulk:Max").performClick(); a.v("progressionClose").performClick()
-        a.v("nav:ASSAULT").performClick(); assertTrue("ASSAULT remembered x100", a.v("bulk:x100").isSelected)
+        a.v("nav:SHIELD").performClick(); assertEquals("SHIELD keeps its own tier", "Buy x1", (a.v("bulkCycle") as TextView).text.toString())
+        with(WorkshopUiKit) { a.selectTier("MAX") }; a.v("progressionClose").performClick()
+        a.v("nav:ASSAULT").performClick(); assertEquals("ASSAULT remembered x100", "Buy x100", (a.v("bulkCycle") as TextView).text.toString())
         assertEquals(BulkTier.X100, SaveStore(ctx).load().bulkTier(BulkPanel.ASSAULT))
         assertEquals(BulkTier.MAX, SaveStore(ctx).load().bulkTier(BulkPanel.SHIELD))
         assertEquals(1, p.texts().count { it == "Assault" })
@@ -176,21 +178,22 @@ class ProgressionUiTest {
     @Test(timeout = 60_000) fun oneTapBuysTheTierAndTheLabelShowsLevelsAndTotal() {
         save.ember = 1e15
         val a = menu(); val p = a.panel()
-        a.v("nav:ASSAULT").performClick(); a.v("bulk:x10").performClick()
+        a.v("nav:ASSAULT").performClick()
+        with(WorkshopUiKit) { a.selectTier("x10") }
         val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
-        val cap = WorkshopLabs.effectiveMax(u, save)
         val expected = (0 until 10).sumOf { u.emberCost(it) }
-        val row = a.v("${u.label}  Lv 0/$cap")
-        assertTrue(row.texts().joinToString("|"), row.texts().any { it == "Lv 0 / $cap" })
-        assertFalse("no cost on the button", row.texts().any { it.contains("•") || it.contains("Ember") })
+        val tile = a.v("ws:${u.name}")
+        assertTrue(tile.texts().joinToString("|"), tile.texts().any { it == "Lv 0" })
+        assertTrue("tile shows the x10 cost", tile.texts().any { it == NumberFormat.compact(expected) })
         val before = save.ember
-        row.performClick()
+        with(WorkshopUiKit) { a.buyViaPopup(u) }
         assertEquals(10, save.level(u)); assertEquals(before - expected, save.ember, 1e-3)
-        assertNotNull(p.findViewWithTag<View>("${u.label}  Lv 10/$cap"))
+        assertTrue(a.v("ws:${u.name}").texts().any { it == "Lv 10" })
         // Max stops at affordability
-        a.v("bulk:Max").performClick()
+        with(WorkshopUiKit) { a.closePopup(); a.selectTier("MAX") }
         save.ember = (10 until 25).sumOf { u.emberCost(it) } + 1
-        a.v("${u.label}  Lv 10/$cap").performClick()
+        p.rebuild()
+        with(WorkshopUiKit) { a.buyViaPopup(u) }
         assertEquals(25, save.level(u))
     }
 
@@ -202,7 +205,7 @@ class ProgressionUiTest {
         val cap = com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.maxLevel
         val row = a.v(com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.label)
         val btn = row.buttons().single { it.tag == "rowButton" }
-        assertEquals("Lv 0 / $cap", btn.text.toString())
+        assertEquals(if (cap == Int.MAX_VALUE) "Lv 0" else "Lv 0 / $cap", btn.text.toString())
         assertFalse("no cost or +N on the button (was '${btn.text}')", btn.text.contains("+") || btn.text.contains("•") || btn.text.contains("Ember"))
         assertFalse("no Next-cost in the row", row.texts().any { it.contains("•") || Regex("""Next:.*Ember""").containsMatchIn(it) })
         assertTrue("time is shown", row.texts().any { "Next" in it })
@@ -291,15 +294,15 @@ class ProgressionUiTest {
     @Test(timeout = 60_000) fun assaultShopHidesRetiredNamesAndShowsFireRate() {
         save.ember = 1e15
         val a = menu(); a.v("nav:ASSAULT").performClick()
-        val tags = a.panel().tags()
-        assertTrue(tags.any { it.startsWith("Fire Rate  Lv") })
-        assertFalse(tags.any { it.startsWith("Attack Speed") })
+        val texts = a.panel().texts()
+        assertTrue(texts.any { it == "Fire Rate" })
+        assertFalse(texts.any { it.startsWith("Attack Speed") })
         for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Bounce Shot", "Super Crit")) {
-            assertFalse(n, tags.any { it == n || it.startsWith("$n  Lv") || it.startsWith("$n (") })
+            assertFalse(n, texts.any { it == n || it.startsWith("$n (") })
         }
-        assertTrue(tags.any { it.startsWith("Ricochet  Lv") })
-        assertTrue(tags.any { it.startsWith("Echo Reach  Lv") })
-        assertTrue(tags.any { it.startsWith("Crit Surge  Lv") })
+        assertTrue(texts.any { it == "Ricochet" })
+        assertTrue(texts.any { it == "Echo Reach" })
+        assertTrue(texts.any { it == "Crit Surge" })
     }
 
     @Test(timeout = 60_000) fun everyShopRowIsBuyableWhenAffordableWithoutCostText() {
@@ -312,12 +315,10 @@ class ProgressionUiTest {
                 val t = it.text.toString(); t.contains("•") || t.contains("Ember") || t.contains("Need")
             })
             for (u in Upgrade.ofTab(tab)) {
-                val cap = WorkshopLabs.effectiveMax(u, save)
-                val row = p.findViewWithTag<View>("${u.label}  Lv 0/$cap")
-                assertNotNull("${u.label} in ${tab.label}", row)
-                val btn = row.buttons().single()
-                assertTrue("${u.label} should be enabled at wave 0", btn.isEnabled)
-                assertEquals("${u.label} ${btn.text}", "Lv 0 / $cap", btn.text.toString())
+                val tile = p.findViewWithTag<View>("ws:${u.name}")
+                assertNotNull("${u.label} in ${tab.label}", tile)
+                assertTrue("${u.label} should be tappable at wave 0", tile.isClickable)
+                assertTrue("${u.label} shows Lv 0", tile.texts().contains("Lv 0"))
                 seen += u.label
             }
             a.v("progressionClose").performClick()
@@ -355,10 +356,9 @@ class ProgressionUiTest {
 
         a.v("nav:ASSAULT").performClick()
         for (u in listOf(Upgrade.RICOCHET, Upgrade.CRIT_SURGE)) {
-            val cap = WorkshopLabs.effectiveMax(u, save)
             val before = save.ember
             val cost = u.emberCost(0)
-            a.v("${u.label}  Lv 0/$cap").performClick()
+            with(WorkshopUiKit) { a.buyViaPopup(u) }
             assertEquals(u.label, 1, save.level(u))
             assertEquals(u.label, before - cost, save.ember, 1e-6)
         }
@@ -371,14 +371,13 @@ class ProgressionUiTest {
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
         g.v("nav:ASSAULT").performClick()
-        val tags = g.panel().tags()
-        assertTrue(tags.any { it.startsWith("Fire Rate  Lv") })
+        val texts = g.panel().texts()
+        assertTrue(texts.any { it == "Fire Rate" })
         for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Attack Speed", "Bounce Shot", "Super Crit")) {
-            assertFalse(n, tags.any { it == n || it.startsWith("$n  Lv") })
+            assertFalse(n, texts.any { it == n })
         }
         val u = Upgrade.RICOCHET
-        val cap = WorkshopLabs.effectiveMax(u, save)
-        g.v("${u.label}  Lv 0/$cap").performClick()
+        with(WorkshopUiKit) { g.buyViaPopup(u) }
         assertEquals(1, save.level(u))
         val stats = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.TowerStats>(engine, "stats")
         assertTrue(stats.bounces >= 2)

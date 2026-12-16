@@ -85,8 +85,10 @@ class StageScalingCeilingTest {
     @Test fun fullyResearchedTowerMatchesTheDesign() {
         val t = fullyResearched()
         println("FULL damage=%.3e health=%.3e plating=%.3e crit=%.2f super=%.2f".format(t.damage, t.maxHealth, t.defenseAbs, t.critFactor, t.superCritFactor))
-        assertEquals(log10(1.035e12), log10(t.damage), 0.1)
-        assertEquals(log10(2.05e16), log10(t.maxHealth), 0.1)
+        // Damage curve rewrite: base Damage is 10B at L10,000 (x2 no longer applies past it), so ~1.5e17 fully researched.
+        assertEquals(log10(1.512e17), log10(t.damage), 0.05)
+        // Health curve rewrite: Hull Integrity is 120B at L10,000 and keeps growing (L11,000 ~160B), so ~1.65e18 here.
+        assertEquals(log10(1.65e18), log10(t.maxHealth), 0.1)
         assertEquals(log10(6e12), log10(t.defenseAbs), 0.05)
         assertEquals(50.0, t.critFactor, 1.0)
         assertEquals(10.0, t.superCritFactor, 0.5)
@@ -98,8 +100,10 @@ class StageScalingCeilingTest {
         val hits = effective / t.damage
         println("S25 W20000 boss hp=%.3e dmg=%.3e hits=%.0f".format(hp, bossDamage(25, 20_000), hits))
         // 1.3.25 was ~30,000 hits; the /200 divisor makes it ~6 million uncrit hits. Health is unchanged.
-        assertTrue("hits $hits", hits > 5.0e6 && hits < 7.5e6)
-        assertEquals(log10(t.maxHealth / 2000), log10(bossDamage(25, 20_000)), 0.15)
+        // With the 10B-at-L10,000 Damage curve the fully researched tower needs only ~41 uncrit hits.
+        assertTrue("hits $hits", hits > 30.0 && hits < 55.0)
+        // Boss damage is unchanged by the health curve rewrite; compare with the pre-rewrite fully researched health (~2.05e16).
+        assertEquals(log10(2.05e16 / 2000), log10(bossDamage(25, 20_000)), 0.15)
     }
 
     /** Average crit at the x50 / x10 caps: every shot crits (Emberforge pushes chance past 100%), half super-crit. */
@@ -119,7 +123,8 @@ class StageScalingCeilingTest {
         assertEquals(275.0, crit, 5.0)
         // /200 on a 20 s no-crit fight, with x275 average crit, is 20 x 200 / 275 ≈ 14.5 s.
         // (A 25–30 s fight would need a divisor around 375; the chosen 200 is the first step, 275 later if needed.)
-        assertTrue("TTK $seconds s (expected ~14.5)", seconds in 12.0..18.0)
+        // 10B-at-L10,000 Damage curve: the boss falls in well under a second (~0.1 ms).
+        assertTrue("TTK $seconds s (expected < 1 ms)", seconds < 1e-3)
     }
 
     @Test fun valuesStayFinitePastTheMilestoneOnStage25() {

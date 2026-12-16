@@ -203,14 +203,16 @@ class MainMenuReworkTest {
             }
             val before = save.ember; val lvl = save.level(u); val cost = u.emberCost(lvl)
             val cap = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(u, save)
-            val row = panel.findViewWithTag<View>("${u.label}  Lv $lvl/$cap")
-            assertNotNull("row for ${u.label}", row)
-            row.performClick()
+            val tile = panel.findViewWithTag<View>("ws:${u.name}")
+            assertNotNull("tile for ${u.label}", tile)
+            tile.performClick(); assertEquals("a tile tap only opens the details", lvl, save.level(u))
+            a.v("wsBuy").performClick()
             assertEquals(lvl + 1, save.level(u))
             assertEquals(before - cost, save.ember, 1e-6)
             val disk = SaveStore(ctx).load()
             assertEquals(lvl + 1, disk.level(u)); assertEquals(save.ember, disk.ember, 1e-6)
-            assertNotNull("row refreshed", panel.findViewWithTag<View>("${u.label}  Lv ${lvl + 1}/$cap"))
+            assertEquals("tile refreshed", "Lv ${lvl + 1}", panel.findViewWithTag<View>("ws:${u.name}").findViewWithTag<TextView>("wsLevel").text.toString())
+            assertNotNull(cap)
             a.v("progressionClose").performClick(); assertEquals(View.GONE, panel.visibility)
         }
         // enhanced value text is the same as the Workshop screen's

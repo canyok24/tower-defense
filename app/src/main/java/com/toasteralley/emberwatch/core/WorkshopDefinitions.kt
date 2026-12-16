@@ -33,15 +33,20 @@ enum class Upgrade(
     val cashSoftFrom: Int = Int.MAX_VALUE, val cashSoftGrowth: Double = cashGrowth,
     /** Hidden from the Workshop shop (panels, screen, in-run bar). Levels still load and apply. */
     val retired: Boolean = false,
+    /**
+     * No level cap: the upgrade can be bought forever (permanent + in-run). [maxLevel] is then only the
+     * "base max" the Research tab (Mastery) unlock checks and the Extension line length use.
+     */
+    val uncapped: Boolean = false,
 ) {
     // ------------------------------------------------------------------ ASSAULT
-    DAMAGE(WorkshopTab.ASSAULT, "Damage", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
+    DAMAGE(WorkshopTab.ASSAULT, "Strike", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (1/s at L0 up to 1000/s at L1000)", 1000, 30.0, 1.15, 20.0, 1.18,
+    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (1/s at L0, 1000/s at L1000, then keeps growing with no max level)", 1000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
-    RANGE(WorkshopTab.ASSAULT, "Range", "Targeting distance from the tower (a quarter of the field at L0, covers the field at L90)", 90, 40.0, 1.17, 25.0, 1.20),
+    RANGE(WorkshopTab.ASSAULT, "Distance", "Targeting distance from the tower (a quarter of the field at L0, covers the field at L90)", 90, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     RAPID_FIRE(WorkshopTab.ASSAULT, "Legacy Fire-rate Burst", "Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10, retired = true),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Legacy Jump Shot", "Chance a hit jumps to nearby enemies (cap 50%, up to 3 jumps)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
@@ -65,8 +70,8 @@ enum class Upgrade(
     CORE_REPAIR(WorkshopTab.SHIELD, "Core Repair", "Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s)", 10_000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
     BARRIER(WorkshopTab.SHIELD, "Barrier", "Damage reduction (cap 75%)", 300, 40.0, 1.16, 30.0, 1.19),
-    PLATING(WorkshopTab.SHIELD, "Plating", "Flat damage removed from every hit (after Barrier, min 10% of the hit gets through)", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
-        bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
+    PLATING(WorkshopTab.SHIELD, "Absolute Defense", "Flat damage blocked from every hit (after Barrier); a hit no bigger than the block does 0 damage. No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
+        bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03, uncapped = true),
     COUNTERFIRE(WorkshopTab.SHIELD, "Counterfire", "Reflects % of damage taken back at the attacker (cap 100%)", 50, 80.0, 1.18, 40.0, 1.20, gateWave = 6),
     DRAIN(WorkshopTab.SHIELD, "Drain", "% of damage dealt heals the tower (cap 5%)", 50, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     REPULSE(WorkshopTab.SHIELD, "Repulse", "Chance a hit pushes the enemy back up (cap 50%; bosses resist 80%)", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
@@ -93,16 +98,16 @@ enum class Upgrade(
     FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance an in-run SHIELD purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     FREE_LEDGER(WorkshopTab.LEDGER, "Free Ledger", "Chance an in-run LEDGER purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     ENEMY_DEGRADE(WorkshopTab.LEDGER, "Enemy Degrade Chance", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
-    RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Recovery Amount", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
-    MAX_RECOVERY(WorkshopTab.LEDGER, "Max Recovery", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
+    RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Rekindle", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
+    MAX_RECOVERY(WorkshopTab.LEDGER, "Rekindle Cap", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
 
     WAVE_STIPEND(WorkshopTab.LEDGER, "Wave Stipend", "Flat cash paid at the end of each wave", 150, 60.0, 1.15, 30.0, 1.18),
     WAVE_BOUNTY(WorkshopTab.LEDGER, "Wave Ember", "Flat Ember paid at the end of each wave", 150, 100.0, 1.16, 50.0, 1.20),
     PARCEL_CHANCE(WorkshopTab.LEDGER, "Parcel Chance", "Chance of an extra recovery parcel each wave", 60, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
     INTEREST_CAP(WorkshopTab.LEDGER, "Interest Cap", "Interest is capped at this many times the wave's base cash", 90, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
     BOSS_PARCEL(WorkshopTab.LEDGER, "Boss Parcel", "Chance a boss kill grants an extra recovery parcel", 40, 80.0, 1.17, 40.0, 1.20, gateWave = 10),
-    ENEMY_FORCE_SKIP(WorkshopTab.LEDGER, "Enemy Force Skip", "Chance a spawning enemy keeps a lower wave's damage", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
-    ENEMY_BULK_SKIP(WorkshopTab.LEDGER, "Enemy Bulk Skip", "Chance a spawning enemy keeps a lower wave's health", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15);
+    ENEMY_FORCE_SKIP(WorkshopTab.LEDGER, "Smokescreen", "Chance a spawning enemy keeps a lower wave's damage", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
+    ENEMY_BULK_SKIP(WorkshopTab.LEDGER, "Firebreak", "Chance a spawning enemy keeps a lower wave's health", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15);
 
     /**
      * Workshop Ember cost at the current permanent level (price of the next level).
@@ -111,20 +116,45 @@ enum class Upgrade(
      * from that L30 price. In-run Cash cost is unchanged ([cashCost]).
      */
     fun emberCost(permanentLevel: Int): Double {
+        if (this == ATTACK_SPEED && permanentLevel > FIRE_RATE_LATE_COST_FROM) return fireRateLateCost(emberCost(FIRE_RATE_LATE_COST_FROM), permanentLevel)
         if (this == CHAIN_BARRAGE && permanentLevel >= 30) {
             return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, 29) *
                 1.5.pow(permanentLevel - 29)
         }
+        if (this == DAMAGE && permanentLevel > DAMAGE_COST_ANCHOR) {
+            return damageCostPastAnchor(curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, DAMAGE_COST_ANCHOR), permanentLevel)
+        }
+        if (this == PLATING) return uncappedCost(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
         return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
     }
-    fun cashCost(runLevel: Int): Double = curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
+    fun cashCost(runLevel: Int): Double {
+        if (this == DAMAGE && runLevel > DAMAGE_COST_ANCHOR) {
+            return damageCostPastAnchor(curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, DAMAGE_COST_ANCHOR), runLevel)
+        }
+        if (this == ATTACK_SPEED && runLevel > FIRE_RATE_LATE_COST_FROM) {
+            return fireRateLateCost(curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, FIRE_RATE_LATE_COST_FROM), runLevel)
+        }
+        if (this == PLATING) return uncappedCost(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
+        return curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
+    }
+
+    /**
+     * Damage has no max level. Its costs keep the existing curve up to L10,000 and then continue as a slow
+     * power law, cost(L) = cost(10,000) x (L / 10,000)^0.5, so they stay finite and increasing for every
+     * Int level (the old x1.008 / x1.03 tails would overflow a Double near L11,450 / L13,900).
+     */
+    private fun damageCostPastAnchor(atAnchor: Double, l: Int): Double =
+        floor(atAnchor * (l.toDouble() / DAMAGE_COST_ANCHOR).pow(DAMAGE_COST_TAIL_POWER))
+
+    /** Unbounded Fire Rate: past [FIRE_RATE_LATE_COST_FROM] the cost grows by only x[FIRE_RATE_LATE_COST_GROWTH] per level, so it stays finite at any Int level. */
+    private fun fireRateLateCost(atKnee: Double, l: Int): Double = floor(atKnee * FIRE_RATE_LATE_COST_GROWTH.pow(l - FIRE_RATE_LATE_COST_FROM))
     private fun curve(base: Double, g: Double, from: Int, soft: Double, l: Int): Double =
         if (l <= from) floor(base * g.pow(l)) else floor(base * g.pow(from) * soft.pow(l - from))
 
     /** Primary effect at TOTAL level [l] (units in [format]). */
     fun value(l: Int): Double = when (this) {
         DAMAGE -> workshopDamage(l)
-        ATTACK_SPEED -> fireRateAt(l).coerceAtMost(MAX_WORKSHOP_FIRE_RATE)
+        ATTACK_SPEED -> fireRateAt(l)
         CRIT_CHANCE -> (0.01 * l).coerceAtMost(0.90)
         CRIT_FACTOR -> 1.5 + 0.08 * l
         RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
@@ -273,8 +303,8 @@ enum class Upgrade(
         fun pct(v: Double) = "%.1f%%".format(v * 100)
         return when (this) {
             DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
-            PLATING -> "-" + NumberFormat.compact(primary)
-            ATTACK_SPEED -> "%.2f/s".format(primary)
+            PLATING -> "-" + NumberFormat.compact(primary) + " per hit"
+            ATTACK_SPEED -> if (primary < 10_000.0) "%.2f/s".format(primary) else NumberFormat.compact(primary) + "/s"
             CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
             RANGE -> "%.2f".format(primary)
             MULTISHOT -> pct(primary)
@@ -309,10 +339,16 @@ enum class Upgrade(
         const val CURVE_CAP = 10_000
         /** ln(1.012): the early per-level growth both curves start from (same feel as the 1.3.19 curve). */
         val EARLY_GROWTH = kotlin.math.ln(1.012)
-        /** Damage bend: growth fades as L passes this, so L10,000 lands at ~1.0e7. */
-        const val DAMAGE_BEND = 529.0
-        /** Hull bend: L10,000 lands at ~1.0e9. */
-        const val HULL_BEND = 680.0
+        /**
+         * Hull Integrity power-curve steepness (health curve rewrite): the exponent of 200 x (1 + HULL_A x L)^HULL_POWER.
+         * [HULL_A] is solved so L1 matches the previous curve's L1 (~253), and the curve is normalised so
+         * L10,000 is exactly [HULL_AT_CAP] (120 billion). The same formula continues past L10,000 forever.
+         */
+        const val HULL_POWER = 3.017498264881374
+        const val HULL_A = 0.08101150350823116
+        const val HULL_BASE = 200.0
+        /** Hull Integrity at L10,000, exactly. */
+        const val HULL_AT_CAP = 120_000_000_000.0
         /** Extension research: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
         const val EXTENSION_DOUBLING_LEVELS = 1_000.0
 
@@ -329,55 +365,44 @@ enum class Upgrade(
         }
 
         /**
-         * 1.3.26: Workshop Damage is the 1.3.24 bent curve divided by this (200 now; change to 275 later if
-         * we want a fully researched tower with average crit to take 20 s on the stage 25 wave-20,000 boss).
-         * Raise or lower this single constant; the early-game blend below keeps L0 at 10 damage/shot.
+         * Damage curve (no cap, no divisor): L1 = 10 exactly, about +1.5 per level early on,
+         * L10,000 = 10,000,000,000 exactly, and the same polynomial keeps growing past L10,000 forever
+         * (relative per-level growth keeps shrinking: ~0.04%/level at L10,000, ~0.02% at L20,000).
+         *   x = L - 1
+         *   D(L) = 10 + DAMAGE_EARLY_STEP * x + DAMAGE_LATE_WEIGHT * (x / 9999)^4      (L >= 1)
+         *   D(0) = 10 - DAMAGE_EARLY_STEP = 8.5 (fresh tower, Lv 0; still above a stage 1 wave-1 mob's 6 health)
          */
-        const val DAMAGE_SCALE_DIVISOR = 200.0
-        /**
-         * The divisor eases linearly from 1 at L0 to [DAMAGE_SCALE_DIVISOR] at this level, so a new run
-         * still has 10 damage per shot (a stage 1 wave-1 mob has 6 health). A pure /200 at L0 would be 0.05.
-         * From this level on, including Extensions past 10,000, the full divisor applies. Chosen so the
-         * curve stays strictly monotonic (faster blends make buying a level reduce damage).
-         */
-        const val DAMAGE_DIVISOR_BLEND_LEVEL = 1_000
-
-        /** 1 at L0, [DAMAGE_SCALE_DIVISOR] at L >= [DAMAGE_DIVISOR_BLEND_LEVEL]. */
-        fun damageScaleDivisor(l: Int): Double {
-            val n = l.coerceAtLeast(0)
-            val t = minOf(n, DAMAGE_DIVISOR_BLEND_LEVEL).toDouble() / DAMAGE_DIVISOR_BLEND_LEVEL
-            return 1.0 + (DAMAGE_SCALE_DIVISOR - 1.0) * t
-        }
+        const val DAMAGE_EARLY_STEP = 1.5
+        /** Damage costs past this level follow the slow power-law tail (see [Upgrade.emberCost]). */
+        const val DAMAGE_COST_ANCHOR = 10_000
+        const val DAMAGE_COST_TAIL_POWER = 0.5
+        const val DAMAGE_ANCHOR_LEVEL = 10_000
+        const val DAMAGE_AT_ANCHOR = 1e10
+        const val DAMAGE_LATE_POWER = 4.0
+        val DAMAGE_LATE_WEIGHT = DAMAGE_AT_ANCHOR - 10.0 - DAMAGE_EARLY_STEP * (DAMAGE_ANCHOR_LEVEL - 1)
 
         /** x2 per [EXTENSION_DOUBLING_LEVELS] past [CURVE_CAP] (smooth, finite). */
         private fun extension(l: Int): Double = 2.0.pow((l - CURVE_CAP) / EXTENSION_DOUBLING_LEVELS)
 
-        /** The 1.3.24 bent Damage curve, before the 1.3.26 divisor. */
-        fun workshopDamageUnscaled(l: Int): Double {
-            val n = l.coerceAtLeast(0)
-            if (n > CURVE_CAP) return workshopDamageUnscaled(CURVE_CAP) * extension(n)
-            return 10.0 * (1 + 0.25 * n) * kotlin.math.exp(EARLY_GROWTH * n / (1 + n / DAMAGE_BEND))
-        }
-
-        /**
-         * Workshop Damage (1.3.26): [workshopDamageUnscaled] / [damageScaleDivisor].
-         * L0 = 10 (unchanged), L10 ~13, L100 ~34, L1000 ~778, L5000 ~18.8K, L10,000 ~50.1K.
-         * Extension levels: x2 at L11,000 (~100K). Hull Integrity is not divided.
-         */
+        /** Workshop Damage at level [l]; see [DAMAGE_EARLY_STEP]. No upper limit on [l]. */
         fun workshopDamage(l: Int): Double {
-            val n = l.coerceAtLeast(0)
-            if (n > CURVE_CAP) return workshopDamage(CURVE_CAP) * extension(n)
-            return workshopDamageUnscaled(n) / damageScaleDivisor(n)
+            if (l <= 0) return 10.0 - DAMAGE_EARLY_STEP
+            val x = (l - 1).toDouble()
+            return 10.0 + DAMAGE_EARLY_STEP * x + DAMAGE_LATE_WEIGHT * (x / (DAMAGE_ANCHOR_LEVEL - 1)).pow(DAMAGE_LATE_POWER)
         }
 
         /**
-         * Hull Integrity (1.3.24): 200 x (1 + 0.25L) x exp(ln1.012 x L / (1 + L/680)).
-         * L0 200, L100 ~14,700, L1000 ~6.3e6, L5000 ~3.2e8, L10,000 ~9.9e8. Extension levels: x2 at L11,000.
+         * Hull Integrity (health curve rewrite): HULL_AT_CAP x ((1 + HULL_A x L) / (1 + HULL_A x 10,000))^HULL_POWER.
+         * The 1.3.24 bend (the exponent limiter that held L10,000 near 1e9) is gone.
+         * L0 200, L1 ~253 (same as before), L100 ~157K, L1000 ~119M, L5000 ~14.9B, L10,000 = 120B exactly.
+         * No cap: the same smooth power curve continues past L10,000 with a diminishing relative rate
+         * (~HULL_POWER / L per level): L11,000 ~160B, L20,000 ~970B. Core Repair follows this curve.
          */
         fun hullIntegrity(l: Int): Double {
-            val n = l.coerceAtLeast(0)
-            if (n > CURVE_CAP) return hullIntegrity(CURVE_CAP) * extension(n)
-            return 200.0 * (1 + 0.25 * n) * kotlin.math.exp(EARLY_GROWTH * n / (1 + n / HULL_BEND))
+            val n = l.coerceAtLeast(0).toDouble()
+            if (n == 0.0) return HULL_BASE
+            if (n == CURVE_CAP.toDouble()) return HULL_AT_CAP
+            return HULL_AT_CAP * ((1 + HULL_A * n) / (1 + HULL_A * CURVE_CAP)).pow(HULL_POWER)
         }
         /** Core Repair at level L restores this fraction of Hull Integrity(L) per second. */
         const val CORE_REPAIR_FRACTION = 0.01
@@ -393,21 +418,62 @@ enum class Upgrade(
          */
         fun plating(l: Int): Double {
             if (l <= 0) return 0.0
+            if (l > ABSOLUTE_DEFENSE_TAIL_FROM) {
+                // Uncapped tail: cubic continuation of the L11,000 value (x2 the L10,000 value), finite forever.
+                return plating(ABSOLUTE_DEFENSE_TAIL_FROM) *
+                    (l.toDouble() / ABSOLUTE_DEFENSE_TAIL_FROM).pow(ABSOLUTE_DEFENSE_TAIL_POWER)
+            }
             if (l > CURVE_CAP) return plating(CURVE_CAP) * extension(l)
             val poly = 0.6 * l * (1 + l / 40.0).pow(1.5)
             val over = ((l - 5000) / 1000.0).coerceAtLeast(0.0)
             return poly * kotlin.math.exp(PLATING_KICKER * over * over)
         }
         const val PLATING_MAX = 1e10
+        /** Past this level (the old fully extended max) Absolute Defense follows value(11,000) x (L / 11,000)^3. */
+        const val ABSOLUTE_DEFENSE_TAIL_FROM = 11_000
+        const val ABSOLUTE_DEFENSE_TAIL_POWER = 3.0
+        /** Practical ceiling for uncapped levels (far beyond reach; keeps Int arithmetic safe). */
+        const val UNCAPPED_LEVEL_CEILING = Int.MAX_VALUE - 1_000_000
         val PLATING_KICKER = kotlin.math.ln(PLATING_MAX / (0.6 * 10_000 * (1 + 10_000 / 40.0).pow(1.5))) / 25.0
-        /** Workshop Fire Rate reaches this at L1000 (1000x the base 1 shot/s). */
+        /**
+         * Cost curve for an uncapped upgrade (Absolute Defense). Identical to [curve] while that is below
+         * 10^300. Past the level K where the softened curve reaches 10^300, the cost keeps rising but stays
+         * finite for every Int level:  log10(cost) = 300 + 7 x (1 - K / L), approaching 10^307.
+         */
+        private fun uncappedCost(base: Double, g: Double, from: Int, soft: Double, l: Int): Double {
+            val n = l.coerceAtLeast(0)
+            val lgBase = kotlin.math.log10(base)
+            val lg = if (n <= from) lgBase + n * kotlin.math.log10(g)
+                else lgBase + from * kotlin.math.log10(g) + (n - from) * kotlin.math.log10(soft)
+            val exact = if (n <= from) floor(base * g.pow(n)) else floor(base * g.pow(from) * soft.pow(n - from))
+            if (lg < COST_LOG_KNEE && exact.isFinite()) return exact
+            val atFrom = lgBase + from * kotlin.math.log10(g)
+            val knee = if (atFrom >= COST_LOG_KNEE) (COST_LOG_KNEE - lgBase) / kotlin.math.log10(g)
+                else from + (COST_LOG_KNEE - atFrom) / kotlin.math.log10(soft)
+            return floor(10.0.pow(COST_LOG_KNEE + COST_TAIL_DECADES * (1.0 - knee / n)))
+        }
+        const val COST_LOG_KNEE = 300.0
+        const val COST_TAIL_DECADES = 7.0
+
+        /** Workshop Fire Rate reaches this at L1000 (1000x the base 1 shot/s). Past L1000 it keeps growing (no cap). */
         const val MAX_WORKSHOP_FIRE_RATE = 1000.0
         /**
          * Fire Rate (shots/s) at total level [l]: the larger of the old linear ramp (1 + 0.039 l, so early levels
          * never get weaker) and a geometric ramp 1000^(l/1000), which is what takes it from 1/s to 1000/s.
          * L1 1.04, L100 4.9, L250 10.8, L500 31.6, L750 177.8, L1000 1000.
          */
-        fun fireRateAt(l: Int): Double = maxOf(1.0 + 0.039 * l, 1000.0.pow(l / 1000.0))
+        /** Level past which Fire Rate costs switch to the near-flat late growth (keeps costs finite forever). */
+        const val FIRE_RATE_LATE_COST_FROM = 11_000
+        const val FIRE_RATE_LATE_COST_GROWTH = 1.00000001
+        /** Slope of the geometric ramp 1000^(l/1000) at L1000, per level: ln(1000). */
+        val FIRE_RATE_TAIL_SLOPE = ln(1000.0)
+        /**
+         * Past L1000 (no max level): 1000 + 1000 ln(1000) ln(l/1000), a logarithmic continuation with the same
+         * value (1000) and slope (ln(1000) per level) at L1000, strictly increasing with diminishing per-level gains.
+         */
+        fun fireRateAt(l: Int): Double =
+            if (l > 1000) MAX_WORKSHOP_FIRE_RATE + 1000.0 * FIRE_RATE_TAIL_SLOPE * ln(l / 1000.0)
+            else maxOf(1.0 + 0.039 * l, 1000.0.pow(l / 1000.0))
         fun ofTab(t: WorkshopTab) = entries.filter { it.tab == t && !it.retired }
         fun orbCount(l: Int) = ((l + 9) / 10).coerceAtMost(4)
         fun freeUpgradeFor(t: WorkshopTab) = when (t) {

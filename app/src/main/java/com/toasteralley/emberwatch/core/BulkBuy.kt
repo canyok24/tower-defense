@@ -82,6 +82,48 @@ object BulkBuy {
         return q.levels
     }
 
+    /**
+     * Workshop tile-grid quote (1.3.43): what the selected buy amount costs, shown on the tile whether or not it is
+     * affordable. x1..x100 are the full block (cut only by the cap); Max is as many levels as the balance funds, or
+     * the next single level when none is affordable. [NONE] when the line is at its cap.
+     */
+    fun gridQuote(from: Int, cap: Int, budget: Double, tier: BulkTier, costAt: (Int) -> Double): Quote {
+        val room = cap.toLong() - from.toLong()
+        if (room <= 0) return Quote.NONE
+        if (tier == BulkTier.MAX) {
+            val q = quote(from, cap, budget, tier, costAt)
+            if (q.any) return q
+            val c = costAt(from)
+            return Quote(1, if (c.isNaN() || c < 0.0) Double.POSITIVE_INFINITY else c)
+        }
+        val n = minOf(tier.count.toLong(), room, MAX_STEPS.toLong()).toInt()
+        var total = 0.0
+        for (i in 0 until n) {
+            val c = costAt(from + i)
+            total += if (c.isNaN() || c < 0.0) Double.POSITIVE_INFINITY else c
+        }
+        return Quote(n, total)
+    }
+
+    /** True when [q] is a real block that [budget] can pay for in full. */
+    fun affordable(q: Quote, budget: Double): Boolean = q.any && q.cost.isFinite() && q.cost <= budget
+
+    fun workshopGridQuote(u: Upgrade, save: SaveData, tier: BulkTier): Quote {
+        if (u.retired) return Quote.NONE
+        return gridQuote(save.level(u), WorkshopLabs.effectiveMax(u, save), save.ember, tier) { u.emberCost(it) }
+    }
+
+    /** Tile-grid buy: the whole shown block or nothing (Max = what the balance funds). Returns levels bought. */
+    fun buyWorkshopGrid(u: Upgrade, save: SaveData, tier: BulkTier): Int {
+        val q = workshopGridQuote(u, save, tier)
+        if (!affordable(q, save.ember)) return 0
+        save.ember -= q.cost
+        save.workshop[u.name] = save.level(u) + q.levels
+        save.lifetime.spendEmber(EmberSpend.WORKSHOP, q.cost, u)
+        save.lifetime.workshopLevelsBought[u.tab.ordinal] += q.levels
+        return q.levels
+    }
+
     // ---- Ultimate Weapon stats (Mithril) ----
     fun ultimateQuote(save: SaveData, u: Ultimate, stat: Int, tier: BulkTier): Quote {
         if (!Ultimates.isUnlocked(save, u)) return Quote.NONE

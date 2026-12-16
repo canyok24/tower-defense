@@ -24,9 +24,9 @@ class MasteryTest {
     }
 
     @Test fun categoriesAndNaming() {
-        assertEquals(listOf("Damage Mastery", "Fire Rate Mastery", "Crit Chance Mastery", "Crit Factor Mastery", "Super Crit Mastery"),
+        assertEquals(listOf("Strike Mastery", "Fire Rate Mastery", "Crit Chance Mastery", "Crit Factor Mastery", "Super Crit Mastery"),
             Mastery.of(ResearchCategory.ASSAULT).map { it.label })
-        assertEquals(listOf("Hull Integrity Mastery", "Core Repair Mastery", "Barrier Mastery", "Plating Mastery"),
+        assertEquals(listOf("Hull Integrity Mastery", "Core Repair Mastery", "Barrier Mastery", "Absolute Defense Mastery"),
             Mastery.of(ResearchCategory.SHIELD).map { it.label })
         assertEquals(listOf("Ember Gain Mastery", "Tribute Mastery", "Interest Per Wave Mastery", "Enemy Degrade Mastery"),
             Mastery.of(ResearchCategory.LEDGER).map { it.label })

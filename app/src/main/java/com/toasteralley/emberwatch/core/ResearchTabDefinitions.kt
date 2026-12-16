@@ -27,8 +27,8 @@ enum class Mastery(
     val baseHours: Double, val hoursGrowth: Double,
 ) {
     // ---------------------------------------------------------------- Assault Research
-    DAMAGE_MASTERY(ResearchCategory.ASSAULT, "Damage Mastery",
-        "+2% to how much each Damage level adds (per mastery level)", 50, 0.02, 1e15, 1.45, 4.0, 1.10),
+    DAMAGE_MASTERY(ResearchCategory.ASSAULT, "Strike Mastery",
+        "+2% to how much each Strike level adds (per mastery level)", 50, 0.02, 1e15, 1.45, 4.0, 1.10),
     ATTACK_SPEED_MASTERY(ResearchCategory.ASSAULT, "Fire Rate Mastery",
         "+1% fire rate per level (tower ceiling 60/s still applies)", 30, 0.01, 8e14, 1.45, 4.0, 1.12),
     CRIT_CHANCE_MASTERY(ResearchCategory.ASSAULT, "Crit Chance Mastery",
@@ -45,8 +45,8 @@ enum class Mastery(
         "+2% Core Repair per level (2.8% max health/s ceiling still applies)", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
     BARRIER_MASTERY(ResearchCategory.SHIELD, "Barrier Mastery",
         "+0.2% Barrier per level, past the 75% workshop cap (hard cap 90%)", 25, 0.002, 1e15, 1.50, 6.0, 1.12),
-    PLATING_MASTERY(ResearchCategory.SHIELD, "Plating Mastery",
-        "+2% Plating per level", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
+    PLATING_MASTERY(ResearchCategory.SHIELD, "Absolute Defense Mastery",
+        "+2% Absolute Defense per level", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
 
     // ---------------------------------------------------------------- Ledger Research
     BOUNTY_GAIN_MASTERY(ResearchCategory.LEDGER, "Ember Gain Mastery",

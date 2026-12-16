@@ -20,7 +20,7 @@ class SimulationTest {
         val e = run(SaveData(), buy = true)
         println("fresh tower: wave ${e.wave}, bounty ${e.runEmber}, kills ${e.kills}")
         assertTrue(e.gameOver)
-        assertTrue(e.wave in 3..40)
+        assertTrue("fresh wave ${e.wave}", e.wave in 3..140)   // Damage + health curve rewrites combined: early Damage grows ~+1.5/level and Hull grows faster, fresh tower reaches ~104
         assertTrue(e.runEmber > 20)
     }
 

@@ -6,52 +6,113 @@ import org.junit.Test
 
 class WorkshopCurveTest {
 
-    private fun closedUnscaledDamage(l: Int) = 10.0 * (1 + 0.25 * l) * kotlin.math.exp(kotlin.math.ln(1.012) * l / (1 + l / 529.0))
-    private fun closedDamage(l: Int) = closedUnscaledDamage(l) / Upgrade.damageScaleDivisor(l)
-    private fun closedHull(l: Int) = 200.0 * (1 + 0.25 * l) * kotlin.math.exp(kotlin.math.ln(1.012) * l / (1 + l / 680.0))
-
-    @Test fun damageDivisorIsASingleConstantBlendedInByLevel1000() {
-        assertEquals(200.0, Upgrade.DAMAGE_SCALE_DIVISOR, 0.0)
-        assertEquals(1_000, Upgrade.DAMAGE_DIVISOR_BLEND_LEVEL)
-        assertEquals(1.0, Upgrade.damageScaleDivisor(0), 0.0)
-        assertEquals(Upgrade.DAMAGE_SCALE_DIVISOR, Upgrade.damageScaleDivisor(1_000), 0.0)
-        assertEquals(Upgrade.DAMAGE_SCALE_DIVISOR, Upgrade.damageScaleDivisor(10_000), 0.0)
-        assertEquals(Upgrade.DAMAGE_SCALE_DIVISOR, Upgrade.damageScaleDivisor(11_000), 0.0)
-        // A later retune to 275 is one constant; L0 must stay 10 so a stage 1 wave-1 mob (6 health) is still one shot.
-        assertEquals(10.0, Upgrade.DAMAGE.value(0), 0.0)
-        assertTrue(Upgrade.DAMAGE.value(0) >= 1.0 && Upgrade.DAMAGE.value(10) >= 1.0)
+    /** D(L) = 10 + 1.5 (L - 1) + W ((L - 1) / 9999)^4 for L >= 1, D(0) = 8.5. */
+    private fun closedDamage(l: Int): Double {
+        if (l <= 0) return 8.5
+        val x = (l - 1).toDouble()
+        return 10.0 + 1.5 * x + (1e10 - 10.0 - 1.5 * 9999) * Math.pow(x / 9999.0, 4.0)
     }
 
-    @Test fun damageUsesTheBentCurveDividedByTheBlendedDivisor() {
+    private fun closedHull(l: Int) = if (l == 0) 200.0 else if (l == 10_000) 120e9 else
+        120e9 * Math.pow((1 + 0.08101150350823116 * l) / (1 + 0.08101150350823116 * 10_000), 3.017498264881374)
+
+    @Test fun damageAnchorsAreExactAtLevelOneAndTenThousand() {
+        assertEquals(10.0, Upgrade.DAMAGE.value(1), 0.0)
+        assertEquals(8.5, Upgrade.DAMAGE.value(0), 0.0)
+        assertEquals(1e10, Upgrade.DAMAGE.value(10_000), 1e10 * 1e-12)
+        assertEquals(10_000_000_000.0, Math.round(Upgrade.DAMAGE.value(10_000)).toDouble(), 0.0)
+    }
+
+    @Test fun earlyDamageLevelsGainBetweenOneAndTwoPerLevel() {
+        for (l in 1..20) {
+            val gain = Upgrade.DAMAGE.value(l + 1) - Upgrade.DAMAGE.value(l)
+            assertTrue("L$l -> L${l + 1} gain $gain", gain >= 1.0 && gain <= 2.0)
+        }
+        // Lv 0 -> Lv 1 is the same early step.
+        assertEquals(1.5, Upgrade.DAMAGE.value(1) - Upgrade.DAMAGE.value(0), 1e-12)
+    }
+
+    @Test fun damageUsesTheLinearPlusQuarticCurveAtEveryLevel() {
         for (l in 0..10_000) assertEquals("L$l", closedDamage(l), Upgrade.DAMAGE.value(l), closedDamage(l) * 1e-12)
-        assertEquals(closedUnscaledDamage(100), Upgrade.workshopDamageUnscaled(100), closedUnscaledDamage(100) * 1e-12)
-        assertEquals(10.0, Upgrade.DAMAGE.value(0), 0.0)
-        assertEquals(closedDamage(1), Upgrade.DAMAGE.value(1), 1e-12)
-        assertEquals(13.1, Upgrade.DAMAGE.value(10), 0.2)
-        assertEquals(33.9, Upgrade.DAMAGE.value(100), 0.2)
-        assertEquals(778.0, Upgrade.DAMAGE.value(1_000), 2.0)
-        // Hull is not divided: still the 1.3.24 curve, ~20x the *unscaled* early Damage at L0 (200 vs 10).
+        assertEquals(closedDamage(100), Upgrade.DAMAGE.value(100), 1e-9)
+        assertEquals(254.6, Upgrade.DAMAGE.value(100), 0.1)
+        assertEquals(997_911.5, Upgrade.DAMAGE.value(1_000), 1.0)
+        assertEquals(624_756_583.3, Upgrade.DAMAGE.value(5_000), 1.0)
+        // Hull is untouched: still the 1.3.24 curve, 200 at L0.
         assertEquals(200.0, Upgrade.HULL_INTEGRITY.value(0), 0.0)
     }
 
-    @Test fun hullUsesTheBentCurveAtEveryLevel() {
+    @Test fun damageIsStrictlyIncreasingToTenThousandAndBeyond() {
+        var prev = -1.0
+        for (l in 0..10_000) {
+            val d = Upgrade.DAMAGE.value(l)
+            assertTrue("damage L$l $d", d.isFinite() && d > prev); prev = d
+        }
+    }
+
+    @Test fun damageKeepsGrowingPastTenThousandWithNoCap() {
+        val d = Upgrade.DAMAGE
+        val at10k = d.value(10_000)
+        assertTrue(d.value(15_000) > 1e10)
+        assertTrue(d.value(20_000) > d.value(15_000))
+        assertTrue(d.value(20_000) > at10k)
+        var prev = at10k
+        var prevRel = Double.MAX_VALUE
+        for (l in 10_001..200_000) {
+            val v = WorkshopLabs.extendedValue(Upgrade.DAMAGE, l)
+            assertTrue("L$l $v", v.isFinite() && v > prev)
+            val rel = v / prev - 1.0
+            assertTrue("relative growth diminishes at L$l", rel < prevRel)
+            prevRel = rel; prev = v
+        }
+        // Same polynomial continues smoothly: no jump in the per-level gain across L10,000.
+        val before = d.value(10_000) - d.value(9_999)
+        val after = d.value(10_001) - d.value(10_000)
+        assertEquals(before, after, before * 1e-3)
+        assertTrue(d.value(Int.MAX_VALUE).isFinite())
+        assertEquals(WorkshopLabs.DAMAGE_NO_CAP, WorkshopLabs.effectiveMax(Upgrade.DAMAGE, SaveData()))
+    }
+
+    @Test fun damageCostsStayFiniteAndIncreasePastTenThousand() {
+        val d = Upgrade.DAMAGE
+        // Unchanged up to L10,000.
+        assertEquals(kotlin.math.floor(25 * Math.pow(1.14, 1000.0)), d.emberCost(1000), 0.0)
+        var pe = d.emberCost(10_000); var pc = d.cashCost(10_000)
+        for (l in 10_001..60_000) {
+            val e = d.emberCost(l); val c = d.cashCost(l)
+            assertTrue("ember L$l $e", e.isFinite() && e >= pe); pe = e
+            assertTrue("cash L$l $c", c.isFinite() && c >= pc); pc = c
+        }
+        for (l in listOf(100_000, 1_000_000, 100_000_000, Int.MAX_VALUE)) {
+            assertTrue("ember L$l", d.emberCost(l).isFinite() && d.emberCost(l) >= d.emberCost(10_000))
+            assertTrue("cash L$l", d.cashCost(l).isFinite() && d.cashCost(l) >= d.cashCost(10_000))
+        }
+    }
+
+    @Test fun damageLevelsPastTenThousandSurviveASaveReload() {
+        val s = SaveData().apply { workshop[Upgrade.DAMAGE.name] = 25_000; workshop[Upgrade.RANGE.name] = 5_000 }
+        SaveMigrations.clampWorkshop(s)
+        assertEquals(25_000, s.level(Upgrade.DAMAGE))
+        assertEquals(Upgrade.RANGE.maxLevel, s.level(Upgrade.RANGE))
+    }
+
+    @Test fun hullUsesThePowerCurveAtEveryLevel() {
         val u = Upgrade.HULL_INTEGRITY
         assertEquals(200.0, u.value(0), 0.0)
         for (l in 0..10_000) assertEquals("L$l", closedHull(l), u.value(l), closedHull(l) * 1e-12)
-        assertEquals(1.471e4, u.value(100), 10.0)
-        assertEquals(6.274e6, u.value(1_000), 1e4)
+        assertEquals(1.567e5, u.value(100), 100.0)
+        assertEquals(1.1916e8, u.value(1_000), 1e5)
     }
 
-    @Test fun workshopMaxIsAboutFiftyThousandDamageAndOneBillionHealth() {
+    @Test fun workshopDamageIsTenBillionAndHealthIs120BillionAtTenThousand() {
         val d = Upgrade.DAMAGE.value(10_000); val h = Upgrade.HULL_INTEGRITY.value(10_000)
-        assertTrue("damage cap $d", d > 4.9e4 && d < 5.2e4)
-        assertEquals(Upgrade.workshopDamageUnscaled(10_000) / Upgrade.DAMAGE_SCALE_DIVISOR, d, d * 1e-12)
-        assertTrue("hull cap $h (unchanged)", h > 0.95e9 && h < 1.05e9)
+        assertEquals(1e10, d, 1e10 * 1e-12)
+        assertEquals("hull at L10,000", 120_000_000_000.0, h, 0.0)
     }
 
     @Test fun bothCurvesAreMonotonicAndFiniteThroughTheCap() {
         var pd = 0.0; var ph = 0.0
-        for (l in 0..11_000) {
+        for (l in 0..20_000) {
             val d = WorkshopLabs.extendedValue(Upgrade.DAMAGE, l); val h = WorkshopLabs.extendedValue(Upgrade.HULL_INTEGRITY, l)
             assertTrue("damage L$l $d", d.isFinite() && d > pd); pd = d
             assertTrue("hull L$l $h", h.isFinite() && h > ph); ph = h
@@ -59,13 +120,24 @@ class WorkshopCurveTest {
         assertTrue(NumberFormat.compact(Upgrade.DAMAGE.value(10_000)).let { it.isNotEmpty() && "inf" !in it })
     }
 
+    @Test fun damageExtensionKeepsGrowingOnTheSameCurve() {
+        val cap = Upgrade.DAMAGE.value(10_000)
+        assertTrue(WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000) > cap)
+        assertEquals(closedDamage(11_000), WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000), closedDamage(11_000) * 1e-12)
+    }
+
     @Test fun extensionResearchDoublesTheWorkshopMax() {
-        for (u in listOf(Upgrade.DAMAGE, Upgrade.HULL_INTEGRITY, Upgrade.PLATING)) {
+        // Damage and Hull Integrity no longer use the x2 extension step: their own curves continue smoothly instead.
+        for (u in listOf(Upgrade.PLATING)) {
             val cap = u.value(10_000)
             assertEquals(u.name, 10_000 + WorkshopLabs.extraLevels(u, WorkshopLabs.lineLevels(u)), 11_000)
             assertEquals(u.name, 2.0 * cap, WorkshopLabs.extendedValue(u, 11_000), cap * 1e-9)
             assertTrue(WorkshopLabs.extendedValue(u, 10_500) > cap && WorkshopLabs.extendedValue(u, 10_500) < 2 * cap)
         }
+        val h = Upgrade.HULL_INTEGRITY
+        assertTrue(h.value(10_500) > h.value(10_000) && h.value(11_000) > h.value(10_500))
+        assertTrue("hull L11,000 continues below x2", h.value(11_000) < 2 * h.value(10_000))
+        assertEquals(h.value(11_000), WorkshopLabs.extendedValue(h, 11_000), 0.0)
     }
 
     @Test fun platingIsSmoothAndReachesTenBillionAtTheCap() {

@@ -1,0 +1,509 @@
+package com.toasteralley.emberwatch.ui
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.toasteralley.emberwatch.core.BonusSource
+import com.toasteralley.emberwatch.core.HubBonusBreakdown
+import com.toasteralley.emberwatch.core.HubSidebarState
+import com.toasteralley.emberwatch.core.Palette
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/** Ember-shaded segment colours for the bonus bar, all warm (no purple / blue). */
+private val SEGMENT_COLORS = intArrayOf(
+    0xFFFF7A1A.toInt(), 0xFFF6E7CC.toInt(), 0xFFC9540C.toInt(), 0xFFD8A55E.toInt(),
+    0xFFFFA552.toInt(), 0xFF8E4A1C.toInt(), 0xFFB9A98A.toInt(),
+)
+
+// =====================================================================  Sidebar glyphs
+enum class HubGlyph { GEAR, TROPHY, MAIL, PALETTE, MENU }
+
+/** Draws one crisp outlined hub icon in Ember / Cream strokes. */
+class HubGlyphView(context: Context, private val glyph: HubGlyph, private val color: Int = Palette.TEXT) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; this.color = color
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val path = Path()
+
+    override fun onDraw(c: Canvas) {
+        val s = min(width, height).toFloat()
+        if (s <= 0f) return
+        val cx = width / 2f; val cy = height / 2f
+        p.strokeWidth = s * 0.075f
+        p.color = color
+        path.reset()
+        when (glyph) {
+            HubGlyph.GEAR -> {
+                // Ring with eight radial teeth.
+                c.drawCircle(cx, cy, s * 0.27f, p)
+                c.drawCircle(cx, cy, s * 0.10f, p)
+                val tw = p.strokeWidth
+                p.strokeWidth = s * 0.11f
+                for (i in 0 until 8) {
+                    val t = (Math.PI * i / 4).toFloat()
+                    c.drawLine(cx + cos(t) * s * 0.28f, cy + sin(t) * s * 0.28f, cx + cos(t) * s * 0.41f, cy + sin(t) * s * 0.41f, p)
+                }
+                p.strokeWidth = tw
+            }
+            HubGlyph.TROPHY -> {
+                val w = s * 0.46f; val top = cy - s * 0.38f; val bot = cy + s * 0.06f
+                path.moveTo(cx - w / 2, top); path.lineTo(cx + w / 2, top)
+                path.cubicTo(cx + w / 2, bot, cx + w * 0.2f, bot + s * 0.1f, cx, bot + s * 0.1f)
+                path.cubicTo(cx - w * 0.2f, bot + s * 0.1f, cx - w / 2, bot, cx - w / 2, top)
+                c.drawPath(path, p)
+                // handles
+                c.drawArc(RectF(cx - w / 2 - s * 0.16f, top + s * 0.02f, cx - w / 2 + s * 0.06f, top + s * 0.26f), 90f, 180f, false, p)
+                c.drawArc(RectF(cx + w / 2 - s * 0.06f, top + s * 0.02f, cx + w / 2 + s * 0.16f, top + s * 0.26f), 270f, 180f, false, p)
+                c.drawLine(cx, bot + s * 0.1f, cx, cy + s * 0.3f, p)
+                c.drawLine(cx - s * 0.2f, cy + s * 0.36f, cx + s * 0.2f, cy + s * 0.36f, p)
+                c.drawLine(cx - s * 0.12f, cy + s * 0.3f, cx + s * 0.12f, cy + s * 0.3f, p)
+            }
+            HubGlyph.MAIL -> {
+                val l = cx - s * 0.4f; val r = cx + s * 0.4f; val t = cy - s * 0.28f; val b = cy + s * 0.28f
+                c.drawRoundRect(RectF(l, t, r, b), s * 0.06f, s * 0.06f, p)
+                path.moveTo(l + s * 0.03f, t + s * 0.04f); path.lineTo(cx, cy + s * 0.06f); path.lineTo(r - s * 0.03f, t + s * 0.04f)
+                c.drawPath(path, p)
+            }
+            HubGlyph.PALETTE -> {
+                val rect = RectF(cx - s * 0.42f, cy - s * 0.38f, cx + s * 0.42f, cy + s * 0.38f)
+                path.addArc(rect, 40f, 300f)
+                // thumb hole notch
+                path.cubicTo(cx + s * 0.1f, cy + s * 0.36f, cx + s * 0.02f, cy + s * 0.12f, cx + s * 0.2f, cy + s * 0.08f)
+                path.cubicTo(cx + s * 0.36f, cy + s * 0.04f, cx + s * 0.44f, cy + s * 0.2f, cx + s * 0.32f, cy + s * 0.27f)
+                c.drawPath(path, p)
+                fill.color = color
+                c.drawCircle(cx - s * 0.18f, cy - s * 0.14f, s * 0.055f, fill)
+                c.drawCircle(cx + s * 0.04f, cy - s * 0.24f, s * 0.055f, fill)
+                c.drawCircle(cx + s * 0.22f, cy - s * 0.1f, s * 0.055f, fill)
+                c.drawCircle(cx - s * 0.24f, cy + s * 0.1f, s * 0.055f, fill)
+            }
+            HubGlyph.MENU -> {
+                for (i in -1..1) c.drawLine(cx - s * 0.22f, cy + i * s * 0.18f, cx + s * 0.22f, cy + i * s * 0.18f, p)
+            }
+        }
+    }
+}
+
+// =====================================================================  Sliding sidebar
+/**
+ * Left-edge sliding sidebar for the hub. A narrow vertical gauge tab sits on the left edge; tapping it opens the
+ * panel, dragging it right pulls the panel out under the finger. The panel reveals its icon buttons top-down.
+ * On release the panel snaps open or closed (a fling wins). While open, a swipe left on the panel, a tap on the
+ * dimmed area outside, the tab, or Back closes it.
+ *
+ * Touches outside the tab pass through while closed, so the hub underneath stays usable.
+ * Tags: "hubSidebar", "hubSidebarTab", "hubSidebarPanel", "hubSidebarScrim", "sidebar:settings|leaderboards|mail|workshop".
+ */
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+class HubSidebar(
+    private val activity: Activity,
+    private val onSettings: () -> Unit,
+    private val onWorkshop: () -> Unit,
+    private val onPlaceholder: (title: String, body: String) -> Unit,
+) : FrameLayout(activity) {
+    val state = HubSidebarState()
+    private val panelWidth = activity.dp(PANEL_DP)
+    private val tabWidth = activity.dp(TAB_W_DP)
+    private val tabHeight = activity.dp(TAB_H_DP)
+    private val touchSlop = ViewConfiguration.get(activity).scaledTouchSlop
+    private var animator: ValueAnimator? = null
+    private val icons = ArrayList<View>()
+
+    private val scrim = View(activity).apply {
+        tag = "hubSidebarScrim"; setBackgroundColor(0xB3000000.toInt()); alpha = 0f; visibility = View.GONE
+        setOnClickListener { close() }
+    }
+    private val panel = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL; tag = "hubSidebarPanel"
+        background = roundedBg(0xFF120B06.toInt(), Palette.EMBER, 0f, activity.dp(1.5f))
+        gravity = Gravity.CENTER_HORIZONTAL
+        isClickable = true
+    }
+    private val tab = SidebarTab(activity).apply {
+        tag = "hubSidebarTab"; contentDescription = "Menu"
+        isClickable = true; isFocusable = true
+        setOnClickListener { toggle() }
+    }
+
+    init {
+        tag = "hubSidebar"
+        clipChildren = false
+        addView(scrim, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panel.addView(activity.label("MENU", 11f, Palette.EMBER, bold = true).apply {
+            letterSpacing = 0.3f; gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = activity.dp(18); bottomMargin = activity.dp(10)
+        })
+        addIcon("settings", "Settings", HubGlyph.GEAR) { close(animated = false); onSettings() }
+        addIcon("leaderboards", "Leaderboards", HubGlyph.TROPHY) {
+            close(animated = false); onPlaceholder("Leaderboards", "Leaderboards are coming soon.")
+        }
+        addIcon("mail", "Mail", HubGlyph.MAIL) {
+            close(animated = false); onPlaceholder("Mail", "Your inbox is empty. Mail is coming soon.")
+        }
+        addIcon("workshop", "Workshop", HubGlyph.PALETTE) { close(animated = false); onWorkshop() }
+        addView(panel, LayoutParams(panelWidth, ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(tab, LayoutParams(tabWidth, tabHeight, Gravity.START or Gravity.CENTER_VERTICAL))
+        panel.setOnTouchListener(PanelSwipe())
+        tab.setOnTouchListener(TabDrag())
+        applyProgress()
+    }
+
+    private fun addIcon(key: String, label: String, glyph: HubGlyph, onClick: () -> Unit) {
+        val cell = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            tag = "sidebar:$key"; contentDescription = label
+            isClickable = true; isFocusable = true
+            background = roundedBg(0xFF1C100A.toInt(), Palette.LINE_SOFT, activity.dp(14).toFloat(), activity.dp(1.5f))
+            setPadding(0, activity.dp(10), 0, activity.dp(8))
+            addView(HubGlyphView(activity, glyph, Palette.TEXT), LinearLayout.LayoutParams(activity.dp(34), activity.dp(34)))
+            addView(activity.label(label, 10f, Palette.TEXT, bold = true).apply {
+                gravity = Gravity.CENTER; maxLines = 1
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(4) })
+            setOnClickListener { onClick() }
+        }
+        icons += cell
+        panel.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = activity.dp(12); rightMargin = activity.dp(12); topMargin = activity.dp(10)
+        })
+    }
+
+    /** Top inset so the MENU label clears the status bar. */
+    fun applyTopInset(top: Int) { panel.setPadding(0, top, 0, 0) }
+
+    val isOpen get() = state.targetOpen
+
+    fun open(animated: Boolean = true) = settleTo(true, animated)
+    fun close(animated: Boolean = true) = settleTo(false, animated)
+    fun toggle() = settleTo(!state.targetOpen, true)
+
+    private fun settleTo(open: Boolean, animated: Boolean) {
+        animator?.cancel()
+        if (open) state.open() else state.close()
+        val target = if (open) 1f else 0f
+        if (!animated) { state.setProgress(target); applyProgress(); return }
+        // state.open()/close() already set progress to the end; animate from where the panel visually is.
+        animateFrom(visualProgress, target)
+    }
+
+    private var visualProgress = 0f
+
+    private fun animateFrom(from: Float, to: Float) {
+        animator?.cancel()
+        if (abs(from - to) < 0.001f) { state.setProgress(to); applyProgress(); return }
+        animator = ValueAnimator.ofFloat(from, to).apply {
+            duration = (HubSidebarState.ANIM_MS * abs(to - from)).toLong().coerceAtLeast(90L)
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { state.setProgress(it.animatedValue as Float); applyProgress() }
+            start()
+        }
+    }
+
+    /** Preview helper: show the panel part-way through a slide. */
+    fun previewProgress(p: Float) { animator?.cancel(); state.setProgress(p); applyProgress() }
+
+    private fun applyProgress() {
+        val p = state.progress
+        visualProgress = p
+        panel.translationX = -panelWidth * (1f - p)
+        panel.visibility = if (p <= 0f) View.INVISIBLE else View.VISIBLE
+        tab.translationX = panelWidth * p
+        tab.openAmount = p
+        scrim.visibility = if (p <= 0f) View.GONE else View.VISIBLE
+        scrim.alpha = p
+        scrim.isClickable = p > 0f
+        icons.forEachIndexed { i, v ->
+            val r = state.iconReveal(i, icons.size)
+            v.alpha = r
+            v.translationY = -(1f - r) * activity.dp(22)
+        }
+        tab.contentDescription = if (state.targetOpen) "Close menu" else "Menu"
+    }
+
+    /** Shared drag bookkeeping for the tab and the open panel. */
+    private abstract inner class DragBase {
+        var downX = 0f; var downY = 0f; var lastX = 0f; var moved = false; var horizontal = false
+        var startProgress = 0f
+        var tracker: VelocityTracker? = null
+
+        fun down(e: MotionEvent) {
+            animator?.cancel()
+            downX = e.rawX; downY = e.rawY; lastX = e.rawX; moved = false; horizontal = false
+            startProgress = state.progress
+            tracker?.recycle(); tracker = VelocityTracker.obtain(); tracker?.addMovement(e)
+        }
+
+        /** Returns true once the gesture is recognised as a horizontal drag. */
+        fun move(e: MotionEvent): Boolean {
+            tracker?.addMovement(e)
+            val dx = e.rawX - downX; val dy = e.rawY - downY
+            if (!horizontal && abs(dx) > touchSlop && abs(dx) > abs(dy)) { horizontal = true; state.beginDrag() }
+            if (horizontal) {
+                state.dragBy(e.rawX - lastX, panelWidth.toFloat())
+                applyProgress()
+            }
+            lastX = e.rawX
+            moved = moved || abs(dx) > touchSlop || abs(dy) > touchSlop
+            return horizontal
+        }
+
+        fun velocity(): Float {
+            val t = tracker ?: return 0f
+            t.computeCurrentVelocity(1000)
+            return t.xVelocity
+        }
+    }
+
+    private inner class TabDrag : DragBase(), OnTouchListener {
+        override fun onTouch(v: View, e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { down(e); parent?.requestDisallowInterceptTouchEvent(true) }
+                MotionEvent.ACTION_MOVE -> move(e)
+                MotionEvent.ACTION_UP -> {
+                    if (horizontal) {
+                        val open = state.release(velocity())
+                        settleTo(open, true)
+                    } else if (!moved) v.performClick()
+                    tracker?.recycle(); tracker = null
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    if (horizontal) settleTo(state.release(0f), true)
+                    tracker?.recycle(); tracker = null
+                }
+            }
+            return true
+        }
+    }
+
+    private inner class PanelSwipe : DragBase(), OnTouchListener {
+        override fun onTouch(v: View, e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> down(e)
+                MotionEvent.ACTION_MOVE -> move(e)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (horizontal) settleTo(state.release(velocity()), true)
+                    tracker?.recycle(); tracker = null
+                }
+            }
+            // Let taps reach the icon buttons; drags are tracked here on the panel itself.
+            return horizontal && e.actionMasked != MotionEvent.ACTION_DOWN
+        }
+
+        // Intercept horizontal drags that start on an icon button so a swipe left closes the panel.
+        init {
+            panel.setOnHierarchyChangeListener(null)
+        }
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        // While the panel is open, catch a horizontal swipe anywhere on the panel (even starting on an icon).
+        if (state.progress > 0f && ev.actionMasked == MotionEvent.ACTION_MOVE) {
+            val onPanel = ev.x + panelWidth * (1f - state.progress) <= panelWidth + tabWidth
+            if (onPanel && panelIntercept.move(ev)) return true
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) panelIntercept.down(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (panelIntercept.horizontal) { settleTo(state.release(panelIntercept.velocity()), true); panelIntercept.horizontal = false; return true }
+        }
+        return super.onInterceptTouchEvent(ev)
+    }
+
+    /** Once a horizontal swipe on the open panel is intercepted, the rest of the gesture arrives here. */
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (panelIntercept.horizontal) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_MOVE -> panelIntercept.move(ev)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    settleTo(state.release(if (ev.actionMasked == MotionEvent.ACTION_UP) panelIntercept.velocity() else 0f), true)
+                    panelIntercept.horizontal = false
+                }
+            }
+            return true
+        }
+        return super.onTouchEvent(ev)
+    }
+
+    private val panelIntercept = object : DragBase() {}
+
+    /** Narrow vertical gauge on the left edge: ember outline, tick marks and a chevron that flips when open. */
+    private inner class SidebarTab(context: Context) : View(context) {
+        var openAmount = 0f
+            set(value) { field = value; invalidate() }
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+        private val path = Path()
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat()
+            val r = w * 0.55f
+            // body, flush with the left edge, rounded on the right
+            path.reset()
+            path.addRoundRect(RectF(-r, 0f, w - activity.dp(1), h), floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f), Path.Direction.CW)
+            p.style = Paint.Style.FILL; p.color = 0xFF1A0E06.toInt(); c.drawPath(path, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = activity.dp(1.5f).toFloat(); p.color = Palette.EMBER; c.drawPath(path, p)
+            // gauge ticks
+            p.strokeWidth = activity.dp(1.2f).toFloat(); p.color = Palette.LINE
+            val ticks = 7
+            for (i in 0 until ticks) {
+                val y = h * (0.12f + 0.76f * i / (ticks - 1))
+                val len = if (i % 3 == 0) w * 0.34f else w * 0.2f
+                if (y < h * 0.38f || y > h * 0.62f) c.drawLine(w * 0.12f, y, w * 0.12f + len, y, p)
+            }
+            // chevron: points right when closed, left when open
+            p.strokeWidth = activity.dp(2f).toFloat(); p.color = Palette.TEXT
+            val cx = w * 0.5f; val cy = h * 0.5f; val a = w * 0.2f
+            val dir = 1f - 2f * openAmount
+            path.reset()
+            path.moveTo(cx - a * dir, cy - a * 1.3f); path.lineTo(cx + a * dir, cy); path.lineTo(cx - a * dir, cy + a * 1.3f)
+            c.drawPath(path, p)
+        }
+    }
+
+    companion object {
+        const val PANEL_DP = 104
+        const val TAB_W_DP = 18
+        const val TAB_H_DP = 132
+    }
+}
+
+// =====================================================================  Bonus readout
+/**
+ * Hub Ember bonus readout: the total on the left of a ring gauge whose arc is split into one segment per real
+ * bonus source (sized by ln of its factor), with a compact two-column key of colour chips underneath.
+ * Not a stacked list. Tags: "hubBonus", "hubBonusTotal", "bonusSeg:<key>", "bonusKey:<key>".
+ */
+@SuppressLint("ViewConstructor")
+class HubBonusPanel(private val activity: Activity) : LinearLayout(activity) {
+    private var sources: List<BonusSource> = emptyList()
+    private val total = activity.label("", 22f, Palette.EMBER, bold = true).apply { tag = "hubBonusTotal"; gravity = Gravity.CENTER }
+    private val ring = Ring(activity)
+    private val key = LinearLayout(activity).apply { orientation = VERTICAL; tag = "hubBonusKey" }
+
+    init {
+        orientation = VERTICAL; tag = "hubBonus"
+        background = roundedBg(0xFF0E0A07.toInt(), Palette.LINE_SOFT, activity.dp(14).toFloat(), activity.dp(1.5f))
+        setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(10))
+        val top = LinearLayout(activity).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        top.addView(LinearLayout(activity).apply {
+            orientation = VERTICAL
+            addView(activity.label("EMBER BONUS", 11f, Palette.TEXT_DIM, bold = true).apply { letterSpacing = 0.22f })
+            addView(total)
+            addView(activity.label("all sources multiplied", 10f, Palette.TEXT_DIM))
+        }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(ring, LayoutParams(activity.dp(64), activity.dp(64)))
+        addView(top, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(key, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(6) })
+    }
+
+    fun bind(list: List<BonusSource>) {
+        sources = list
+        total.text = HubBonusBreakdown.format(HubBonusBreakdown.total(list))
+        ring.invalidate()
+        key.removeAllViews()
+        list.chunked(2).forEach { pair ->
+            val row = LinearLayout(activity).apply { orientation = HORIZONTAL }
+            pair.forEach { s ->
+                val idx = list.indexOf(s)
+                row.addView(LinearLayout(activity).apply {
+                    orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    tag = "bonusKey:" + s.key
+                    addView(View(activity).apply { background = roundedBg(SEGMENT_COLORS[idx % SEGMENT_COLORS.size], 0, activity.dp(2).toFloat(), 0) },
+                        LayoutParams(activity.dp(9), activity.dp(9)).apply { rightMargin = activity.dp(6) })
+                    addView(activity.label(s.label, 11f, Palette.TEXT_SOFT).apply { maxLines = 1 },
+                        LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    addView(activity.label(HubBonusBreakdown.format(s.factor), 11f, if (s.factor > 1.0001) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
+                        tag = "bonusSeg:" + s.key
+                    })
+                }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = activity.dp(8) })
+            }
+            if (pair.size == 1) row.addView(View(activity), LayoutParams(0, 1, 1f))
+            key.addView(row, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(2) })
+        }
+    }
+
+    private inner class Ring(context: Context) : View(context) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT }
+        private val rect = RectF()
+        override fun onDraw(c: Canvas) {
+            val sw = activity.dp(7).toFloat()
+            val pad = sw / 2 + activity.dp(2)
+            rect.set(pad, pad, width - pad, height - pad)
+            p.strokeWidth = sw; p.color = 0xFF2A221B.toInt()
+            c.drawArc(rect, 0f, 360f, false, p)
+            if (sources.isEmpty()) return
+            val shares = HubBonusBreakdown.shares(sources)
+            val gap = if (shares.count { it > 0 } > 1) 3f else 0f
+            var start = -90f
+            shares.forEachIndexed { i, sh ->
+                val sweep = (sh * 360.0).toFloat()
+                if (sweep > 0.01f) {
+                    p.color = SEGMENT_COLORS[i % SEGMENT_COLORS.size]
+                    c.drawArc(rect, start + gap / 2, (sweep - gap).coerceAtLeast(0.6f), false, p)
+                }
+                start += sweep
+            }
+            // inner tick marks, like a gauge
+            p.strokeWidth = activity.dp(1).toFloat(); p.color = Palette.LINE_SOFT
+            val cx = width / 2f; val cy = height / 2f; val r1 = rect.width() / 2 - sw * 0.9f; val r2 = r1 - activity.dp(3)
+            for (k in 0 until 12) {
+                val a = Math.toRadians(k * 30.0)
+                c.drawLine(cx + cos(a).toFloat() * r1, cy + sin(a).toFloat() * r1, cx + cos(a).toFloat() * r2, cy + sin(a).toFloat() * r2, p)
+            }
+        }
+    }
+}
+
+// =====================================================================  Placeholder sheet
+/** Simple "coming soon" sheet in the hub's own style for sidebar entries without a screen yet. */
+@SuppressLint("ViewConstructor")
+class HubNoticePanel(private val activity: Activity) : FrameLayout(activity) {
+    private val title = activity.label("", 20f, Palette.EMBER, bold = true)
+    private val body = activity.label("", 14f, Palette.TEXT)
+    val isOpen get() = visibility == View.VISIBLE
+
+    init {
+        tag = "hubNoticePanel"; visibility = View.GONE
+        setBackgroundColor(0xB3000000.toInt()); isClickable = true
+        setOnClickListener { close() }
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; tag = "hubNoticeCard"; isClickable = true
+            background = roundedBg(0xFF160D07.toInt(), Palette.EMBER, activity.dp(16).toFloat(), activity.dp(2))
+            setPadding(activity.dp(20), activity.dp(18), activity.dp(20), activity.dp(18))
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(title.apply { gravity = Gravity.CENTER; tag = "hubNoticeTitle" })
+            addView(body.apply { gravity = Gravity.CENTER; tag = "hubNoticeBody"; setPadding(0, activity.dp(8), 0, activity.dp(14)) })
+            addView(activity.emberButton("Close") { close() }.apply { tag = "hubNoticeClose" },
+                LinearLayout.LayoutParams(activity.dp(140), ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        addView(card, LayoutParams(activity.dp(300), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+    }
+
+    // The Close button is a Button; hide it with the sheet so the hub still has exactly one visible Button (Battle).
+    private val closeButton: View = findViewWithTag("hubNoticeClose")
+    init { closeButton.visibility = View.GONE }
+
+    fun open(t: String, b: String) { title.text = t; body.text = b; closeButton.visibility = View.VISIBLE; visibility = View.VISIBLE }
+    fun close() { visibility = View.GONE; closeButton.visibility = View.GONE }
+}
+
+@Suppress("unused")
+private val keepColorImport = Color.BLACK

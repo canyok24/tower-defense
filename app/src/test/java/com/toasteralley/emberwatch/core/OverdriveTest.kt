@@ -117,9 +117,10 @@ class OverdriveTest {
         assertEquals(Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth, o.effectiveRegen(), 1e-6)
         assertEquals(GameEngine.fieldCoverRange(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
         assertTrue(x.range > base.range)
-        // fire rate never beats the tower ceiling
+        // fire rate has no tower ceiling any more: Overdrive x100 on 1000/s gives 100,000/s
         val hi = fresh().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; research[ResearchProject.OD_FIRE_RATE.name] = 1000 }
-        assertEquals(TowerStats.MAX_FIRE_RATE, TowerStats.resolve(hi).fireRate, 1e-9)
+        assertEquals(1000.0 * Overdrive.mult(1000), TowerStats.resolve(hi).fireRate, 1e-6)
+        assertTrue(TowerStats.resolve(hi).fireRate > TowerStats.MAX_FIRE_RATE)
     }
 
     @Test fun addLevelsExtendsARunningBatchAndPaysUpFront() {

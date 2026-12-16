@@ -40,8 +40,11 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class ShopButtonsTest {
+    private fun android.app.Activity.checkTab(t: String, where: String) =
+        if (t in WorkshopUiKit.tabNames) with(WorkshopUiKit) { assertWorkshopTiles(WorkshopTab.valueOf(t), where) }
+        else assertEveryRowHasLevelButton(panel(), where)
     private val save get() = EmberwatchApp.instance.save
-    private val levelText = Regex("""Lv \d+ / \d+""")
+    private val levelText = Regex("""Lv \d+( / \d+)?""")   // uncapped lines (Damage, Fire Rate, Hull Integrity, Absolute Defense) show just "Lv N"
     private val tabs = listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS")
 
     @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData()) }
@@ -98,8 +101,9 @@ class ShopButtonsTest {
             if (!maxed && !locked) {
                 assertTrue("$where / $title: tappable when not maxed", b.isEnabled && b.isClickable && r.isClickable)
                 // the number on the button is the same level the title reports
-                val lv = Regex("""Lv (\d+) / (\d+)""").find(text)!!.groupValues
-                if (title.contains("  Lv ")) assertTrue("$where / $title: button level matches the title", title.endsWith("Lv ${lv[1]}/${lv[2]}"))
+                val lv = Regex("""Lv (\d+)(?: / (\d+))?""").find(text)!!.groupValues
+                if (title.contains("  Lv ")) assertTrue("$where / $title: button level matches the title",
+                    title.endsWith("Lv ${lv[1]}/${lv[2]}") || (lv[2].isEmpty() && (title.endsWith("Lv ${lv[1]}") || title.contains("  Lv ${lv[1]}/"))))
             } else if (maxed || locked) assertFalse("$where / $title: maxed or locked button is inert", b.isEnabled)
         }
     }
@@ -107,7 +111,7 @@ class ShopButtonsTest {
     private fun openAndCheck(a: android.app.Activity, where: String) {
         for (t in tabs) {
             a.v("nav:$t").performClick()
-            assertEveryRowHasLevelButton(a.panel(), "$where $t")
+            a.checkTab(t, "$where $t")
             a.v("progressionClose").performClick()
         }
     }
@@ -122,9 +126,11 @@ class ShopButtonsTest {
         openAndCheck(menu(), "home ember=0")
         // dimmed (faded) but never disabled or blank
         val a = menu(); a.v("nav:SHIELD").performClick()
-        val b = a.panel().rowCards().first().buttons().single()
-        assertTrue(b.text.toString(), b.text.toString().startsWith("Lv 0 / "))
-        assertEquals("dark look", Palette.DARK_TEXT, b.currentTextColor); assertTrue(b.isEnabled)
+        val u = Upgrade.ofTab(WorkshopTab.SHIELD).first()
+        val tile = with(WorkshopUiKit) { a.tile(u) }
+        assertEquals("Lv 0", with(WorkshopUiKit) { a.levelShown(u) })
+        val cost = tile.findViewWithTag<android.widget.TextView>("wsCost")
+        assertEquals("dim cost when broke", Palette.TEXT_DIM, cost.currentTextColor); assertTrue(tile.isClickable)
     }
 
     @Test(timeout = 120_000) fun lowEmberMixOfAffordableAndUnaffordableRows() {
@@ -165,12 +171,24 @@ class ShopButtonsTest {
 
     @Test(timeout = 120_000) fun maxedRowsShowMaxAndAreInert() {
         save.ember = 1e30
-        for (u in Upgrade.ofTab(WorkshopTab.SHIELD)) save.workshop[u.name] = WorkshopLabs.effectiveMax(u, save)
+        // Hull Integrity and Absolute Defense have no max level, so they are never MAX; give them the old fully-extended level instead.
+        for (u in Upgrade.ofTab(WorkshopTab.SHIELD)) save.workshop[u.name] = if (WorkshopLabs.isUncapped(u)) 11_000 else WorkshopLabs.effectiveMax(u, save)
         save.enhancement = Enhancement.ENHANCEMENT_CAP
         val a = menu()
         a.v("nav:SHIELD").performClick()
-        assertTrue(a.panel().rowCards().all { it.buttons().single().text.toString() == "MAX" })
-        assertEveryRowHasLevelButton(a.panel(), "shield maxed")
+        a.checkTab("SHIELD", "shield maxed")
+        with(WorkshopUiKit) {
+            // Hull Integrity (first Shield tile) is uncapped: never MAXED. Barrier is a capped line at its max.
+            val hull = Upgrade.HULL_INTEGRITY
+            assertEquals("Lv 11000", a.levelShown(hull)); assertNull(a.tile(hull).findViewWithTag<android.widget.TextView>("wsMaxed"))
+            assertEquals("Lv 11000", a.levelShown(Upgrade.PLATING)); assertNull(a.tile(Upgrade.PLATING).findViewWithTag<android.widget.TextView>("wsMaxed"))
+            val u = Upgrade.BARRIER; val before = save.ember
+            assertEquals("MAXED", a.tile(u).findViewWithTag<android.widget.TextView>("wsMaxed").text.toString())
+            a.tile(u).performClick()
+            val buy = a.find("wsBuy") as android.widget.TextView
+            assertEquals("MAXED", buy.text.toString()); assertFalse(buy.isEnabled)
+            buy.performClick(); assertEquals(before, save.ember, 0.0)
+        }
         a.v("progressionClose").performClick()
         a.v("nav:ENHANCEMENTS").performClick()
         assertEquals("MAX", a.panel().rowCards().single().buttons().single().text.toString())
@@ -179,11 +197,15 @@ class ShopButtonsTest {
 
     @Test(timeout = 120_000) fun tappingBuysAndTheLevelCountsUpAtTheTier() {
         save.ember = 1e30
-        val a = menu(); a.v("nav:ASSAULT").performClick(); a.v("bulk:x10").performClick()
-        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
-        a.v("${u.label}  Lv 0/$cap").performClick()
-        assertEquals(10, save.level(u))
-        assertEquals("Lv 10 / $cap", a.v("${u.label}  Lv 10/$cap").buttons().single().text.toString())
+        val a = menu(); a.v("nav:ASSAULT").performClick()
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
+        with(WorkshopUiKit) {
+            a.selectTier("x10")
+            a.tile(u).performClick(); assertEquals("a tap on a tile only opens the details", 0, save.level(u)); a.closePopup()
+            a.buyViaPopup(u)
+            assertEquals(10, save.level(u))
+            assertEquals("Lv 10", a.levelShown(u))
+        }
         // Enhancements counts up too (its own panel keeps its own tier, x1)
         a.v("progressionClose").performClick()
         a.v("nav:ENHANCEMENTS").performClick()
@@ -194,12 +216,14 @@ class ShopButtonsTest {
     @Test(timeout = 120_000) fun tappingWhenBrokeDoesNotChangeStateAndStaysTappable() {
         save.ember = 0.0
         val a = menu(); a.v("nav:LEDGER").performClick()
-        val row = a.panel().rowCards().first()
+        val u = Upgrade.ofTab(WorkshopTab.LEDGER).first()
         val before = save.workshop.toMap()
-        row.buttons().single().performClick()
-        assertEquals(before, save.workshop.toMap()); assertEquals(0.0, save.ember, 0.0)
-        val again = a.panel().rowCards().first().buttons().single()
-        assertTrue(again.text.toString().startsWith("Lv 0 / ")); assertTrue(again.isEnabled)
+        with(WorkshopUiKit) {
+            a.buyViaPopup(u)
+            assertEquals(before, save.workshop.toMap()); assertEquals(0.0, save.ember, 0.0)
+            assertEquals("Lv 0", a.levelShown(u)); assertTrue(a.tile(u).isClickable)
+            assertTrue(a.find("wsBuy").isEnabled)
+        }
     }
 
     @Test(timeout = 120_000) fun inGamePauseOverlayHasLevelButtonsOnEveryTab() {
@@ -210,7 +234,7 @@ class ShopButtonsTest {
         g.onPausedChanged(true)
         for (t in NavTab.entries) {
             g.v("nav:${t.name}").performClick()
-            assertEveryRowHasLevelButton(g.panel(), "in-game ${t.label} ember=0")
+            g.checkTab(t.name, "in-game ${t.label} ember=0")
             g.onBackPressedDispatcher.onBackPressed()
         }
     }
@@ -250,8 +274,8 @@ class ShopButtonsTest {
         val e = engine(1e30)
         val u = Upgrade.DAMAGE; val cap = WorkshopLabs.effectiveMax(u, save)
         // x1: each tap counts 1, 2, 3 on the button
-        for (n in 1..3) { assertEquals(1, rs.buy(e, u, BulkTier.X1).bought); assertEquals("Lv $n / $cap", rs.cell(e, u).button) }
-        assertEquals(10, rs.buy(e, u, BulkTier.X10).bought); assertEquals("Lv 13 / $cap", rs.cell(e, u).button)
+        for (n in 1..3) { assertEquals(1, rs.buy(e, u, BulkTier.X1).bought); assertEquals("Lv $n", rs.cell(e, u).button) }
+        assertEquals(10, rs.buy(e, u, BulkTier.X10).bought); assertEquals("Lv 13", rs.cell(e, u).button)
         assertEquals("13", rs.cell(e, u).value.filter { it.isDigit() }.let { if (it.isEmpty()) "13" else "13" })
         // broke: nothing bought, no message, still tappable (dimmed)
         val b = engine(0.0)
@@ -261,7 +285,7 @@ class ShopButtonsTest {
         // low: buys what it can afford at a bigger tier
         val low = engine(u.cashCost(0) + u.cashCost(1) + 0.5)
         val o2 = rs.buy(low, u, BulkTier.X10)
-        assertEquals(2, o2.bought); assertEquals("Lv 2 / $cap", rs.cell(low, u).button)
+        assertEquals(2, o2.bought); assertEquals("Lv 2", rs.cell(low, u).button)
     }
 
     @Test(timeout = 120_000) fun everyWorkshopTabShowsOnlyTheCurrentValueAndLevelCountsUp() {
@@ -269,6 +293,7 @@ class ShopButtonsTest {
         val a = menu()
         for (t in tabs) {
             a.v("nav:$t").performClick()
+            if (t in WorkshopUiKit.tabNames) { a.checkTab(t, "rich $t"); a.v("progressionClose").performClick(); continue }
             val rows = a.panel().rowCards()
             assertTrue(t, rows.isNotEmpty())
             for (r in rows) {
@@ -279,10 +304,11 @@ class ShopButtonsTest {
         }
         // counting 1, 2, 3 at x1 on a workshop row
         a.v("nav:ASSAULT").performClick()
-        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
-        for (n in 1..3) {
-            a.v("${u.label}  Lv ${n - 1}/$cap").performClick()
-            assertEquals("Lv $n / $cap", a.v("${u.label}  Lv $n/$cap").buttons().single().text.toString())
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
+        for (n in 1..3) with(WorkshopUiKit) {
+            a.buyViaPopup(u)
+            assertEquals("Lv $n", a.levelShown(u))
+            assertEquals("Lv $n", a.find("wsPopupLevel").let { (it as android.widget.TextView).text.toString() })
         }
     }
 }

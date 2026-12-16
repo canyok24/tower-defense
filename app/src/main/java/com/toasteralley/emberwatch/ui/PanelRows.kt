@@ -102,29 +102,16 @@ fun Context.bulkSelector(selected: BulkTier, onSelect: (BulkTier) -> Unit): Line
         }
     }
 
-/** Permanent Workshop rows for one tab. Shared by [WorkshopActivity] and the Home-screen / in-run pop-up panel. */
+/**
+ * Permanent Workshop upgrades for one tab (1.3.43): the two-column tile grid ([WorkshopGridUi]) with tap-for-details
+ * pop-ups ([WorkshopPopup]); the pop-up's BUY button buys at the panel's buy amount. Shared by [WorkshopActivity] and
+ * the Home-screen / in-run pop-up panel. [afterBuy] persists and rebuilds the host; [onHoldStep] refreshes its header.
+ */
 object WorkshopRows {
     fun panelOf(t: WorkshopTab) = when (t) { WorkshopTab.ASSAULT -> BulkPanel.ASSAULT; WorkshopTab.SHIELD -> BulkPanel.SHIELD; WorkshopTab.LEDGER -> BulkPanel.LEDGER }
 
-    fun build(t: WorkshopTab, out: RowSink) {
-        val app = EmberwatchApp.instance
-        val save = app.save
-        val tier = save.bulkTier(panelOf(t))
-        for (u in Upgrade.ofTab(t)) {
-            fun spec(): RowSpec {
-                val lvl = save.level(u)
-                val cap = WorkshopLabs.effectiveMax(u, save)
-                val q = BulkBuy.workshopQuote(u, save, app.bypassGates, tier)
-                // Name + current value + Lv N / max. The title still carries "Lv n/cap" as the view tag (stripped from the shown name).
-                return RowSpec("${u.label}  Lv $lvl/$cap", u.formatEnhanced(lvl, Enhancement.multiplier(save), showBase = false),
-                    levelLabel(lvl, cap), lvl < cap, dim = !q.any)
-            }
-            val hold = shopHold("Ember", ::spec, { save.level(u) >= WorkshopLabs.effectiveMax(u, save) },
-                { BulkBuy.workshopQuote(u, save, app.bypassGates, tier).any }) { BulkBuy.buyWorkshop(u, save, app.bypassGates, tier) }
-            out.row(spec(), hold) {
-                if (!BulkBuy.workshopQuote(u, save, app.bypassGates, tier).any) notEnough("Ember") else BulkBuy.buyWorkshop(u, save, app.bypassGates, tier)
-            }
-        }
+    fun build(t: WorkshopTab, out: RowSink, activity: Activity, onHoldStep: () -> Unit, afterBuy: () -> Unit) {
+        out.custom(WorkshopGridUi.grid(activity, t, onHoldStep, afterBuy))
     }
 }
 

@@ -56,7 +56,7 @@ data class TowerStats(
         /** Range Overdrive stops growing here: the field's diagonal is about 2.3, so this already covers all of it. */
         const val MAX_RANGE = 4.0
         const val RAPID_FIRE_SECONDS = 2f
-        /** Tower fire-rate ceiling after research and Fire Rate extensions (workshop alone reaches 1000/s). */
+        /** Former tower fire-rate ceiling (1500/s); no longer applied, Fire Rate has no cap. Kept for reference. */
         const val MAX_FIRE_RATE = 1500.0
         /**
          * 1.3.24 crit tuning (Emberforge no longer scales crit factors). Fully researched:
@@ -143,7 +143,7 @@ data class TowerStats(
                 damage = dmg,
                 defense = chance(v(Upgrade.BARRIER) * od(ResearchProject.OD_BARRIER) + m(Mastery.BARRIER_MASTERY), EnhancementCaps.BARRIER),
                 defenseAbs = mag(v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY))),
-                fireRate = fireRate.coerceAtMost(MAX_FIRE_RATE),
+                fireRate = fireRate,   // no tower fire-rate ceiling: Fire Rate upgrades forever
                 critChance = mag(rawCritChance),
                 critFactor = rawCritFactor.coerceIn(1.0, MAX_CRIT_FACTOR),
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance),

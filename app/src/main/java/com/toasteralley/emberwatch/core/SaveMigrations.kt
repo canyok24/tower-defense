@@ -171,7 +171,11 @@ object SaveMigrations {
     fun clampWorkshop(save: SaveData): SaveData {
         for (key in save.workshop.keys.toList()) {
             val u = Upgrade.entries.firstOrNull { it.name == key }
-            if (u == null) save.workshop.remove(key) else save.workshop[key] = save.workshop[key]!!.coerceIn(0, u.maxLevel)
+            if (u == null) save.workshop.remove(key) else save.workshop[key] = when {
+                u.uncapped -> save.workshop[key]!!.coerceIn(0, Upgrade.UNCAPPED_LEVEL_CEILING)
+                WorkshopLabs.isUncapped(u) -> save.workshop[key]!!.coerceAtLeast(0)
+                else -> save.workshop[key]!!.coerceIn(0, u.maxLevel)
+            }
         }
         return save
     }

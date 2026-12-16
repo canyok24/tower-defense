@@ -37,6 +37,17 @@ class WorkshopLabsTest {
     @Test fun researchRaisesEffectiveCapAndValuePastWorkshopMax() {
         val s = SaveData()
         for (u in Upgrade.entries) {
+            if (WorkshopLabs.isUncapped(u)) {
+                // Damage, Hull Integrity, Fire Rate and Absolute Defense have no max level.
+                assertEquals("${u.name} has no max level", if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
+                if (u != Upgrade.ATTACK_SPEED) {
+                    s.research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+                    assertEquals(if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
+                    assertTrue(WorkshopLabs.extendedValue(u, 20_000) > WorkshopLabs.extendedValue(u, 11_000))
+                    s.research.remove(WorkshopLabs.project(u).name)
+                }
+                continue
+            }
             assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
             s.research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
@@ -45,8 +56,10 @@ class WorkshopLabsTest {
                 s.research.remove(WorkshopLabs.project(u).name)
                 continue
             }
+            if (u.uncapped) { assertEquals("${u.name} has no level cap", Upgrade.UNCAPPED_LEVEL_CEILING, cap); continue }
             assertTrue("${u.name} cap $cap vs ${u.maxLevel}", cap > u.maxLevel)
-            assertEquals(u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u), cap)
+            if (u == Upgrade.DAMAGE) assertEquals("Damage has no max level", WorkshopLabs.DAMAGE_NO_CAP, cap)
+            else assertEquals(u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u), cap)
             val atBase = WorkshopLabs.extendedValue(u, u.maxLevel)
             val past = WorkshopLabs.extendedValue(u, cap)
             assertTrue("${u.name} base value finite", atBase.isFinite())

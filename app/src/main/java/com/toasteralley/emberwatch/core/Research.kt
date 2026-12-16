@@ -61,21 +61,21 @@ enum class ResearchProject(
         "Your garrison keeps fighting while you are away: the run no longer pauses when you leave the app. Level 1 allows 30 min away; level 5 has no limit.", 5, BackgroundPlay.GATE_WAVE),
     /** 1 level: every Watchfire covers the whole field. Requires wave 80 and all 4 Watchfires. */
     WATCHFIRE_CONVERGENCE("Watchfire Convergence",
-        "Every Watchfire covers the entire field. Four lights at max Damage then multiply every enemy by 5 × 5 × 5 × 5 = 625.", 1, 80),
+        "Every Watchfire covers the entire field. Four lights at max Strike then multiply every enemy by 5 × 5 × 5 × 5 = 625.", 1, 80),
     /** 150 levels (Core): shortens every wave; level 150 is a capstone that takes a further 2 s off. See [WaveTempo]. */
     WAVE_TEMPO("Wave Tempo",
         "Shortens every wave. Level 0 is 16-26 s per wave at 1x; level 149 is 10-15 s; the level 150 capstone takes a further full 2 s off, down to 8-12 s.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
     // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
-    DAMAGE_EXT("Damage Extension",
-        "Raises the Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    DAMAGE_EXT("Strike Extension",
+        "Raises the Strike workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     ATTACK_SPEED_EXT("Fire Rate Extension",
         "Raises the Fire Rate workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     CRIT_CHANCE_EXT("Crit Chance Extension",
         "Raises the Crit Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     CRIT_FACTOR_EXT("Crit Factor Extension",
         "Raises the Crit Factor workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    RANGE_EXT("Range Extension",
-        "Raises the Range workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    RANGE_EXT("Distance Extension",
+        "Raises the Distance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     MULTISHOT_EXT("Legacy Extra Targets Extension",
         "Retired workshop research line.", 10, 8),
     RAPID_FIRE_EXT("Legacy Fire-rate Burst Extension",
@@ -112,8 +112,8 @@ enum class ResearchProject(
         "Raises the Core Repair workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     BARRIER_EXT("Barrier Extension",
         "Raises the Barrier workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    PLATING_EXT("Plating Extension",
-        "Raises the Plating workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
+    PLATING_EXT("Absolute Defense Extension",
+        "Absolute Defense has no level cap, so this line no longer changes it; kept so saved research levels stay valid.", 10, 3),
     COUNTERFIRE_EXT("Counterfire Extension",
         "Raises the Counterfire workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 6),
     DRAIN_EXT("Drain Extension",
@@ -158,10 +158,10 @@ enum class ResearchProject(
         "Raises the Free Ledger workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
     ENEMY_DEGRADE_EXT("Enemy Degrade Chance Extension",
         "Raises the Enemy Degrade Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    RECOVERY_AMOUNT_EXT("Recovery Amount Extension",
-        "Raises the Recovery Amount workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    MAX_RECOVERY_EXT("Max Recovery Extension",
-        "Raises the Max Recovery workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
+    RECOVERY_AMOUNT_EXT("Rekindle Extension",
+        "Raises the Rekindle workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
+    MAX_RECOVERY_EXT("Rekindle Cap Extension",
+        "Raises the Rekindle Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
     WAVE_STIPEND_EXT("Wave Stipend Extension",
         "Raises the Wave Stipend workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     WAVE_BOUNTY_EXT("Wave Ember Extension",
@@ -172,15 +172,15 @@ enum class ResearchProject(
         "Raises the Interest Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     BOSS_PARCEL_EXT("Boss Parcel Extension",
         "Raises the Boss Parcel workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
-    ENEMY_FORCE_SKIP_EXT("Enemy Force Skip Extension",
-        "Raises the Enemy Force Skip workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    ENEMY_BULK_SKIP_EXT("Enemy Bulk Skip Extension",
-        "Raises the Enemy Bulk Skip workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
+    ENEMY_FORCE_SKIP_EXT("Smokescreen Extension",
+        "Raises the Smokescreen workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
+    ENEMY_BULK_SKIP_EXT("Firebreak Extension",
+        "Raises the Firebreak workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
 
     // Overdrive lines (1.3.16): nine always-open lines, 1,000 levels each, ×100 to the stat at L1000 (see [Overdrive]).
-    OD_DAMAGE("Damage Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
+    OD_DAMAGE("Strike Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
     OD_FIRE_RATE("Fire Rate Overdrive", "Multiplies shots per second (tower ceiling still applies). ×100 at level 1000.", 1000, 0),
-    OD_RANGE("Range Overdrive", "Multiplies tower range (stops growing once it covers the whole field). ×100 at level 1000.", 1000, 0),
+    OD_RANGE("Distance Overdrive", "Multiplies tower Distance (stops growing once it covers the whole field). ×100 at level 1000.", 1000, 0),
     OD_HULL("Hull Overdrive", "Multiplies Hull Integrity (max health). ×100 at level 1000.", 1000, 0),
     OD_REPAIR("Repair Overdrive", "Multiplies Core Repair (hull per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),
     OD_BARRIER("Barrier Overdrive", "Multiplies Barrier damage reduction (the Barrier cap still applies). ×100 at level 1000.", 1000, 0),
@@ -246,9 +246,9 @@ enum class ResearchProject(
         GHOST_GARRISON -> "Garrison"
         WATCHFIRE_CONVERGENCE -> "Watchfire"
         WAVE_TEMPO -> "Tempo"
-        OD_DAMAGE -> "Damage OD"
+        OD_DAMAGE -> "Strike OD"
         OD_FIRE_RATE -> "Rate OD"
-        OD_RANGE -> "Range OD"
+        OD_RANGE -> "Distance OD"
         OD_HULL -> "Hull OD"
         OD_REPAIR -> "Repair OD"
         OD_BARRIER -> "Barrier OD"

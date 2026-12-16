@@ -49,8 +49,17 @@ open class WorkshopActivity : ListScreenActivity() {
             addView(emberButton(UltimateNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { textSize = 12f }, lp())
         })
         val t = tab
-        addBulkSelector(if (t == null) BulkPanel.ULTIMATES else WorkshopRows.panelOf(t))
-        if (t == null) UltimatesRows.build(sink) else WorkshopRows.build(t, sink)
+        if (t == null) {
+            addBulkSelector(BulkPanel.ULTIMATES)
+            UltimatesRows.build(sink)
+        } else {
+            val panel = WorkshopRows.panelOf(t)
+            list.addView(android.widget.LinearLayout(this).apply {
+                gravity = android.view.Gravity.END
+                addView(WorkshopGridUi.cycleButton(this@WorkshopActivity, save.bulkTier(panel)) { save.setBulkTier(panel, it); app.persist(); build() })
+            }, android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+            WorkshopRows.build(t, sink, this, onHoldStep = {}, afterBuy = { app.persist(); build() })
+        }
     }
 }
 

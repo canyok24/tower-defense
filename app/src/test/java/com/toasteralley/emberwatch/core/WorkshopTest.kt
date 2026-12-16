@@ -9,16 +9,16 @@ class WorkshopTest {
     private fun names(t: WorkshopTab) = Upgrade.ofTab(t).map { it.label }
 
     @Test fun tabsHaveExactlyTheListedUpgrades() {
-        assertEquals(listOf("Damage", "Fire Rate", "Range",
+        assertEquals(listOf("Strike", "Fire Rate", "Distance",
             "Firestrike", "Chain Barrage", "Firestorm", "Ricochet",
             "Echo Reach", "Crit Surge", "Shred Armor", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
-        assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Plating", "Counterfire", "Drain", "Repulse",
+        assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Absolute Defense", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse", "Last Stand", "Fortification", "Reconstruction", "Charges",
             "Impact", "Satellite Spin", "Pulse Reach", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
         assertEquals(listOf("Ember Gain", "Tribute", "Interest Per Wave", "Free Assault", "Free Shield", "Free Ledger",
-            "Enemy Degrade Chance", "Recovery Amount", "Max Recovery",
+            "Enemy Degrade Chance", "Rekindle", "Rekindle Cap",
             "Wave Stipend", "Wave Ember", "Parcel Chance", "Interest Cap", "Boss Parcel",
-            "Enemy Force Skip", "Enemy Bulk Skip"), names(WorkshopTab.LEDGER))
+            "Smokescreen", "Firebreak"), names(WorkshopTab.LEDGER))
         assertEquals(13, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
         assertEquals(19, Upgrade.ofTab(WorkshopTab.SHIELD).size)
         assertEquals(16, Upgrade.ofTab(WorkshopTab.LEDGER).size)
@@ -145,19 +145,21 @@ class WorkshopTest {
         repeat(600) { e.step() }                               // 10 s
         // 1000 shots/s in batches (floor(accum) per tick): ~10,000 shots in 10 s
         assertTrue("shots=${e.shotsFired}", e.shotsFired in 9_900..10_100)
-        // with research on top the rate stays under the tower ceiling
+        // with research on top the rate is no longer held by the old tower ceiling
         val r = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; research[ResearchProject.LAB_ATTACK_SPEED.name] = ResearchProject.LAB_ATTACK_SPEED.maxLevel }
-        assertTrue(TowerStats.resolve(r).fireRate <= TowerStats.MAX_FIRE_RATE)
+        val lab = ResearchProject.LAB_ATTACK_SPEED
+        assertEquals(1000.0 * lab.effect(lab.maxLevel), TowerStats.resolve(r).fireRate, 1e-6)
+        assertTrue(TowerStats.resolve(r).fireRate > TowerStats.MAX_FIRE_RATE)
     }
 
     @Test fun hullIntegrityCurve() {
         val u = Upgrade.HULL_INTEGRITY
-        assertEquals(10_000, u.maxLevel)
         assertEquals(200.0, u.value(0), 0.0)
         assertEquals(Upgrade.hullIntegrity(100), u.value(100), 0.0)
-        assertEquals(1.471e4, u.value(100), 10.0)
+        assertEquals(1.567e5, u.value(100), 100.0)
+        assertEquals(120_000_000_000.0, u.value(10_000), 0.0)
         var prev = -1.0
-        for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue("L$l $v", v > prev && v.isFinite()); prev = v }
+        for (l in 0..20_000) { val v = u.value(l); assertTrue("L$l $v", v > prev && v.isFinite()); prev = v }
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(20 * Math.pow(1.13, 5000.0)), u.emberCost(5000), 0.0)
         // Hull Integrity Research still composes multiplicatively
@@ -322,7 +324,7 @@ class WorkshopTest {
         assertEquals(hp0 - 5, e.health, 1e-9)
         assertTrue(m.hp + m.shield < mobHp || !m.alive)            // 100% thorns reflected
         e.hurtTower(abs / 2, piercing = false)
-        assertEquals(hp0 - 5 - abs / 2 * 0.1, e.health, 1e-9)      // min 10% gets through
+        assertEquals(hp0 - 5, e.health, 1e-9)                       // Absolute Defense: a hit no bigger than the block does 0
     }
 
     @Test fun recoveryCappedByMaxRecovery() {

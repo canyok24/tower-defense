@@ -138,6 +138,12 @@ class DebugResetAllTest {
         val home = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
         for (t in NavTab.entries) {
             home.v("nav:${t.name}").performClick()
+            if (t.name in WorkshopUiKit.tabNames) {
+                for (u in Upgrade.ofTab(com.toasteralley.emberwatch.core.WorkshopTab.valueOf(t.name)))
+                    assertEquals("${t.label} / ${u.label}: level 0", "Lv 0", with(WorkshopUiKit) { home.levelShown(u) })
+                home.v("progressionClose").performClick()
+                continue
+            }
             val rows = home.panel().rowCards()
             assertTrue("${t.label}: rows present", rows.isNotEmpty())
             for (r in rows) {
@@ -145,9 +151,9 @@ class DebugResetAllTest {
                 val text = r.buttons().single().text.toString()
                 if (t == NavTab.ULTIMATES) {
                     assertTrue("$title: locked or level 0 (was '$text')",
-                        text.startsWith("Lv 0 / ") || title.contains("locked", ignoreCase = true) || text.contains("Unlock") || text == "Unlock")
+                        (text.startsWith("Lv 0 / ") || text == "Lv 0") || title.contains("locked", ignoreCase = true) || text.contains("Unlock") || text == "Unlock")
                 } else {
-                    assertTrue("${t.label} / $title: level 0 (was '$text')", text.startsWith("Lv 0 / "))
+                    assertTrue("${t.label} / $title: level 0 (was '$text')", text.startsWith("Lv 0 / ") || text == "Lv 0")
                 }
             }
             home.v("progressionClose").performClick()

@@ -35,7 +35,7 @@ object RunShop {
         val button = when {
             !open -> "wave ${u.gateWave}"
             maxed -> "MAX"
-            else -> "Lv $total / $cap"
+            else -> if (WorkshopLabs.isUncapped(u)) "Lv $total" else "Lv $total / $cap"   // uncapped lines: no denominator
         }
         return Cell(u.label, u.formatEnhanced(total, e.stats.enhancement, showBase = false), button, open, maxed,
             affordable = open && !maxed && e.cash >= e.runUpgradeCost(u))

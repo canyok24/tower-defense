@@ -96,6 +96,9 @@ class ProgressionPanel(
     private val title = activity.label("", 20f, Palette.EMBER, bold = true)
     private val balance = activity.label("", 13f, Palette.TEXT_DIM)
     private val selectorHost = LinearLayout(activity)
+    /** Top-right buy-amount button of the Workshop tile grid (ASSAULT / SHIELD / LEDGER). */
+    private val cycleHost = FrameLayout(activity)
+    private lateinit var card: LinearLayout
     private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, activity.dp(8)) }
     private val scroll = ScrollView(activity).apply { addView(list); tag = "progressionScroll" }
     private val handler = Handler(Looper.getMainLooper())
@@ -113,7 +116,7 @@ class ProgressionPanel(
         setBackgroundColor(Palette.WS_SCRIM)
         isClickable = true
         setOnClickListener { close() }
-        val card = LinearLayout(activity).apply {
+        card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; tag = "progressionCard"; isClickable = true
             background = roundedBg(Palette.WS_CARD, Palette.ROW_BORDER, activity.dp(14).toFloat())
             setPadding(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(12))
@@ -123,6 +126,7 @@ class ProgressionPanel(
                     orientation = LinearLayout.VERTICAL
                     addView(title); addView(balance)
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(cycleHost)
                 addView(activity.label("✕", 20f, Palette.TEXT).apply {
                     tag = "progressionClose"; contentDescription = "Close"
                     gravity = Gravity.CENTER; minWidth = activity.dp(48); minHeight = activity.dp(48)
@@ -138,6 +142,7 @@ class ProgressionPanel(
     }
 
     fun open(p: BulkPanel) {
+        WorkshopPopup.dismiss(activity)
         current = p
         if (p == BulkPanel.RESEARCH) { EmberwatchApp.instance.tickResearch(); researchQuery = "" }
         scroll.scrollTo(0, 0)
@@ -147,6 +152,7 @@ class ProgressionPanel(
     }
 
     fun close() {
+        WorkshopPopup.dismiss(activity)
         if (!isOpen) return
         handler.removeCallbacks(ticker)
         visibility = View.GONE; current = null; onClosed()
@@ -169,6 +175,11 @@ class ProgressionPanel(
         }
     }
 
+    private fun workshopTab(p: BulkPanel): WorkshopTab? = when (p) {
+        BulkPanel.ASSAULT -> WorkshopTab.ASSAULT; BulkPanel.SHIELD -> WorkshopTab.SHIELD; BulkPanel.LEDGER -> WorkshopTab.LEDGER
+        else -> null
+    }
+
     fun rebuild() {
         val p = current ?: return
         val app = EmberwatchApp.instance
@@ -178,8 +189,15 @@ class ProgressionPanel(
             BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "Emberforge"; BulkPanel.RESEARCH -> "Research Bay"
         }
         updateBalance()
-        selectorHost.removeAllViews()
-        if (p == BulkPanel.RESEARCH) {
+        selectorHost.removeAllViews(); cycleHost.removeAllViews()
+        val workshop = workshopTab(p)
+        // Workshop tabs: black base card with an ember outline; the other panels keep the ember-brown card.
+        card.background = if (workshop != null) roundedBg(Palette.BG, Palette.EMBER, activity.dp(14).toFloat(), activity.dp(2))
+            else roundedBg(Palette.WS_CARD, Palette.ROW_BORDER, activity.dp(14).toFloat())
+        setBackgroundColor(if (workshop != null) Palette.SCRIM else Palette.WS_SCRIM)
+        if (workshop != null) {
+            cycleHost.addView(WorkshopGridUi.cycleButton(activity, save.bulkTier(p)) { setTier(it) })
+        } else if (p == BulkPanel.RESEARCH) {
             selectorHost.addView(ResearchRows.searchBar(activity, researchQuery) { researchQuery = it; rebuild() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         } else {
@@ -207,9 +225,8 @@ class ProgressionPanel(
             override fun custom(view: View) { list.addView(view) }
         }
         when (p) {
-            BulkPanel.ASSAULT -> WorkshopRows.build(WorkshopTab.ASSAULT, sink)
-            BulkPanel.SHIELD -> WorkshopRows.build(WorkshopTab.SHIELD, sink)
-            BulkPanel.LEDGER -> WorkshopRows.build(WorkshopTab.LEDGER, sink)
+            BulkPanel.ASSAULT, BulkPanel.SHIELD, BulkPanel.LEDGER ->
+                WorkshopRows.build(workshop!!, sink, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() })
             BulkPanel.ULTIMATES -> UltimatesRows.build(sink)
             BulkPanel.ENHANCEMENTS -> EnhancementRows.build(sink)
             BulkPanel.RESEARCH -> ResearchRows.build(sink, researchQuery, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() })

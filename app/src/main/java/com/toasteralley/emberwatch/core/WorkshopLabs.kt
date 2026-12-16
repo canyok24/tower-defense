@@ -69,7 +69,25 @@ object WorkshopLabs {
 
     fun extraLevels(u: Upgrade, save: SaveData): Int = extraLevels(u, save.level(project(u)))
 
-    fun effectiveMax(u: Upgrade, save: SaveData): Int = u.maxLevel + extraLevels(u, save)
+    /**
+     * Highest purchasable total level. Damage, Hull Integrity and Fire Rate have no max level: they can be bought
+     * forever, and their curves keep growing past their old caps. Absolute Defense (Plating) is uncapped too, up to a
+     * practical ceiling far beyond reach. Every other upgrade keeps its base max + Extension levels.
+     */
+    fun effectiveMax(u: Upgrade, save: SaveData): Int = when {
+        u.uncapped -> Upgrade.UNCAPPED_LEVEL_CEILING
+        isUncapped(u) -> DAMAGE_NO_CAP
+        else -> u.maxLevel + extraLevels(u, save)
+    }
+
+    /** Highest level an uncapped upgrade can reach (Int range; costs stay finite up to here). */
+    const val DAMAGE_NO_CAP = Int.MAX_VALUE
+
+    /** True for upgrades that can be bought without any level limit (Damage, Hull Integrity, Fire Rate, Absolute Defense). */
+    fun isUncapped(u: Upgrade): Boolean = u == Upgrade.DAMAGE || u == Upgrade.HULL_INTEGRITY || u == Upgrade.ATTACK_SPEED || u.uncapped
+
+    /** Fire Rate has no max level: it can be bought forever. */
+    fun isUnbounded(u: Upgrade) = u == Upgrade.ATTACK_SPEED
 
     fun isExtension(p: ResearchProject): Boolean = p in PROJECTS.values
 

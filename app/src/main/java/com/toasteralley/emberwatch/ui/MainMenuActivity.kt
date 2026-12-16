@@ -58,6 +58,10 @@ class MainMenuActivity : AppCompatActivity() {
     private lateinit var progressionBar: ProgressionBar
     private lateinit var progressionPanel: ProgressionPanel
     private lateinit var milestonesPanel: MilestonesPanel
+    private lateinit var sidebar: HubSidebar
+    private lateinit var noticePanel: HubNoticePanel
+    private lateinit var bonusPanel: HubBonusPanel
+    internal val sidebarForPreview get() = sidebar
     internal val saveForUi get() = save
     internal fun persistUi() { app.persist() }
 
@@ -86,6 +90,12 @@ class MainMenuActivity : AppCompatActivity() {
             setOnClickListener { settingsPanel.open() }
         }
         top.addView(gear, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END))
+        // Currency readout: Ember and Gems as two separate pills, centred in the top row.
+        top.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; tag = "hubCurrency"
+            addView(currencyPill("hubEmber", Palette.EMBER))
+            addView(currencyPill("hubGems", Palette.TEXT), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER))
         root.addView(top)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         // The content scrolls on short phones; the bottom bar below it never does.
@@ -95,12 +105,19 @@ class MainMenuActivity : AppCompatActivity() {
         root.addView(progressionBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val frame = FrameLayout(this)
         frame.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        noticePanel = HubNoticePanel(this)
+        sidebar = HubSidebar(this,
+            onSettings = { settingsPanel.open() },
+            onWorkshop = { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.ASSAULT) },
+            onPlaceholder = { t, b -> noticePanel.open(t, b) })
+        frame.addView(sidebar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         settingsPanel = SettingsPanel(this) { build() }
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onClosed = { build() })
         frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         milestonesPanel = MilestonesPanel(this, onClosed = { build() })
         frame.addView(milestonesPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        frame.addView(noticePanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(frame)
         // Do not edgeToEdge(root): that would inset the whole column and pinch the
         // bottom bar. Pad the gear row and the scrolling content; the bar stays
@@ -111,14 +128,17 @@ class MainMenuActivity : AppCompatActivity() {
             top.setPadding(dp(20) + i.left, dp(8) + i.top, dp(20) + i.right, 0)
             homeScroll.setPadding(dp(20) + i.left, 0, dp(20) + i.right, 0)
             progressionBar.applyEdgeInsets(i.left, i.right, i.bottom)
+            sidebar.applyTopInset(i.top)
             milestonesPanel.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             insets
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (noticePanel.isOpen) { noticePanel.close(); return }
+                if (sidebar.isOpen || sidebar.state.isShowing) { sidebar.close(); return }
                 if (milestonesPanel.isOpen) { milestonesPanel.close(); return }
                 if (settingsPanel.isOpen) { settingsPanel.close(); return }
-                if (progressionPanel.isOpen) { progressionPanel.close(); return }
+                if (progressionPanel.isOpen) { if (!WorkshopPopup.dismiss(this@MainMenuActivity)) progressionPanel.close(); return }
                 isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true
             }
         })
@@ -149,7 +169,14 @@ class MainMenuActivity : AppCompatActivity() {
                 if (DebugGate.canOpen(BuildConfig.DEBUG && DebugTools.AVAILABLE, gesture.onTitleTap())) DebugTools.openMenu(this@MainMenuActivity)
             }
         }
+        // Ember bonus readout sits above the title, away from the tier (stage) card below it.
+        bonusPanel = HubBonusPanel(this)
+        bonusPanel.bind(com.toasteralley.emberwatch.core.HubBonusBreakdown.sources(save, app.owned))
+        homeBlock.addView(bonusPanel, LinearLayout.LayoutParams(homeContentWidth(dp(300)), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(14)
+        })
         homeBlock.addView(title)
+        refreshCurrency()
         addStageSelector()
         val unlocked = Stages.isUnlocked(save, save.selectedStage, app.bypassGates)
         homeBlock.addView(emberButton(if (unlocked) getString(R.string.battle) else "Locked", unlocked) { battle() }.apply {
@@ -180,6 +207,22 @@ class MainMenuActivity : AppCompatActivity() {
             spacer.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, spacerH)
             spacer.requestLayout()
         }
+    }
+
+    private fun currencyPill(tag: String, accent: Int) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        background = roundedBg(0xFF120C08.toInt(), Palette.LINE_SOFT, dp(14).toFloat(), dp(1))
+        setPadding(dp(10), dp(4), dp(12), dp(4))
+        addView(View(this@MainMenuActivity).apply {
+            background = roundedBg(accent, accent, dp(5).toFloat(), 0)
+        }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(6) })
+        addView(label("", 14f, Palette.TEXT, bold = true).apply { this.tag = tag })
+    }
+
+    private fun refreshCurrency() {
+        val root = findViewById<View>(android.R.id.content) ?: return
+        (root.findViewWithTag<TextView>("hubEmber"))?.text = "Ember " + NumberFormat.compact(save.ember)
+        (root.findViewWithTag<TextView>("hubGems"))?.text = "Gems " + save.gems
     }
 
     /** Battle starts the selected unlocked stage at once: no dialog, no stage or wave sheet. */
@@ -320,6 +363,7 @@ class MainMenuActivity : AppCompatActivity() {
 
     /** Keep the steppers and Battle button in sync without rebuilding the whole home stack. */
     private fun refreshHomeChrome() {
+        if (::bonusPanel.isInitialized) bonusPanel.bind(com.toasteralley.emberwatch.core.HubBonusBreakdown.sources(save, app.owned))
         val s = save.selectedStage
         val count = StageDefinitions.STAGE_COUNT
         fun arm(tag: String, enabled: Boolean) {

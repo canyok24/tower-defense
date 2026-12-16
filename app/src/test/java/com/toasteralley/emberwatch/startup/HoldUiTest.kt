@@ -44,42 +44,49 @@ class HoldUiTest {
     private fun ev(action: Int, x: Float = 5f, y: Float = 5f) = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, x, y, 0)
     private fun idle(ms: Long) = looper.idleFor(Duration.ofMillis(ms))
 
-    @Test fun holdOnAWorkshopRowBuysAt50PerSecondAfter250msAndUpdatesTheRowInPlace() {
+    /** Opens the Workshop tile's details pop-up and returns its BUY button (the hold target since 1.3.43). */
+    private fun android.app.Activity.buyButton(u: Upgrade): View {
+        v("ws:${u.name}").performClick(); looper.idle()
+        return v("wsBuy")
+    }
+    private fun android.app.Activity.popupLevel(): String = (v("wsPopupLevel") as android.widget.TextView).text.toString()
+
+    @Test fun holdOnWorkshopBuyBuysAt50PerSecondAfter250msAndUpdatesThePopupInPlace() {
         save.ember = 1e30
         val a = menu(); a.v("nav:ASSAULT").performClick()
-        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
-        val row = a.v("${u.label}  Lv 0/$cap")
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN))
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
+        val buy = a.buyButton(u)
+        assertEquals("a tap on the tile only opens the pop-up", 0, save.level(u))
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN))
         idle(240); assertEquals("nothing before the 250 ms delay", 0, save.level(u))
         idle(20);  assertEquals("first buy at 250 ms", 1, save.level(u))
         idle(1000)
         val n = save.level(u)
         assertTrue("about 50 buys in the next second (was $n)", n in 49..53)
-        // live: the SAME row view shows the new level, no rebuild while held
-        assertSame(row, a.v("${u.label}  Lv $n/$cap"))
-        assertEquals("Lv $n / $cap", row.button().text.toString())
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+        assertSame("same pop-up while held", buy, a.v("wsBuy"))
+        assertEquals("Lv $n", a.popupLevel())
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
         assertEquals("release does not add a click on top", n, save.level(u))
         idle(500); assertEquals("nothing after release", n, save.level(u))
-        assertEquals("level label after the final rebuild", "Lv $n / $cap", a.v("${u.label}  Lv $n/$cap").button().text.toString())
+        assertEquals("tile after the final rebuild", "Lv $n", (a.v("ws:${u.name}").findViewWithTag<android.widget.TextView>("wsLevel")).text.toString())
     }
 
-    @Test fun aQuickTapStillBuysExactlyOnce() {
+    @Test fun aQuickTapOnBuyStillBuysExactlyOnce() {
         save.ember = 1e30
         val a = menu(); a.v("nav:ASSAULT").performClick()
-        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
-        val row = a.v("${u.label}  Lv 0/$cap")
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(80); row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(400)
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
+        val buy = a.buyButton(u)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(80); buy.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(400)
         assertEquals(1, save.level(u))
     }
 
-    @Test fun holdUsesTheSelectedBulkTierPerStep() {
+    @Test fun holdUsesTheSelectedBuyAmountPerStep() {
         save.ember = 1e30; save.setBulkTier(BulkPanel.ASSAULT, BulkTier.X10)
         val a = menu(); a.v("nav:ASSAULT").performClick()
-        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
-        val row = a.v("${u.label}  Lv 0/$cap")
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(250 + 100)   // first buy + 5 more at 20 ms
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(50)
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
+        val buy = a.buyButton(u)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(250 + 100)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(50)
         assertTrue("multiples of 10 levels (was ${save.level(u)})", save.level(u) % 10 == 0 && save.level(u) >= 50)
     }
 
@@ -87,35 +94,35 @@ class HoldUiTest {
         val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
         save.ember = u.emberCost(0) + u.emberCost(1) + u.emberCost(2) + 0.5     // exactly 3 levels
         val a = menu(); a.v("nav:ASSAULT").performClick()
-        val cap = WorkshopLabs.effectiveMax(u, save)
-        val row = a.v("${u.label}  Lv 0/$cap")
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)
+        val buy = a.buyButton(u)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)
         assertEquals(3, save.level(u))
         assertEquals("one 'Not enough' toast, not one per tick", 1, ShadowToast.shownToastCount())
         assertEquals("Not enough Ember", ShadowToast.getTextOfLatestToast())
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
         assertEquals(3, save.level(u)); assertEquals(1, ShadowToast.shownToastCount())
     }
 
-    @Test fun holdStopsWhenMaxed() {
+    @Test fun holdStopsWhenMaxedAndTheTileTurnsGold() {
         val u = Upgrade.RANGE; val cap = WorkshopLabs.effectiveMax(u, save)
         save.bestWave = 100; save.workshop[u.name] = cap - 4; save.ember = 1e30
         val a = menu(); a.v("nav:ASSAULT").performClick()
-        val row = a.v("${u.label}  Lv ${cap - 4}/$cap")
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(2000)
+        val buy = a.buyButton(u)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(2000)
         assertEquals(cap, save.level(u)); assertEquals(0, ShadowToast.shownToastCount())
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
-        assertEquals("MAX", a.v("${u.label}  Lv $cap/$cap").button().text.toString())
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_UP)); idle(100)
+        assertEquals("MAXED", (a.v("wsBuy") as android.widget.TextView).text.toString())
+        assertEquals("MAXED", a.v("ws:${u.name}").findViewWithTag<android.widget.TextView>("wsMaxed").text.toString())
     }
 
-    @Test fun movingTheFingerOffTheRowStopsTheRepeat() {
+    @Test fun movingTheFingerOffBuyStopsTheRepeat() {
         save.ember = 1e30
         val a = menu(); a.v("nav:ASSAULT").performClick()
-        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first(); val cap = WorkshopLabs.effectiveMax(u, save)
-        val row = a.v("${u.label}  Lv 0/$cap")
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(400)
+        val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
+        val buy = a.buyButton(u)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(400)
         val n = save.level(u); assertTrue(n > 3)
-        row.dispatchTouchEvent(ev(MotionEvent.ACTION_MOVE, x = -80f, y = -80f)); idle(1000)
+        buy.dispatchTouchEvent(ev(MotionEvent.ACTION_MOVE, x = -80f, y = -80f)); idle(1000)
         assertEquals(n, save.level(u))
     }
 

@@ -140,7 +140,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         if (BackgroundPlay.isActive(save)) BackgroundPlayService.requestNotificationPermission(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (progressionPanel.isOpen) { progressionPanel.close(); return }
+                if (progressionPanel.isOpen) { if (!WorkshopPopup.dismiss(this@GameActivity)) progressionPanel.close(); return }
                 if (panelState.isOpen) { closeStats(); return }
                 synchronized(engine) {
                     if (engine.gameOver) { onReturnToMenu(); return }

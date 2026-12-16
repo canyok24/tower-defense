@@ -83,7 +83,7 @@ fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, 
         if (action != null && (action.startsWith("Lv ") || action == "MAX")) {
             when {
                 title.startsWith("Level ") && title.contains(" / ") -> "Emberforge"
-                else -> title.replace(Regex("""\s+Lv \d+/\d+$"""), "")
+                else -> title.replace(Regex("""\s+Lv \d+(/\d+)?$"""), "")
             }
         } else title
     val titleView = label(shownTitle(title, action), 16f, Palette.TEXT, bold = true).apply { setHorizontallyScrolling(false) }

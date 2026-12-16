@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/** 1.3.16: no lanes or path. Mobs spawn around the field, charge the tower in a straight line and hit it on contact. */
+/** 1.3.16: no lanes or path. Mobs spawn above the top edge, charge the tower in a straight line and hit it on contact. */
 class RadialSeekTest {
     private fun dist(e: GameEngine, m: Mob) = hypot(m.x - e.towerX, m.y - e.towerY)
     private fun isolated(e: GameEngine, keep: Mob) { for (o in e.mobs) if (o !== keep) o.alive = false }
@@ -16,33 +16,45 @@ class RadialSeekTest {
         assertEquals(listOf(Movement.STRAIGHT, Movement.DASH_PAUSE), Movement.entries.toList())
     }
 
-    @Test fun mobsAndBossesSpawnAroundTheFieldAwayFromTheTower() {
+    @Test fun mobsAndBossesSpawnOnTheTopEdgeAwayFromTheTower() {
         val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
-        var left = false; var right = false; var top = false; var bottom = false
+        var bottom = false
         repeat(400) {
             val m = if (it % 20 == 0) e.spawnBoss() else e.spawnMob(MobShape.ELLIPSE)
             assertTrue("spawn too close: ${dist(e, m)}", dist(e, m) >= GameEngine.MIN_SPAWN_DIST - 1e-4f)
-            assertTrue("y below midline: ${m.y} mid=${e.spawnMidY}", m.y <= e.spawnMidY + 1e-4f)
-            val onTop = m.y <= -GameEngine.SPAWN_MARGIN + 1e-4f
-            val onSide = m.x <= -GameEngine.SPAWN_MARGIN + 1e-4f || m.x >= 1f + GameEngine.SPAWN_MARGIN - 1e-4f
-            assertTrue("spawns on the top or upper side edge", onTop || onSide)
-            if (m.x < 0f) left = true; if (m.x > 1f) right = true; if (m.y < 0f) top = true; if (m.y > e.worldH) bottom = true
+            assertTrue("spawn y above the top edge: ${m.y}", m.y <= -GameEngine.SPAWN_MARGIN + 1e-4f)
+            assertTrue("spawn x inside the side margins: " + m.x, m.x >= GameEngine.SPAWN_X_MARGIN - 1e-4f && m.x <= 1f - GameEngine.SPAWN_X_MARGIN + 1e-4f)
+            if (m.y > e.worldH) bottom = true
         }
-        assertTrue("top and both upper sides are used: $left $right $top", left && right && top)
         assertFalse("nothing spawns from the bottom edge", bottom)
     }
 
-    @Test fun randomSpawnsNeverAppearBelowTheVerticalMidlineAndMostlyComeFromTheTop() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
-        val n = 2000
-        var top = 0
-        repeat(n) {
-            val m = if (it % 25 == 0) e.spawnBoss() else e.spawnMob(MobShape.ELLIPSE)
-            assertTrue("L$it y=${m.y} mid=${e.spawnMidY}", m.y <= e.spawnMidY + 1e-4f)
-            if (m.y <= -GameEngine.SPAWN_MARGIN + 1e-4f) top++
+    @Test fun everyMobAndBossSpawnsOnlyFromTheTopEdgeAtARandomX() {
+        val margin = GameEngine.SPAWN_X_MARGIN
+        for (seed in listOf(1L, 2L, 3L, 7L, 11L, 42L, 1234L)) {
+            for (wave in listOf(1, 50, 500)) {
+                val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = wave, seed = seed, godMode = true)
+                val xs = HashSet<Int>()
+                var bosses = 0; var regular = 0; var minX = 1f; var maxX = 0f
+                var leftHalf = 0; var rightHalf = 0
+                repeat(600) {
+                    val boss = it % 7 == 0
+                    val m = if (boss) e.spawnBoss() else e.spawnMob(MobShape.SPAWNABLE[it % MobShape.SPAWNABLE.size])
+                    if (boss) bosses++ else regular++
+                    val who = if (boss) "boss" else "mob ${m.look.shape}"
+                    assertEquals("seed $seed wave $wave $who y at the top edge", -GameEngine.SPAWN_MARGIN, m.y, 1e-4f)
+                    assertTrue("seed $seed wave $wave $who x=${m.x} inside left margin", m.x >= margin - 1e-4f)
+                    assertTrue("seed $seed wave $wave $who x=${m.x} inside right margin", m.x <= 1f - margin + 1e-4f)
+                    xs += (m.x * 1000f).toInt()
+                    minX = minOf(minX, m.x); maxX = maxOf(maxX, m.x)
+                    if (m.x < 0.5f) leftHalf++ else rightHalf++
+                }
+                assertTrue("bosses and regular mobs both sampled", bosses > 0 && regular > 0)
+                assertTrue("seed $seed wave $wave x values spread out: ${xs.size} distinct", xs.size > 300)
+                assertTrue("seed $seed wave $wave spans the width: $minX..$maxX", minX < 0.15f && maxX > 0.85f)
+                assertTrue("seed $seed wave $wave uses both halves: $leftHalf / $rightHalf", leftHalf > 150 && rightHalf > 150)
+            }
         }
-        val share = top.toDouble() / n
-        assertTrue("top-edge share $share, expected around ${GameEngine.TOP_SPAWN_SHARE}", share >= 0.65)
     }
 
     @Test fun everyEnemyChargesStraightAtTheTowerRegardlessOfSpawnFields() {

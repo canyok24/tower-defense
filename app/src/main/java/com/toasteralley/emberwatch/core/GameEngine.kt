@@ -2,6 +2,7 @@ package com.toasteralley.emberwatch.core
 
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
@@ -99,6 +100,8 @@ class GameEngine(
         const val MAX_SHOTS_PER_STEP = 4
         /** Above this many shots/s the tower fires in batches: no projectile objects, damage is resolved per tick. */
         const val BATCH_FIRE_RATE = 60.0
+        /** Batched bursts larger than this use the expected crit multiplier instead of per-shot rolls. */
+        const val EXACT_BATCH_ROLLS = 4096L
         /**
          * Hull Integrity starts at 12 (was 100), so all enemy damage is scaled by 0.12 to keep the early
          * game identical. Counterfire reflects in pre-scale units and Drain heals in post-scale units, so
@@ -132,12 +135,12 @@ class GameEngine(
         const val RANGE_BASE_FRAC = 0.25
         /** Workshop Range L90 covers the full field height, reaching the top spawn edge. */
         const val RANGE_MAX_FRAC = 1.0
-        /** Mobs spawn on a rectangle this far outside the field and charge straight at the tower. */
+        /** Mobs spawn this far above the top edge of the field and charge straight at the tower. */
         const val SPAWN_MARGIN = 0.06f
-        /** Spawn points closer than this to the tower are rejected (nothing appears on top of it). */
+        /** Side inset for top-edge spawns: at least the boss radius (0.11) so even the boss is not clipped at the sides. */
+        const val SPAWN_X_MARGIN = 0.12f
+        /** Every top-edge spawn point is at least this far from the tower (nothing appears on top of it). */
         const val MIN_SPAWN_DIST = 0.45f
-        /** Share of random spawns that appear on the top edge; the rest use the upper left/right edges. */
-        const val TOP_SPAWN_SHARE = 0.72f
         /** Range as a fraction of field height: a quarter at L0, full height at workshop L90. */
         fun rangeFrac(l: Int): Double = RANGE_BASE_FRAC + (RANGE_MAX_FRAC - RANGE_BASE_FRAC) * (l / 90.0)
         fun rangeRadius(l: Int, worldH: Float): Double = rangeFrac(l) * worldH
@@ -179,8 +182,6 @@ class GameEngine(
         }
     val towerX = 0.5f
     val towerY get() = worldH - TOWER_Y_OFFSET
-    /** Vertical midline of the field: the lowest y a random spawn may use. */
-    val spawnMidY get() = worldH * 0.5f
     /** Combat range in this field's world units (L0 = a quarter of the field height). */
     val attackRange get() = stats.range
     /** Radius of the Wall (Shield tab): a ring around the tower; mobs press on it while it stands. */
@@ -403,7 +404,7 @@ class GameEngine(
             runStats.r4.noteInterest(capped = cash * stats.interest >= cap)
             cash += g; runStats.interestEarned += g; runStats.cashEarned += g
         }
-        // Recovery Amount, capped by Max Recovery. Always applies (L0 Parcel Chance is 0 extra).
+        // Rekindle, capped by Rekindle Cap. Always applies (L0 Parcel Chance is 0 extra).
         fun applyRecovery(parcel: Boolean) {
             val heal = minOf(stats.recoveryAmount, stats.maxRecovery) * maxHealth
             if (heal > 0) {
@@ -477,39 +478,21 @@ class GameEngine(
     }
 
     /**
-     * Random spawn on the top and upper sides only: never below the vertical midline,
-     * never from the bottom edge. About [TOP_SPAWN_SHARE] of spawns are on the top edge;
-     * the rest are on the left or right edge between the top and [spawnMidY].
-     * At least [MIN_SPAWN_DIST] from the tower. Ghost Garrison uses this same engine.
+     * Random spawn just above the top edge: every mob and boss enters from the top at a random x
+     * between [SPAWN_X_MARGIN] and 1 - [SPAWN_X_MARGIN], so shapes are not clipped by the side edges.
+     * Nothing spawns from the sides or the bottom. Ghost Garrison uses this same engine.
      */
-    private fun perimeterSpawn(): Pair<Float, Float> {
-        val left = -SPAWN_MARGIN
-        val right = 1f + SPAWN_MARGIN
-        val top = -SPAWN_MARGIN
-        val mid = spawnMidY
-        repeat(30) {
-            val px: Float; val py: Float
-            if (rng.nextFloat() < TOP_SPAWN_SHARE) {
-                px = left + rng.nextFloat() * (right - left)
-                py = top
-            } else if (rng.nextFloat() < 0.5f) {
-                px = left
-                py = top + rng.nextFloat() * (mid - top)
-            } else {
-                px = right
-                py = top + rng.nextFloat() * (mid - top)
-            }
-            if (hypot(px - towerX, py - towerY) >= MIN_SPAWN_DIST) return px to py
-        }
-        return towerX to top
+    private fun topSpawn(): Pair<Float, Float> {
+        val px = SPAWN_X_MARGIN + rng.nextFloat() * (1f - 2f * SPAWN_X_MARGIN)
+        return px to -SPAWN_MARGIN
     }
 
     /**
-     * Spawns a mob. With neither [x] nor [y] it appears at a random point around the field's edge and
+     * Spawns a mob. With neither [x] nor [y] it appears at a random point just above the top edge and
      * charges the tower; tests and splitting pass explicit coordinates.
      */
     fun spawnMob(shape: MobShape, x: Float? = null, y: Float? = null, child: Boolean = false): Mob {
-        val (px, py) = if (x == null && y == null) perimeterSpawn()
+        val (px, py) = if (x == null && y == null) topSpawn()
             else (x ?: (0.08f + rng.nextFloat() * 0.84f)) to (y ?: -0.05f)
         val sw = rollStatWave()
         val hpWave = if (stats.bulkSkip > 0 && rng.nextDouble() < stats.bulkSkip) (sw - 1).coerceAtLeast(1) else sw
@@ -538,7 +521,7 @@ class GameEngine(
         // Plain look: drawn as a thick hollow octagram (eight-pointed star) outline only (see ShapeRenderer.drawBoss).
         val look = MobLook(MobShape.SPIRAL, SizeTier.LARGE)
         val hp = WaveRules.bossHealth(wave, stageDef.hpMult)
-        val (bx, by) = perimeterSpawn()
+        val (bx, by) = topSpawn()
         val m = Mob(
             look, prof, hp, WaveRules.bossDamage(wave, stageDef.damageMult, ENEMY_DAMAGE_SCALE),
             x = bx, y = by, speed = prof.speed * worldH, radius = prof.radius,
@@ -613,15 +596,16 @@ class GameEngine(
     }
 
     /**
-     * Damage to the tower. Order: Defense % (halved vs piercing) -> Defense Absolute
-     * (at least 10% of the post-% hit gets through) -> Thorns reflect (of the raw hit)
+     * Damage to the tower. Order: Barrier % (halved vs piercing) -> Absolute Defense (flat block per hit,
+     * never below 0: a post-Barrier hit no bigger than the block does no damage) -> Thorns reflect (of the raw hit)
      * -> Wall absorbs first -> Death Defy roll on a lethal hit -> health.
+     * Every source of tower damage (melee contact, boss contact, ranged enemy shots) comes through here.
      */
     fun hurtTower(raw: Double, piercing: Boolean, attacker: Mob? = null) {
         if (godMode) return
         val def = if (piercing) stats.defense / 2 else stats.defense
         val afterPct = raw * (1 - def)
-        var d = maxOf(afterPct * 0.1, afterPct - stats.defenseAbs)
+        var d = (afterPct - stats.defenseAbs).coerceAtLeast(0.0)
         if (attacker != null && attacker.alive && stats.thorns > 0) hit(attacker, raw / ENEMY_DAMAGE_SCALE * stats.thorns, HitSource.OTHER, DamageKind.THORNS)
         if (wallUp) {
             val a = minOf(wallHp, d)
@@ -750,26 +734,29 @@ class GameEngine(
      */
     private fun fireBatched(dt: Float) {
         fireAccum += effectiveFireRate * dt
-        var k = fireAccum.toInt()
+        // Long shot counts: at extreme rates a tick can hold more shots than an Int.
+        var k = floor(fireAccum).coerceAtMost(Long.MAX_VALUE.toDouble()).toLong()
         fireAccum -= k
-        if (k <= 0) return
+        if (k <= 0L) return
         if (pickTarget() == null) { fireAccum = 0.0; return }   // nothing in range: do not bank shots
         fireCooldown = 0f
         shotsFired += k
         if (Stats.enabled) runStats.shotsFired += k
-        if (stats.rapidChance > 0 && !rapidActive && rng.nextDouble() < 1.0 - (1.0 - stats.rapidChance).pow(k)) rapidTimer = stats.rapidDuration
-        var guard = k
-        while (k > 0 && guard-- > 0) {
+        if (stats.rapidChance > 0 && !rapidActive && rng.nextDouble() < 1.0 - (1.0 - stats.rapidChance).pow(k.toDouble())) rapidTimer = stats.rapidDuration
+        // Every iteration finishes at least one target (or uses up the burst), so the mob count bounds the loop.
+        var guard = mobs.size + 2
+        while (k > 0L && guard-- > 0) {
             val target = pickTarget() ?: break
             val perShot = firestrikeDamage(effectiveDamage, target.x, target.y)
-            val eff = perShot * (1 + target.rend) * chronoVulnerability(target) * watchfireMultiplierOn(target) * (1 + stats.critChance * (stats.critFactor - 1))
-            val need = ((target.hp + target.shield) / eff.coerceAtLeast(1e-12)).let { if (it >= k) k else it.toInt() + 1 }
-            val n = need.coerceIn(1, k)
+            val eff = perShot * (1 + target.rend) * chronoVulnerability(target) * watchfireMultiplierOn(target) * averageCritMultiplier()
+            val needD = (target.hp + target.shield) / eff.coerceAtLeast(1e-12)
+            val need = if (needD.isNaN() || needD >= k.toDouble()) k else floor(needD).toLong() + 1
+            val n = need.coerceIn(1L, k)
             k -= n
             hitBatch(target, perShot, n, DamageKind.TOWER)
             // Multishot: extra targets get the same number of shots, scaled by the multishot chance.
-            val extra = procEvents(stats.multishotChance, n)
-            if (extra > 0) {
+            val extra = procEventsLong(stats.multishotChance, n)
+            if (extra > 0L) {
                 batchExclude.clear(); batchExclude += target
                 repeat(stats.multishotTargets) {
                     val t = pickTarget(batchExclude) ?: return@repeat
@@ -781,12 +768,45 @@ class GameEngine(
         streamTimer = 0.1f
     }
 
-    private fun hitBatch(t: Mob, perShot: Double, n: Int, kind: DamageKind) {
+    /** Expected crit multiplier per shot (crit chance may exceed 1, which means every shot crits). */
+    private fun averageCritMultiplier(): Double {
+        val p = stats.critChance.coerceIn(0.0, 1.0)
+        val sc = stats.superCritChance.coerceIn(0.0, 1.0)
+        return (1 - p) + p * (1 - sc) * stats.critFactor + p * sc * stats.critFactor * stats.superCritFactor
+    }
+
+    /** [procEvents] for Long shot counts; the result is capped at Int.MAX_VALUE procs. */
+    private fun procEventsLong(chance: Double, shots: Long): Long {
+        if (chance <= 0.0 || shots <= 0L) return 0L
+        if (shots <= Int.MAX_VALUE) return procEvents(chance, shots.toInt()).toLong()
+        val expected = chance * shots
+        val whole = floor(expected)
+        val r = whole + if (rng.nextDouble() < expected - whole) 1.0 else 0.0
+        return r.coerceAtMost(shots.toDouble()).coerceAtMost(Int.MAX_VALUE.toDouble()).toLong()
+    }
+
+    private fun hitBatch(t: Mob, perShot: Double, n: Long, kind: DamageKind) {
         if (Stats.enabled) runStats.shotsAttempted += n
-        val dmg = rollBatch(perShot, n)
+        val dmg = rollBatchLong(perShot, n)
         if (Stats.enabled && n > 1) runStats.shotsHit += n - 1   // hit() counts the first
         streamX = t.x; streamY = t.y
-        hit(t, dmg, HitSource.TOWER, kind, rollCrit, n)
+        // hit() takes an Int shot count (used for proc scaling); procs are already capped long before that.
+        hit(t, dmg, HitSource.TOWER, kind, rollCrit, n.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+    }
+
+    /**
+     * Batch damage for [n] shots. Up to [EXACT_BATCH_ROLLS] shots each crit is rolled individually (as before);
+     * bigger bursts use the expected crit multiplier, so the work per tick stays constant however high the
+     * fire rate is, while damage still counts every shot.
+     */
+    private fun rollBatchLong(base: Double, n: Long): Double {
+        if (n <= EXACT_BATCH_ROLLS) return rollBatch(base, n.toInt())
+        rollCrit = when {
+            stats.critChance <= 0.0 -> 0
+            stats.superCritChance > 0.0 -> 2
+            else -> 1
+        }
+        return base * n * averageCritMultiplier()
     }
 
     /** Returns damage and crit level (0 none, 1 crit, 2 super crit). */
@@ -1254,7 +1274,7 @@ class GameEngine(
     // ------------------------------------------------------------------ in-run workshop levels (cash)
     fun permanentLevel(u: Upgrade) = save.level(u)
     fun runLevel(u: Upgrade) = runLevels[u.ordinal]
-    fun totalLevel(u: Upgrade) = (permanentLevel(u) + runLevel(u)).coerceAtMost(WorkshopLabs.effectiveMax(u, save))
+    fun totalLevel(u: Upgrade) = (permanentLevel(u) + runLevel(u)).let { if (u.uncapped) it else it.coerceAtMost(WorkshopLabs.effectiveMax(u, save)) }
     fun runUpgradeCost(u: Upgrade) = u.cashCost(runLevel(u))
     fun isRunUpgradeOpen(u: Upgrade) = Workshop.gateOpen(u, save, bypassGates)
     fun isRunUpgradeMaxed(u: Upgrade) = permanentLevel(u) + runLevel(u) >= WorkshopLabs.effectiveMax(u, save)
