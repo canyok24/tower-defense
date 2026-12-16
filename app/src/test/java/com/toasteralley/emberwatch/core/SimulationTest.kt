@@ -6,7 +6,7 @@ import org.junit.Test
 class SimulationTest {
     private val OLD_SIX = listOf(Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.CRIT_CHANCE, Upgrade.CRIT_FACTOR, Upgrade.HULL_INTEGRITY, Upgrade.BARRIER)
 
-    private fun run(save: SaveData, buy: Boolean, maxSeconds: Int = 3600, god: Boolean = false, seed: Long = 7): GameEngine {
+    private fun run(save: SaveData, buy: Boolean, maxSeconds: Int = 4 * 3600, god: Boolean = false, seed: Long = 7): GameEngine {
         val e = GameEngine(save, UltimateLoadout.from(save), 1.0, seed = seed, godMode = god)
         var t = 0
         while (!e.gameOver && t < maxSeconds * 60) {
@@ -18,9 +18,9 @@ class SimulationTest {
 
     @Test fun freshTowerFallsEventuallyAndEarnsBounty() {
         val e = run(SaveData(), buy = true)
-        println("fresh tower: wave ${e.wave}, bounty ${e.runEmber}, kills ${e.kills}")
+        println("fresh tower: wave ${e.wave}, bounty ${e.runEmber}, kills ${e.kills}, over=${e.gameOver}")
         assertTrue(e.gameOver)
-        assertTrue("fresh wave ${e.wave}", e.wave in 3..140)   // Damage + health curve rewrites combined: early Damage grows ~+1.5/level and Hull grows faster, fresh tower reaches ~104
+        assertTrue("fresh wave ${e.wave}", e.wave in 3..600)   // 1.3.52 Steady fire rate climbs faster early (+0.152/level), with a 4 h limit the fresh tower falls at ~wave 508. Damage + health curve rewrites combined: early Damage grows ~+1.5/level and Hull grows faster, fresh tower reaches ~104
         assertTrue(e.runEmber > 20)
     }
 

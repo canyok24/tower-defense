@@ -179,7 +179,7 @@ enum class ResearchProject(
 
     // Overdrive lines (1.3.16): nine always-open lines, 1,000 levels each, ×100 to the stat at L1000 (see [Overdrive]).
     OD_DAMAGE("Strike Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
-    OD_FIRE_RATE("Fire Rate Overdrive", "Multiplies shots per second (tower ceiling still applies). ×100 at level 1000.", 1000, 0),
+    OD_FIRE_RATE("Fire Rate Overdrive", "Multiplies shots per second (no fire-rate ceiling). ×100 at level 1000.", 1000, 0),
     OD_RANGE("Distance Overdrive", "Multiplies tower Distance (stops growing once it covers the whole field). ×100 at level 1000.", 1000, 0),
     OD_HULL("Hull Overdrive", "Multiplies Hull Integrity (max health). ×100 at level 1000.", 1000, 0),
     OD_REPAIR("Repair Overdrive", "Multiplies Core Repair (hull per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),

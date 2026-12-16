@@ -17,7 +17,7 @@ enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD")
  *
  * Max levels keep every cost finite. Damage (max 10,000) uses 25 x 1.14^L bounty exactly up to L5000
  * (~1e286), then x1.008 per level (~1e303 at L10000); its cash curve 15 x 1.16^L softens to x1.03
- * from L2500 (1.16^L alone would overflow a double near L4760). Fire Rate softens after L300.
+ * from L2500 (1.16^L alone would overflow a double near L4760). Fire Rate costs soften after L300.
  * Ember Gain softens after L200 (the old base cap plus a full Extension).
  */
 enum class Upgrade(
@@ -42,7 +42,7 @@ enum class Upgrade(
     // ------------------------------------------------------------------ ASSAULT
     DAMAGE(WorkshopTab.ASSAULT, "Strike", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (1/s at L0, 1000/s at L1000, then keeps growing with no max level)", 1000, 30.0, 1.15, 20.0, 1.18,
+    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (about 1/s at L1, 20/s at L125, then keeps growing with no max level)", 1000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
@@ -233,6 +233,9 @@ enum class Upgrade(
         else -> 0.0
     }
 
+    /** Description shown in the tile pop-up: Fire Rate describes the selected curve (without naming it). */
+    val displayDescription: String get() = if (this == ATTACK_SPEED) FireRateCurves.selected.upgradeDescription else description
+
     fun format(l: Int): String = format(l, value(l), secondary(l))
 
     /**
@@ -310,7 +313,7 @@ enum class Upgrade(
         return when (this) {
             DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
             PLATING -> "-" + NumberFormat.compact(primary) + " per hit"
-            ATTACK_SPEED -> if (primary < 10_000.0) "%.2f/s".format(primary) else NumberFormat.compact(primary) + "/s"
+            ATTACK_SPEED -> if (primary < 10_000.0) "%.${fireRateDecimals(l)}f/s".format(primary) else NumberFormat.compact(primary) + "/s"
             CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
             RANGE -> "%.2f".format(primary)
             MULTISHOT -> pct(primary)
@@ -461,25 +464,17 @@ enum class Upgrade(
         const val COST_LOG_KNEE = 300.0
         const val COST_TAIL_DECADES = 7.0
 
-        /** Workshop Fire Rate reaches this at L1000 (1000x the base 1 shot/s). Past L1000 it keeps growing (no cap). */
-        const val MAX_WORKSHOP_FIRE_RATE = 1000.0
-        /**
-         * Fire Rate (shots/s) at total level [l]: the larger of the old linear ramp (1 + 0.039 l, so early levels
-         * never get weaker) and a geometric ramp 1000^(l/1000), which is what takes it from 1/s to 1000/s.
-         * L1 1.04, L100 4.9, L250 10.8, L500 31.6, L750 177.8, L1000 1000.
-         */
+        /** Workshop Fire Rate at L1000 on the selected curve (Steady ~31.7/s, Blaze 250/s). Past L1000 it keeps growing (no cap). */
+        val MAX_WORKSHOP_FIRE_RATE: Double get() = fireRateAt(1000)
+        /** Level where both Fire Rate curves reach exactly 20/s. */
+        const val FIRE_RATE_KNEE = FireRateCurve.KNEE
+        /** Fire Rate (shots/s) at total level [l] on [curve] (default: the selected curve). See [FireRateCurve]. */
+        fun fireRateAt(l: Int, curve: FireRateCurve = FireRateCurves.selected): Double = curve.at(l)
+        /** Decimals for showing Fire Rate at total level [l] on the selected curve. */
+        fun fireRateDecimals(l: Int): Int = FireRateCurves.selected.decimals(l)
         /** Level past which Fire Rate costs switch to the near-flat late growth (keeps costs finite forever). */
         const val FIRE_RATE_LATE_COST_FROM = 11_000
         const val FIRE_RATE_LATE_COST_GROWTH = 1.00000001
-        /** Slope of the geometric ramp 1000^(l/1000) at L1000, per level: ln(1000). */
-        val FIRE_RATE_TAIL_SLOPE = ln(1000.0)
-        /**
-         * Past L1000 (no max level): 1000 + 1000 ln(1000) ln(l/1000), a logarithmic continuation with the same
-         * value (1000) and slope (ln(1000) per level) at L1000, strictly increasing with diminishing per-level gains.
-         */
-        fun fireRateAt(l: Int): Double =
-            if (l > 1000) MAX_WORKSHOP_FIRE_RATE + 1000.0 * FIRE_RATE_TAIL_SLOPE * ln(l / 1000.0)
-            else maxOf(1.0 + 0.039 * l, 1000.0.pow(l / 1000.0))
         fun ofTab(t: WorkshopTab) = entries.filter { it.tab == t && !it.retired }
         fun orbCount(l: Int) = ((l + 9) / 10).coerceAtMost(4)
         fun freeUpgradeFor(t: WorkshopTab) = when (t) {

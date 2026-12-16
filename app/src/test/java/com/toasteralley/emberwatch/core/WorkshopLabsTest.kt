@@ -79,7 +79,7 @@ class WorkshopLabsTest {
         assertTrue(WorkshopLabs.extendedValue(Upgrade.DAMAGE, dCap) > Upgrade.DAMAGE.value(10_000))
         val spd = SaveData().apply { research[ResearchProject.ATTACK_SPEED_EXT.saveKey] = 1 }
         assertTrue(WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd) > 1000)
-        assertTrue(WorkshopLabs.extendedValue(Upgrade.ATTACK_SPEED, 1001) > 40.0)
+        assertTrue(WorkshopLabs.extendedValue(Upgrade.ATTACK_SPEED, 1001) > Upgrade.fireRateAt(1000))
         assertTrue(WorkshopLabs.extendedValue(Upgrade.CRIT_CHANCE, 91) > 0.90)
     }
 

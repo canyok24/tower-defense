@@ -62,8 +62,8 @@ class WorkshopTest {
             Upgrade.RANGE to 90, Upgrade.MULTISHOT to 110, Upgrade.RAPID_FIRE to 60, Upgrade.BOUNCE_SHOT to 60,
             Upgrade.SUPER_CRIT to 95, Upgrade.REND_ARMOR to 60)
         for ((u, m) in expect) assertEquals(u.name, m, u.maxLevel)
-        assertEquals(1000.0, Upgrade.ATTACK_SPEED.value(1000), 1e-9)
-        assertEquals(Math.pow(1000.0, 0.5), Upgrade.ATTACK_SPEED.value(500), 1e-9)
+        assertEquals(Upgrade.fireRateAt(1000), Upgrade.ATTACK_SPEED.value(1000), 1e-9)
+        assertEquals(20.0 * Math.pow(500 / 125.0, Math.log(12.5) / Math.log(8.0)), Upgrade.ATTACK_SPEED.value(500), 1e-9)   // Blaze (default) power tail
         assertEquals(0.90, Upgrade.CRIT_CHANCE.value(90), 1e-9); assertEquals(0.89, Upgrade.CRIT_CHANCE.value(89), 1e-9)
         assertEquals(1.5 + 0.08 * 175, Upgrade.CRIT_FACTOR.value(175), 1e-9)
         assertEquals(GameEngine.RANGE_BASE_FRAC * GameEngine.DEFAULT_WORLD_H, Upgrade.RANGE.value(0), 1e-12)
@@ -138,18 +138,20 @@ class WorkshopTest {
     }
 
     @Test fun highFireRateFiresSeveralShotsPerStep() {
-        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; workshop[Upgrade.DAMAGE.saveKey] = 0 }
-        assertEquals(1000.0, TowerStats.resolve(s).fireRate, 1e-9)
+        // 1.3.57: L1000 on Blaze (default) is 250/s; full Fire Rate Overdrive (x100) takes it to 25,000/s, batched per tick
+        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; workshop[Upgrade.DAMAGE.saveKey] = 0; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
+        val rate = TowerStats.resolve(s).fireRate
+        assertEquals(Upgrade.fireRateAt(1000) * 100.0, rate, 1e-6)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e300
         repeat(600) { e.step() }                               // 10 s
-        // 1000 shots/s in batches (floor(accum) per tick): ~10,000 shots in 10 s
-        assertTrue("shots=${e.shotsFired}", e.shotsFired in 9_900..10_100)
+        // batches (floor(accum) per tick): rate x 10 shots in 10 s
+        assertEquals(rate * 10, e.shotsFired.toDouble(), rate * 10 * 0.01)
         // with research on top the rate is no longer held by the old tower ceiling
         val r = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.LAB_ATTACK_SPEED.saveKey] = ResearchProject.LAB_ATTACK_SPEED.maxLevel }
         val lab = ResearchProject.LAB_ATTACK_SPEED
-        assertEquals(1000.0 * lab.effect(lab.maxLevel), TowerStats.resolve(r).fireRate, 1e-6)
-        assertTrue(TowerStats.resolve(r).fireRate > TowerStats.MAX_FIRE_RATE)
+        assertEquals(Upgrade.fireRateAt(1000) * lab.effect(lab.maxLevel), TowerStats.resolve(r).fireRate, 1e-6)
+        assertEquals(1.9, lab.effect(lab.maxLevel), 1e-12)
     }
 
     @Test fun hullIntegrityCurve() {

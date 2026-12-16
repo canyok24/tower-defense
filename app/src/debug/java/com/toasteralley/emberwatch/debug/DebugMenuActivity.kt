@@ -48,6 +48,14 @@ class DebugMenuActivity : ListScreenActivity() {
 
         note("Debug builds only. Release builds do not contain this screen.")
 
+        section("FIRE RATE CURVE")
+        val frCurve = com.toasteralley.emberwatch.core.FireRateCurves.selected
+        addRow("Fire Rate curve: ${frCurve.label}", "Switches the Workshop Fire Rate curve (Steady or Blaze) until the app restarts. Not saved.", "Switch") {
+            com.toasteralley.emberwatch.core.FireRateCurves.selected =
+                if (frCurve == com.toasteralley.emberwatch.core.FireRateCurve.STEADY) com.toasteralley.emberwatch.core.FireRateCurve.BLAZE
+                else com.toasteralley.emberwatch.core.FireRateCurve.STEADY
+        }
+
         section("OPEN SCREENS")
         note("Also reachable from the in-run pause menu. These open the same screens from here.")
         addRow("Open Workshop", "Permanent Ember upgrades", "Open") { startActivity(Intent(this, WorkshopActivity::class.java)) }

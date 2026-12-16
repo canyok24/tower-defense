@@ -259,7 +259,7 @@ class WorkshopPopup private constructor(
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 addView(valueNow); addView(arrow); addView(valueNext)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = d(2) })
-            addView(activity.label(u.description, 13.5f, WorkshopColors.INK_SOFT).apply { tag = "wsPopupDesc" },
+            addView(activity.label(u.displayDescription, 13.5f, WorkshopColors.INK_SOFT).apply { tag = "wsPopupDesc" },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = d(10) })
             addView(View(activity).apply { setBackgroundColor(0x33000000) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, d(1)).apply { topMargin = d(14) })
