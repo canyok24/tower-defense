@@ -137,7 +137,7 @@ class GameEngine(
         const val RANGE_MAX_FRAC = 1.0
         /** Mobs spawn this far above the top edge of the field and charge straight at the tower. */
         const val SPAWN_MARGIN = 0.06f
-        /** Side inset for top-edge spawns: at least the boss radius (0.11) so even the boss is not clipped at the sides. */
+        /** Side inset for top-edge spawns: wider than the boss radius (0.046 since 1.3.44, was 0.11) so even the boss is not clipped at the sides. */
         const val SPAWN_X_MARGIN = 0.12f
         /** Every top-edge spawn point is at least this far from the tower (nothing appears on top of it). */
         const val MIN_SPAWN_DIST = 0.45f

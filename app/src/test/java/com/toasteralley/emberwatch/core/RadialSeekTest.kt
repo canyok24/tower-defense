@@ -134,7 +134,7 @@ class RadialSeekTest {
         val d0 = dist(e, m)
         e.knockBack(m, 0.1f)
         assertEquals(d0 + 0.1f, dist(e, m), 1e-4f)
-        assertTrue("pushed along the radius, not down the screen", m.x > e.towerX + 0.2f && abs(m.y - e.towerY) < 1e-4f)
+        assertTrue("pushed along the radius, not down the screen", m.x > e.towerX + 0.15f && abs(m.y - e.towerY) < 1e-4f)
         assertFalse(m.engaged)
         repeat(60 * 5) { isolated(e, m); m.hp = 1e300; e.step() }
         assertTrue(m.engaged); assertEquals(d0, dist(e, m), 2e-3f)

@@ -91,7 +91,7 @@ class ShapeRenderer(strokePx: Float) {
     }
 
     companion object {
-        /** Core stroke is set by the caller (1.9 dp in game); the boss line is this much heavier. */
+        /** Core stroke is set by the caller (1.6 dp in game since 1.3.44); the boss line is this much heavier. */
         const val BOSS_STROKE = 1.42f
         /** Glow stroke widths as multiples of the core stroke, and their opacities (0-255): about 22% and 47%. */
         const val OUTER_WIDTH = 4.6f

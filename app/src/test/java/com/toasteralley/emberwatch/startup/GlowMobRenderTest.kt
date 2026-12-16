@@ -28,7 +28,7 @@ import kotlin.math.abs
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
 class GlowMobRenderTest {
     private val size = 240
-    private val stroke = 1.9f * 3f          // the in-game mob stroke at xxhdpi
+    private val stroke = 1.6f * 3f          // the in-game mob stroke at xxhdpi (1.3.44)
     private val down = (Math.PI / 2).toFloat()   // heading "toward a tower straight below"
 
     private fun render(draw: (ShapeRenderer, Canvas) -> Unit): IntArray {

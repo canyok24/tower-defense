@@ -67,6 +67,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
 
     companion object {
         const val COLS = 3
+        /** Mob outline core stroke (1.3.44: 1.6 dp, was 1.9 dp, so the smaller compact mobs keep crisp hollow outlines). */
+        const val MOB_STROKE_DP = 1.6f
         /** Rows fully visible in the in-run upgrade list; a sliver of the next row peeks out so it reads as scrollable. */
         const val VISIBLE_ROWS = 2
         const val PEEK_ROWS = 0.35f
@@ -144,7 +146,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val overlayBtn = RectF(); private val overlayBtn2 = RectF()
 
     private val density = resources.displayMetrics.density
-    private val shapes = ShapeRenderer(1.9f * density)
+    private val shapes = ShapeRenderer(MOB_STROKE_DP * density)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * density }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.TEXT; textSize = 14f * density; Fonts.applyRun(this) }
