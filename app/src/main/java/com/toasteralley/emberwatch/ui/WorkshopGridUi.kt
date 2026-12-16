@@ -76,7 +76,8 @@ class EmberGlyph(private val color: Int, private val core: Int = Palette.TEXT) :
 /**
  * The Workshop tile grid (ASSAULT / SHIELD / LEDGER): two columns, each tile shows the upgrade name and "Lv N" on the
  * left, the current output stat stacked over the Ember cost of the selected buy amount on the right. Maxed tiles are
- * gold with "MAXED" and no cost. A tap opens [WorkshopPopup]; buying happens there. Tags: "wsGrid", "ws:DAMAGE" etc.
+ * gold with "MAXED" and no cost. A tap buys the selected buy amount at once, with no pop-up (1.3.59); press and hold
+ * repeats. Tags: "wsGrid", "ws:DAMAGE" etc.
  */
 object WorkshopGridUi {
     /** 1.3.55 tight spacing: gap between tiles and between rows, in dp (was 7 dp). */
@@ -101,7 +102,7 @@ object WorkshopGridUi {
                         val u = ups.getOrNull(i + j)
                         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (j == 0) marginEnd = activity.dp(GRID_GAP_DP) }
                         if (u == null) addView(View(activity), lp)
-                        else addView(tile(activity, u, tier) { WorkshopPopup.show(activity, u, panel, onHoldStep, afterBuy) }, lp)
+                        else addView(tile(activity, u, tier).also { bindWorkshopTileBuy(it, u, panel, onHoldStep, afterBuy) }, lp)
                     }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(GRID_GAP_DP) })
             }
@@ -114,7 +115,7 @@ object WorkshopGridUi {
             this.gravity = gravity; includeFontPadding = false
         }
 
-    fun tile(ctx: Context, u: Upgrade, tier: BulkTier, onTap: () -> Unit): View {
+    fun tile(ctx: Context, u: Upgrade, tier: BulkTier): View {
         val save = EmberwatchApp.instance.save
         val t = WorkshopGrid.tile(u, save, tier)
         val nameColor = if (t.maxed) WorkshopColors.GOLD else WorkshopColors.CREAM
@@ -147,7 +148,39 @@ object WorkshopGridUi {
                 } else costRow(ctx, t.costText ?: "", if (t.affordable) Palette.EMBER else Palette.TEXT_DIM, 12f, 10, "wsCost"),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(3) })
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ctx.dp(4) })
-            setOnClickListener { onTap() }
+        }
+    }
+
+    /** Re-reads the save and restyles one tile in place (level, value, cost, colours) while it is being held. */
+    fun refreshTile(tile: View, u: Upgrade, tier: BulkTier) {
+        val ctx = tile.context
+        val save = EmberwatchApp.instance.save
+        val t = WorkshopGrid.tile(u, save, tier)
+        val g = tile as ViewGroup
+        tile.contentDescription = "${u.label}, ${t.levelText}"
+        val border = when { t.maxed -> WorkshopColors.GOLD; t.affordable -> Palette.EMBER; else -> WorkshopColors.TILE_BORDER_DIM }
+        tile.background = roundedBg(if (t.maxed) WorkshopColors.TILE_MAXED else WorkshopColors.TILE, border, ctx.dp(10).toFloat(), ctx.dp(if (t.maxed) 2 else 1.5f))
+        g.findViewWithTag<TextView>("wsName")?.setTextColor(if (t.maxed) WorkshopColors.GOLD else WorkshopColors.CREAM)
+        g.findViewWithTag<TextView>("wsLevel")?.apply { text = t.levelText; setTextColor(if (t.maxed) WorkshopColors.GOLD else Palette.TEXT_DIM) }
+        g.findViewWithTag<TextView>("wsValue")?.apply { text = t.value; setTextColor(if (t.maxed) WorkshopColors.GOLD else WorkshopColors.CREAM) }
+        val cost = g.findViewWithTag<TextView>("wsCost")
+        val maxed = g.findViewWithTag<TextView>("wsMaxed")
+        if (t.maxed) {
+            if (cost != null && maxed == null) {
+                // swap the whole cost row (glyph + amount) for the gold MAXED label
+                val costRowView = cost.parent as ViewGroup
+                val column = costRowView.parent as ViewGroup
+                val idx = column.indexOfChild(costRowView)
+                val lp = costRowView.layoutParams
+                column.removeViewAt(idx)
+                column.addView(ctx.label(WorkshopGrid.MAXED_LABEL, 12f, WorkshopColors.GOLD, bold = true).apply { tag = "wsMaxed"; gravity = Gravity.END; includeFontPadding = false }, idx, lp)
+            }
+        } else if (cost != null) {
+            val color = if (t.affordable) Palette.EMBER else Palette.TEXT_DIM
+            cost.text = t.costText ?: ""
+            cost.setTextColor(color)
+            (cost.parent as? ViewGroup)?.findViewWithTag<ImageView>("emberGlyph")
+                ?.setImageDrawable(EmberGlyph(color, if (color == Palette.EMBER) Palette.TEXT else Palette.BG))
         }
     }
 
@@ -180,156 +213,27 @@ object WorkshopGridUi {
 }
 
 /**
- * Tap-for-details pop-up of one Workshop upgrade, over a dimmed backdrop: name, "Lv N", current value -> value after
- * the selected buy amount, a one-line description, the cost and a BUY button (tap buys the shown amount, press and
- * hold repeats). Tapping the backdrop or the close mark dismisses it. It sits on the activity's content root, so the
- * host panel can rebuild underneath after a buy. Tags: "wsPopup", "wsPopupCard", "wsBuy", "wsPopupClose".
+ * 1.3.59 direct buy for one Workshop tile: a tap buys the panel's selected buy amount at once, with no pop-up.
+ * Maxed tiles do nothing; a tap without enough Ember shows the "Not enough Ember" toast and changes nothing.
+ * Press and hold on the tile repeats the buy (same hold behaviour the old details pop-up's BUY button had),
+ * updating only this tile in place; the host rebuilds once when the hold ends.
  */
-@SuppressLint("ViewConstructor")
-class WorkshopPopup private constructor(
-    private val activity: Activity,
-    private val u: Upgrade,
-    private val panel: BulkPanel,
-    private val onHoldStep: () -> Unit,
-    private val afterBuy: () -> Unit,
-) : FrameLayout(activity) {
-    companion object {
-        const val TAG = "wsPopup"
-        private fun root(a: Activity): ViewGroup? = a.findViewById(android.R.id.content)
-
-        fun show(activity: Activity, u: Upgrade, panel: BulkPanel, onHoldStep: () -> Unit, afterBuy: () -> Unit): WorkshopPopup {
-            dismiss(activity)
-            val p = WorkshopPopup(activity, u, panel, onHoldStep, afterBuy)
-            root(activity)?.addView(p, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            return p
-        }
-
-        /** Removes an open pop-up; true when one was open. */
-        fun dismiss(activity: Activity): Boolean {
-            val r = root(activity) ?: return false
-            val v = r.findViewWithTag<View>(TAG) ?: return false
-            (v.parent as? ViewGroup)?.removeView(v)
-            return true
-        }
-
-        fun isOpen(activity: Activity): Boolean = root(activity)?.findViewWithTag<View>(TAG) != null
+@SuppressLint("ClickableViewAccessibility")
+fun bindWorkshopTileBuy(tile: View, u: Upgrade, panel: BulkPanel, onHoldStep: () -> Unit, afterBuy: () -> Unit) {
+    val ctx = tile.context
+    val save = EmberwatchApp.instance.save
+    fun toast(msg: String) = android.widget.Toast.makeText(ctx.applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show()
+    tile.setOnClickListener {
+        if (WorkshopGrid.isMaxed(u, save)) return@setOnClickListener
+        if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel)) == 0) { toast("Not enough Ember"); return@setOnClickListener }
+        afterBuy()
     }
-
-    private val save get() = EmberwatchApp.instance.save
-    private val levelChip = activity.label("", 13f, WorkshopColors.INK, bold = true).apply {
-        tag = "wsPopupLevel"; setPadding(activity.dp(10), activity.dp(3), activity.dp(10), activity.dp(3))
-    }
-    private val valueNow = activity.label("", 20f, WorkshopColors.INK, bold = true).apply { tag = "wsPopupValue" }
-    private val arrow = activity.label("  →  ", 18f, WorkshopColors.EMBER_DEEP, bold = true)
-    private val valueNext = activity.label("", 20f, WorkshopColors.EMBER_DEEP, bold = true).apply { tag = "wsPopupNext" }
-    private val valueCaption = activity.label("", 11f, WorkshopColors.INK_SOFT, bold = true)
-    private val costHost = FrameLayout(activity)
-    private val balance = activity.label("", 12f, WorkshopColors.INK_SOFT).apply { tag = "wsPopupBalance" }
-    private val buy = activity.label("", 17f, WorkshopColors.INK, bold = true).apply {
-        tag = "wsBuy"; gravity = Gravity.CENTER; minHeight = activity.dp(52); minimumHeight = activity.dp(52)
-        isClickable = true; isFocusable = true
-    }
-
-    init {
-        tag = TAG
-        setBackgroundColor(WorkshopColors.BACKDROP)
-        isClickable = true; isFocusable = true
-        setOnClickListener { dismiss(activity) }
-        val d = activity::dp
-        val card = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL; tag = "wsPopupCard"; isClickable = true
-            background = roundedBg(WorkshopColors.CREAM, Palette.EMBER, d(18).toFloat(), d(3))
-            setPadding(d(20), d(14), d(16), d(18))
-            addView(LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                addView(activity.label(u.label, 22f, WorkshopColors.INK, bold = true).apply { tag = "wsPopupName" },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(activity.label("✕", 20f, WorkshopColors.INK_SOFT).apply {
-                    tag = "wsPopupClose"; contentDescription = "Close"; gravity = Gravity.CENTER
-                    minWidth = d(48); minHeight = d(48)
-                    setOnClickListener { dismiss(activity) }
-                })
-            })
-            addView(LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                addView(levelChip)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(valueCaption, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = d(14) })
-            addView(LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                addView(valueNow); addView(arrow); addView(valueNext)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = d(2) })
-            addView(activity.label(u.displayDescription, 13.5f, WorkshopColors.INK_SOFT).apply { tag = "wsPopupDesc" },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = d(10) })
-            addView(View(activity).apply { setBackgroundColor(0x33000000) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, d(1)).apply { topMargin = d(14) })
-            addView(LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                addView(LinearLayout(activity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(activity.label("COST", 11f, WorkshopColors.INK_SOFT, bold = true))
-                    addView(costHost)
-                    addView(balance)
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(buy, LinearLayout.LayoutParams(d(136), ViewGroup.LayoutParams.WRAP_CONTENT))
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = d(12) })
-        }
-        addView(card, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
-            setMargins(d(22), d(24), d(22), d(24))
-        })
-        buy.setOnClickListener { tapBuy() }
-        val hold = Hold("Ember", {
-            if (WorkshopGrid.isMaxed(u, save)) HoldStep.MAXED
-            else if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel)) == 0) HoldStep.BROKE
-            else if (WorkshopGrid.isMaxed(u, save)) HoldStep.MAXED else HoldStep.CONTINUE
-        }, { RowSpec(u.label, "", null, true) })
-        buy.setOnTouchListener(HoldTouch(buy, hold, { render() }, onHoldStep, { afterBuy(); render() },
-            { msg -> android.widget.Toast.makeText(activity.applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show() }))
-        render()
-    }
-
-    private fun tapBuy() {
-        if (WorkshopGrid.isMaxed(u, save)) return
-        if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel)) == 0) {
-            android.widget.Toast.makeText(activity.applicationContext, "Not enough Ember", android.widget.Toast.LENGTH_SHORT).show()
-            return
-        }
-        afterBuy(); render()
-    }
-
-    /** Re-reads the save and redraws every field (after a buy or each hold step). */
-    fun render() {
-        val tier = save.bulkTier(panel)
-        val t = WorkshopGrid.tile(u, save, tier)
-        val d = activity::dp
-        levelChip.text = t.levelText
-        levelChip.background = roundedBg(if (t.maxed) WorkshopColors.GOLD else Palette.EMBER, if (t.maxed) WorkshopColors.GOLD else Palette.EMBER, d(8).toFloat(), d(1))
-        valueNow.text = t.value
-        val next = t.nextValue
-        arrow.visibility = if (next == null) View.GONE else View.VISIBLE
-        valueNext.visibility = if (next == null) View.GONE else View.VISIBLE
-        valueNext.text = next ?: ""
-        valueCaption.text = if (t.maxed) "OUTPUT (MAXED)" else "OUTPUT  NOW → +${t.quote.levels} LV"
-        costHost.removeAllViews()
-        costHost.addView(if (t.maxed) activity.label("—", 18f, WorkshopColors.INK_SOFT, bold = true).apply { tag = "wsPopupCost" }
-            else WorkshopGridUi.costRow(activity, t.costText ?: "", if (t.affordable) WorkshopColors.EMBER_DEEP else WorkshopColors.INK_SOFT, 18f, 13, "wsPopupCost", alignEnd = false))
-        balance.text = "You have ${NumberFormat.compact(save.ember)}"
-        when {
-            t.maxed -> {
-                buy.text = WorkshopGrid.MAXED_LABEL; buy.isEnabled = false
-                buy.setTextColor(WorkshopColors.INK); buy.background = roundedBg(WorkshopColors.GOLD, 0xFFB89B4E.toInt(), d(12).toFloat(), d(2))
-            }
-            t.affordable -> {
-                buy.text = "BUY ${WorkshopGrid.tierLabel(tier)}"; buy.isEnabled = true
-                buy.setTextColor(WorkshopColors.INK); buy.background = roundedBg(Palette.EMBER, 0xFFD45F08.toInt(), d(12).toFloat(), d(2))
-            }
-            else -> {
-                buy.text = "BUY ${WorkshopGrid.tierLabel(tier)}"; buy.isEnabled = true   // still tappable: says "Not enough Ember"
-                buy.setTextColor(WorkshopColors.BUY_OFF_TEXT); buy.background = roundedBg(WorkshopColors.BUY_OFF, WorkshopColors.BUY_OFF_TEXT, d(12).toFloat(), d(1))
-            }
-        }
-        buy.contentDescription = buy.text
-    }
+    val hold = Hold("Ember", {
+        if (WorkshopGrid.isMaxed(u, save)) HoldStep.MAXED
+        else if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel)) == 0) HoldStep.BROKE
+        else if (WorkshopGrid.isMaxed(u, save)) HoldStep.MAXED else HoldStep.CONTINUE
+    }, { RowSpec(u.label, "", null, true) })
+    tile.setOnTouchListener(HoldTouch(tile, hold, { WorkshopGridUi.refreshTile(tile, u, save.bulkTier(panel)) }, onHoldStep, afterBuy, ::toast))
 }
 
 /**

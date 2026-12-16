@@ -103,8 +103,8 @@ fun Context.bulkSelector(selected: BulkTier, onSelect: (BulkTier) -> Unit): Line
     }
 
 /**
- * Permanent Workshop upgrades for one tab (1.3.43): the two-column tile grid ([WorkshopGridUi]) with tap-for-details
- * pop-ups ([WorkshopPopup]); the pop-up's BUY button buys at the panel's buy amount. Shared by [WorkshopActivity] and
+ * Permanent Workshop upgrades for one tab: the two-column tile grid ([WorkshopGridUi]); since 1.3.59 a tap on a tile
+ * buys at the panel's buy amount directly, with no details pop-up. Shared by [WorkshopActivity] and
  * the Home-screen / in-run pop-up panel. [afterBuy] persists and rebuilds the host; [onHoldStep] refreshes its header.
  */
 object WorkshopRows {
@@ -422,6 +422,7 @@ object ResearchRows {
                     val running = save.activeResearch.firstOrNull { it.project == p }
                     val finish = if (running == null) null else FinishNow { FinishNowDialog.show(ctx, p) { afterBuy() } }
                     tiles += tileView(ctx, p, s, compactStatus(p, s), h, onHoldStep, afterBuy, finish) {
+                        // 1.3.63: starting a research applies on tap too; no start confirm pop-up.
                         val r = bay.addLevels(p, tier, bypass)
                         if (r == ResearchBay.StartResult.Blocked("Need Ember")) notEnough("Ember")
                     }

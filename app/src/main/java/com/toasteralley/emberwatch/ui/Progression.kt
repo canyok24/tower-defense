@@ -142,7 +142,6 @@ class ProgressionPanel(
     }
 
     fun open(p: BulkPanel) {
-        WorkshopPopup.dismiss(activity)
         current = p
         if (p == BulkPanel.RESEARCH) { EmberwatchApp.instance.tickResearch(); researchQuery = "" }
         scroll.scrollTo(0, 0)
@@ -152,7 +151,6 @@ class ProgressionPanel(
     }
 
     fun close() {
-        WorkshopPopup.dismiss(activity)
         if (!isOpen) return
         handler.removeCallbacks(ticker)
         visibility = View.GONE; current = null; onClosed()

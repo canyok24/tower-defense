@@ -210,6 +210,8 @@ class ProgressionUiTest {
         assertFalse("no Next-cost in the row", row.texts().any { it.contains("•") || Regex("""Next:.*Ember""").containsMatchIn(it) })
         assertTrue("time is shown", row.texts().any { "Next" in it })
         row.performClick()
+        // 1.3.63: a research start applies on tap, with no Okay pop-up.
+        shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(1, save.activeResearch.size); assertEquals(1, save.activeResearch[0].targetLevel)
         assertTrue(p.texts().any { it.contains("Running: Lv 1") })
     }

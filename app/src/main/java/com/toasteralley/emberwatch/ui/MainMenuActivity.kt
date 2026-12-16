@@ -138,7 +138,7 @@ class MainMenuActivity : AppCompatActivity() {
                 if (sidebar.isOpen || sidebar.state.isShowing) { sidebar.close(); return }
                 if (milestonesPanel.isOpen) { milestonesPanel.close(); return }
                 if (settingsPanel.isOpen) { settingsPanel.close(); return }
-                if (progressionPanel.isOpen) { if (!WorkshopPopup.dismiss(this@MainMenuActivity)) progressionPanel.close(); return }
+                if (progressionPanel.isOpen) { progressionPanel.close(); return }
                 isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true
             }
         })

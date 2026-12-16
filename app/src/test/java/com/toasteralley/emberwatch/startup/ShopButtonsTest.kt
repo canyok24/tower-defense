@@ -184,10 +184,9 @@ class ShopButtonsTest {
             assertEquals("Lv 11000", a.levelShown(Upgrade.PLATING)); assertNull(a.tile(Upgrade.PLATING).findViewWithTag<android.widget.TextView>("wsMaxed"))
             val u = Upgrade.BARRIER; val before = save.ember
             assertEquals("MAXED", a.tile(u).findViewWithTag<android.widget.TextView>("wsMaxed").text.toString())
-            a.tile(u).performClick()
-            val buy = a.find("wsBuy") as android.widget.TextView
-            assertEquals("MAXED", buy.text.toString()); assertFalse(buy.isEnabled)
-            buy.performClick(); assertEquals(before, save.ember, 0.0)
+            a.tile(u).performClick()   // 1.3.59: tapping a maxed tile does nothing and opens nothing
+            assertNull("no details pop-up", a.window.decorView.findViewWithTag<View>("wsPopup"))
+            assertEquals(before, save.ember, 0.0)
         }
         a.v("progressionClose").performClick()
         a.v("nav:ENHANCEMENTS").performClick()
@@ -201,8 +200,8 @@ class ShopButtonsTest {
         val u = Upgrade.ofTab(WorkshopTab.ASSAULT).first()
         with(WorkshopUiKit) {
             a.selectTier("x10")
-            a.tile(u).performClick(); assertEquals("a tap on a tile only opens the details", 0, save.level(u)); a.closePopup()
-            a.buyViaPopup(u)
+            a.buyViaPopup(u)   // 1.3.59: the tap itself buys
+            a.assertNoPopup("x10 buy")
             assertEquals(10, save.level(u))
             assertEquals("Lv 10", a.levelShown(u))
         }
@@ -222,7 +221,7 @@ class ShopButtonsTest {
             a.buyViaPopup(u)
             assertEquals(before, save.workshop.toMap()); assertEquals(0.0, save.ember, 0.0)
             assertEquals("Lv 0", a.levelShown(u)); assertTrue(a.tile(u).isClickable)
-            assertTrue(a.find("wsBuy").isEnabled)
+            a.assertNoPopup("broke tap")
         }
     }
 
@@ -315,7 +314,7 @@ class ShopButtonsTest {
         for (n in 1..3) with(WorkshopUiKit) {
             a.buyViaPopup(u)
             assertEquals("Lv $n", a.levelShown(u))
-            assertEquals("Lv $n", a.find("wsPopupLevel").let { (it as android.widget.TextView).text.toString() })
+            a.assertNoPopup("count $n")
         }
     }
 }

@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.robolectric.Shadows.shadowOf
 
-/** Shared helpers for the 1.3.43 Workshop tile grid (tiles "ws:NAME", pop-up "wsPopup", BUY "wsBuy", buy amount "bulkCycle"). */
+/** Shared helpers for the Workshop tile grid (tiles "ws:NAME", buy amount "bulkCycle"). Since 1.3.59 a tile tap buys directly. */
 internal object WorkshopUiKit {
     val tabNames = WorkshopTab.entries.map { it.name }
 
@@ -35,14 +35,20 @@ internal object WorkshopUiKit {
 
     fun Activity.levelShown(u: Upgrade): String = tile(u).textOf("wsLevel")!!
 
-    /** Opens the tile's pop-up and taps BUY once; leaves the pop-up open. */
+    /** Taps the tile once, which buys the selected amount directly (1.3.59: no details pop-up). */
     fun Activity.buyViaPopup(u: Upgrade) {
         tile(u).performClick()
-        find("wsBuy").performClick()
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    fun Activity.closePopup() { window.decorView.findViewWithTag<View>("wsPopupClose")?.performClick() }
+    /** No details pop-up exists any more (1.3.59); kept so older call sites stay readable. */
+    fun Activity.closePopup() {}
+
+    /** No upgrade pop-up of any kind is on screen. */
+    fun Activity.assertNoPopup(where: String) {
+        for (tag in listOf("wsPopup", "wsPopupCard", "wsBuy", "researchStartDialog", "finishNowDialog"))
+            assertNull("$where: unexpected pop-up $tag", window.decorView.findViewWithTag<View>(tag))
+    }
 
     /** Cycles the buy-amount button until it reads "Buy [label]" ("x1", "x10", ... "MAX"). */
     fun Activity.selectTier(label: String) {
