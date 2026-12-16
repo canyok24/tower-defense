@@ -105,7 +105,7 @@ class HoldUiTest {
 
     @Test fun holdStopsWhenMaxedAndTheTileTurnsGold() {
         val u = Upgrade.RANGE; val cap = WorkshopLabs.effectiveMax(u, save)
-        save.bestWave = 100; save.workshop[u.name] = cap - 4; save.ember = 1e30
+        save.bestWave = 100; save.workshop[u.saveKey] = cap - 4; save.ember = 1e30
         val a = menu(); a.v("nav:ASSAULT").performClick()
         val buy = a.buyButton(u)
         buy.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(2000)
@@ -149,7 +149,7 @@ class HoldUiTest {
     }
 
     @Test fun holdOnAResearchRowStopsAtMaxedLine() {
-        save.ember = 1e30; save.research[ResearchProject.OD_DAMAGE.name] = 990
+        save.ember = 1e30; save.research[ResearchProject.OD_DAMAGE.saveKey] = 990
         val a = menu(); a.v("nav:RESEARCH").performClick()
         val row = a.v(ResearchProject.OD_DAMAGE.label)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)

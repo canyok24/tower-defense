@@ -10,7 +10,7 @@ class AbsoluteDefenseTest {
     private val u = Upgrade.PLATING
 
     @Test fun rowIsAbsoluteDefenseAndUncappedNextToBarrier() {
-        assertEquals("Absolute Defense", u.label)
+        assertEquals("Emberplate", u.label)
         assertTrue(u.uncapped)
         assertFalse(Upgrade.BARRIER.uncapped)
         val shield = Upgrade.ofTab(WorkshopTab.SHIELD)
@@ -22,7 +22,7 @@ class AbsoluteDefenseTest {
         val levels = listOf(1, 100, 10_000, 11_000, 20_000)
         for (l in levels) {
             val v = u.value(l)
-            println("Absolute Defense block L$l = $v (${NumberFormat.compact(v)})")
+            println("Emberplate block L$l = $v (${NumberFormat.compact(v)})")
             assertTrue("L$l $v", v.isFinite() && v > 0.0)
         }
         assertTrue("L1 small", u.value(1) > 0.0 && u.value(1) < 5.0)
@@ -39,14 +39,14 @@ class AbsoluteDefenseTest {
             val v = u.value(l)
             assertTrue("L$l $v", v > prev && v.isFinite()); prev = v
         }
-        val s = SaveData().apply { workshop[u.name] = 20_000; ember = Double.MAX_VALUE / 2 }
+        val s = SaveData().apply { workshop[u.saveKey] = 20_000; ember = Double.MAX_VALUE / 2 }
         assertTrue(WorkshopLabs.effectiveMax(u, s) > 20_000)
         assertTrue(Workshop.buy(u, s, true))
         assertEquals(20_001, s.level(u))
     }
 
     @Test fun hitsNeverGoBelowZero() {
-        val save = SaveData().apply { workshop[u.name] = 100 }
+        val save = SaveData().apply { workshop[u.saveKey] = 100 }
         val block = TowerStats.resolve(save).defenseAbs
         val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 1)
         val hp0 = e.health
@@ -62,7 +62,7 @@ class AbsoluteDefenseTest {
     }
 
     @Test fun barrierStacksBeforeTheFlatBlock() {
-        val save = SaveData().apply { workshop[Upgrade.BARRIER.name] = 40; workshop[u.name] = 100 }
+        val save = SaveData().apply { workshop[Upgrade.BARRIER.saveKey] = 40; workshop[u.saveKey] = 100 }
         val st = TowerStats.resolve(save)
         assertEquals(Upgrade.BARRIER.value(40), st.defense, 1e-12)
         val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 1)
@@ -81,7 +81,7 @@ class AbsoluteDefenseTest {
             }
             for (l in listOf(100_000, 10_000_000, Upgrade.UNCAPPED_LEVEL_CEILING)) {
                 val c = cost(l)
-                println("Absolute Defense $name cost at L$l = $c")
+                println("Emberplate $name cost at L$l = $c")
                 assertTrue("$name L$l $c", c > prev && c.isFinite()); prev = c
             }
             assertTrue("$name steep", cost(200) / cost(100) > 1_000.0)
@@ -97,7 +97,7 @@ class AbsoluteDefenseTest {
             assertEquals(lvl, s.level(u))
         }
         // Other upgrades are still clamped to their max.
-        val other = SaveData().apply { workshop[Upgrade.BARRIER.name] = 99_999 }
+        val other = SaveData().apply { workshop[Upgrade.BARRIER.saveKey] = 99_999 }
         SaveMigrations.clampWorkshop(other)
         assertEquals(Upgrade.BARRIER.maxLevel, other.level(Upgrade.BARRIER))
         // A save without the key defaults to 0.

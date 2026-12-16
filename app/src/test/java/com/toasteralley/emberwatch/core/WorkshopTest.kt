@@ -11,19 +11,19 @@ class WorkshopTest {
     @Test fun tabsHaveExactlyTheListedUpgrades() {
         assertEquals(listOf("Strike", "Fire Rate", "Distance",
             "Firestrike", "Chain Barrage", "Firestorm", "Ricochet",
-            "Echo Reach", "Crit Surge", "Shred Armor", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
-        assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Absolute Defense", "Counterfire", "Drain", "Repulse",
-            "Satellites", "Pulse", "Last Stand", "Fortification", "Reconstruction", "Charges",
-            "Impact", "Satellite Spin", "Pulse Reach", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
-        assertEquals(listOf("Ember Gain", "Tribute", "Interest Per Wave", "Free Assault", "Free Shield", "Free Ledger",
-            "Enemy Degrade Chance", "Rekindle", "Rekindle Cap",
-            "Wave Stipend", "Wave Ember", "Parcel Chance", "Interest Cap", "Boss Parcel",
+            "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
+        assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
+            "Satellites", "Pulse", "Last Stand", "Fortification", "Phoenixwall", "Charges",
+            "Impact", "Wisp Whirl", "Pulse Reach", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
+        assertEquals(listOf("Ember Gain", "Tribute", "Ember Yield", "Spark Gift: Assault", "Spark Gift: Shield", "Spark Gift: Cinderbank",
+            "D-Wave", "Rekindle", "Rekindle Cap",
+            "Stoker's Pay", "Afterglow", "Ashdrop Chance", "Yield Ceiling", "Boss Ashdrop",
             "Smokescreen", "Firebreak"), names(WorkshopTab.LEDGER))
         assertEquals(13, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
         assertEquals(19, Upgrade.ofTab(WorkshopTab.SHIELD).size)
         assertEquals(16, Upgrade.ofTab(WorkshopTab.LEDGER).size)
-        assertEquals("LEDGER", WorkshopTab.LEDGER.label)
-        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER"), WorkshopTab.entries.map { it.label })
+        assertEquals("CINDERBANK", WorkshopTab.LEDGER.label)
+        assertEquals(listOf("ASSAULT", "SHIELD", "CINDERBANK"), WorkshopTab.entries.map { it.label })
         val banned = listOf("Utility", "Defense tab", "Coins Per Kill", "Cash Bonus", "Enemy Level Skip",
             // retired Shield labels
             "Health Regen", "Defense %", "Defense Absolute", "Thorns", "Lifesteal", "Knockback", "Orbs", "Shockwave",
@@ -49,7 +49,7 @@ class WorkshopTest {
             assertTrue(u.name, u.value(u.maxLevel + 500).isFinite())
         }
         assertEquals(0.80, Upgrade.FREE_ASSAULT.value(1000), 1e-9)
-        assertEquals(0.5, Upgrade.ENEMY_DEGRADE.value(1000), 1e-9)
+        assertEquals(0.5, Upgrade.D_WAVE.value(1000), 1e-9)
         assertEquals(0.3, Upgrade.LAST_STAND.value(1000), 1e-9)
         assertEquals(0.05, Upgrade.DRAIN.value(1000), 1e-9)
         assertEquals(1.0, Upgrade.MAX_RECOVERY.value(1000), 1e-9)
@@ -116,14 +116,14 @@ class WorkshopTest {
         assertEquals(c201, u.cashCost(201), 0.0)
         assertTrue(u.emberCost(1000).isFinite() && u.cashCost(1000).isFinite())
         // Existing saves keep their level and can buy past the old cap of 100, but never past 1000.
-        val s = SaveData().apply { workshop[u.name] = 100; ember = 1e12 }
+        val s = SaveData().apply { workshop[u.saveKey] = 100; ember = 1e12 }
         assertEquals(100, s.level(u))
         assertEquals(1000, WorkshopLabs.effectiveMax(u, s))
         assertTrue(Workshop.canBuy(u, s, bypass = true))
         // Already-researched Ember Gain Extension is ignored (no cap raise, no Ember refund).
         val extended = SaveData().apply {
-            workshop[u.name] = 1000
-            research[ResearchProject.BOUNTY_GAIN_EXT.name] = WorkshopLabs.lineLevels(u)
+            workshop[u.saveKey] = 1000
+            research[ResearchProject.BOUNTY_GAIN_EXT.saveKey] = WorkshopLabs.lineLevels(u)
             ember = 1e300
         }
         assertEquals(1000, WorkshopLabs.effectiveMax(u, extended))
@@ -131,14 +131,14 @@ class WorkshopTest {
         assertFalse(Workshop.canBuy(u, extended, bypass = true))
         assertEquals(100.0, u.value(WorkshopLabs.effectiveMax(u, extended)), 0.0)
         // Tribute Extension is untouched and still raises its cap.
-        val tribute = SaveData().apply { research[ResearchProject.TRIBUTE_EXT.name] = WorkshopLabs.lineLevels(Upgrade.TRIBUTE) }
+        val tribute = SaveData().apply { research[ResearchProject.TRIBUTE_EXT.saveKey] = WorkshopLabs.lineLevels(Upgrade.TRIBUTE) }
         assertTrue(WorkshopLabs.effectiveMax(Upgrade.TRIBUTE, tribute) > Upgrade.TRIBUTE.maxLevel)
         assertEquals(100, Upgrade.TRIBUTE.maxLevel)
         assertEquals(1.0 + 0.03 * 100, Upgrade.TRIBUTE.value(100), 0.0)
     }
 
     @Test fun highFireRateFiresSeveralShotsPerStep() {
-        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; workshop[Upgrade.DAMAGE.name] = 0 }
+        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; workshop[Upgrade.DAMAGE.saveKey] = 0 }
         assertEquals(1000.0, TowerStats.resolve(s).fireRate, 1e-9)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e300
@@ -146,7 +146,7 @@ class WorkshopTest {
         // 1000 shots/s in batches (floor(accum) per tick): ~10,000 shots in 10 s
         assertTrue("shots=${e.shotsFired}", e.shotsFired in 9_900..10_100)
         // with research on top the rate is no longer held by the old tower ceiling
-        val r = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; research[ResearchProject.LAB_ATTACK_SPEED.name] = ResearchProject.LAB_ATTACK_SPEED.maxLevel }
+        val r = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.LAB_ATTACK_SPEED.saveKey] = ResearchProject.LAB_ATTACK_SPEED.maxLevel }
         val lab = ResearchProject.LAB_ATTACK_SPEED
         assertEquals(1000.0 * lab.effect(lab.maxLevel), TowerStats.resolve(r).fireRate, 1e-6)
         assertTrue(TowerStats.resolve(r).fireRate > TowerStats.MAX_FIRE_RATE)
@@ -163,7 +163,7 @@ class WorkshopTest {
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(20 * Math.pow(1.13, 5000.0)), u.emberCost(5000), 0.0)
         // Hull Integrity Research still composes multiplicatively
-        val s = SaveData().apply { workshop[u.name] = 100; research[ResearchProject.LAB_HEALTH.name] = 5 }
+        val s = SaveData().apply { workshop[u.saveKey] = 100; research[ResearchProject.LAB_HEALTH.saveKey] = 5 }
         assertEquals(u.value(100) * ResearchProject.LAB_HEALTH.effect(5), TowerStats.resolve(s).maxHealth, 1e-6)
     }
 
@@ -179,8 +179,8 @@ class WorkshopTest {
         assertEquals(kotlin.math.floor(30 * Math.pow(1.15, 4500.0)), u.emberCost(4500), 0.0)
         assertTrue(u.format(1000).contains("/s") && !u.format(1000).contains("max"))
         // research / perk / enhancement scale regen exactly like max health
-        val base = SaveData().apply { workshop[u.name] = 200; workshop[Upgrade.HULL_INTEGRITY.name] = 200 }
-        val boosted = SaveData().apply { workshop[u.name] = 200; workshop[Upgrade.HULL_INTEGRITY.name] = 200; research[ResearchProject.LAB_HEALTH.name] = 10 }
+        val base = SaveData().apply { workshop[u.saveKey] = 200; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 200 }
+        val boosted = SaveData().apply { workshop[u.saveKey] = 200; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 200; research[ResearchProject.LAB_HEALTH.saveKey] = 10 }
         val a = TowerStats.resolve(base); val b = TowerStats.resolve(boosted)
         assertEquals(a.maxHealth * 0.01, a.regenPerSec, 1e-9)
         assertEquals(b.regenPerSec / a.regenPerSec, b.maxHealth / a.maxHealth, 1e-9)
@@ -192,7 +192,7 @@ class WorkshopTest {
         assertTrue(e.health - h >= a.regenPerSec * 0.95)
         assertEquals(a.regenPerSec, a.effectiveRegen(), 0.0)                 // 1% < 2.8% ceiling
         // ceiling: high Core Repair on a low hull is capped at 2.8% of max health per second
-        val capped = SaveData().apply { workshop[u.name] = 2000 }
+        val capped = SaveData().apply { workshop[u.saveKey] = 2000 }
         val c = TowerStats.resolve(capped)
         assertTrue(c.regenPerSec > 0.028 * c.maxHealth)
         assertEquals(0.028 * c.maxHealth, c.effectiveRegen(), 1e-12)
@@ -219,7 +219,7 @@ class WorkshopTest {
     }
 
     @Test fun permanentAndRunLevelsStack() {
-        val s = SaveData().apply { ember = 1e6; workshop[Upgrade.DAMAGE.name] = 10 }
+        val s = SaveData().apply { ember = 1e6; workshop[Upgrade.DAMAGE.saveKey] = 10 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
         val before = e.stats.damage
         assertEquals(TowerStats.resolve(s).damage, before, 1e-9)
@@ -231,7 +231,7 @@ class WorkshopTest {
         assertEquals(0, GameEngine(s, UltimateLoadout.NONE, 1.0).runLevel(Upgrade.DAMAGE))
         // gate + max respected in-run
         assertEquals(BuyResult.LOCKED, e.buyRunUpgrade(Upgrade.SUPER_CRIT))
-        s.workshop[Upgrade.RANGE.name] = Upgrade.RANGE.maxLevel
+        s.workshop[Upgrade.RANGE.saveKey] = Upgrade.RANGE.maxLevel
         assertEquals(BuyResult.MAXED, GameEngine(s, UltimateLoadout.NONE, 1.0).buyRunUpgrade(Upgrade.RANGE))
         // permanent purchase with bounty
         assertTrue(Workshop.buy(Upgrade.HULL_INTEGRITY, s, false))
@@ -240,7 +240,7 @@ class WorkshopTest {
     }
 
     @Test fun freeUpgradeChanceApplied() {
-        val s = SaveData().apply { bestWave = 100; workshop[Upgrade.FREE_ASSAULT.name] = 50 }
+        val s = SaveData().apply { bestWave = 100; workshop[Upgrade.FREE_ASSAULT.saveKey] = 50 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 42)
         e.debugAddCash(1e300)
         var spent = 0.0; var free = 0
@@ -255,7 +255,7 @@ class WorkshopTest {
     }
 
     @Test fun enemyDegradeLowersStatWave() {
-        val s = SaveData().apply { workshop[Upgrade.ENEMY_DEGRADE.name] = 50 }
+        val s = SaveData().apply { workshop[Upgrade.D_WAVE.saveKey] = 50 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 100, seed = 3)
         val mobs = (1..400).map { e.spawnMob(MobShape.ELLIPSE) }
         val degraded = mobs.filter { it.statWave < 100 }
@@ -271,7 +271,7 @@ class WorkshopTest {
     }
 
     @Test fun bountyAndTributeInPipelines() {
-        val s = SaveData().apply { workshop[Upgrade.BOUNTY_GAIN.name] = 10; workshop[Upgrade.TRIBUTE.name] = 20 }
+        val s = SaveData().apply { workshop[Upgrade.BOUNTY_GAIN.saveKey] = 10; workshop[Upgrade.TRIBUTE.saveKey] = 20 }
         val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = 3.0, seed = 1)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, 0.5f)
         val cash0 = e.cash
@@ -284,7 +284,7 @@ class WorkshopTest {
         fun survivals(level: Int): Int {
             var n = 0
             repeat(1000) { seed ->
-                val s = SaveData().apply { workshop[Upgrade.LAST_STAND.name] = level }
+                val s = SaveData().apply { workshop[Upgrade.LAST_STAND.saveKey] = level }
                 val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = seed.toLong())
                 e.hurtTower(e.maxHealth * 10, piercing = true)
                 if (e.health > 0) { n++; assertEquals(maxOf(1.0, e.maxHealth * 0.01), e.health, 1e-9) }
@@ -296,7 +296,7 @@ class WorkshopTest {
     }
 
     @Test fun wallAbsorbsBeforeTower() {
-        val s = SaveData().apply { workshop[Upgrade.FORTIFICATION.name] = 10 }   // wall = 50% of max HP
+        val s = SaveData().apply { workshop[Upgrade.FORTIFICATION.saveKey] = 10 }   // wall = 50% of max HP
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
         assertEquals(e.maxHealth * 0.5, e.wallHp, 1e-9)
         val hp0 = e.health
@@ -315,7 +315,7 @@ class WorkshopTest {
     }
 
     @Test fun platingAndCounterfire() {
-        val s = SaveData().apply { workshop[Upgrade.PLATING.name] = 10; workshop[Upgrade.COUNTERFIRE.name] = 50 }
+        val s = SaveData().apply { workshop[Upgrade.PLATING.saveKey] = 10; workshop[Upgrade.COUNTERFIRE.saveKey] = 50 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
         val abs = Upgrade.PLATING.value(10)
         val m = e.spawnMob(MobShape.ROUNDED_RECT, 0.5f, 1.0f)
@@ -328,7 +328,7 @@ class WorkshopTest {
     }
 
     @Test fun recoveryCappedByMaxRecovery() {
-        val s = SaveData().apply { workshop[Upgrade.RECOVERY_AMOUNT.name] = 50 }  // 50%, max recovery 10%
+        val s = SaveData().apply { workshop[Upgrade.RECOVERY_AMOUNT.saveKey] = 50 }  // 50%, max recovery 10%
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, startWave = 1)
         e.hurtTower(e.maxHealth * 0.6, piercing = true)
         val hp = e.health
@@ -348,11 +348,11 @@ class WorkshopTest {
         assertTrue(Upgrade.CRIT_SURGE in Upgrade.ofTab(WorkshopTab.ASSAULT))
         val save = SaveData().apply {
             ember = 1e15
-            workshop[Upgrade.CRIT_CHANCE.name] = 40
-            workshop[Upgrade.CRIT_FACTOR.name] = 10
-            workshop[Upgrade.MULTISHOT.name] = 20
-            workshop[Upgrade.RAPID_FIRE.name] = 15
-            workshop[Upgrade.REND_ARMOR.name] = 30
+            workshop[Upgrade.CRIT_CHANCE.saveKey] = 40
+            workshop[Upgrade.CRIT_FACTOR.saveKey] = 10
+            workshop[Upgrade.MULTISHOT.saveKey] = 20
+            workshop[Upgrade.RAPID_FIRE.saveKey] = 15
+            workshop[Upgrade.REND_ARMOR.saveKey] = 30
         }
         val stats = TowerStats.resolve(save)
         assertEquals(0.40, stats.critChance, 1e-9)
@@ -385,7 +385,7 @@ class WorkshopTest {
         assertTrue("display $f59 -> $f60", pct(f60) > pct(f59))
         fun statsAt(level: Int): TowerStats {
             val s = SaveData().apply {
-                workshop[Upgrade.SHRED_ARMOR.name] = level
+                workshop[Upgrade.SHRED_ARMOR.saveKey] = level
                 enhancement = 100
             }
             return TowerStats.resolve(s)
@@ -411,7 +411,7 @@ class WorkshopTest {
         assertTrue(portion(f60) > portion(f59))
         fun statsAt(level: Int): TowerStats {
             val s = SaveData().apply {
-                workshop[Upgrade.SPLASH.name] = level
+                workshop[Upgrade.SPLASH.saveKey] = level
                 enhancement = 100
             }
             return TowerStats.resolve(s)
@@ -429,7 +429,7 @@ class WorkshopTest {
         assertEquals(9.0, u.value(8), 0.0)
         assertEquals(50.0, u.value(49), 0.0)
         assertEquals(49, WorkshopLabs.effectiveMax(u, SaveData()))
-        val stats = TowerStats.resolve(SaveData().apply { workshop[u.name] = 49 })
+        val stats = TowerStats.resolve(SaveData().apply { workshop[u.saveKey] = 49 })
         assertEquals(50, stats.multishotTargets)
         // In-run levels use the same cap and 1+L value
         val run = TowerStats.resolve(SaveData(), runLevels = IntArray(Upgrade.entries.size).also { it[u.ordinal] = 49 })
@@ -449,7 +449,7 @@ class WorkshopTest {
         assertEquals(1.5, u.emberCost(30) / u.emberCost(29), 1e-12)
         for (l in 30..48) assertEquals("×1.5 at L${l + 1}", 1.5, u.emberCost(l) / u.emberCost(l - 1), 1e-12)
         // Bulk-buy quotes the same emberCost function
-        val save = SaveData().apply { ember = 1e18; workshop[u.name] = 29 }
+        val save = SaveData().apply { ember = 1e18; workshop[u.saveKey] = 29 }
         val quote = BulkBuy.quote(29, u.maxLevel, save.ember, BulkTier.X10) { u.emberCost(it) }
         var expected = 0.0
         for (l in 29 until 29 + quote.levels) expected += u.emberCost(l)
@@ -464,8 +464,8 @@ class WorkshopTest {
             assertEquals(u.name, 0.80, u.value(u.maxLevel), 1e-12)
             assertEquals(u.name, 0.80, u.value(1_000), 1e-12)
             assertEquals(u.name, 0.80, WorkshopLabs.extendedValue(u, WorkshopLabs.effectiveMax(u, SaveData().apply {
-                research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
-                workshop[u.name] = u.maxLevel
+                research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
+                workshop[u.saveKey] = u.maxLevel
             })), 1e-12)
         }
     }
@@ -473,8 +473,8 @@ class WorkshopTest {
     @Test fun freeChanceWorkshopPlusResearchIs95() {
         for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
             val s = SaveData().apply {
-                workshop[u.name] = u.maxLevel
-                research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+                workshop[u.saveKey] = u.maxLevel
+                research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             }
             val tab = when (u) {
                 Upgrade.FREE_ASSAULT -> WorkshopTab.ASSAULT
@@ -490,8 +490,8 @@ class WorkshopTest {
         for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
             val s = SaveData().apply {
                 enhancement = 1000
-                workshop[u.name] = u.maxLevel
-                research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+                workshop[u.saveKey] = u.maxLevel
+                research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             }
             val tab = when (u) {
                 Upgrade.FREE_ASSAULT -> WorkshopTab.ASSAULT

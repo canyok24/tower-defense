@@ -198,8 +198,8 @@ data class TowerStats(
                     chance(raw, EnhancementCaps.FREE_CHANCE)
                 },
 
-                degradeChance = chance(v(Upgrade.ENEMY_DEGRADE), EnhancementCaps.DEGRADE_CHANCE),
-                degradeMaxWaves = s2(Upgrade.ENEMY_DEGRADE).toInt() + m(Mastery.ENEMY_DEGRADE_MASTERY).toInt(),
+                degradeChance = chance(v(Upgrade.D_WAVE), EnhancementCaps.DEGRADE_CHANCE),
+                degradeMaxWaves = s2(Upgrade.D_WAVE).toInt() + m(Mastery.D_WAVE_MASTERY).toInt(),
                 forceSkip = chance(v(Upgrade.ENEMY_FORCE_SKIP), EnhancementCaps.SKIP),
                 bulkSkip = chance(v(Upgrade.ENEMY_BULK_SKIP), EnhancementCaps.SKIP),
                 recoveryAmount = chance(v(Upgrade.RECOVERY_AMOUNT), EnhancementCaps.RECOVERY_AMOUNT),

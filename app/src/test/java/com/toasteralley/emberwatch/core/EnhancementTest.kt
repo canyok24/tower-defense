@@ -40,7 +40,7 @@ class EnhancementTest {
     @Test fun emberforgeResearchMultipliesTheLiveFactor() {
         val s = SaveData().apply { enhancement = 10 }
         assertEquals(Enhancement.multiplier(10), Enhancement.multiplier(s), 1e-12)
-        s.research[ResearchProject.EMBERFORGE_EXT.name] = 100
+        s.research[ResearchProject.EMBERFORGE_EXT.saveKey] = 100
         assertEquals(100, ResearchProject.EMBERFORGE_EXT.maxLevel)
         assertEquals(1.50, ResearchProject.EMBERFORGE_EXT.effect(100), 1e-12)
         assertEquals(Enhancement.multiplier(10) * 1.50, Enhancement.multiplier(s), 1e-12)

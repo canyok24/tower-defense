@@ -27,10 +27,10 @@ class SimulationTest {
     @Test fun upgradedTowerGoesFurther() {
         val fresh = run(SaveData(), buy = true).wave
         val s = SaveData().apply {
-            OLD_SIX.forEach { workshop[it.name] = 40 }
+            OLD_SIX.forEach { workshop[it.saveKey] = 40 }
             uwUnlockOrder += listOf(Ultimate.DEATH_WAVE.name, Ultimate.CHAIN_LIGHTNING.name)
             for (i in 0 until 3) { uwStats["DEATH_WAVE.$i"] = 3; uwStats["CHAIN_LIGHTNING.$i"] = 3 }
-            research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
+            research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 1
         }
         val e = run(s, buy = true)
         println("upgraded tower: wave ${e.wave} vs fresh $fresh, bounty ${e.runEmber}, diamonds ${e.runGems}")
@@ -38,7 +38,7 @@ class SimulationTest {
     }
 
     @Test fun endlessWavesWithGodModeNoCrash() {
-        val s = SaveData().apply { Upgrade.entries.forEach { workshop[it.name] = minOf(200, it.maxLevel) } }
+        val s = SaveData().apply { Upgrade.entries.forEach { workshop[it.saveKey] = minOf(200, it.maxLevel) } }
         val e = GameEngine(s, UltimateLoadout.all(level = 30, plus = true), 1.0, startWave = 990, seed = 2, godMode = true)
         repeat(60 * 600) { e.step() }
         println("god mode from 990: wave ${e.wave}, mobs ${e.mobs.size}, diamonds ${e.runGems}")

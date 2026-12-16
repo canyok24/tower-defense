@@ -172,7 +172,7 @@ class ShopButtonsTest {
     @Test(timeout = 120_000) fun maxedRowsShowMaxAndAreInert() {
         save.ember = 1e30
         // Hull Integrity and Absolute Defense have no max level, so they are never MAX; give them the old fully-extended level instead.
-        for (u in Upgrade.ofTab(WorkshopTab.SHIELD)) save.workshop[u.name] = if (WorkshopLabs.isUncapped(u)) 11_000 else WorkshopLabs.effectiveMax(u, save)
+        for (u in Upgrade.ofTab(WorkshopTab.SHIELD)) save.workshop[u.saveKey] = if (WorkshopLabs.isUncapped(u)) 11_000 else WorkshopLabs.effectiveMax(u, save)
         save.enhancement = Enhancement.ENHANCEMENT_CAP
         val a = menu()
         a.v("nav:SHIELD").performClick()
@@ -264,7 +264,7 @@ class ShopButtonsTest {
         val rich = engine(1e30); assertInRunCells(rich, "cash rich")
         assertTrue(Upgrade.entries.map { com.toasteralley.emberwatch.core.RunShop.cell(rich, it) }.none { it.dim })
         // maxed: every Cash-bought stat at its cap
-        for (u in Upgrade.entries) save.workshop[u.name] = WorkshopLabs.effectiveMax(u, save)
+        for (u in Upgrade.entries) save.workshop[u.saveKey] = WorkshopLabs.effectiveMax(u, save)
         val maxed = engine(1e30); assertInRunCells(maxed, "maxed")
         assertTrue(Upgrade.entries.map { com.toasteralley.emberwatch.core.RunShop.cell(maxed, it) }.filter { it.open }.all { it.maxed && it.button == "MAX" })
     }

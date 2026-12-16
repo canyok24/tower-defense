@@ -96,10 +96,10 @@ enum class ResearchProject(
         "Raises the Ricochet workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
     ECHO_REACH_EXT("Echo Reach Extension",
         "Raises the Echo Reach workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
-    CRIT_SURGE_EXT("Crit Surge Extension",
-        "Raises the Crit Surge workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 25),
-    SHRED_ARMOR_EXT("Shred Armor Extension",
-        "Raises the Shred Armor workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
+    CRIT_SURGE_EXT("Flashpoint Extension",
+        "Raises the Flashpoint workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 25),
+    SHRED_ARMOR_EXT("Slagmelt Extension",
+        "Raises the Slagmelt workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
     SPLASH_EXT("Splash Extension",
         "Raises the Splash workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     TRUE_DAMAGE_EXT("True Damage Extension",
@@ -112,8 +112,8 @@ enum class ResearchProject(
         "Raises the Core Repair workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     BARRIER_EXT("Barrier Extension",
         "Raises the Barrier workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    PLATING_EXT("Absolute Defense Extension",
-        "Absolute Defense has no level cap, so this line no longer changes it; kept so saved research levels stay valid.", 10, 3),
+    PLATING_EXT("Emberplate Extension",
+        "Emberplate has no level cap, so this line no longer changes it; kept so saved research levels stay valid.", 10, 3),
     COUNTERFIRE_EXT("Counterfire Extension",
         "Raises the Counterfire workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 6),
     DRAIN_EXT("Drain Extension",
@@ -128,14 +128,14 @@ enum class ResearchProject(
         "Raises the Last Stand workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 25),
     FORTIFICATION_EXT("Fortification Extension",
         "Raises the Fortification workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
-    RECONSTRUCTION_EXT("Reconstruction Extension",
-        "Raises the Reconstruction workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
+    RECONSTRUCTION_EXT("Phoenixwall Extension",
+        "Raises the Phoenixwall workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
     CHARGES_EXT("Charges Extension",
         "Raises the Charges workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
     IMPACT_EXT("Impact Extension",
         "Raises the Impact workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 4),
-    SATELLITE_SPIN_EXT("Satellite Spin Extension",
-        "Raises the Satellite Spin workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
+    SATELLITE_SPIN_EXT("Wisp Whirl Extension",
+        "Raises the Wisp Whirl workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     PULSE_REACH_EXT("Pulse Reach Extension",
         "Raises the Pulse Reach workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
     CHARGE_DROP_EXT("Charge Drop Extension",
@@ -148,30 +148,30 @@ enum class ResearchProject(
         "Raises the Ember Gain workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     TRIBUTE_EXT("Tribute Extension",
         "Raises the Tribute workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    INTEREST_EXT("Interest Per Wave Extension",
-        "Raises the Interest Per Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    FREE_ASSAULT_EXT("Free Assault Extension",
-        "Raises the Free Assault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FREE_SHIELD_EXT("Free Shield Extension",
-        "Raises the Free Shield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FREE_LEDGER_EXT("Free Ledger Extension",
-        "Raises the Free Ledger workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    ENEMY_DEGRADE_EXT("Enemy Degrade Chance Extension",
-        "Raises the Enemy Degrade Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
+    INTEREST_EXT("Ember Yield Extension",
+        "Raises the Ember Yield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
+    FREE_ASSAULT_EXT("Spark Gift: Assault Extension",
+        "Raises the Spark Gift: Assault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+    FREE_SHIELD_EXT("Spark Gift: Shield Extension",
+        "Raises the Spark Gift: Shield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+    FREE_LEDGER_EXT("Spark Gift: Cinderbank Extension",
+        "Raises the Spark Gift: Cinderbank workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+    D_WAVE_EXT("D-Wave Extension",
+        "Raises the D-Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     RECOVERY_AMOUNT_EXT("Rekindle Extension",
         "Raises the Rekindle workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
     MAX_RECOVERY_EXT("Rekindle Cap Extension",
         "Raises the Rekindle Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    WAVE_STIPEND_EXT("Wave Stipend Extension",
-        "Raises the Wave Stipend workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    WAVE_BOUNTY_EXT("Wave Ember Extension",
-        "Raises the Wave Ember workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    PARCEL_CHANCE_EXT("Parcel Chance Extension",
-        "Raises the Parcel Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    INTEREST_CAP_EXT("Interest Cap Extension",
-        "Raises the Interest Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    BOSS_PARCEL_EXT("Boss Parcel Extension",
-        "Raises the Boss Parcel workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
+    WAVE_STIPEND_EXT("Stoker's Pay Extension",
+        "Raises the Stoker's Pay workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    WAVE_BOUNTY_EXT("Afterglow Extension",
+        "Raises the Afterglow workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    PARCEL_CHANCE_EXT("Ashdrop Chance Extension",
+        "Raises the Ashdrop Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
+    INTEREST_CAP_EXT("Yield Ceiling Extension",
+        "Raises the Yield Ceiling workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
+    BOSS_PARCEL_EXT("Boss Ashdrop Extension",
+        "Raises the Boss Ashdrop workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
     ENEMY_FORCE_SKIP_EXT("Smokescreen Extension",
         "Raises the Smokescreen workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     ENEMY_BULK_SKIP_EXT("Firebreak Extension",
@@ -186,9 +186,15 @@ enum class ResearchProject(
     OD_BARRIER("Barrier Overdrive", "Multiplies Barrier damage reduction (the Barrier cap still applies). ×100 at level 1000.", 1000, 0),
     OD_EMBER("Ember Gain Overdrive", "Multiplies the Ember Gain stat (all Ember income). ×100 at level 1000.", 1000, 0),
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
-    OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
+    OD_INTEREST("Interest Overdrive", "Multiplies Ember Yield (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
     EMBERFORGE_EXT("Emberforge Extension",
         "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30);
+
+    /**
+     * Key this project is stored under in saves. Normally the enum name; D-Wave Extension keeps its legacy key
+     * "ENEMY_DEGRADE_EXT" so existing saves keep their levels after the 1.3.46 identifier rename.
+     */
+    val saveKey: String get() = if (this == D_WAVE_EXT) "ENEMY_DEGRADE_EXT" else name
 
     /** True for the 55 Workshop research lines. */
     val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
@@ -478,12 +484,12 @@ object GameSpeeds {
     fun unlocked(save: SaveData): List<Int> = (1..maxUnlockedSpeed(save)).toList()
     /** Debug / tests: set Game Speed to level 14 and drop a running timer. */
     fun unlockAll(save: SaveData) {
-        save.research[PROJECT.name] = MAX_LEVEL
+        save.research[PROJECT.saveKey] = MAX_LEVEL
         save.activeResearch.removeAll { it.project == PROJECT }
     }
     /** Debug: drop Game Speed back to L0 (only 1x, which is always free) and cancel a running timer. */
     fun lockAll(save: SaveData) {
-        save.research.remove(PROJECT.name)
+        save.research.remove(PROJECT.saveKey)
         save.activeResearch.removeAll { it.project == PROJECT }
         save.speedIndex = 0
     }
@@ -509,7 +515,7 @@ object GameSpeeds {
 /**
  * Overdrive research (1.3.16): nine lines that are open from the very first run (no wave gate), three per tab:
  * ASSAULT (Damage, Fire Rate, Range), SHIELD (Hull Integrity, Core Repair, Barrier), LEDGER (Ember Gain, Tribute,
- * Interest Per Wave). Each has [MAX_LEVEL] levels and multiplies its stat by `100^(L/1000)`: ×1.0046 per level,
+ * Ember Yield). Each has [MAX_LEVEL] levels and multiplies its stat by `100^(L/1000)`: ×1.0046 per level,
  * exactly ×100 at level 1000 (L250 = ×3.16, L500 = ×10, L750 = ×31.6). Only COMPLETED levels count (the level is
  * written when the timer finishes). Caps that already existed on a stat still clamp the result.
  *
@@ -539,17 +545,17 @@ object Overdrive {
 private fun shortUpgradeLabel(label: String) = when (label) {
     "Hull Integrity" -> "Hull"
     "Core Repair" -> "Repair"
-    "Interest Per Wave" -> "Interest"
+    "Ember Yield" -> "Yield"
     "Crit Chance" -> "Crits"
     "Crit Factor" -> "Crit x"
-    "Crit Surge" -> "Surge"
+    "Flashpoint" -> "Flashpoint"
     "Super Crit" -> "Super"
     "Fire Rate" -> "Rate"
     "Ember Gain" -> "Ember"
     "True Damage" -> "True Dmg"
     "Chain Barrage" -> "Barrage"
     "Echo Reach" -> "Echo"
-    "Shred Armor" -> "Shred"
+    "Slagmelt" -> "Slagmelt"
     else -> label
 }
 
@@ -560,5 +566,5 @@ private fun shortUpgradeLabel(label: String) = when (label) {
  * (Enhancement-tab) upgrade.
  */
 enum class ResearchTab(val label: String) {
-    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Ledger"), EMBERFORGE("Emberforge");
+    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Cinderbank"), EMBERFORGE("Emberforge");
 }

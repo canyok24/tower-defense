@@ -123,7 +123,7 @@ class ResearchListTest {
 
     @Test(timeout = 120_000) fun afterResetAllEverythingIsStillListed() {
         save.bestWave = 120; save.researchSlotsUnlocked = 4; save.ember = 5e6
-        for (p in ResearchProject.entries) save.research[p.name] = 1
+        for (p in ResearchProject.entries) save.research[p.saveKey] = 1
         ProgressionReset.resetPermanentProgression(save)
         save.bestWave = 0
         val (listed, startable) = checkGroupedList(menu(), "after reset")
@@ -133,7 +133,7 @@ class ResearchListTest {
 
     @Test(timeout = 120_000) fun midProgressSaveListsEverything() {
         save.bestWave = 12; save.ember = 2e6; save.researchSlotsUnlocked = 2
-        save.research[ResearchProject.STARTING_CASH.name] = 3
+        save.research[ResearchProject.STARTING_CASH.saveKey] = 3
         val (listed, startable) = checkGroupedList(menu(), "mid-progress")
         assertEquals(ResearchProject.entries.count { !it.isRetired }, listed)
         assertTrue(startable >= 1)

@@ -102,7 +102,7 @@ class GemRushTest {
     @Test fun priceFallsAsTheTimerTicksDown() {
         val clock = FakeClock()
         val s = SaveData().apply { ember = 1e300; gems = 100_000; bestWave = 100_000 }
-        s.research[ResearchProject.WAVE_TEMPO.name] = 149
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
         val bay = ResearchBay(s, clock)
         assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.WAVE_TEMPO))
         var prev = bay.finishNowPrice(ResearchProject.WAVE_TEMPO)!!
@@ -125,7 +125,7 @@ class GemRushTest {
     @Test fun finishNowWithEnoughGemsSpendsAdvancesAndFreesTheSlot() {
         val clock = FakeClock()
         val s = SaveData().apply { ember = 1e300; gems = 50_000; bestWave = 100_000 }
-        s.research[ResearchProject.WAVE_TEMPO.name] = 149
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
         val bay = ResearchBay(s, clock)
         bay.start(ResearchProject.WAVE_TEMPO)
         val price = bay.finishNowPrice(ResearchProject.WAVE_TEMPO)!!
@@ -158,7 +158,7 @@ class GemRushTest {
     @Test fun finishNowIsRejectedWithoutEnoughGemsAndChangesNothing() {
         val clock = FakeClock()
         val s = SaveData().apply { ember = 1e300; gems = 17_999; bestWave = 100_000 }
-        s.research[ResearchProject.WAVE_TEMPO.name] = 149
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
         val bay = ResearchBay(s, clock)
         bay.start(ResearchProject.WAVE_TEMPO)
         assertEquals(18_000L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))

@@ -120,7 +120,7 @@ object WorkshopLabs {
             Upgrade.LAST_STAND -> 0.005 * l
             Upgrade.FORTIFICATION -> 0.05 * l
             Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> (0.80 * l / u.maxLevel).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
-            Upgrade.ENEMY_DEGRADE -> 0.01 * l
+            Upgrade.D_WAVE -> 0.01 * l
             Upgrade.RECOVERY_AMOUNT -> 0.01 * l
             Upgrade.MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(3.0)
             Upgrade.INTEREST -> 0.002 * l
@@ -185,7 +185,7 @@ object WorkshopLabs {
         Upgrade.FREE_ASSAULT to ResearchProject.FREE_ASSAULT_EXT,
         Upgrade.FREE_SHIELD to ResearchProject.FREE_SHIELD_EXT,
         Upgrade.FREE_LEDGER to ResearchProject.FREE_LEDGER_EXT,
-        Upgrade.ENEMY_DEGRADE to ResearchProject.ENEMY_DEGRADE_EXT,
+        Upgrade.D_WAVE to ResearchProject.D_WAVE_EXT,
         Upgrade.RECOVERY_AMOUNT to ResearchProject.RECOVERY_AMOUNT_EXT,
         Upgrade.MAX_RECOVERY to ResearchProject.MAX_RECOVERY_EXT,
         Upgrade.WAVE_STIPEND to ResearchProject.WAVE_STIPEND_EXT,

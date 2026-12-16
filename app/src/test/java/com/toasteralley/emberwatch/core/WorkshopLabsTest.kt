@@ -7,7 +7,7 @@ import org.junit.Test
 
 class WorkshopLabsTest {
     @Test fun everyWorkshopUpgradeHasAMatchingResearchBayExtension() {
-        assertEquals(setOf("ASSAULT", "SHIELD", "LEDGER"), WorkshopTab.entries.map { it.label }.toSet())
+        assertEquals(setOf("ASSAULT", "SHIELD", "CINDERBANK"), WorkshopTab.entries.map { it.label }.toSet())
         for (u in Upgrade.entries) {
             val p = WorkshopLabs.project(u)
             assertEquals("${u.name} extension label", u.label + " Extension", p.label)
@@ -41,7 +41,7 @@ class WorkshopLabsTest {
                 // Damage, Hull Integrity, Fire Rate and Absolute Defense have no max level.
                 assertEquals("${u.name} has no max level", if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
                 if (u != Upgrade.ATTACK_SPEED) {
-                    s.research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+                    s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
                     assertEquals(if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
                     assertTrue(WorkshopLabs.extendedValue(u, 20_000) > WorkshopLabs.extendedValue(u, 11_000))
                     s.research.remove(WorkshopLabs.project(u).name)
@@ -49,7 +49,7 @@ class WorkshopLabsTest {
                 continue
             }
             assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
-            s.research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
+            s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
             if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE) {
                 assertEquals("${u.label} is hard-capped; Extension is ignored", u.maxLevel, cap)
@@ -74,10 +74,10 @@ class WorkshopLabsTest {
             s.research.remove(WorkshopLabs.project(u).name)
         }
         // Concrete: Damage at L10000 vs research-extended, Attack Speed past 40/s, Crit Chance past 90%.
-        val dmg = SaveData().apply { research[ResearchProject.DAMAGE_EXT.name] = 10 }
+        val dmg = SaveData().apply { research[ResearchProject.DAMAGE_EXT.saveKey] = 10 }
         val dCap = WorkshopLabs.effectiveMax(Upgrade.DAMAGE, dmg)
         assertTrue(WorkshopLabs.extendedValue(Upgrade.DAMAGE, dCap) > Upgrade.DAMAGE.value(10_000))
-        val spd = SaveData().apply { research[ResearchProject.ATTACK_SPEED_EXT.name] = 1 }
+        val spd = SaveData().apply { research[ResearchProject.ATTACK_SPEED_EXT.saveKey] = 1 }
         assertTrue(WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd) > 1000)
         assertTrue(WorkshopLabs.extendedValue(Upgrade.ATTACK_SPEED, 1001) > 40.0)
         assertTrue(WorkshopLabs.extendedValue(Upgrade.CRIT_CHANCE, 91) > 0.90)
@@ -103,9 +103,9 @@ class WorkshopLabsTest {
         assertEquals(1.0, Upgrade.CRIT_SURGE.value(0), 0.0)
         assertEquals(0.0, Upgrade.SHRED_ARMOR.value(0), 0.0)
         // Existing high Multishot still grants its legacy extra targets.
-        val stacked = SaveData().apply { workshop[Upgrade.MULTISHOT.name] = 110 }
+        val stacked = SaveData().apply { workshop[Upgrade.MULTISHOT.saveKey] = 110 }
         assertEquals(3, TowerStats.resolve(stacked).multishotTargets)
-        stacked.workshop[Upgrade.CHAIN_BARRAGE.name] = 8
+        stacked.workshop[Upgrade.CHAIN_BARRAGE.saveKey] = 8
         assertEquals(9, TowerStats.resolve(stacked).multishotTargets)
     }
 
@@ -131,24 +131,24 @@ class WorkshopLabsTest {
 
     @Test fun newStatsApplyOnceLeveled() {
         val s = SaveData().apply {
-            workshop[Upgrade.FIRESTRIKE.name] = 50
-            workshop[Upgrade.CHAIN_BARRAGE.name] = 4
-            workshop[Upgrade.FIRESTORM.name] = 10
-            workshop[Upgrade.RICOCHET.name] = 3
-            workshop[Upgrade.ECHO_REACH.name] = 10
-            workshop[Upgrade.CRIT_SURGE.name] = 10
-            workshop[Upgrade.SHRED_ARMOR.name] = 30
-            workshop[Upgrade.SPLASH.name] = 30
-            workshop[Upgrade.TRUE_DAMAGE.name] = 25
-            workshop[Upgrade.BURN.name] = 30
-            workshop[Upgrade.IMPACT.name] = 10
-            workshop[Upgrade.SATELLITE_SPIN.name] = 10
-            workshop[Upgrade.PULSE_REACH.name] = 10
-            workshop[Upgrade.CHARGE_DROP.name] = 25
-            workshop[Upgrade.WAVE_STIPEND.name] = 10
-            workshop[Upgrade.WAVE_BOUNTY.name] = 10
-            workshop[Upgrade.INTEREST_CAP.name] = 10
-            workshop[Upgrade.ENEMY_FORCE_SKIP.name] = 40
+            workshop[Upgrade.FIRESTRIKE.saveKey] = 50
+            workshop[Upgrade.CHAIN_BARRAGE.saveKey] = 4
+            workshop[Upgrade.FIRESTORM.saveKey] = 10
+            workshop[Upgrade.RICOCHET.saveKey] = 3
+            workshop[Upgrade.ECHO_REACH.saveKey] = 10
+            workshop[Upgrade.CRIT_SURGE.saveKey] = 10
+            workshop[Upgrade.SHRED_ARMOR.saveKey] = 30
+            workshop[Upgrade.SPLASH.saveKey] = 30
+            workshop[Upgrade.TRUE_DAMAGE.saveKey] = 25
+            workshop[Upgrade.BURN.saveKey] = 30
+            workshop[Upgrade.IMPACT.saveKey] = 10
+            workshop[Upgrade.SATELLITE_SPIN.saveKey] = 10
+            workshop[Upgrade.PULSE_REACH.saveKey] = 10
+            workshop[Upgrade.CHARGE_DROP.saveKey] = 25
+            workshop[Upgrade.WAVE_STIPEND.saveKey] = 10
+            workshop[Upgrade.WAVE_BOUNTY.saveKey] = 10
+            workshop[Upgrade.INTEREST_CAP.saveKey] = 10
+            workshop[Upgrade.ENEMY_FORCE_SKIP.saveKey] = 40
         }
         val t = TowerStats.resolve(s)
         assertTrue(t.damagePerMeter > 0)

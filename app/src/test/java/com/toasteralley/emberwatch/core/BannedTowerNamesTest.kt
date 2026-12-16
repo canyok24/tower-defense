@@ -109,8 +109,8 @@ class BannedTowerNamesTest {
         }
 
         val listed = ResearchProject.entries.filter { !it.isRetired }
-        val shred = listed.filter { it.label.contains("Shred Armor", ignoreCase = true) }
-        assertEquals("Research Bay must show exactly one Shred Armor tile", 1, shred.size)
+        val shred = listed.filter { it.label.contains("Slagmelt", ignoreCase = true) }
+        assertEquals("Research Bay must show exactly one Slagmelt tile", 1, shred.size)
         assertEquals(ResearchProject.SHRED_ARMOR_EXT, shred.single())
         assertFalse("no Rend tile in the Bay", listed.any { Regex("\\brend\\b", RegexOption.IGNORE_CASE).containsMatchIn(it.label + " " + it.shortName) })
         assertEquals(ResearchProject.LIGHT_SPEED_SHOTS.label, "Instant Ember")

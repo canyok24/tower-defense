@@ -13,7 +13,7 @@ import kotlin.math.pow
  * "Mastery" naming keeps it distinct from Research Bay's "Hull Integrity Research".
  */
 enum class ResearchCategory(val label: String) {
-    ASSAULT("Assault Research"), SHIELD("Shield Research"), LEDGER("Ledger Research")
+    ASSAULT("Assault Research"), SHIELD("Shield Research"), LEDGER("Cinderbank Research")
 }
 
 enum class Mastery(
@@ -45,18 +45,24 @@ enum class Mastery(
         "+2% Core Repair per level (2.8% max health/s ceiling still applies)", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
     BARRIER_MASTERY(ResearchCategory.SHIELD, "Barrier Mastery",
         "+0.2% Barrier per level, past the 75% workshop cap (hard cap 90%)", 25, 0.002, 1e15, 1.50, 6.0, 1.12),
-    PLATING_MASTERY(ResearchCategory.SHIELD, "Absolute Defense Mastery",
-        "+2% Absolute Defense per level", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
+    PLATING_MASTERY(ResearchCategory.SHIELD, "Emberplate Mastery",
+        "+2% Emberplate per level", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
 
     // ---------------------------------------------------------------- Ledger Research
     BOUNTY_GAIN_MASTERY(ResearchCategory.LEDGER, "Ember Gain Mastery",
         "+3% ALL Ember income per level (multiplies Ember Gain)", 50, 0.03, 1.5e15, 1.45, 6.0, 1.10),
     TRIBUTE_MASTERY(ResearchCategory.LEDGER, "Tribute Mastery",
         "+3% ALL cash income per level (multiplies Tribute)", 50, 0.03, 1e15, 1.45, 4.0, 1.10),
-    INTEREST_MASTERY(ResearchCategory.LEDGER, "Interest Per Wave Mastery",
+    INTEREST_MASTERY(ResearchCategory.LEDGER, "Ember Yield Mastery",
         "+0.1% interest per level past the 10% cap, and +5% interest ceiling per level", 20, 0.001, 1e15, 1.50, 6.0, 1.12),
-    ENEMY_DEGRADE_MASTERY(ResearchCategory.LEDGER, "Enemy Degrade Mastery",
+    D_WAVE_MASTERY(ResearchCategory.LEDGER, "D-Wave Mastery",
         "Degraded enemies can drop +1 more wave per level", 10, 1.0, 3e15, 1.70, 12.0, 1.15);
+
+    /**
+     * Key this mastery is stored under in saves. Normally the enum name; D-Wave Mastery keeps its legacy key
+     * "ENEMY_DEGRADE_MASTERY" so existing saves keep their levels after the 1.3.46 identifier rename.
+     */
+    val saveKey: String get() = if (this == D_WAVE_MASTERY) "ENEMY_DEGRADE_MASTERY" else name
 
     /** Ember to research level [level] -> [level]+1. Finite for every level <= maxLevel. */
     fun emberCost(level: Int): Double = floor(bountyBase * bountyGrowth.pow(level))
@@ -65,11 +71,11 @@ enum class Mastery(
     fun durationMs(level: Int): Long =
         (baseHours * hoursGrowth.pow(level) * HOUR_MS).toLong().coerceAtMost(MAX_DURATION_MS)
 
-    /** Total effect at [level]: fraction for %-style masteries, waves for ENEMY_DEGRADE_MASTERY. */
+    /** Total effect at [level]: fraction for %-style masteries, waves for D_WAVE_MASTERY. */
     fun effect(level: Int): Double = perLevel * level.coerceIn(0, maxLevel)
 
     fun format(level: Int): String = when (this) {
-        ENEMY_DEGRADE_MASTERY -> "+${effect(level).toInt()} waves"
+        D_WAVE_MASTERY -> "+${effect(level).toInt()} waves"
         CRIT_CHANCE_MASTERY, BARRIER_MASTERY, INTEREST_MASTERY -> "+%.1f%%".format(effect(level) * 100)
         else -> "+%.0f%%".format(effect(level) * 100)
     }
@@ -149,6 +155,6 @@ class MasteryLab(private val save: SaveData, private val clock: Clock = SystemCl
     private fun finish(a: ActiveMastery) {
         save.activeMastery.remove(a)
         save.lifetime.masteryLevels++
-        save.masteries[a.mastery.name] = maxOf(save.level(a.mastery), a.targetLevel).coerceAtMost(a.mastery.maxLevel)
+        save.masteries[a.mastery.saveKey] = maxOf(save.level(a.mastery), a.targetLevel).coerceAtMost(a.mastery.maxLevel)
     }
 }

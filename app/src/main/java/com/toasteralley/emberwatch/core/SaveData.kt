@@ -81,10 +81,10 @@ class SaveData {
     var debugStartWave: Int = 1
     var debugResearchTabUnlocked: Boolean = false
 
-    fun level(u: Upgrade) = workshop[u.name] ?: 0
+    fun level(u: Upgrade) = workshop[u.saveKey] ?: 0
     fun level(p: DiamondPerk) = perks[p.name] ?: 0
-    fun level(r: ResearchProject) = research[r.name] ?: 0
-    fun level(m: Mastery) = masteries[m.name] ?: 0
+    fun level(r: ResearchProject) = research[r.saveKey] ?: 0
+    fun level(m: Mastery) = masteries[m.saveKey] ?: 0
 
     companion object {
         /**

@@ -49,9 +49,9 @@ class RiftLeapTest {
     @Test fun lockedUntilBothRanksAreAtLeastOne() {
         val s = SaveData()
         assertFalse(RiftLeap.unlocked(s))
-        s.research[ResearchProject.CHRONO_LEAP.name] = 1
+        s.research[ResearchProject.CHRONO_LEAP.saveKey] = 1
         assertFalse(RiftLeap.unlocked(s))
-        s.research[ResearchProject.RIFT_ODDS.name] = 1
+        s.research[ResearchProject.RIFT_ODDS.saveKey] = 1
         assertTrue(RiftLeap.unlocked(s))
     }
 
@@ -172,8 +172,8 @@ class RiftLeapTest {
     private fun engine(unlocked: Boolean, start: Int, forceLeap: Boolean?, forceSize: Int? = null): GameEngine {
         val s = SaveData().apply {
             if (unlocked) {
-                research[ResearchProject.CHRONO_LEAP.name] = 100
-                research[ResearchProject.RIFT_ODDS.name] = 100
+                research[ResearchProject.CHRONO_LEAP.saveKey] = 100
+                research[ResearchProject.RIFT_ODDS.saveKey] = 100
             }
         }
         return GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = start, seed = 7).also {

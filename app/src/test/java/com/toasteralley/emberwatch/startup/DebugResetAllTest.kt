@@ -84,13 +84,13 @@ class DebugResetAllTest {
         save.autoRestart = false
         save.backgroundPlay = false
         save.speedIndex = 3
-        for (u in Upgrade.entries) save.workshop[u.name] = 5
+        for (u in Upgrade.entries) save.workshop[u.saveKey] = 5
         for (u in Ultimate.active) {
             Ultimates.unlock(save, u)
             save.uwStats["${u.name}.0"] = 2
             save.uwPlus += u.name
         }
-        for (p in ResearchProject.entries) save.research[p.name] = 1
+        for (p in ResearchProject.entries) save.research[p.saveKey] = 1
         save.ember = 99_000.0
         save.gems = 42
         save.mithril = 17

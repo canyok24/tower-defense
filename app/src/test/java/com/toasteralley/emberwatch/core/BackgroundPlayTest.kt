@@ -18,7 +18,7 @@ class BackgroundPlayTest {
     private val clock = Clock { now }
     @After fun cleanup() { RunRegistry.reclaim(); StatsSession.current = null }
 
-    private fun save(level: Int) = SaveData().apply { research[ResearchProject.GHOST_GARRISON.name] = level }
+    private fun save(level: Int) = SaveData().apply { research[ResearchProject.GHOST_GARRISON.saveKey] = level }
     private fun engine(s: SaveData, stage: Int = 1) = GameEngine(s, UltimateLoadout.from(s), 1.0, stage = stage, seed = 11)
     private fun host(s: SaveData, e: GameEngine = engine(s), limit: Long = BackgroundPlay.limitMs(s) ?: 0L,
                      finished: Boolean = false, countdown: AutoRestart.Countdown? = null) =
@@ -151,7 +151,7 @@ class BackgroundPlayTest {
 
     // ---- Auto Restart interoperation ----
     @Test fun towerFallingInTheBackgroundSettlesOnceAndAutoRestartsOnTheSameStage() {
-        val s = save(1).apply { research[ResearchProject.AUTO_RESTART.name] = 10; stageBestWave[1] = StageDefinitions.get(2).unlockWave }
+        val s = save(1).apply { research[ResearchProject.AUTO_RESTART.saveKey] = 10; stageBestWave[1] = StageDefinitions.get(2).unlockWave }
         val e = engine(s, 2); val h = host(s, e, limit = Long.MAX_VALUE)
         runFor(h, 2); fall(e); h.tick(1f / 60)
         assertEquals(BackgroundRunHost.State.RESTARTING, h.state)
@@ -170,7 +170,7 @@ class BackgroundPlayTest {
 
     @Test fun towerFallingWithAutoRestartOffOrLockedJustEndsTheRun() {
         // Auto Restart researched but switched off
-        val off = save(1).apply { research[ResearchProject.AUTO_RESTART.name] = 5; autoRestart = false }
+        val off = save(1).apply { research[ResearchProject.AUTO_RESTART.saveKey] = 5; autoRestart = false }
         val e1 = engine(off); val h1 = host(off, e1); fall(e1); h1.tick(1f / 60)
         assertEquals(BackgroundRunHost.State.ENDED, h1.state); assertEquals(1, off.lifetime.history.size)
         // Auto Restart never researched
@@ -178,13 +178,13 @@ class BackgroundPlayTest {
         val e2 = engine(locked); val h2 = host(locked, e2); fall(e2); h2.tick(1f / 60)
         assertEquals(BackgroundRunHost.State.ENDED, h2.state); assertEquals(1, locked.lifetime.history.size)
         // researched and on: restarts
-        val on = save(1).apply { research[ResearchProject.AUTO_RESTART.name] = 5 }
+        val on = save(1).apply { research[ResearchProject.AUTO_RESTART.saveKey] = 5 }
         val e3 = engine(on); val h3 = host(on, e3); fall(e3); h3.tick(1f / 60)
         assertEquals(BackgroundRunHost.State.RESTARTING, h3.state)
     }
 
     @Test fun pendingCountdownHandedOverFromTheScreenKeepsCountingInTheBackground() {
-        val s = save(1).apply { research[ResearchProject.AUTO_RESTART.name] = 10 }
+        val s = save(1).apply { research[ResearchProject.AUTO_RESTART.saveKey] = 10 }
         val e = engine(s); fall(e); RunSettlement.settle(s, e, now)
         val c = AutoRestart.begin(s, clock)!!
         val h = host(s, e, limit = Long.MAX_VALUE, finished = true, countdown = c)

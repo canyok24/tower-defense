@@ -467,7 +467,7 @@ class GameEngine(
     }
 
     /**
-     * Enemy Degrade: with chance stats.degradeChance a spawning enemy uses the
+     * D-Wave: with chance stats.degradeChance a spawning enemy uses the
      * stats of 1..degradeMaxWaves earlier waves (never below wave 1). Rewards
      * still use the current wave.
      */

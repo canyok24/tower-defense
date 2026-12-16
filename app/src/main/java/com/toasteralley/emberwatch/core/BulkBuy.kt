@@ -76,7 +76,7 @@ object BulkBuy {
         val q = workshopQuote(u, save, bypass, tier)
         if (!q.any) return 0
         save.ember -= q.cost
-        save.workshop[u.name] = save.level(u) + q.levels
+        save.workshop[u.saveKey] = save.level(u) + q.levels
         save.lifetime.spendEmber(EmberSpend.WORKSHOP, q.cost, u)
         save.lifetime.workshopLevelsBought[u.tab.ordinal] += q.levels
         return q.levels
@@ -118,7 +118,7 @@ object BulkBuy {
         val q = workshopGridQuote(u, save, tier)
         if (!affordable(q, save.ember)) return 0
         save.ember -= q.cost
-        save.workshop[u.name] = save.level(u) + q.levels
+        save.workshop[u.saveKey] = save.level(u) + q.levels
         save.lifetime.spendEmber(EmberSpend.WORKSHOP, q.cost, u)
         save.lifetime.workshopLevelsBought[u.tab.ordinal] += q.levels
         return q.levels

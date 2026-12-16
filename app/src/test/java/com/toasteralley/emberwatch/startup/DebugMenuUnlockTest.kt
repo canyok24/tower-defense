@@ -154,13 +154,13 @@ class DebugMenuUnlockTest {
 
     @Test(timeout = 60_000) fun lockingLightSpeedCancelsARunningTimer() {
         ReflectionHelpers.setField(app, "save", SaveData().apply { ember = 1e12 })
-        app.save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 0
+        app.save.research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 0
         val bay = ResearchBay(app.save)
         assertEquals(com.toasteralley.emberwatch.core.ResearchBay.StartResult.Ok, bay.start(ResearchProject.LIGHT_SPEED_SHOTS, bypass = true))
         assertTrue(app.save.activeResearch.any { it.project == ResearchProject.LIGHT_SPEED_SHOTS })
         // The unlock row treats a running L0→1 timer as still locked (level is 0). Unlocking would set L1;
         // start from already-unlocked, then lock.
-        app.save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
+        app.save.research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 1
         app.persist()
         val menu = launchMenu()
         assertUnlockedButton(row(menu, "Unlock Instant Ember only"), "already on")

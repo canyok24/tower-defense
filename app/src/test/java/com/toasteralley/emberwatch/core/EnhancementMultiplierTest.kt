@@ -12,34 +12,34 @@ class EnhancementMultiplierTest {
     private fun workshop(): SaveData = SaveData().apply {
         bestWave = 100
         // ASSAULT
-        workshop[Upgrade.DAMAGE.name] = 10
-        workshop[Upgrade.HULL_INTEGRITY.name] = 10
-        workshop[Upgrade.CRIT_CHANCE.name] = 10
-        workshop[Upgrade.CRIT_FACTOR.name] = 10
-        workshop[Upgrade.RANGE.name] = 10
-        workshop[Upgrade.ATTACK_SPEED.name] = 10
-        workshop[Upgrade.FIRESTRIKE.name] = 10
-        workshop[Upgrade.MULTISHOT.name] = 10
-        workshop[Upgrade.SATELLITES.name] = 5
+        workshop[Upgrade.DAMAGE.saveKey] = 10
+        workshop[Upgrade.HULL_INTEGRITY.saveKey] = 10
+        workshop[Upgrade.CRIT_CHANCE.saveKey] = 10
+        workshop[Upgrade.CRIT_FACTOR.saveKey] = 10
+        workshop[Upgrade.RANGE.saveKey] = 10
+        workshop[Upgrade.ATTACK_SPEED.saveKey] = 10
+        workshop[Upgrade.FIRESTRIKE.saveKey] = 10
+        workshop[Upgrade.MULTISHOT.saveKey] = 10
+        workshop[Upgrade.SATELLITES.saveKey] = 5
         // SHIELD
-        workshop[Upgrade.PLATING.name] = 20
-        workshop[Upgrade.COUNTERFIRE.name] = 10
-        workshop[Upgrade.BARRIER.name] = 5
-        workshop[Upgrade.DRAIN.name] = 2
-        workshop[Upgrade.LAST_STAND.name] = 5
-        workshop[Upgrade.CORE_REPAIR.name] = 10
-        workshop[Upgrade.FORTIFICATION.name] = 10
+        workshop[Upgrade.PLATING.saveKey] = 20
+        workshop[Upgrade.COUNTERFIRE.saveKey] = 10
+        workshop[Upgrade.BARRIER.saveKey] = 5
+        workshop[Upgrade.DRAIN.saveKey] = 2
+        workshop[Upgrade.LAST_STAND.saveKey] = 5
+        workshop[Upgrade.CORE_REPAIR.saveKey] = 10
+        workshop[Upgrade.FORTIFICATION.saveKey] = 10
         // LEDGER
-        workshop[Upgrade.BOUNTY_GAIN.name] = 10
-        workshop[Upgrade.TRIBUTE.name] = 10
-        workshop[Upgrade.INTEREST.name] = 4
-        workshop[Upgrade.WAVE_STIPEND.name] = 10
-        workshop[Upgrade.WAVE_BOUNTY.name] = 10
-        workshop[Upgrade.FREE_ASSAULT.name] = 4
-        workshop[Upgrade.RECOVERY_AMOUNT.name] = 5
-        workshop[Upgrade.PARCEL_CHANCE.name] = 10
-        workshop[Upgrade.ENEMY_FORCE_SKIP.name] = 10
-        research[ResearchProject.STARTING_CASH.name] = 5
+        workshop[Upgrade.BOUNTY_GAIN.saveKey] = 10
+        workshop[Upgrade.TRIBUTE.saveKey] = 10
+        workshop[Upgrade.INTEREST.saveKey] = 4
+        workshop[Upgrade.WAVE_STIPEND.saveKey] = 10
+        workshop[Upgrade.WAVE_BOUNTY.saveKey] = 10
+        workshop[Upgrade.FREE_ASSAULT.saveKey] = 4
+        workshop[Upgrade.RECOVERY_AMOUNT.saveKey] = 5
+        workshop[Upgrade.PARCEL_CHANCE.saveKey] = 10
+        workshop[Upgrade.ENEMY_FORCE_SKIP.saveKey] = 10
+        research[ResearchProject.STARTING_CASH.saveKey] = 5
     }
 
     private fun at(level: Int) = TowerStats.resolve(workshop().apply { enhancement = level })
@@ -100,18 +100,18 @@ class EnhancementMultiplierTest {
     @Test fun capsAreRespectedAtHighEnhancement() {
         val s = SaveData().apply {
             enhancement = 1000
-            workshop[Upgrade.BARRIER.name] = Upgrade.BARRIER.maxLevel
-            workshop[Upgrade.DRAIN.name] = Upgrade.DRAIN.maxLevel
-            workshop[Upgrade.LAST_STAND.name] = Upgrade.LAST_STAND.maxLevel
-            workshop[Upgrade.INTEREST.name] = Upgrade.INTEREST.maxLevel
-            workshop[Upgrade.FREE_ASSAULT.name] = Upgrade.FREE_ASSAULT.maxLevel
-            workshop[Upgrade.FREE_SHIELD.name] = Upgrade.FREE_SHIELD.maxLevel
-            workshop[Upgrade.FREE_LEDGER.name] = Upgrade.FREE_LEDGER.maxLevel
-            workshop[Upgrade.RECOVERY_AMOUNT.name] = Upgrade.RECOVERY_AMOUNT.maxLevel
-            workshop[Upgrade.MAX_RECOVERY.name] = Upgrade.MAX_RECOVERY.maxLevel
-            workshop[Upgrade.MULTISHOT.name] = Upgrade.MULTISHOT.maxLevel
-            workshop[Upgrade.RAPID_FIRE.name] = Upgrade.RAPID_FIRE.maxLevel
-            workshop[Upgrade.BOUNCE_SHOT.name] = Upgrade.BOUNCE_SHOT.maxLevel
+            workshop[Upgrade.BARRIER.saveKey] = Upgrade.BARRIER.maxLevel
+            workshop[Upgrade.DRAIN.saveKey] = Upgrade.DRAIN.maxLevel
+            workshop[Upgrade.LAST_STAND.saveKey] = Upgrade.LAST_STAND.maxLevel
+            workshop[Upgrade.INTEREST.saveKey] = Upgrade.INTEREST.maxLevel
+            workshop[Upgrade.FREE_ASSAULT.saveKey] = Upgrade.FREE_ASSAULT.maxLevel
+            workshop[Upgrade.FREE_SHIELD.saveKey] = Upgrade.FREE_SHIELD.maxLevel
+            workshop[Upgrade.FREE_LEDGER.saveKey] = Upgrade.FREE_LEDGER.maxLevel
+            workshop[Upgrade.RECOVERY_AMOUNT.saveKey] = Upgrade.RECOVERY_AMOUNT.maxLevel
+            workshop[Upgrade.MAX_RECOVERY.saveKey] = Upgrade.MAX_RECOVERY.maxLevel
+            workshop[Upgrade.MULTISHOT.saveKey] = Upgrade.MULTISHOT.maxLevel
+            workshop[Upgrade.RAPID_FIRE.saveKey] = Upgrade.RAPID_FIRE.maxLevel
+            workshop[Upgrade.BOUNCE_SHOT.saveKey] = Upgrade.BOUNCE_SHOT.maxLevel
         }
         val t = TowerStats.resolve(s)
         assertEquals(100.0, t.enhancement, 1e-6)
@@ -177,7 +177,7 @@ class EnhancementMultiplierTest {
     @Test fun waveEmberIsNotEnhancedTwiceInTheIncomePipeline() {
         val s = SaveData().apply {
             enhancement = 10
-            workshop[Upgrade.WAVE_BOUNTY.name] = 10 // 10 Ember
+            workshop[Upgrade.WAVE_BOUNTY.saveKey] = 10 // 10 Ember
         }
         val enh = Enhancement.multiplier(10)
         assertEquals(2.0, enh, 1e-9)

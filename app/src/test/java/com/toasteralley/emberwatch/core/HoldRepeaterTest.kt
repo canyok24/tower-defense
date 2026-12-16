@@ -114,7 +114,7 @@ class HoldRepeaterTest {
     }
 
     @Test fun runShopHoldStopsWhenMaxed() {
-        val save = SaveData().apply { workshop[Upgrade.DAMAGE.name] = WorkshopLabs.effectiveMax(Upgrade.DAMAGE, this) - 3 }
+        val save = SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = WorkshopLabs.effectiveMax(Upgrade.DAMAGE, this) - 3 }
         val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 5, godMode = true).also { it.debugAddCash(1e30) }
         val r = HoldRepeater { RunShop.holdStep(e, Upgrade.DAMAGE, BulkTier.X1) }
         r.press(0); var t = 0L; while (t < 5000) { t++; r.advance(t) }

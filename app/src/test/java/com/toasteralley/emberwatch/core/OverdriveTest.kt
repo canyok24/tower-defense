@@ -54,7 +54,7 @@ class OverdriveTest {
         val save = SaveData().apply { ember = 1e30 }
         val q = ResearchBay(save, FakeClock()).quote(ResearchProject.OD_DAMAGE, BulkTier.X100)
         assertEquals(100, q.levels); assertEquals(86_400_000L, q.durationMs)
-        val bay = ResearchBay(save.apply { research[ResearchProject.OD_DAMAGE.name] = 90 }, FakeClock())
+        val bay = ResearchBay(save.apply { research[ResearchProject.OD_DAMAGE.saveKey] = 90 }, FakeClock())
         assertEquals(10 * 864_000L + 90 * 9_600_000L, bay.quote(ResearchProject.OD_DAMAGE, BulkTier.X100).durationMs)
     }
 
@@ -67,7 +67,7 @@ class OverdriveTest {
 
     @Test fun statChangesOnlyWhenTheLevelCompletes() {
         val clock = FakeClock()
-        val save = SaveData().apply { ember = 1e9; workshop[Upgrade.DAMAGE.name] = 10 }
+        val save = SaveData().apply { ember = 1e9; workshop[Upgrade.DAMAGE.saveKey] = 10 }
         val bay = ResearchBay(save, clock)
         val base = TowerStats.resolve(save).damage
         assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.OD_DAMAGE))
@@ -80,10 +80,10 @@ class OverdriveTest {
     }
 
     @Test fun levelThousandGivesExactlyX100OnDamageAndStacksWithWorkshopAndRunLevels() {
-        val save = SaveData().apply { workshop[Upgrade.DAMAGE.name] = 25 }
+        val save = SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 25 }
         val run = IntArray(Upgrade.entries.size).also { it[Upgrade.DAMAGE.ordinal] = 7 }
         val before = TowerStats.resolve(save, run).damage
-        save.research[ResearchProject.OD_DAMAGE.name] = 1000
+        save.research[ResearchProject.OD_DAMAGE.saveKey] = 1000
         assertEquals(before * 100.0, TowerStats.resolve(save, run).damage, before * 1e-9)
         val noRun = TowerStats.resolve(save).damage
         assertTrue("run levels still stack on top", TowerStats.resolve(save, run).damage > noRun)
@@ -91,12 +91,12 @@ class OverdriveTest {
 
     @Test fun everyLineMultipliesItsStatAndCapsHold() {
         fun fresh() = SaveData().apply {
-            workshop[Upgrade.ATTACK_SPEED.name] = 3; workshop[Upgrade.RANGE.name] = 2; workshop[Upgrade.HULL_INTEGRITY.name] = 5
-            workshop[Upgrade.CORE_REPAIR.name] = 3; workshop[Upgrade.BARRIER.name] = 20; workshop[Upgrade.INTEREST.name] = 5
-            workshop[Upgrade.BOUNTY_GAIN.name] = 4; workshop[Upgrade.TRIBUTE.name] = 4
+            workshop[Upgrade.ATTACK_SPEED.saveKey] = 3; workshop[Upgrade.RANGE.saveKey] = 2; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 5
+            workshop[Upgrade.CORE_REPAIR.saveKey] = 3; workshop[Upgrade.BARRIER.saveKey] = 20; workshop[Upgrade.INTEREST.saveKey] = 5
+            workshop[Upgrade.BOUNTY_GAIN.saveKey] = 4; workshop[Upgrade.TRIBUTE.saveKey] = 4
         }
         val base = TowerStats.resolve(fresh())
-        val s = fresh().apply { for (p in lines) research[p.name] = 1000 }
+        val s = fresh().apply { for (p in lines) research[p.saveKey] = 1000 }
         val x = TowerStats.resolve(s)
         // uncapped stats: exactly x100
         assertEquals(base.damage * 100, x.damage, base.damage * 1e-9)
@@ -111,14 +111,14 @@ class OverdriveTest {
         assertTrue(x.effectiveRegen() <= Upgrade.CORE_REPAIR_MAX_FRACTION * x.maxHealth + 1e-9)
         assertEquals("Core Repair x100 on the stat", base.regenPerSec * 100, x.regenPerSec, base.regenPerSec * 1e-9)
         // only Repair Overdrive (hull unchanged): the raw value passes the 2.8% ceiling and is clamped to it
-        val only = fresh().apply { workshop[Upgrade.CORE_REPAIR.name] = 400; research[ResearchProject.OD_REPAIR.name] = 1000 }
+        val only = fresh().apply { workshop[Upgrade.CORE_REPAIR.saveKey] = 400; research[ResearchProject.OD_REPAIR.saveKey] = 1000 }
         val o = TowerStats.resolve(only)
         assertTrue(o.regenPerSec > Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth)
         assertEquals(Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth, o.effectiveRegen(), 1e-6)
         assertEquals(GameEngine.fieldCoverRange(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
         assertTrue(x.range > base.range)
         // fire rate has no tower ceiling any more: Overdrive x100 on 1000/s gives 100,000/s
-        val hi = fresh().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; research[ResearchProject.OD_FIRE_RATE.name] = 1000 }
+        val hi = fresh().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
         assertEquals(1000.0 * Overdrive.mult(1000), TowerStats.resolve(hi).fireRate, 1e-6)
         assertTrue(TowerStats.resolve(hi).fireRate > TowerStats.MAX_FIRE_RATE)
     }
@@ -146,7 +146,7 @@ class OverdriveTest {
         bay.tick()
         assertEquals(11, save.level(p)); assertTrue(save.activeResearch.isEmpty())
         // the cap: a batch can never pass the line's max
-        save.ember = 1e30; save.research[p.name] = 995; assertEquals(ResearchBay.StartResult.Ok, bay.addLevels(p, BulkTier.X100))
+        save.ember = 1e30; save.research[p.saveKey] = 995; assertEquals(ResearchBay.StartResult.Ok, bay.addLevels(p, BulkTier.X100))
         assertEquals(1000, save.activeResearch.single().targetLevel)
         assertEquals(ResearchBay.StartResult.Blocked("Maxed"), bay.addLevels(p, BulkTier.X1))
     }

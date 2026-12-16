@@ -28,15 +28,15 @@ class FireRateUnboundedTest {
         assertEquals(Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
         assertTrue(WorkshopLabs.extendedValue(u, 1001) > 1000.0)
         assertTrue(u.value(1_000_000) > u.value(10_000))
-        val hi = SaveData().apply { workshop[u.name] = 100_000 }
+        val hi = SaveData().apply { workshop[u.saveKey] = 100_000 }
         assertTrue(TowerStats.resolve(hi).fireRate > TowerStats.MAX_FIRE_RATE)
-        val saved = SaveData().apply { workshop[u.name] = 7500; workshop[Upgrade.RANGE.name] = 5000 }
+        val saved = SaveData().apply { workshop[u.saveKey] = 7500; workshop[Upgrade.RANGE.saveKey] = 5000 }
         SaveMigrations.clampWorkshop(saved)
         assertEquals(7500, saved.level(u)); assertEquals(Upgrade.RANGE.maxLevel, saved.level(Upgrade.RANGE))
     }
 
     @Test fun buyingPastTheOldCapWorks() {
-        val s = SaveData().apply { workshop[u.name] = 1000; ember = Double.MAX_VALUE }
+        val s = SaveData().apply { workshop[u.saveKey] = 1000; ember = Double.MAX_VALUE }
         assertTrue(Workshop.buy(u, s, false))
         assertEquals(1001, s.level(u))
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
@@ -95,7 +95,7 @@ class FireRateUnboundedTest {
 
     @Test(timeout = 120_000) fun damagePerSecondMatchesVeryHighFireRates() {
         for (level in listOf(1000, 5000, 10_000, 1_000_000)) {
-            val s = SaveData().apply { workshop[u.name] = level }
+            val s = SaveData().apply { workshop[u.saveKey] = level }
             val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 5, godMode = true)
             val rate = e.stats.fireRate
             val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f)
@@ -115,7 +115,7 @@ class FireRateUnboundedTest {
     }
 
     @Test(timeout = 120_000) fun extremeRateWithManyEnemiesStaysFast() {
-        val s = SaveData().apply { workshop[u.name] = 1_000_000; research[ResearchProject.OD_FIRE_RATE.name] = 1000 }
+        val s = SaveData().apply { workshop[u.saveKey] = 1_000_000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
         assertTrue(e.stats.fireRate > 1e6)
         repeat(200) {

@@ -277,7 +277,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         save.activeResearch.remove(a)
         save.lifetime.researchLevels += (a.targetLevel - save.level(a.project)).coerceAtLeast(1)
         save.lifetime.researchTimeMs += durationOf(a)
-        save.research[a.project.name] = maxOf(save.level(a.project), a.targetLevel).coerceAtMost(a.project.maxLevel)
+        save.research[a.project.saveKey] = maxOf(save.level(a.project), a.targetLevel).coerceAtMost(a.project.maxLevel)
     }
 
     /** Total levels across every non-retired line (for README / tests). */

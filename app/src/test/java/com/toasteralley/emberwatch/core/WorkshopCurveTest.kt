@@ -90,7 +90,7 @@ class WorkshopCurveTest {
     }
 
     @Test fun damageLevelsPastTenThousandSurviveASaveReload() {
-        val s = SaveData().apply { workshop[Upgrade.DAMAGE.name] = 25_000; workshop[Upgrade.RANGE.name] = 5_000 }
+        val s = SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 25_000; workshop[Upgrade.RANGE.saveKey] = 5_000 }
         SaveMigrations.clampWorkshop(s)
         assertEquals(25_000, s.level(Upgrade.DAMAGE))
         assertEquals(Upgrade.RANGE.maxLevel, s.level(Upgrade.RANGE))
@@ -148,9 +148,9 @@ class WorkshopCurveTest {
         for (l in 0..11_000) { val v = WorkshopLabs.extendedValue(u, l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
         // Fully researched (extension x2, Plating Mastery x2, Emberforge x150) is about 6 trillion.
         val s = SaveData().apply {
-            workshop[u.name] = 11_000; research[WorkshopLabs.project(u).name] = WorkshopLabs.lineLevels(u)
-            masteries[Mastery.PLATING_MASTERY.name] = Mastery.PLATING_MASTERY.maxLevel
-            enhancement = Enhancement.ENHANCEMENT_CAP; research[ResearchProject.EMBERFORGE_EXT.name] = ResearchProject.EMBERFORGE_EXT.maxLevel
+            workshop[u.saveKey] = 11_000; research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
+            masteries[Mastery.PLATING_MASTERY.saveKey] = Mastery.PLATING_MASTERY.maxLevel
+            enhancement = Enhancement.ENHANCEMENT_CAP; research[ResearchProject.EMBERFORGE_EXT.saveKey] = ResearchProject.EMBERFORGE_EXT.maxLevel
         }
         val abs = TowerStats.resolve(s).defenseAbs
         assertTrue("plating $abs", abs > 5.5e12 && abs < 6.5e12)
@@ -159,14 +159,14 @@ class WorkshopCurveTest {
     @Test fun inRunLevelsUseTheSameValueFunction() {
         // In-run Cash Damage / Hull Integrity buy into the same total level and Upgrade.value.
         val mixed = TowerStats.resolve(
-            SaveData().apply { workshop[Upgrade.DAMAGE.name] = 80; workshop[Upgrade.HULL_INTEGRITY.name] = 80 },
+            SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 80; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 80 },
             runLevels = IntArray(Upgrade.entries.size).also {
                 it[Upgrade.DAMAGE.ordinal] = 20
                 it[Upgrade.HULL_INTEGRITY.ordinal] = 20
             },
         )
         val allWorkshop = TowerStats.resolve(
-            SaveData().apply { workshop[Upgrade.DAMAGE.name] = 100; workshop[Upgrade.HULL_INTEGRITY.name] = 100 },
+            SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 100; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 100 },
         )
         assertEquals(allWorkshop.damage, mixed.damage, 1e-9)
         assertEquals(allWorkshop.maxHealth, mixed.maxHealth, 1e-9)
@@ -174,19 +174,19 @@ class WorkshopCurveTest {
 
     @Test fun stackedMaxStatsStayFiniteWithoutAClamp() {
         val s = SaveData().apply {
-            workshop[Upgrade.DAMAGE.name] = 10_000
-            workshop[Upgrade.HULL_INTEGRITY.name] = 10_000
-            research[ResearchProject.DAMAGE_EXT.name] = ResearchProject.DAMAGE_EXT.maxLevel
-            research[ResearchProject.HULL_INTEGRITY_EXT.name] = ResearchProject.HULL_INTEGRITY_EXT.maxLevel
-            research[ResearchProject.LAB_DAMAGE.name] = ResearchProject.LAB_DAMAGE.maxLevel
-            research[ResearchProject.LAB_HEALTH.name] = ResearchProject.LAB_HEALTH.maxLevel
-            research[ResearchProject.OD_DAMAGE.name] = 1000
-            research[ResearchProject.OD_HULL.name] = 1000
+            workshop[Upgrade.DAMAGE.saveKey] = 10_000
+            workshop[Upgrade.HULL_INTEGRITY.saveKey] = 10_000
+            research[ResearchProject.DAMAGE_EXT.saveKey] = ResearchProject.DAMAGE_EXT.maxLevel
+            research[ResearchProject.HULL_INTEGRITY_EXT.saveKey] = ResearchProject.HULL_INTEGRITY_EXT.maxLevel
+            research[ResearchProject.LAB_DAMAGE.saveKey] = ResearchProject.LAB_DAMAGE.maxLevel
+            research[ResearchProject.LAB_HEALTH.saveKey] = ResearchProject.LAB_HEALTH.maxLevel
+            research[ResearchProject.OD_DAMAGE.saveKey] = 1000
+            research[ResearchProject.OD_HULL.saveKey] = 1000
             enhancement = Enhancement.ENHANCEMENT_CAP
             perks[DiamondPerk.MULT_DAMAGE.name] = DiamondPerk.MULT_DAMAGE.maxLevel
             perks[DiamondPerk.MULT_HEALTH.name] = DiamondPerk.MULT_HEALTH.maxLevel
-            masteries[Mastery.DAMAGE_MASTERY.name] = Mastery.DAMAGE_MASTERY.maxLevel
-            masteries[Mastery.HULL_INTEGRITY_MASTERY.name] = Mastery.HULL_INTEGRITY_MASTERY.maxLevel
+            masteries[Mastery.DAMAGE_MASTERY.saveKey] = Mastery.DAMAGE_MASTERY.maxLevel
+            masteries[Mastery.HULL_INTEGRITY_MASTERY.saveKey] = Mastery.HULL_INTEGRITY_MASTERY.maxLevel
         }
         val t = TowerStats.resolve(s)
         assertTrue("damage ${t.damage}", t.damage.isFinite() && t.damage > 0 && t.damage < 1e300)

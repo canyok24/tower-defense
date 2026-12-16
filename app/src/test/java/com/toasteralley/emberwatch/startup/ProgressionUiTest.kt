@@ -57,7 +57,7 @@ class ProgressionUiTest {
         val a = menu()
         val bar = a.v("navBar") as LinearLayout
         assertEquals(View.VISIBLE, bar.visibility)
-        assertEquals(listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "EMBERFORGE", "RESEARCH"), NavTab.entries.map { it.label })
+        assertEquals(listOf("ASSAULT", "SHIELD", "CINDERBANK", "ULTIMATES", "EMBERFORGE", "RESEARCH"), NavTab.entries.map { it.label })
         assertEquals("internal key unchanged", "ENHANCEMENTS", NavTab.ENHANCEMENTS.name)
         assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:RESEARCH"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
         for (i in 0 until bar.childCount) {
@@ -302,7 +302,7 @@ class ProgressionUiTest {
         }
         assertTrue(texts.any { it == "Ricochet" })
         assertTrue(texts.any { it == "Echo Reach" })
-        assertTrue(texts.any { it == "Crit Surge" })
+        assertTrue(texts.any { it == "Flashpoint" })
     }
 
     @Test(timeout = 60_000) fun everyShopRowIsBuyableWhenAffordableWithoutCostText() {

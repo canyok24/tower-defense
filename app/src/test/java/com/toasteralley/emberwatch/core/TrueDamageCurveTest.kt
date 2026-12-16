@@ -52,18 +52,18 @@ class TrueDamageCurveTest {
     }
 
     @Test fun towerStatsUsesTheTrueDamageFactorNotTheRawEmberforge() {
-        val base = SaveData().apply { workshop[u.name] = 50 }
+        val base = SaveData().apply { workshop[u.saveKey] = 50 }
         assertEquals(0.50, TowerStats.resolve(base).trueDamage, 1e-12)
 
-        val mid = SaveData().apply { workshop[u.name] = 50; enhancement = 100 }
+        val mid = SaveData().apply { workshop[u.saveKey] = 50; enhancement = 100 }
         val midFactor = Upgrade.trueDamageEmberforgeFactor(Enhancement.multiplier(mid))
         assertEquals(0.50 * midFactor, TowerStats.resolve(mid).trueDamage, 1e-12)
         assertTrue(TowerStats.resolve(mid).trueDamage < 1.0)
 
         val maxed = SaveData().apply {
-            workshop[u.name] = 50
+            workshop[u.saveKey] = 50
             enhancement = Enhancement.ENHANCEMENT_CAP
-            research[ResearchProject.EMBERFORGE_EXT.name] = EmberforgeLabs.lineLevels(EmberforgeUpgrade.EMBERFORGE)
+            research[ResearchProject.EMBERFORGE_EXT.saveKey] = EmberforgeLabs.lineLevels(EmberforgeUpgrade.EMBERFORGE)
         }
         assertEquals(maxEnh, Enhancement.multiplier(maxed), 1e-12)
         assertEquals(1.0, TowerStats.resolve(maxed).trueDamage, 1e-12)
@@ -89,8 +89,8 @@ class TrueDamageCurveTest {
         assertTrue(ResearchProject.TRUE_DAMAGE_EXT.isRetired)
         val s = SaveData().apply {
             ember = 1e12
-            research[ResearchProject.TRUE_DAMAGE_EXT.name] = WorkshopLabs.lineLevels(u)
-            workshop[u.name] = 80 // leftover levels from when the extension still raised the cap
+            research[ResearchProject.TRUE_DAMAGE_EXT.saveKey] = WorkshopLabs.lineLevels(u)
+            workshop[u.saveKey] = 80 // leftover levels from when the extension still raised the cap
         }
         assertEquals(0, WorkshopLabs.extraLevels(u, s))
         assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
@@ -104,7 +104,7 @@ class TrueDamageCurveTest {
 
         val inflight = SaveData().apply {
             ember = 50_000.0
-            research[ResearchProject.TRUE_DAMAGE_EXT.name] = 4
+            research[ResearchProject.TRUE_DAMAGE_EXT.saveKey] = 4
             activeResearch += ActiveResearch(ResearchProject.TRUE_DAMAGE_EXT, 5, 10, 20)
         }
         SaveMigrations.clampResearch(inflight)

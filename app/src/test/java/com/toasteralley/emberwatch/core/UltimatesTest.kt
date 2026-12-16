@@ -189,7 +189,7 @@ class UltimatesTest {
     }
 
     @Test fun fourLightsWithConvergenceAre625EverywhereAtMax() {
-        val save = SaveData().apply { research[ResearchProject.WATCHFIRE_CONVERGENCE.name] = 1 }
+        val save = SaveData().apply { research[ResearchProject.WATCHFIRE_CONVERGENCE.saveKey] = 1 }
         val (e, m) = engineWithMob(watchfireLoadout(5.0, 120.0, 4.0), save)
         assertEquals(4, e.watchfireLights)
         assertTrue(e.watchfireConverged)

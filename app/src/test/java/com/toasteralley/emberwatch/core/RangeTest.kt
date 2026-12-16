@@ -8,7 +8,7 @@ import kotlin.math.hypot
 
 class RangeTest {
     private fun engine(rangeLevel: Int = 0, worldH: Float = GameEngine.DEFAULT_WORLD_H): GameEngine {
-        val s = SaveData().apply { if (rangeLevel > 0) workshop[Upgrade.RANGE.name] = rangeLevel }
+        val s = SaveData().apply { if (rangeLevel > 0) workshop[Upgrade.RANGE.saveKey] = rangeLevel }
         return GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 9, godMode = false).also { it.worldH = worldH }
     }
 
@@ -35,7 +35,7 @@ class RangeTest {
         run.debugAddCash(1e12)
         repeat(10) { assertEquals(BuyResult.BOUGHT, run.buyRunUpgrade(Upgrade.RANGE)) }
         assertTrue("in-run Range increases the radius", run.attackRange > base + 1e-9)
-        val od = SaveData().apply { research[ResearchProject.OD_RANGE.name] = 200 }
+        val od = SaveData().apply { research[ResearchProject.OD_RANGE.saveKey] = 200 }
         val withOd = TowerStats.resolve(od).range
         assertTrue("overdrive increases range", withOd > base)
     }

@@ -7,12 +7,12 @@ import org.junit.Test
 
 class MasteryTest {
     private class FakeClock(var t: Long = 1_000_000L) : Clock { override fun now() = t }
-    private fun maxedSave() = SaveData().apply { Upgrade.entries.forEach { workshop[it.name] = it.maxLevel }; ember = 1e300 }
+    private fun maxedSave() = SaveData().apply { Upgrade.entries.forEach { workshop[it.saveKey] = it.maxLevel }; ember = 1e300 }
 
     @Test fun lockedUntilEveryWorkshopUpgradeIsMaxed() {
         val s = maxedSave()
         assertTrue(MasteryLab.isUnlocked(s))
-        s.workshop[Upgrade.TRIBUTE.name] = Upgrade.TRIBUTE.maxLevel - 1
+        s.workshop[Upgrade.TRIBUTE.saveKey] = Upgrade.TRIBUTE.maxLevel - 1
         assertFalse(MasteryLab.isUnlocked(s))
         assertEquals("Max all Workshop upgrades: ${MasteryLab.TOTAL_WORKSHOP - 1}/${MasteryLab.TOTAL_WORKSHOP}", MasteryLab.lockedText(s))
         val lab = MasteryLab(s, FakeClock())
@@ -26,9 +26,9 @@ class MasteryTest {
     @Test fun categoriesAndNaming() {
         assertEquals(listOf("Strike Mastery", "Fire Rate Mastery", "Crit Chance Mastery", "Crit Factor Mastery", "Super Crit Mastery"),
             Mastery.of(ResearchCategory.ASSAULT).map { it.label })
-        assertEquals(listOf("Hull Integrity Mastery", "Core Repair Mastery", "Barrier Mastery", "Absolute Defense Mastery"),
+        assertEquals(listOf("Hull Integrity Mastery", "Core Repair Mastery", "Barrier Mastery", "Emberplate Mastery"),
             Mastery.of(ResearchCategory.SHIELD).map { it.label })
-        assertEquals(listOf("Ember Gain Mastery", "Tribute Mastery", "Interest Per Wave Mastery", "Enemy Degrade Mastery"),
+        assertEquals(listOf("Ember Gain Mastery", "Tribute Mastery", "Ember Yield Mastery", "D-Wave Mastery"),
             Mastery.of(ResearchCategory.LEDGER).map { it.label })
         // distinct from the Research Bay
         val bay = ResearchProject.entries.map { it.label }.toSet()
@@ -72,7 +72,7 @@ class MasteryTest {
     @Test fun masteryEffectsAppliedInPipelines() {
         val base = maxedSave()
         val a = TowerStats.resolve(base)
-        val s = maxedSave().apply { Mastery.entries.forEach { masteries[it.name] = it.maxLevel } }
+        val s = maxedSave().apply { Mastery.entries.forEach { masteries[it.saveKey] = it.maxLevel } }
         val b = TowerStats.resolve(s)
         // "how much each level adds": base + (v(l) - v(0)) x 2 at max
         val d = Upgrade.DAMAGE; val h = Upgrade.HULL_INTEGRITY

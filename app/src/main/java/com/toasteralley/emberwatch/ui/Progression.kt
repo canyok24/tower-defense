@@ -25,7 +25,7 @@ import com.toasteralley.emberwatch.core.WorkshopTab
 enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon: Int, val description: String) {
     ASSAULT("ASSAULT", BulkPanel.ASSAULT, R.drawable.ic_nav_assault, "Assault upgrades"),
     SHIELD("SHIELD", BulkPanel.SHIELD, R.drawable.ic_nav_shield, "Shield upgrades"),
-    LEDGER("LEDGER", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Ledger upgrades"),
+    LEDGER("CINDERBANK", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Cinderbank upgrades"),
     ULTIMATES("ULTIMATES", BulkPanel.ULTIMATES, R.drawable.ic_nav_ultimates, "Ultimate weapons"),
     ENHANCEMENTS("EMBERFORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Emberforge"),
     RESEARCH("RESEARCH", BulkPanel.RESEARCH, R.drawable.ic_nav_research, "Research Bay");
@@ -185,7 +185,7 @@ class ProgressionPanel(
         val app = EmberwatchApp.instance
         val save = app.save
         title.text = when (p) {
-            BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Ledger"
+            BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Cinderbank"
             BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "Emberforge"; BulkPanel.RESEARCH -> "Research Bay"
         }
         updateBalance()

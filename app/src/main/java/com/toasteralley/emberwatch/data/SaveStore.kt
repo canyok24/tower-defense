@@ -57,13 +57,13 @@ class SaveStore(context: Context) {
             put("researchAutoSlots", JSONArray(d.researchAutoSlots.sorted()))
             put("activeResearch", JSONArray().apply {
                 d.activeResearch.forEach {
-                    put(JSONObject().put("p", it.project.name).put("lvl", it.targetLevel).put("start", it.startMs).put("end", it.endMs).put("slot", it.slot))
+                    put(JSONObject().put("p", it.project.saveKey).put("lvl", it.targetLevel).put("start", it.startMs).put("end", it.endMs).put("slot", it.slot))
                 }
             })
             put("masteries", JSONObject(d.masteries as Map<*, *>))
             put("activeMastery", JSONArray().apply {
                 d.activeMastery.forEach {
-                    put(JSONObject().put("m", it.mastery.name).put("lvl", it.targetLevel).put("start", it.startMs).put("end", it.endMs))
+                    put(JSONObject().put("m", it.mastery.saveKey).put("lvl", it.targetLevel).put("start", it.startMs).put("end", it.endMs))
                 }
             })
             put("debugResearchTabUnlocked", d.debugResearchTabUnlocked)
@@ -125,7 +125,7 @@ class SaveStore(context: Context) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
                     val raw = o.getString("p").let { if (it == "COIN_BONUS") "BOUNTY_BONUS" else it }
-                    val p = runCatching { ResearchProject.valueOf(raw) }.getOrNull()
+                    val p = runCatching { ResearchProject.entries.firstOrNull { it.saveKey == raw } ?: ResearchProject.valueOf(raw) }.getOrNull()
                     if (p == null) {
                         // Keep pre-v8 GAME_SPEED_2X…15X timers for the v8 migration.
                         unknownActive += com.toasteralley.emberwatch.core.LegacyActiveResearch(raw, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
@@ -138,7 +138,7 @@ class SaveStore(context: Context) {
             j.optJSONArray("activeMastery")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    val m = runCatching { Mastery.valueOf(o.getString("m")) }.getOrNull() ?: continue
+                    val m = runCatching { o.getString("m").let { raw -> Mastery.entries.firstOrNull { it.saveKey == raw } ?: Mastery.valueOf(raw) } }.getOrNull() ?: continue
                     activeMastery += ActiveMastery(m, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
                 }
             }

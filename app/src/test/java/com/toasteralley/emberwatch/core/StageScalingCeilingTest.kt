@@ -19,11 +19,11 @@ class StageScalingCeilingTest {
     private fun bossDamage(stage: Int, wave: Int) = WaveRules.bossDamage(wave, damageMult(stage), GameEngine.ENEMY_DAMAGE_SCALE)
 
     private fun fullyResearched(): TowerStats = TowerStats.resolve(SaveData().apply {
-        for (u in Upgrade.entries) if (!u.retired) workshop[u.name] = u.maxLevel
+        for (u in Upgrade.entries) if (!u.retired) workshop[u.saveKey] = u.maxLevel
         for (d in DiamondPerk.entries) perks[d.name] = d.maxLevel
-        for (r in ResearchProject.entries) research[r.name] = r.maxLevel
-        for (m in Mastery.entries) masteries[m.name] = m.maxLevel
-        workshop[Upgrade.DAMAGE.name] = 11_000; workshop[Upgrade.HULL_INTEGRITY.name] = 11_000; workshop[Upgrade.PLATING.name] = 11_000
+        for (r in ResearchProject.entries) research[r.saveKey] = r.maxLevel
+        for (m in Mastery.entries) masteries[m.saveKey] = m.maxLevel
+        workshop[Upgrade.DAMAGE.saveKey] = 11_000; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 11_000; workshop[Upgrade.PLATING.saveKey] = 11_000
         enhancement = Enhancement.ENHANCEMENT_CAP
     })
 

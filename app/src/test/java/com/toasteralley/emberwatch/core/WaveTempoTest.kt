@@ -71,7 +71,7 @@ class WaveTempoTest {
     }
 
     @Test fun researchSpeedLabAppliesLikeAnyOtherLine() {
-        val s = SaveData().apply { research[ResearchProject.RESEARCH_SPEED.name] = 50 }   // x2.0
+        val s = SaveData().apply { research[ResearchProject.RESEARCH_SPEED.saveKey] = 50 }   // x2.0
         val bay = ResearchBay(s)
         assertEquals((60 * day).toDouble(), bay.duration(ResearchProject.WAVE_TEMPO, 149).toDouble(), 1_000.0)
         assertEquals(150_000L, bay.duration(ResearchProject.WAVE_TEMPO, 0))
@@ -94,10 +94,10 @@ class WaveTempoTest {
         val s = SaveData()
         assertTrue(WaveTempo.rowDescription(s).contains("16.0–26.0s"))
         assertTrue(WaveTempo.rowDescription(s).contains("8.0–12.0s"))
-        s.research[p.name] = 149
+        s.research[p.saveKey] = 149
         assertTrue(WaveTempo.rowDescription(s).contains("10.0–15.0s"))
         assertTrue(WaveTempo.rowDescription(s).contains("−2 s"))
-        s.research[p.name] = 150
+        s.research[p.saveKey] = 150
         assertTrue(WaveTempo.rowDescription(s).contains("complete"))
     }
 
@@ -111,7 +111,7 @@ class WaveTempoTest {
 
     // ---------------------------------------------------------------- engine
     private fun engineAt(level: Int): GameEngine {
-        val s = SaveData(); if (level > 0) s.research[ResearchProject.WAVE_TEMPO.name] = level
+        val s = SaveData(); if (level > 0) s.research[ResearchProject.WAVE_TEMPO.saveKey] = level
         return GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
     }
 

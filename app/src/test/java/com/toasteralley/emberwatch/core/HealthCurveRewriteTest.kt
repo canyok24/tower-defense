@@ -64,7 +64,7 @@ class HealthCurveRewriteTest {
     @Test fun hullHasNoMaxLevelAndSavesKeepLevelsPastTheOldCap() {
         val s = SaveData()
         assertEquals(Int.MAX_VALUE, WorkshopLabs.effectiveMax(h, s))
-        s.workshop[h.name] = 12_000
+        s.workshop[h.saveKey] = 12_000
         SaveMigrations.clampWorkshop(s)
         assertEquals(12_000, s.level(h))
         assertTrue(Workshop.canBuy(h, s.apply { ember = Double.MAX_VALUE }, true))
@@ -76,9 +76,9 @@ class HealthCurveRewriteTest {
 
     @Test fun healthMultipliersAndRegenStillStackOnTheNewCurve() {
         val s = SaveData().apply {
-            workshop[h.name] = 10_000
-            workshop[Upgrade.CORE_REPAIR.name] = 10_000
-            research[ResearchProject.LAB_HEALTH.name] = 5
+            workshop[h.saveKey] = 10_000
+            workshop[Upgrade.CORE_REPAIR.saveKey] = 10_000
+            research[ResearchProject.LAB_HEALTH.saveKey] = 5
         }
         val t = TowerStats.resolve(s)
         assertEquals(120_000_000_000.0 * ResearchProject.LAB_HEALTH.effect(5), t.maxHealth, 1e-6 * t.maxHealth)

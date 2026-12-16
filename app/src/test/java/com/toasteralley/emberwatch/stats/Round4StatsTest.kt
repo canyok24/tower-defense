@@ -61,7 +61,7 @@ class Round4StatsTest {
     }
 
     @Test fun bossFrequencyBossesAreCountedAsExtraWithLoot() {
-        val s = SaveData(); s.research[ResearchProject.BOSS_FREQUENCY.name] = 5
+        val s = SaveData(); s.research[ResearchProject.BOSS_FREQUENCY.saveKey] = 5
         assertEquals(5, BossFrequency.interval(s))
         val e = eng(s, god = true, start = 5)
         repeat(60 * 200) { e.step() }
@@ -104,7 +104,7 @@ class Round4StatsTest {
     }
 
     @Test fun defenseCountersTickInARealRun() {
-        val save = SaveData().apply { workshop[Upgrade.CHARGES.name] = 20; bestWave = 200 }
+        val save = SaveData().apply { workshop[Upgrade.CHARGES.saveKey] = 20; bestWave = 200 }
         val e = eng(save, god = true, start = 200, uw = UltimateLoadout.all(3))
         repeat(20) { _ ->
             repeat(60 * 3) { e.step() }

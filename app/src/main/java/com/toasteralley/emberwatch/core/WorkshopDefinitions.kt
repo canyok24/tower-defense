@@ -5,7 +5,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 /** The three Workshop tabs (also the three tabs of the in-run upgrade panel). */
-enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD"), LEDGER("LEDGER") }
+enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD"), LEDGER("CINDERBANK") }
 
 /**
  * THE Workshop data table. Every upgrade has:
@@ -58,8 +58,8 @@ enum class Upgrade(
     FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a fire-rate burst lasts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "How many times a shot can jump to another enemy", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "How far a shot can jump to another enemy", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
-    CRIT_SURGE(WorkshopTab.ASSAULT, "Crit Surge", "Super-crit damage multiplier", 80, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
-    SHRED_ARMOR(WorkshopTab.ASSAULT, "Shred Armor", "Maximum armor shred on one enemy", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
+    CRIT_SURGE(WorkshopTab.ASSAULT, "Flashpoint", "Super-crit damage multiplier", 80, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
+    SHRED_ARMOR(WorkshopTab.ASSAULT, "Slagmelt", "Maximum armor shred on one enemy", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
     SPLASH(WorkshopTab.ASSAULT, "Splash", "Chance a hit also damages nearby enemies for a portion of the shot", 60, 200.0, 1.21, 90.0, 1.23, gateWave = 15),
     TRUE_DAMAGE(WorkshopTab.ASSAULT, "True Damage", "Portion of damage that bypasses enemy shields", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 18),
     BURN(WorkshopTab.ASSAULT, "Burn", "Damage over time on hit, as a portion of tower damage per second", 60, 200.0, 1.21, 90.0, 1.23, gateWave = 16),
@@ -70,7 +70,7 @@ enum class Upgrade(
     CORE_REPAIR(WorkshopTab.SHIELD, "Core Repair", "Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s)", 10_000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
     BARRIER(WorkshopTab.SHIELD, "Barrier", "Damage reduction (cap 75%)", 300, 40.0, 1.16, 30.0, 1.19),
-    PLATING(WorkshopTab.SHIELD, "Absolute Defense", "Flat damage blocked from every hit (after Barrier); a hit no bigger than the block does 0 damage. No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
+    PLATING(WorkshopTab.SHIELD, "Emberplate", "Flat damage blocked from every hit (after Barrier); a hit no bigger than the block does 0 damage. No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03, uncapped = true),
     COUNTERFIRE(WorkshopTab.SHIELD, "Counterfire", "Reflects % of damage taken back at the attacker (cap 100%)", 50, 80.0, 1.18, 40.0, 1.20, gateWave = 6),
     DRAIN(WorkshopTab.SHIELD, "Drain", "% of damage dealt heals the tower (cap 5%)", 50, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
@@ -79,11 +79,11 @@ enum class Upgrade(
     PULSE(WorkshopTab.SHIELD, "Pulse", "Periodic pulse that damages and pushes back nearby enemies", 80, 300.0, 1.21, 120.0, 1.23, gateWave = 18),
     LAST_STAND(WorkshopTab.SHIELD, "Last Stand", "Chance to survive a lethal hit at 1% health (cap 30%)", 60, 500.0, 1.24, 200.0, 1.26, gateWave = 25),
     FORTIFICATION(WorkshopTab.SHIELD, "Fortification", "A fortification above the tower that blocks contact and absorbs damage first (up to 200% of max health)", 40, 150.0, 1.19, 60.0, 1.21, gateWave = 12),
-    RECONSTRUCTION(WorkshopTab.SHIELD, "Reconstruction", "Fortification regenerates, and rebuilds faster after it falls (min 8 s)", 55, 150.0, 1.19, 60.0, 1.21, gateWave = 12),
+    RECONSTRUCTION(WorkshopTab.SHIELD, "Phoenixwall", "Fortification regenerates, and rebuilds faster after it falls (min 8 s)", 55, 150.0, 1.19, 60.0, 1.21, gateWave = 12),
     CHARGES(WorkshopTab.SHIELD, "Charges", "Periodically lays charges in the lane that explode on contact", 80, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
 
     IMPACT(WorkshopTab.SHIELD, "Impact", "How far Repulse pushes an enemy", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
-    SATELLITE_SPIN(WorkshopTab.SHIELD, "Satellite Spin", "How fast Satellites orbit the tower", 40, 300.0, 1.22, 120.0, 1.24, gateWave = 15),
+    SATELLITE_SPIN(WorkshopTab.SHIELD, "Wisp Whirl", "How fast Satellites orbit the tower", 40, 300.0, 1.22, 120.0, 1.24, gateWave = 15),
     PULSE_REACH(WorkshopTab.SHIELD, "Pulse Reach", "Radius of the Pulse", 35, 300.0, 1.21, 120.0, 1.23, gateWave = 18),
     CHARGE_DROP(WorkshopTab.SHIELD, "Charge Drop", "Chance a slain enemy leaves a Charge", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
     CHARGE_YIELD(WorkshopTab.SHIELD, "Charge Yield", "Charge explosion damage as a multiple of tower damage", 80, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
@@ -93,21 +93,27 @@ enum class Upgrade(
     BOUNTY_GAIN(WorkshopTab.LEDGER, "Ember Gain", "Multiplies ALL Ember income: kills, wave rewards, bosses (×100 at L1000)", 1000, 100.0, 1.16, 50.0, 1.20,
         bountySoftFrom = 200, bountySoftGrowth = 1.05, cashSoftFrom = 200, cashSoftGrowth = 1.06),
     TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards", 100, 60.0, 1.15, 30.0, 1.18),
-    INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
-    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance an in-run ASSAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance an in-run SHIELD purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_LEDGER(WorkshopTab.LEDGER, "Free Ledger", "Chance an in-run LEDGER purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    ENEMY_DEGRADE(WorkshopTab.LEDGER, "Enemy Degrade Chance", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
+    INTEREST(WorkshopTab.LEDGER, "Ember Yield", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
+    FREE_ASSAULT(WorkshopTab.LEDGER, "Spark Gift: Assault", "Chance an in-run ASSAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_SHIELD(WorkshopTab.LEDGER, "Spark Gift: Shield", "Chance an in-run SHIELD purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_LEDGER(WorkshopTab.LEDGER, "Spark Gift: Cinderbank", "Chance an in-run CINDERBANK purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    D_WAVE(WorkshopTab.LEDGER, "D-Wave", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Rekindle", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
     MAX_RECOVERY(WorkshopTab.LEDGER, "Rekindle Cap", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
 
-    WAVE_STIPEND(WorkshopTab.LEDGER, "Wave Stipend", "Flat cash paid at the end of each wave", 150, 60.0, 1.15, 30.0, 1.18),
-    WAVE_BOUNTY(WorkshopTab.LEDGER, "Wave Ember", "Flat Ember paid at the end of each wave", 150, 100.0, 1.16, 50.0, 1.20),
-    PARCEL_CHANCE(WorkshopTab.LEDGER, "Parcel Chance", "Chance of an extra recovery parcel each wave", 60, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
-    INTEREST_CAP(WorkshopTab.LEDGER, "Interest Cap", "Interest is capped at this many times the wave's base cash", 90, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
-    BOSS_PARCEL(WorkshopTab.LEDGER, "Boss Parcel", "Chance a boss kill grants an extra recovery parcel", 40, 80.0, 1.17, 40.0, 1.20, gateWave = 10),
+    WAVE_STIPEND(WorkshopTab.LEDGER, "Stoker's Pay", "Flat cash paid at the end of each wave", 150, 60.0, 1.15, 30.0, 1.18),
+    WAVE_BOUNTY(WorkshopTab.LEDGER, "Afterglow", "Flat Ember paid at the end of each wave", 150, 100.0, 1.16, 50.0, 1.20),
+    PARCEL_CHANCE(WorkshopTab.LEDGER, "Ashdrop Chance", "Chance of an extra recovery ashdrop each wave", 60, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
+    INTEREST_CAP(WorkshopTab.LEDGER, "Yield Ceiling", "Interest is capped at this many times the wave's base cash", 90, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
+    BOSS_PARCEL(WorkshopTab.LEDGER, "Boss Ashdrop", "Chance a boss kill grants an extra recovery ashdrop", 40, 80.0, 1.17, 40.0, 1.20, gateWave = 10),
     ENEMY_FORCE_SKIP(WorkshopTab.LEDGER, "Smokescreen", "Chance a spawning enemy keeps a lower wave's damage", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     ENEMY_BULK_SKIP(WorkshopTab.LEDGER, "Firebreak", "Chance a spawning enemy keeps a lower wave's health", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15);
+
+    /**
+     * Key this upgrade is stored under in saves. Normally the enum name; D-Wave keeps its legacy key
+     * "ENEMY_DEGRADE" so existing saves keep their levels after the 1.3.46 identifier rename.
+     */
+    val saveKey: String get() = if (this == D_WAVE) "ENEMY_DEGRADE" else name
 
     /**
      * Workshop Ember cost at the current permanent level (price of the next level).
@@ -204,7 +210,7 @@ enum class Upgrade(
         TRIBUTE -> 1.0 + 0.03 * l
         INTEREST -> (0.002 * l).coerceAtMost(0.10)
         FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (0.80 * l / maxLevel).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP)
-        ENEMY_DEGRADE -> (0.01 * l).coerceAtMost(0.5)
+        D_WAVE -> (0.01 * l).coerceAtMost(0.5)
         RECOVERY_AMOUNT -> (0.01 * l).coerceAtMost(0.5)
         MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(1.0)
     }
@@ -223,7 +229,7 @@ enum class Upgrade(
         PULSE -> 1.0 + 0.2 * l                                    // pulse damage x attack
         RECONSTRUCTION -> (0.001 * l).coerceAtMost(0.05)                // wall regen /s
         CHARGES -> 2.0 + 0.3 * l                                   // mine damage x attack
-        ENEMY_DEGRADE -> (1 + l / 10).toDouble()                      // max waves degraded
+        D_WAVE -> (1 + l / 10).toDouble()                      // max waves degraded
         else -> 0.0
     }
 
@@ -270,7 +276,7 @@ enum class Upgrade(
             REPULSE -> (v * enh).coerceAtMost(EnhancementCaps.KNOCKBACK_CHANCE)
             INTEREST -> (v * enh).coerceAtMost(EnhancementCaps.INTEREST)
             FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (v * enh).coerceAtMost(EnhancementCaps.FREE_CHANCE)
-            ENEMY_DEGRADE -> (v * enh).coerceAtMost(EnhancementCaps.DEGRADE_CHANCE)
+            D_WAVE -> (v * enh).coerceAtMost(EnhancementCaps.DEGRADE_CHANCE)
             RECOVERY_AMOUNT -> (v * enh).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT)
             MAX_RECOVERY -> (v * enh).coerceAtMost(EnhancementCaps.MAX_RECOVERY)
             MULTISHOT -> (v * enh).coerceAtMost(EnhancementCaps.MULTISHOT_CHANCE)
@@ -294,7 +300,7 @@ enum class Upgrade(
             SPLASH -> s * enh
             REND_ARMOR -> (s * enh).coerceAtMost(EnhancementCaps.REND_MAX)
             SUPER_CRIT -> s
-            ENEMY_DEGRADE -> s
+            D_WAVE -> s
             else -> s
         }
     }
@@ -330,7 +336,7 @@ enum class Upgrade(
             FORTIFICATION -> if (l == 0) "none" else "${pct(primary)} HP"
             RECONSTRUCTION -> "%.0fs".format(primary) + ", +" + pct(secondary) + "/s"
             CHARGES -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)
-            ENEMY_DEGRADE -> "${pct(primary)} (1-${secondary.toInt()} waves)"
+            D_WAVE -> "${pct(primary)} (1-${secondary.toInt()} waves)"
             else -> pct(primary)
         }
     }
@@ -499,7 +505,7 @@ object Workshop {
         val l = save.level(u)
         val cost = u.emberCost(l)
         save.ember -= cost
-        save.workshop[u.name] = l + 1
+        save.workshop[u.saveKey] = l + 1
         save.lifetime.spendEmber(EmberSpend.WORKSHOP, cost, u)
         save.lifetime.workshopLevelsBought[u.tab.ordinal]++
         return true

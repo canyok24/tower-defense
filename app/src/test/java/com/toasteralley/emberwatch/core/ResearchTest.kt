@@ -47,10 +47,10 @@ class ResearchTest {
     }
 
     @Test fun lightSpeedConvertsVelocityIntoFireRate() {
-        val s = SaveData().apply { research[ResearchProject.PROJECTILE_VELOCITY.name] = 10 }
+        val s = SaveData().apply { research[ResearchProject.PROJECTILE_VELOCITY.saveKey] = 10 }
         val before = TowerStats.resolve(s)
         assertFalse(before.lightSpeed)
-        s.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
+        s.research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 1
         val after = TowerStats.resolve(s)
         assertTrue(after.lightSpeed)
         assertTrue(after.projectileSpeed.isInfinite())
@@ -58,7 +58,7 @@ class ResearchTest {
     }
 
     @Test fun lightSpeedHitsInstantly() {
-        val s = SaveData().apply { research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1 }
+        val s = SaveData().apply { research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 1 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 5)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f)   // inside the 0.25*worldH base range
         val hp = m.hp

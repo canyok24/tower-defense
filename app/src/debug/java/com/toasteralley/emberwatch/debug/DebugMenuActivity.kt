@@ -95,18 +95,18 @@ class DebugMenuActivity : ListScreenActivity() {
                 .setItems(ms.map { "${it.category.label} · ${it.label} (Lv ${save.level(it)}/${it.maxLevel})" }.toTypedArray()) { _, i ->
                     val m = ms[i]
                     DebugTools.askNumber(this, "${m.label} level (0-${m.maxLevel})") {
-                        save.masteries[m.name] = it.toInt().coerceIn(0, m.maxLevel); app.persist(); build()
+                        save.masteries[m.saveKey] = it.toInt().coerceIn(0, m.maxLevel); app.persist(); build()
                     }
                 }.show()
         }
         addRow("Max all Mastery", "Every Research tab item to max level", "Max") {
-            save.activeMastery.clear(); com.toasteralley.emberwatch.core.Mastery.entries.forEach { save.masteries[it.name] = it.maxLevel }
+            save.activeMastery.clear(); com.toasteralley.emberwatch.core.Mastery.entries.forEach { save.masteries[it.saveKey] = it.maxLevel }
         }
         addRow("Reset Mastery", "All Research tab levels to 0", "Reset") { save.activeMastery.clear(); save.masteries.clear() }
         section("RESEARCH BAY")
         addRow("Max all research", "Every Research Bay project to max level, including Game Speed (14 levels, up to 15x)", "Max") {
             save.activeResearch.clear()
-            ResearchProject.entries.forEach { save.research[it.name] = it.maxLevel }
+            ResearchProject.entries.forEach { save.research[it.saveKey] = it.maxLevel }
             GameSpeeds.unlockAll(save)
             toast("All research maxed, including all game speeds")
         }
@@ -114,11 +114,11 @@ class DebugMenuActivity : ListScreenActivity() {
             "Instant Ember", unlocked = save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1,
             unlock = {
                 save.activeResearch.removeAll { it.project == ResearchProject.LIGHT_SPEED_SHOTS }
-                save.research[ResearchProject.LIGHT_SPEED_SHOTS.name] = 1
+                save.research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 1
             },
             lock = {
                 save.activeResearch.removeAll { it.project == ResearchProject.LIGHT_SPEED_SHOTS }
-                save.research.remove(ResearchProject.LIGHT_SPEED_SHOTS.name)
+                save.research.remove(ResearchProject.LIGHT_SPEED_SHOTS.saveKey)
             })
         val speedsDone = GameSpeeds.unlockedCount(save)
         unlockRow("Unlock all game speeds",
@@ -161,20 +161,20 @@ class DebugMenuActivity : ListScreenActivity() {
             save.uwUnlockOrder.clear(); save.uwStats.clear(); save.uwPlus.clear()
         }
         note("Trigger any Ultimate now: in a run, open the in-run override (hold pause 2 s, tap WAVE 5x) → Trigger an Ultimate now.")
-        addRow("Set any workshop level", "Pick an ASSAULT / SHIELD / LEDGER upgrade and set its permanent level", "Pick") {
+        addRow("Set any workshop level", "Pick an ASSAULT / SHIELD / CINDERBANK upgrade and set its permanent level", "Pick") {
             val ups = Upgrade.entries
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Workshop upgrade")
                 .setItems(ups.map { "${it.tab.label} · ${it.label} (Lv ${save.level(it)}/${it.maxLevel})" }.toTypedArray()) { _, i ->
                     val u = ups[i]
                     DebugTools.askNumber(this, "${u.label} level (0-${u.maxLevel})") {
-                        save.workshop[u.name] = it.toInt().coerceIn(0, u.maxLevel); app.persist(); build()
+                        save.workshop[u.saveKey] = it.toInt().coerceIn(0, u.maxLevel); app.persist(); build()
                     }
                 }.show()
         }
         for (t in WorkshopTab.entries) addRow("Max ${t.label} tab", "All ${Upgrade.ofTab(t).size} upgrades to max level", "Max") {
-            Upgrade.ofTab(t).forEach { save.workshop[it.name] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) }
+            Upgrade.ofTab(t).forEach { save.workshop[it.saveKey] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) }
         }
-        addRow("Max all workshop tabs", "Every upgrade in all three tabs, including Research Bay extensions", "Max") { Upgrade.entries.forEach { save.workshop[it.name] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) } }
+        addRow("Max all workshop tabs", "Every upgrade in all three tabs, including Research Bay extensions", "Max") { Upgrade.entries.forEach { save.workshop[it.saveKey] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) } }
         addRow("Reset workshop", "All permanent workshop levels to 0", "Reset") { save.workshop.clear() }
         addRow("Max all gem perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
         addRow("Finish all research slots", "${save.activeResearch.size} running", "Finish") { ResearchBay(save).completeAllNow() }

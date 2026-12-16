@@ -13,7 +13,7 @@ class MithrilScarcityTest {
         assertEquals(1L, GameEvents.farmableMithril(199))
         for (freq in listOf(0, 5)) {
             val s = SaveData().apply {
-                research[ResearchProject.BOSS_FREQUENCY.name] = freq
+                research[ResearchProject.BOSS_FREQUENCY.saveKey] = freq
                 // A high stage used to multiply boss-kill Mithril; it must not affect the farmable rate.
             }
             var farmed = 0L

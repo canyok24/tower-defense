@@ -10,7 +10,7 @@ import org.junit.Test
 
 class AutoRestartTest {
     private val sec = 1_000L; private val min = 60 * sec; private val day = 24 * 60 * min
-    private fun save(level: Int) = SaveData().apply { research[ResearchProject.AUTO_RESTART.name] = level }
+    private fun save(level: Int) = SaveData().apply { research[ResearchProject.AUTO_RESTART.saveKey] = level }
 
     @Test fun delayTableMatchesTheSpec() {
         val expected = longArrayOf(60 * min, 35 * min, 20 * min, 12 * min, 6 * min, 4 * min, 2 * min, 75 * sec, 45 * sec, 25 * sec)

@@ -138,9 +138,9 @@ class WorkshopMigrationTest {
 
     @Test fun emberGainHardCapClampsLevelAndIgnoresExtension() {
         val s = SaveData().apply {
-            workshop[Upgrade.BOUNTY_GAIN.name] = 1500
-            research[ResearchProject.BOUNTY_GAIN_EXT.name] = 50
-            research[ResearchProject.TRIBUTE_EXT.name] = 10
+            workshop[Upgrade.BOUNTY_GAIN.saveKey] = 1500
+            research[ResearchProject.BOUNTY_GAIN_EXT.saveKey] = 50
+            research[ResearchProject.TRIBUTE_EXT.saveKey] = 10
             activeResearch += ActiveResearch(ResearchProject.BOUNTY_GAIN_EXT, 51, 10, 20)
             ember = 0.0
         }

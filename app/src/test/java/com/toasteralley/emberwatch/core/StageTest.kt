@@ -105,7 +105,7 @@ class StageTest {
     @Test fun stageRewardMultiplierStacksOnTopOfShopEmberGain() {
         val s = SaveData().apply { selectedStage = 1 }
         val baseGain = TowerStats.resolve(s).emberGain
-        s.workshop[Upgrade.BOUNTY_GAIN.name] = 10
+        s.workshop[Upgrade.BOUNTY_GAIN.saveKey] = 10
         val shopGain = TowerStats.resolve(s).emberGain
         assertTrue("permanent Ember Gain raises emberGain", shopGain > baseGain)
         val run = IntArray(Upgrade.entries.size)

@@ -41,7 +41,7 @@ class GemFinishNowUiTest {
     private fun runningTempo(gems: Long) {
         val s = app.save
         s.bestWave = 500; s.gems = gems
-        s.research[ResearchProject.WAVE_TEMPO.name] = 149
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
         val now = System.currentTimeMillis()
         s.activeResearch += ActiveResearch(ResearchProject.WAVE_TEMPO, 150, now, now + 120 * DAY, 0)
     }

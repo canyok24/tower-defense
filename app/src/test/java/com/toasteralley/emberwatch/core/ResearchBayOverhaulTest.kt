@@ -177,7 +177,7 @@ class ResearchBayOverhaulTest {
         assertEquals(ResearchTab.CORE, sp.tab); assertEquals(ResearchTab.CORE, dc.tab)
         assertEquals(2.98, sp.effect(99), 1e-9)
         assertEquals(0.703, dc.effect(99), 1e-9)
-        val s = SaveData().apply { research[sp.name] = 99; research[dc.name] = 99 }
+        val s = SaveData().apply { research[sp.saveKey] = 99; research[dc.saveKey] = 99 }
         val bay = ResearchBay(s)
         val line = WorkshopLabs.project(Upgrade.entries[0])
         assertEquals((line.durationMs(5) / 2.98).toLong(), bay.duration(line, 5))
@@ -192,7 +192,7 @@ class ResearchBayOverhaulTest {
     @Test fun v10MigrationKeepsExtensionProgressAndSlots() {
         for (old in 0..10) {
             val s = SaveData()
-            for (u in Upgrade.entries) s.research[WorkshopLabs.project(u).name] = old
+            for (u in Upgrade.entries) s.research[WorkshopLabs.project(u).saveKey] = old
             val before = Upgrade.entries.associateWith { u -> u.maxLevel + old * WorkshopLabs.legacyExtrasPerLevel(u) }
             SaveMigrations.migrateResearchV11(s)
             SaveMigrations.normalize(s)
@@ -209,9 +209,9 @@ class ResearchBayOverhaulTest {
         }
         val dmg = WorkshopLabs.project(Upgrade.DAMAGE)
         val s = SaveData().apply {
-            research[dmg.name] = 5
-            research[ResearchProject.BAY_EXPANSION.name] = 1
-            research[ResearchProject.GAME_SPEED.name] = 7
+            research[dmg.saveKey] = 5
+            research[ResearchProject.BAY_EXPANSION.saveKey] = 1
+            research[ResearchProject.GAME_SPEED.saveKey] = 7
             ember = 0.0
             activeResearch += ActiveResearch(ResearchProject.GAME_SPEED, 8, 10, 20)
             activeResearch += ActiveResearch(ResearchProject.BAY_EXPANSION, 2, 10, 20)

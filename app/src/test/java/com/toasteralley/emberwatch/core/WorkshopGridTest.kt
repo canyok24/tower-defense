@@ -16,7 +16,7 @@ class WorkshopGridTest {
             assertEquals("Lv $l", s)
             assertFalse(s.contains("/")); assertFalse(s.contains("MAX"))
         }
-        val save = SaveData().apply { workshop[Upgrade.DAMAGE.name] = 47 }
+        val save = SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 47 }
         assertEquals("Lv 47", WorkshopGrid.tile(Upgrade.DAMAGE, save, BulkTier.X1).levelText)
         for (u in Upgrade.entries.filter { !it.retired }) {
             val t = WorkshopGrid.tile(u, SaveData(), BulkTier.X10)
@@ -26,7 +26,7 @@ class WorkshopGridTest {
 
     @Test fun buyAmountCostIsTheSumOfEachLevelsEmberCost() {
         val u = Upgrade.DAMAGE
-        val save = SaveData().apply { workshop[u.name] = 47; ember = 1.0 }   // broke: cost still shown for the full block
+        val save = SaveData().apply { workshop[u.saveKey] = 47; ember = 1.0 }   // broke: cost still shown for the full block
         for (tier in listOf(BulkTier.X1, BulkTier.X10, BulkTier.X25, BulkTier.X50, BulkTier.X100)) {
             val t = WorkshopGrid.tile(u, save, tier)
             val expected = (47 until 47 + tier.count).sumOf { u.emberCost(it) }
@@ -60,7 +60,7 @@ class WorkshopGridTest {
         val u = Upgrade.RICOCHET
         val save = rich()
         val cap = WorkshopLabs.effectiveMax(u, save)
-        save.workshop[u.name] = cap - 3
+        save.workshop[u.saveKey] = cap - 3
         val near = WorkshopGrid.tile(u, save, BulkTier.X25)
         assertEquals("x25 is cut to the 3 levels left", 3, near.quote.levels)
         assertFalse(near.maxed)

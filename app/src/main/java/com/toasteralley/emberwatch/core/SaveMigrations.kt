@@ -71,10 +71,10 @@ object SaveMigrations {
      */
     fun migrateResearchV11(save: SaveData) {
         for ((u, p) in WorkshopLabs.PROJECTS) {
-            val old = save.research[p.name] ?: continue
-            save.research[p.name] = WorkshopLabs.migrateLegacyLevel(u, old)
+            val old = save.research[p.saveKey] ?: continue
+            save.research[p.saveKey] = WorkshopLabs.migrateLegacyLevel(u, old)
         }
-        val bayLevel = (save.research[ResearchProject.BAY_EXPANSION.name] ?: 0).coerceIn(0, 2)
+        val bayLevel = (save.research[ResearchProject.BAY_EXPANSION.saveKey] ?: 0).coerceIn(0, 2)
         save.researchSlotsUnlocked = maxOf(save.researchSlotsUnlocked, 2 + bayLevel).coerceIn(1, ResearchBay.MAX_SLOTS)
         val kept = ArrayList<ActiveResearch>()
         for (a in save.activeResearch) {
@@ -107,7 +107,7 @@ object SaveMigrations {
             used += free; ok += a.copy(slot = free)
         }
         save.activeResearch.clear(); save.activeResearch += ok.sortedBy { it.slot }
-        for (p in ResearchProject.entries) save.research[p.name]?.let { if (it > p.maxLevel) save.research[p.name] = p.maxLevel }
+        for (p in ResearchProject.entries) save.research[p.saveKey]?.let { if (it > p.maxLevel) save.research[p.saveKey] = p.maxLevel }
         return save
     }
 
@@ -170,7 +170,7 @@ object SaveMigrations {
 
     fun clampWorkshop(save: SaveData): SaveData {
         for (key in save.workshop.keys.toList()) {
-            val u = Upgrade.entries.firstOrNull { it.name == key }
+            val u = Upgrade.entries.firstOrNull { it.saveKey == key }
             if (u == null) save.workshop.remove(key) else save.workshop[key] = when {
                 u.uncapped -> save.workshop[key]!!.coerceIn(0, Upgrade.UNCAPPED_LEVEL_CEILING)
                 WorkshopLabs.isUncapped(u) -> save.workshop[key]!!.coerceAtLeast(0)
@@ -190,10 +190,10 @@ object SaveMigrations {
         for (speed in 2..15) {
             if ((save.research["GAME_SPEED_${speed}X"] ?: 0) > 0) level++ else break
         }
-        level = maxOf(level, save.research[ResearchProject.GAME_SPEED.name] ?: 0).coerceIn(0, GameSpeeds.MAX_LEVEL)
+        level = maxOf(level, save.research[ResearchProject.GAME_SPEED.saveKey] ?: 0).coerceIn(0, GameSpeeds.MAX_LEVEL)
 
         val leftover = legacy.oldActiveResearch.filter { GameSpeeds.oldKeySpeed(it.project) != null } +
-            save.activeResearch.map { LegacyActiveResearch(it.project.name, it.targetLevel, it.startMs, it.endMs) }
+            save.activeResearch.map { LegacyActiveResearch(it.project.saveKey, it.targetLevel, it.startMs, it.endMs) }
                 .filter { GameSpeeds.oldKeySpeed(it.project) != null }
         save.activeResearch.removeAll { GameSpeeds.oldKeySpeed(it.project.name) != null }
 
@@ -212,7 +212,7 @@ object SaveMigrations {
                 }
             }
         }
-        save.research[ResearchProject.GAME_SPEED.name] = level
+        save.research[ResearchProject.GAME_SPEED.saveKey] = level
         GameSpeeds.OLD_KEYS.forEach { save.research.remove(it) }
     }
 
@@ -254,14 +254,14 @@ object SaveMigrations {
             // v2 -> v3: six workshop stats -> three tabs. Keys that kept their name stay.
             for ((old, new) in WORKSHOP_V2_TO_V3) {
                 val lvl = save.workshop.remove(old) ?: continue
-                save.workshop[new.name] = maxOf(save.workshop[new.name] ?: 0, lvl)
+                save.workshop[new.saveKey] = maxOf(save.workshop[new.saveKey] ?: 0, lvl)
             }
             v = 3
         }
         if (v < 4) {
             for ((old, new) in SHIELD_V3_TO_V4) {
                 val lvl = save.workshop.remove(old) ?: continue
-                save.workshop[new.name] = maxOf(save.workshop[new.name] ?: 0, lvl)
+                save.workshop[new.saveKey] = maxOf(save.workshop[new.saveKey] ?: 0, lvl)
             }
             v = 4
         }
@@ -269,8 +269,8 @@ object SaveMigrations {
             // v4 -> v5: currency "coins" renamed to Bounty (same single pool, no conversion);
             // Ledger "Bounty" multiplier renamed to Bounty Gain; Research Bay COIN_BONUS -> BOUNTY_BONUS.
             legacy.coins?.let { if (save.ember == 0.0) save.ember = it }
-            save.workshop.remove("BOUNTY")?.let { save.workshop[Upgrade.BOUNTY_GAIN.name] = maxOf(save.workshop[Upgrade.BOUNTY_GAIN.name] ?: 0, it) }
-            save.research.remove("COIN_BONUS")?.let { save.research[ResearchProject.BOUNTY_BONUS.name] = maxOf(save.research[ResearchProject.BOUNTY_BONUS.name] ?: 0, it) }
+            save.workshop.remove("BOUNTY")?.let { save.workshop[Upgrade.BOUNTY_GAIN.saveKey] = maxOf(save.workshop[Upgrade.BOUNTY_GAIN.saveKey] ?: 0, it) }
+            save.research.remove("COIN_BONUS")?.let { save.research[ResearchProject.BOUNTY_BONUS.saveKey] = maxOf(save.research[ResearchProject.BOUNTY_BONUS.saveKey] ?: 0, it) }
             v = 5
         }
         if (v < 6) {

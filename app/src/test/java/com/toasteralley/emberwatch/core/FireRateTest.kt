@@ -24,7 +24,7 @@ class FireRateTest {
     }
 
     @Test fun batchedFireDealsPerShotDamageTimesRate() {
-        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000 }
+        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f)
         m.hp = 1e12; m.shield = 0.0
@@ -47,7 +47,7 @@ class FireRateTest {
     }
 
     @Test(timeout = 120_000) fun tenThousandTicksAt1000ShotsPerSecondWith200EnemiesIsFast() {
-        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.name] = 1000; workshop[Upgrade.SPLASH.name] = 60; workshop[Upgrade.BOUNCE_SHOT.name] = 60; workshop[Upgrade.MULTISHOT.name] = 110 }
+        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; workshop[Upgrade.SPLASH.saveKey] = 60; workshop[Upgrade.BOUNCE_SHOT.saveKey] = 60; workshop[Upgrade.MULTISHOT.saveKey] = 110 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
         val field = ArrayList<Mob>()
         repeat(200) {

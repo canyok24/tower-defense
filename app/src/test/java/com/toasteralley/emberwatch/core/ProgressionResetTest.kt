@@ -30,15 +30,15 @@ class ProgressionResetTest {
             pendingLifetime = "keep-me"
             totalRuns = 9
         }
-        for (u in Upgrade.entries) s.workshop[u.name] = 7
+        for (u in Upgrade.entries) s.workshop[u.saveKey] = 7
         s.uwUnlockOrder += Ultimate.entries.first().name
         s.uwStats["${Ultimate.entries.first().name}.0"] = 4
         s.uwPlus += Ultimate.entries.first().name
-        for (p in ResearchProject.entries) s.research[p.name] = p.maxLevel.coerceAtLeast(1).coerceAtMost(3)
+        for (p in ResearchProject.entries) s.research[p.saveKey] = p.maxLevel.coerceAtLeast(1).coerceAtMost(3)
         s.activeResearch += ActiveResearch(ResearchProject.entries.first(), 2, 0L, 10_000L, 0)
         s.researchAutoSlots += 0
         s.perks[DiamondPerk.entries.first().name] = 2
-        s.masteries[Mastery.entries.first().name] = 2
+        s.masteries[Mastery.entries.first().saveKey] = 2
         s.bulkTiers["ASSAULT"] = "X10"
 
         ProgressionReset.resetPermanentProgression(s)

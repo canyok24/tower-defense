@@ -17,15 +17,15 @@ class GameSpeedTest {
         assertTrue(GameSpeeds.isUnlocked(SaveData(), 1))
         assertEquals(listOf(1), GameSpeeds.unlocked(SaveData()))
         for (k in 0..14) {
-            val s = SaveData().apply { research[p.name] = k }
+            val s = SaveData().apply { research[p.saveKey] = k }
             assertEquals(1 + k, GameSpeeds.maxUnlockedSpeed(s))
             assertEquals((1..(1 + k)).toList(), GameSpeeds.unlocked(s))
             for (n in 1..(1 + k)) assertTrue(GameSpeeds.isUnlocked(s, n))
             if (k < 14) assertFalse(GameSpeeds.isUnlocked(s, k + 2))
         }
         assertEquals("Game Speed — up to 5x; next: 6x, 8 days",
-            GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 4 }))
-        assertTrue(GameSpeeds.rowDescription(SaveData().apply { research[p.name] = 14 }).contains("up to 15x"))
+            GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 4 }))
+        assertTrue(GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 14 }).contains("up to 15x"))
     }
 
     @Test fun perLevelDurationsExactAndNonDecreasing() {
@@ -83,7 +83,7 @@ class GameSpeedTest {
     }
 
     @Test fun buttonCyclesOnlyUnlockedSpeedsAndWraps() {
-        val s = SaveData().apply { research[ResearchProject.GAME_SPEED.name] = 2 }   // up to 3x
+        val s = SaveData().apply { research[ResearchProject.GAME_SPEED.saveKey] = 2 }   // up to 3x
         assertEquals(listOf(1, 2, 3), GameSpeeds.unlocked(s))
         assertEquals(1, GameSpeeds.cycleIndex(s, 0))
         assertEquals(2, GameSpeeds.cycleIndex(s, 1))
@@ -191,7 +191,7 @@ class GameSpeedCycleTest {
 
     @Test fun everyLevelCyclesExactlyOneThroughKPlusOne() {
         for (k in 0..14) {
-            val s = SaveData().apply { research[ResearchProject.GAME_SPEED.name] = k }
+            val s = SaveData().apply { research[ResearchProject.GAME_SPEED.saveKey] = k }
             var idx = 0; val seen = ArrayList<Int>()
             val top = k + 1
             repeat(top) { seen += GameSpeeds.SPEEDS[idx]; idx = GameSpeeds.cycleIndex(s, idx) }

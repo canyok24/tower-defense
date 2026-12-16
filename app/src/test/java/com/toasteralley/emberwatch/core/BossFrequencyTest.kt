@@ -50,7 +50,7 @@ class BossFrequencyTest {
     }
 
     @Test fun researchedLevelSpawnsAtTheNewInterval() {
-        val s = SaveData().apply { research[ResearchProject.BOSS_FREQUENCY.name] = 5; bestWave = 100 }
+        val s = SaveData().apply { research[ResearchProject.BOSS_FREQUENCY.saveKey] = 5; bestWave = 100 }
         assertEquals(5, WaveRules.bossInterval(s))
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 5, seed = 3, godMode = true)
         repeat(60 * 20) { e.step() }
@@ -68,10 +68,10 @@ class BossFrequencyTest {
             assertEquals((l + 1L) * GameSpeeds.DAY_MS, p.durationMs(l))
             if (l > 0) assertTrue(p.emberCost(l) > p.emberCost(l - 1))
         }
-        val s = SaveData().apply { research[ResearchProject.RESEARCH_DISCOUNT.name] = 99 }
+        val s = SaveData().apply { research[ResearchProject.RESEARCH_DISCOUNT.saveKey] = 99 }
         val bay = ResearchBay(s)
         assertEquals(kotlin.math.floor(expected[0] * 0.703), bay.cost(p, 0), 0.0)
-        val sped = SaveData().apply { research[ResearchProject.RESEARCH_SPEED.name] = 99 }
+        val sped = SaveData().apply { research[ResearchProject.RESEARCH_SPEED.saveKey] = 99 }
         val bayS = ResearchBay(sped)
         assertEquals((GameSpeeds.DAY_MS / 2.98).toLong(), bayS.duration(p, 0))
     }
