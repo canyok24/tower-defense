@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 1.3.44 compact mob sizes: 42% baseline, bigger higher-rank regulars shrink more, boss octagram about 0.66x the tower. */
+/** 1.3.44 compact mob sizes: 42% baseline, bigger higher-rank regulars shrink more, boss (hollow octagon since 1.3.45) about 0.66x the tower. */
 class MobSizeTest {
     private val tower = GameEngine.TOWER_RADIUS
     private fun vsTower(r: Float) = r / tower
@@ -42,7 +42,7 @@ class MobSizeTest {
         }
     }
 
-    @Test fun bossOctagramIsAboutTwoThirdsOfTheTower() {
+    @Test fun bossIsAboutTwoThirdsOfTheTower() {
         val boss = MobProfiles.of(MobShape.SPIRAL).radius
         assertEquals(0.11f * 0.42f, boss, 1e-6f)
         assertEquals(0.66f, vsTower(boss), 0.002f)

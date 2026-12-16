@@ -46,9 +46,9 @@ object MobOutlines {
         MobShape.STAR -> nested(regular(8, 22.5), .5)
         MobShape.CLOVER -> nested(regular(5, 90.0), .48)
         MobShape.HEART -> nested(regular(6, 0.0), .5)
-        // Elite: framed star. Boss: a hollow {8/3} octagram (eight-pointed star) outline, nothing inside.
+        // Elite: framed star. Boss: a plain hollow regular octagon outline (1.3.45), nothing inside.
         MobShape.YIN_YANG -> listOf(regular(8, 22.5), star(4, .38).map { it.first * .62 to it.second * .62 })
-        MobShape.SPIRAL -> listOf(starPolygon(8, 3))
+        MobShape.SPIRAL -> listOf(regular(8, 22.5))   // 1.3.45: plain hollow regular octagon, flat edge toward the tower
     }
 
     private fun poly(vararg v: Double): Pts = (0 until v.size / 2).map { v[it * 2] to v[it * 2 + 1] }
@@ -60,11 +60,6 @@ object MobOutlines {
     private fun star(n: Int, inner: Double): Pts = (0 until 2 * n).map {
         val r = if (it % 2 == 0) 1.0 else inner
         val a = Math.toRadians(-90.0 + 180.0 * it / n); r * cos(a) to r * sin(a)
-    }
-
-    /** Star polygon {n/k}: n points evenly spaced on a circle, visited by stepping k points at a time. One point down (+y). */
-    private fun starPolygon(n: Int, k: Int): Pts = (0 until n).map {
-        val a = Math.toRadians(90.0 + 360.0 * ((it * k) % n) / n); cos(a) to sin(a)
     }
 
     private fun nested(outer: Pts, k: Double): List<Pts> = listOf(outer, outer.map { it.first * k to it.second * k })

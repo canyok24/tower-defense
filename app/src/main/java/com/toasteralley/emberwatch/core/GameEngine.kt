@@ -518,7 +518,7 @@ class GameEngine(
 
     fun spawnBoss(): Mob {
         val prof = MobProfiles.of(MobShape.SPIRAL)
-        // Plain look: drawn as a thick hollow octagram (eight-pointed star) outline only (see ShapeRenderer.drawBoss).
+        // Plain look: drawn as a thick hollow regular octagon outline only (1.3.45) (see ShapeRenderer.drawBoss).
         val look = MobLook(MobShape.SPIRAL, SizeTier.LARGE)
         val hp = WaveRules.bossHealth(wave, stageDef.hpMult)
         val (bx, by) = topSpawn()

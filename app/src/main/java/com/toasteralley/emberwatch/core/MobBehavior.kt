@@ -60,7 +60,7 @@ object MobProfiles {
  * shrinks the outline, the hit / collision radius, targeting reach and splash reach together.
  *
  * Baseline: every mob is 42% of its pre-1.3.44 radius (the compact sizing option 3 shown earlier), which puts a
- * medium common mob at about 0.19x the tower radius and the boss octagram at about 0.66x. The larger, higher-rank
+ * medium common mob at about 0.19x the tower radius and the boss at about 0.66x. The larger, higher-rank
  * regulars that used to be drawn bigger (six-point star 0.038, nested pentagons / hexagons 0.042, nonagon / decagon
  * 0.045, the elite 0.05) shrink more the bigger they were, so the size spread between ranks is compressed and no regular mob,
  * even at the LARGE size tier (1.25x), is bigger than about 0.30x the tower radius. Sizes only: HP, damage, speed

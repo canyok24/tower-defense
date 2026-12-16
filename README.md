@@ -8,6 +8,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.45** (versionCode 49)
+
+- **Boss is a hollow octagon.** The boss's hollow octagram (the {8/3} eight-pointed star) is replaced by a plain hollow **regular octagon** outline, with a flat edge toward the tower and nothing drawn inside. It keeps the same crimson colour, heavier line and four-pass shiny glow. Its size is unchanged from 1.3.44, about **0.66×** the tower radius, and its hit radius stays the same as the drawn outline. The boss health bar stays docked under the tower, exactly as before. The shape key stays SPIRAL; the stats name shown for the boss changes from "Octagram" to "Boss octagon" (the mid-rank mob already uses the name "Octagon"). The rare elite ("Octagon and star") is unchanged.
+
 **1.3.44** (versionCode 48)
 
 - **Compact mob sizes.** Every mob is smaller, sized by rank. The baseline is **42%** of the previous size: a medium common or mid-rank mob is now about **0.19×** the tower radius (was about 0.46×), and its LARGE size tier about 0.24×. The bigger higher-rank regulars shrink more the bigger they were: the six-point star to **40%**, nested pentagons and hexagons to **38%**, nonagon and decagon to **35%**, and the elite "Octagon and star" to **32%** of their old size. This compresses the size spread between ranks, so no regular mob, even LARGE, is bigger than about **0.30×** the tower radius (the LARGE elite was about 0.89×, now about 0.29×). The boss octagram is about **0.66×** the tower radius (was about 1.57×). Hit and collision radii, targeting reach and splash checks use the same radius as the drawing, so they stay consistent with the new visuals. Mob HP, damage and all other balance numbers are unchanged. The outline stroke is slightly thinner (1.6 dp, was 1.9 dp) so the smaller outlines stay crisp and hollow with the same 4-pass glow. Code: MobSize in core/MobBehavior.kt.

@@ -61,7 +61,11 @@ class MobOutlinesTest {
             listOf(cs.size, cs.sumOf { n(it) }, (cs.sumOf { MobOutlines.area(it).toDouble() } * 20).toInt(), (w / h * 20).toInt(),
                 (cs.minOf { edgeReach(it) } * 20).toInt())
         }
-        assertEquals(sigs.size, sigs.toSet().size)
+        // 1.3.45: the boss is a plain regular octagon, the same outline as the mid-rank "Octagon"; the two are told
+        // apart by the boss's size (about 0.66x the tower), crimson colour and heavier line.
+        val dup = MobShape.entries.groupBy { sigs[it.ordinal] }.values.filter { it.size > 1 }.map { it.toSet() }
+        assertTrue("unexpected look-alikes: " + dup, dup.all { it == setOf(MobShape.RING, MobShape.SPIRAL) })
+        assertEquals(sigs.size - 1, sigs.toSet().size)
     }
 
     /** Smallest distance from the origin to any edge of contour c. */
@@ -73,36 +77,32 @@ class MobOutlinesTest {
         hypot(ax + t * dx, ay + t * dy)
     }
 
-    @Test fun bossIsASingleHollowOctagramOutline() {
-        assertEquals("Octagram", MobShape.SPIRAL.label)
+    @Test fun bossIsASingleHollowRegularOctagonOutline() {
+        assertEquals("Boss octagon", MobShape.SPIRAL.label)
         val cs = MobOutlines.contours(MobShape.SPIRAL)
-        // One contour only: the inner octagon is gone, so nothing is drawn inside the star.
+        // One contour only: a plain octagon, nothing drawn inside.
         assertEquals(1, cs.size)
         val c = cs.single()
-        assertEquals("8 points", 8, n(c))
+        assertEquals("8 corners", 8, n(c))
         val p = pts(c)
-        // All 8 points sit on one circle, evenly spaced every 45 degrees.
+        // All 8 corners sit on one circle, evenly spaced every 45 degrees.
         for ((x, y) in p) assertEquals(1f, hypot(x, y), 1e-3f)
         val angles = p.map { (x, y) -> (Math.toDegrees(kotlin.math.atan2(y.toDouble(), x.toDouble())) + 360.0) % 360.0 }.sorted()
         for (i in angles.indices) assertEquals(45.0, (angles[(i + 1) % 8] - angles[i] + 360.0) % 360.0, 0.01)
-        // {8/3}: each segment joins a point to the one 3 steps (135 degrees) ahead around the circle.
+        // Regular: every side has the same length.
+        val sides = (0 until 8).map { side(c, it) }
+        assertEquals(sides.max(), sides.min(), 1e-3f)
+        // Convex and not self-crossing: each consecutive step joins neighbouring corners (45 degrees apart),
+        // so no edge passes near the centre.
         for (i in 0 until 8) {
             val (x0, y0) = p[i]; val (x1, y1) = p[(i + 1) % 8]
             val d = abs(Math.toDegrees(kotlin.math.atan2(y1.toDouble(), x1.toDouble()) - kotlin.math.atan2(y0.toDouble(), x0.toDouble())))
-            assertEquals(135.0, minOf(d, 360.0 - d), 0.01)
+            assertEquals(45.0, minOf(d, 360.0 - d), 0.01)
         }
-        // The outline really crosses itself (a star polygon, not a convex octagon).
-        fun cross(o: Pair<Float, Float>, a: Pair<Float, Float>, b: Pair<Float, Float>) =
-            (a.first - o.first) * (b.second - o.second) - (a.second - o.second) * (b.first - o.first)
-        fun intersects(i: Int, j: Int): Boolean {
-            val a = p[i]; val b = p[(i + 1) % 8]; val cc = p[j]; val d = p[(j + 1) % 8]
-            return cross(a, b, cc) * cross(a, b, d) < 0 && cross(cc, d, a) * cross(cc, d, b) < 0
-        }
-        var crossings = 0
-        for (i in 0 until 8) for (j in i + 2 until 8) if (!(i == 0 && j == 7) && intersects(i, j)) crossings++
-        assertEquals("16 crossings make the eight-pointed star", 16, crossings)
-        // One point faces down (+y, toward the tower) and one faces up.
-        assertTrue(has(c, 0f, 1f)); assertTrue(has(c, 0f, -1f))
+        assertTrue("edges stay far from the centre", edgeReach(c) > 0.9f)
+        // A flat edge faces down (+y, toward the tower) and one faces up.
+        assertTrue(has(c, kotlin.math.cos(Math.toRadians(67.5)).toFloat(), kotlin.math.sin(Math.toRadians(67.5)).toFloat()))
+        assertEquals(kotlin.math.cos(Math.toRadians(22.5)).toFloat(), ys(c).max(), 1e-3f)
     }
 
     @Test fun rareEliteOctagonAndStarIsUnchanged() {

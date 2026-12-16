@@ -11,7 +11,7 @@ package com.toasteralley.emberwatch.core
  * from [label] and [MobOutlines]. Shapes get more complex with rank: minimal chamfered and faceted bars
  * for common mobs, regular polygons for mid, angular tactical shapes (chevrons, darts, stars, crosses) for
  * dangerous, nested concentric polygons for boss-level, a framed octagon-and-star for the rare elite, and a
- * hollow octagram (eight-pointed star) outline centrepiece for the boss.
+ * hollow regular octagon outline centrepiece for the boss.
  *
  * Deliberately excluded (they resemble another game): circle, square, diamond and triangle. Nothing
  * organic (hearts, crescents, shields, pills) either: every outline is a straight-edged symmetrical polygon.
@@ -40,7 +40,7 @@ enum class MobShape(val tier: MobTier, val label: String) {
     HEART(MobTier.BOSS_LEVEL, "Nested hexagons"),
     // endgame
     YIN_YANG(MobTier.ENDGAME, "Octagon and star"),   // rare endgame elite
-    SPIRAL(MobTier.ENDGAME, "Octagram"),              // reserved for the Boss
+    SPIRAL(MobTier.ENDGAME, "Boss octagon"),         // reserved for the Boss (1.3.45: hollow regular octagon)
     CRESCENT(MobTier.MID, "Elongated hexagon");      // listed last to keep ordinal ids stable for saves
 
     companion object {
