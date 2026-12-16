@@ -69,9 +69,16 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         const val COLS = 3
         /** Mob outline core stroke (1.3.44: 1.6 dp, was 1.9 dp, so the smaller compact mobs keep crisp hollow outlines). */
         const val MOB_STROKE_DP = 1.6f
-        /** Rows fully visible in the in-run upgrade list; a sliver of the next row peeks out so it reads as scrollable. */
-        const val VISIBLE_ROWS = 2
-        const val PEEK_ROWS = 0.35f
+        /** 1.3.55: the expanded in-run upgrade panel (ASSAULT / SHIELD / LEDGER) takes this share of the screen height. */
+        const val PANEL_HEIGHT_FRACTION = 0.5f
+        /** Tight spacing (1.3.55): outer padding and the gap between upgrade cells, in dp (was 6 dp). */
+        const val PANEL_PAD_DP = 3f
+        const val CELL_GAP_DP = 3f
+        /** Upgrade cell height in dp; never below the 48 dp minimum touch target. */
+        const val CELL_H_DP = 48f
+        /** Bulk-chip / HIDE row and tab row heights in dp. */
+        const val TOGGLE_H_DP = 26f
+        const val TAB_H_DP = 34f
         /** Width of the slim scrollbar drawn on the right edge of the list. */
         const val SCROLLBAR_DP = 3f
         /** Max wall time one frame may spend stepping the simulation (see GameEngine.advance). */
@@ -120,14 +127,16 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private var stoppedFling = false
     private var downInGrid = false
     private fun rowCount() = (tabUpgrades().size + COLS - 1) / COLS
-    private fun contentHeight() = (rowCount() * cellH + (rowCount() - 1).coerceAtLeast(0) * cellGap)
+    /** Top inset of the first row inside [gridView] (keeps its border stroke off the clip edge). */
+    private var gridInset = 0f
+    private fun contentHeight() = gridInset + (rowCount() * cellH + (rowCount() - 1).coerceAtLeast(0) * cellGap) + gridInset
     private fun maxScroll() = (contentHeight() - gridView.height()).coerceAtLeast(0f)
     private fun clampScroll() { scrollY = scrollY.coerceIn(0f, maxScroll()) }
     private fun resetScroll() { scroller.forceFinished(true); scrollY = 0f; dragging = false }
     /** Screen rect of upgrade cell [i] of the current tab at the current scroll offset (may lie outside [gridView]). */
     private fun cellRect(i: Int, out: RectF): RectF {
         val col = i % COLS; val row = i / COLS
-        val x = cellGap + col * (cellW + cellGap); val y = gridView.top + row * (cellH + cellGap) - scrollY
+        val x = cellGap + col * (cellW + cellGap); val y = gridView.top + gridInset + row * (cellH + cellGap) - scrollY
         out.set(x, y, x + cellW, y + cellH); return out
     }
     /** Index of the upgrade cell under (x, y), or -1; taps outside the visible window never hit a cell. */
@@ -142,6 +151,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     internal fun maxScrollPx() = synchronized(engine) { maxScroll() }
     internal fun visibleCellRect(i: Int): RectF = RectF().also { synchronized(engine) { cellRect(i, it) } }
     internal fun gridViewRect(): RectF = RectF(gridView)
+    internal fun panelRect(): RectF = RectF(bar)
     internal fun currentTab() = tab
     private val overlayBtn = RectF(); private val overlayBtn2 = RectF()
 
@@ -235,12 +245,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         statsBtn.set(gearBtn.left - bh - 8 * density, by, gearBtn.left - 8 * density, by + bh)
         speedBtn.set(statsBtn.left - bh * 1.4f - 8 * density, by, statsBtn.left - 8 * density, by + bh)
         waveLabel.set(10 * density, hud.top, w * 0.42f, hud.bottom)
-        val pad = 6 * density
-        val tabH = 34f * density; val cellH0 = 52f * density
-        val toggleH = 26f * density
+        val pad = PANEL_PAD_DP * density
+        val tabH = TAB_H_DP * density; val cellH0 = CELL_H_DP * density
+        val toggleH = TOGGLE_H_DP * density
         val collapsed = engine.save.runPanelCollapsed
-        val gridH = (VISIBLE_ROWS + PEEK_ROWS) * cellH0 + (VISIBLE_ROWS - 1) * pad
-        val barH = if (collapsed) pad + toggleH + pad else pad + toggleH + pad + tabH + pad + gridH + pad
+        // 1.3.55: expanded, the panel is half the screen height; the grid window takes whatever is left under the
+        // bulk / HIDE row and the tabs, so more rows show and the rest scrolls. Never shorter than one full row.
+        val chrome = pad + toggleH + pad + tabH + pad + pad
+        val gridH = (h * PANEL_HEIGHT_FRACTION - chrome).coerceAtLeast(cellH0 + 2 * CELL_GAP_DP * density)
+        val barH = if (collapsed) pad + toggleH + pad else chrome + gridH
         bar.set(0f, h - insetBottom - barH, w, h - insetBottom.toFloat())
         val collapseW = 72f * density
         collapseBtn.set(w - pad - collapseW, bar.top + pad, w - pad, bar.top + pad + toggleH)
@@ -259,7 +272,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             if (collapsed) r.set(0f, 0f, 0f, 0f) else r.set(x, tabsTop, x + tw, tabsTop + tabH)
         }
         val gridTop = tabsTop + tabH + pad
-        cellW = (w - pad * (COLS + 1)) / COLS; cellH = cellH0; cellGap = pad
+        cellW = (w - pad * (COLS + 1)) / COLS; cellH = cellH0; cellGap = CELL_GAP_DP * density
+        gridInset = cellGap
         if (collapsed) { gridView.set(0f, 0f, 0f, 0f); resetScroll() } else gridView.set(0f, gridTop, w, gridTop + gridH)
         clampScroll()
         fieldTop = hud.bottom; fieldBottom = bar.top

@@ -79,6 +79,11 @@ class EmberGlyph(private val color: Int, private val core: Int = Palette.TEXT) :
  * gold with "MAXED" and no cost. A tap opens [WorkshopPopup]; buying happens there. Tags: "wsGrid", "ws:DAMAGE" etc.
  */
 object WorkshopGridUi {
+    /** 1.3.55 tight spacing: gap between tiles and between rows, in dp (was 7 dp). */
+    const val GRID_GAP_DP = 4
+    /** Tile minimum height in dp (was 70 dp); well above the 48 dp touch target. */
+    const val TILE_MIN_H_DP = 60
+
     fun tileTag(u: Upgrade) = "ws:${u.name}"
 
     fun grid(activity: Activity, tab: WorkshopTab, onHoldStep: () -> Unit, afterBuy: () -> Unit): View {
@@ -88,17 +93,17 @@ object WorkshopGridUi {
         val ups = Upgrade.ofTab(tab)
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; tag = "wsGrid"
-            setPadding(0, activity.dp(4), 0, 0)
+            setPadding(0, activity.dp(2), 0, 0)
             for (i in ups.indices step 2) {
                 addView(LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     for (j in 0 until 2) {
                         val u = ups.getOrNull(i + j)
-                        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (j == 0) marginEnd = activity.dp(7) }
+                        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (j == 0) marginEnd = activity.dp(GRID_GAP_DP) }
                         if (u == null) addView(View(activity), lp)
                         else addView(tile(activity, u, tier) { WorkshopPopup.show(activity, u, panel, onHoldStep, afterBuy) }, lp)
                     }
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(7) })
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(GRID_GAP_DP) })
             }
         }
     }
@@ -119,8 +124,8 @@ object WorkshopGridUi {
             isClickable = true; isFocusable = true
             val border = when { t.maxed -> WorkshopColors.GOLD; t.affordable -> Palette.EMBER; else -> WorkshopColors.TILE_BORDER_DIM }
             background = roundedBg(if (t.maxed) WorkshopColors.TILE_MAXED else WorkshopColors.TILE, border, ctx.dp(10).toFloat(), ctx.dp(if (t.maxed) 2 else 1.5f))
-            setPadding(ctx.dp(9), ctx.dp(7), ctx.dp(8), ctx.dp(7))
-            minimumHeight = ctx.dp(70)
+            setPadding(ctx.dp(8), ctx.dp(5), ctx.dp(7), ctx.dp(5))
+            minimumHeight = ctx.dp(TILE_MIN_H_DP)
             // left: name over level
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL

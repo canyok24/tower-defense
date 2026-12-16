@@ -8,6 +8,11 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.55** (versionCode 59)
+
+- **Half-height scrollable in-run upgrade panel.** During a run the ASSAULT / SHIELD / CINDERBANK upgrade panel now takes **half the screen height** (was a short strip showing about 2.35 rows). The battlefield stays visible above it, and the tower and the boss health bar under the tower are unobstructed. The upgrade grid fills the panel and scrolls vertically with the same drag and fling; the first and last rows have a small inset, so at the top or bottom the end row and its border are fully visible, never clipped. A slimmer scrollbar on the right edge shows when the list overflows.
+- **Tighter spacing.** In-run panel padding and gaps between upgrade cells drop from 6 dp to **3 dp**, and cells are **48 dp** tall (the minimum touch target). The Workshop menu tile grid uses **4 dp** gaps between tiles and rows (was 7 dp), 5 dp vertical tile padding (was 7 dp) and a 60 dp minimum tile height (was 70 dp), still above 48 dp. Level labels, colours and mechanics are unchanged. Code: GameView in game/GameView.kt, WorkshopGridUi in ui/WorkshopGridUi.kt.
+
 **1.3.46** (versionCode 50)
 
 Renames from the name audit. Apart from the D-Wave identifiers below, save keys and enum identifiers are unchanged, so saved games keep their levels. (1.3.45 is reserved for the boss octagon.)

@@ -70,16 +70,27 @@ class InRunScrollTest {
     }
 
     @Test fun everyTabOverflowsSoItScrolls() {
+        // 1.3.55: the half-height panel fits the Assault (13 upgrades, 5 rows) and Cinderbank (16, 6 rows) tabs, so a tab
+        // must scroll exactly when its rows overflow the grid window. Shield (19, 7 rows) still overflows and scrolls.
         for (t in WorkshopTab.entries) {
             selectTab(t)
-            assertTrue("$t should overflow the visible rows (has ${Upgrade.ofTab(t).size} upgrades)", view.maxScrollPx() > 0f)
+            val rows = (Upgrade.ofTab(t).size + 2) / 3
+            val g = view.gridViewRect()
+            val lastBottom = view.visibleCellRect(Upgrade.ofTab(t).lastIndex).bottom
+            val overflows = lastBottom > g.bottom
+            assertEquals("$t ($rows rows): scrolls only when its rows overflow", overflows, view.maxScrollPx() > 0f)
         }
+        selectTab(WorkshopTab.SHIELD)
+        assertTrue("SHIELD should overflow the visible rows (has ${Upgrade.ofTab(WorkshopTab.SHIELD).size} upgrades)", view.maxScrollPx() > 0f)
     }
 
     @Test fun dragScrollsClampsAndNeverBuys() {
+        selectTab(WorkshopTab.SHIELD)   // 1.3.55: Assault fits the half-height panel; Shield overflows
         val before = Upgrade.entries.sumOf { engine.runLevel(it) }
         dragUp()
-        assertTrue("dragging up scrolls the list down", view.scrollOffsetPx() > 100f)
+        // 1.3.55: Shield overflows the half-height panel by less than 100 px, so accept any downward scroll
+        assertTrue("dragging up scrolls the list down", view.scrollOffsetPx() > 0f)
+        assertTrue("the drag follows the finger", view.scrollOffsetPx() <= view.maxScrollPx())
         assertEquals("a drag is never a purchase", before, Upgrade.entries.sumOf { engine.runLevel(it) })
         repeat(30) { dragDown() }
         assertEquals("clamped at the top", 0f, view.scrollOffsetPx(), 0.01f)
@@ -118,17 +129,21 @@ class InRunScrollTest {
     }
 
     @Test fun cellsOutsideTheVisibleWindowAreNotTappable() {
-        val rows = (Upgrade.ofTab(WorkshopTab.ASSAULT).size + 2) / 3
+        selectTab(WorkshopTab.SHIELD)   // 1.3.55: Assault fits the half-height panel; Shield overflows
+        val rows = (Upgrade.ofTab(WorkshopTab.SHIELD).size + 2) / 3
         assertTrue(rows > 3)
-        val idx = 3 * 3   // first cell of the fourth row, below the 2.35 visible rows
+        // 1.3.55: the half-height panel shows more than four rows, so use the first cell of the last row instead
+        val idx = (rows - 1) * 3
         val r = view.visibleCellRect(idx)
-        assertTrue(r.top > view.gridViewRect().bottom)
+        // 1.3.55: with 3 dp gaps the last Shield row starts just inside the window and runs past its bottom edge
+        assertTrue("last row is cut off by the window bottom", r.top < view.gridViewRect().bottom && r.bottom > view.gridViewRect().bottom)
         val before = Upgrade.entries.sumOf { engine.runLevel(it) }
         tap(r.centerX(), r.centerY())
         assertEquals(before, Upgrade.entries.sumOf { engine.runLevel(it) })
     }
 
     @Test fun switchingTabsResetsScrollToTop() {
+        selectTab(WorkshopTab.SHIELD)   // 1.3.55: Assault fits the half-height panel; Shield overflows
         dragUp()
         assertTrue(view.scrollOffsetPx() > 0f)
         selectTab(WorkshopTab.SHIELD); assertEquals(0f, view.scrollOffsetPx(), 0f)
@@ -138,6 +153,7 @@ class InRunScrollTest {
     }
 
     @Test fun flingKeepsMovingAfterRelease() {
+        selectTab(WorkshopTab.SHIELD)   // 1.3.55: Assault fits the half-height panel; Shield overflows
         dragUp(fling = true)
         val atRelease = view.scrollOffsetPx()
         assertNotEquals(0f, atRelease)

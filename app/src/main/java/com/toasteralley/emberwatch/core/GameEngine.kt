@@ -175,7 +175,9 @@ class GameEngine(
     val stageDef = StageDefinitions.get(stage)
     var worldH = DEFAULT_WORLD_H
         set(v) {
-            val n = v.coerceIn(1.2f, 3f)
+            // 1.3.55: the half-height in-run panel leaves a field shorter than 1.2 world units on a 360x800 dp phone
+            // (about 0.93), so the floor is 0.8; otherwise the tower (worldH - 0.125) and its boss bar fall under the panel.
+            val n = v.coerceIn(0.8f, 3f)
             if (n == field) return
             field = n
             refreshStats()
