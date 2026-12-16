@@ -23,6 +23,7 @@ import com.toasteralley.emberwatch.core.Fx
 import com.toasteralley.emberwatch.core.FxKind
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.BulkTier
+import com.toasteralley.emberwatch.core.BellowsDraw
 import com.toasteralley.emberwatch.core.HoldRepeater
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.RunShop
@@ -538,9 +539,11 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val e = engine
         fill.color = Palette.HUD_PANEL; c.drawRect(0f, bar.top, w, h, fill)
         val collapsed = e.save.runPanelCollapsed
-        val selected = e.save.bulkTier(RunShop.panelOf(tab))
+        // 1.3.50: in-run buy amounts above x1 are unlocked by Bellows Draw research; locked chips are dimmed with a lock glyph.
+        val panel = RunShop.panelOf(tab)
+        val selected = BellowsDraw.runTier(e.save, panel)
         BulkTier.entries.forEachIndexed { i, tier ->
-            chip(c, bulkBtns[i], tier.label, tier == selected)
+            chip(c, bulkBtns[i], tier.label, tier == selected, locked = !BellowsDraw.isUnlocked(e.save, tier))
         }
         button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", BtnStyle.LIT)
         if (!collapsed) {
@@ -695,13 +698,37 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     /** Compact bulk-tier chip for the in-run top bar (fits x1…Max next to HIDE). */
-    private fun chip(c: Canvas, r: RectF, label: String, selected: Boolean) {
+    private fun chip(c: Canvas, r: RectF, label: String, selected: Boolean, locked: Boolean = false) {
         if (r.width() <= 0f) return
+        if (locked) {
+            styled(c, r, 6 * density, BtnStyle.DARK)
+            text.textAlign = Paint.Align.CENTER; text.color = Palette.DARK_TEXT
+            text.textSize = 9f * density; Fonts.applyRun(text, bold = true)
+            // label shifted left a little to leave room for the small lock in the chip's top-right corner
+            c.drawText(label, r.centerX() - 2.5f * density, r.centerY() + 3.2f * density, text)
+            text.textAlign = Paint.Align.LEFT
+            drawSmallLock(c, r.right - 6.5f * density, r.top + 6.5f * density, 7f * density)
+            return
+        }
         styled(c, r, 6 * density, if (selected) BtnStyle.ACTIVE else BtnStyle.LIT)
         text.textAlign = Paint.Align.CENTER; text.color = Palette.TEXT
         text.textSize = 9f * density; Fonts.applyRun(text, bold = true)
         c.drawText(label, r.centerX(), r.centerY() + 3.2f * density, text)
         text.textAlign = Paint.Align.LEFT
+    }
+
+    /** Small padlock glyph centred on ([cx], [cy]), [size] dp-scaled tall: Warm Cream outline shackle over a filled body. */
+    private fun drawSmallLock(c: Canvas, cx: Float, cy: Float, size: Float) {
+        val bodyW = size * 0.9f; val bodyH = size * 0.55f
+        val bodyTop = cy + size * 0.5f - bodyH
+        val old = stroke.strokeWidth
+        stroke.color = Palette.TEXT_DIM; stroke.strokeWidth = 1.1f * density
+        tmp.set(cx - size * 0.27f, cy - size * 0.5f, cx + size * 0.27f, cy - size * 0.5f + size * 0.62f)
+        c.drawArc(tmp, 180f, 180f, false, stroke)
+        stroke.strokeWidth = old
+        fill.color = Palette.TEXT_DIM
+        tmp.set(cx - bodyW / 2, bodyTop, cx + bodyW / 2, bodyTop + bodyH)
+        c.drawRoundRect(tmp, 1f * density, 1f * density, fill)
     }
 
     private fun drawOverlay(c: Canvas, title: String, b1: String, b2: String?) {
@@ -797,7 +824,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         }
         heldBtn = rect
         holdRepeater = HoldRepeater(intervalMs = HoldRepeater.RUN_INTERVAL_MS) {
-            RunShop.holdStep(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
+            RunShop.holdStep(e, u, BellowsDraw.runTier(e.save, RunShop.panelOf(u.tab)))
         }.also { it.press(SystemClock.uptimeMillis()) }
         removeCallbacks(holdTick); postDelayed(holdTick, HoldRepeater.INITIAL_DELAY_MS)
     }
@@ -818,7 +845,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         when {
             bulkBtns.any { it.contains(x, y) && it.width() > 0f } -> {
                 val i = bulkBtns.indexOfFirst { it.contains(x, y) && it.width() > 0f }
-                if (i >= 0) e.save.setBulkTier(RunShop.panelOf(tab), BulkTier.entries[i])
+                if (i >= 0) BellowsDraw.selectRunTier(e.save, RunShop.panelOf(tab), BulkTier.entries[i])   // locked tiers: tap does nothing
             }
             collapseBtn.contains(x, y) -> {
                 e.save.runPanelCollapsed = !e.save.runPanelCollapsed
@@ -838,7 +865,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 tabBtns.forEachIndexed { i, r -> if (r.contains(x, y)) { tab = WorkshopTab.entries[i]; resetScroll() } }
                 val i = cellAt(x, y)
                 if (i >= 0) tabUpgrades().getOrNull(i)?.let { u ->
-                    RunShop.buy(e, u, e.save.bulkTier(RunShop.panelOf(u.tab)))
+                    RunShop.buy(e, u, BellowsDraw.runTier(e.save, RunShop.panelOf(u.tab)))
                 }
             }
         }

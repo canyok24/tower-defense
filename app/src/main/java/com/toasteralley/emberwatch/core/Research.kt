@@ -187,6 +187,9 @@ enum class ResearchProject(
     OD_EMBER("Ember Gain Overdrive", "Multiplies the Ember Gain stat (all Ember income). ×100 at level 1000.", 1000, 0),
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
     OD_INTEREST("Interest Overdrive", "Multiplies Ember Yield (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
+    /** 4 levels (L0 = x1 only): unlocks the in-run bulk-buy multipliers one tier per level. See [BellowsDraw]. */
+    BELLOWS_DRAW("Bellows Draw",
+        "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
     EMBERFORGE_EXT("Emberforge Extension",
         "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30);
 
@@ -252,6 +255,7 @@ enum class ResearchProject(
         GHOST_GARRISON -> "Garrison"
         WATCHFIRE_CONVERGENCE -> "Watchfire"
         WAVE_TEMPO -> "Tempo"
+        BELLOWS_DRAW -> "Bellows"
         OD_DAMAGE -> "Strike OD"
         OD_FIRE_RATE -> "Rate OD"
         OD_RANGE -> "Distance OD"
@@ -282,6 +286,7 @@ enum class ResearchProject(
         this == GHOST_GARRISON -> BackgroundPlay.emberCost(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
         this == WAVE_TEMPO -> WaveTempo.emberCost(level)
+        this == BELLOWS_DRAW -> BellowsDraw.emberCost(level)
         isOverdrive -> Overdrive.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
@@ -302,6 +307,7 @@ enum class ResearchProject(
         this == GHOST_GARRISON -> BackgroundPlay.durationMs(level)
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
         this == WAVE_TEMPO -> WaveTempo.durationMs(level)
+        this == BELLOWS_DRAW -> BellowsDraw.durationMs(level)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))

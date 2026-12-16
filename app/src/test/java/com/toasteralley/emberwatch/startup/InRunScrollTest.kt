@@ -109,6 +109,7 @@ class InRunScrollTest {
 
     @Test fun tapBuysAtTheSelectedBulkTierBeforeAndAfterScrolling() {
         val first = Upgrade.ofTab(WorkshopTab.ASSAULT)[0]
+        engine.save.research[com.toasteralley.emberwatch.core.ResearchProject.BELLOWS_DRAW.name] = 4   // 1.3.50: x10 in runs needs Bellows Draw
         engine.save.setBulkTier(com.toasteralley.emberwatch.core.RunShop.panelOf(WorkshopTab.ASSAULT), BulkTier.X10)
         val (x, y) = cellCenter(0); tap(x, y)
         assertEquals(10, engine.runLevel(first))

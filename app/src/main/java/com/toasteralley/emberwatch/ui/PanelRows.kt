@@ -361,6 +361,7 @@ object ResearchRows {
                 ResearchProject.GHOST_GARRISON -> BackgroundPlay.rowDescription(save)
                 ResearchProject.CHRONO_LEAP, ResearchProject.RIFT_ODDS -> RiftLeap.rowDescription(p, lvl)
                 ResearchProject.WAVE_TEMPO -> com.toasteralley.emberwatch.core.WaveTempo.rowDescription(save)
+                ResearchProject.BELLOWS_DRAW -> com.toasteralley.emberwatch.core.BellowsDraw.rowDescription(save)
                 else -> p.formatEnhanced(lvl, enh)
             }
             val q = bay.quote(p, tier)

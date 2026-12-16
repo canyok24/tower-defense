@@ -8,6 +8,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.56** (versionCode 60)
+
+- **Bellows Draw research: bulk-buy multipliers are researched.** The in-run (Cash) upgrade bar's buy-amount chips **x10, x25, x50, x100 and Max** are no longer free: every run starts with **x1** only. A new **Core** group Research Bay line, **Bellows Draw** ("Unlock bigger buy multipliers during runs"), unlocks one tier per level: **L1 x10, L2 x25, L3 x50, L4 x100 and Max**. Locked chips are drawn dimmed with a small lock glyph and ignore taps. If a tab's remembered buy amount is a tier that is not researched yet, the run uses x1 (the remembered value is kept). The out-of-run **Workshop** buy-amount button (and Emberforge / Ultimates) is **not** gated and keeps every tier. Costs and times: L1 30 min / 5,000 Ember, L2 4 h / 50,000, L3 1 day / 250,000, L4 3 days / 1,000,000. Open from a fresh save (gate wave 0). Finish Now with Gems uses the usual `ceil(18,000 × (hours / 2,880)^0.83)`. The level is saved under the research key `BELLOWS_DRAW`; old saves start at level 0. Source: `core/BellowsDraw.kt`.
+
 **1.3.55** (versionCode 59)
 
 - **Half-height scrollable in-run upgrade panel.** During a run the ASSAULT / SHIELD / CINDERBANK upgrade panel now takes **half the screen height** (was a short strip showing about 2.35 rows). The battlefield stays visible above it, and the tower and the boss health bar under the tower are unobstructed. The upgrade grid fills the panel and scrolls vertically with the same drag and fling; the first and last rows have a small inset, so at the top or bottom the end row and its border are fully visible, never clipped. A slimmer scrollbar on the right edge shows when the list overflows.
@@ -609,6 +613,16 @@ Timers run on the real wall clock (they keep going while the app is closed). Cos
 | 10 | 25 s | **10 d exactly** | 512,000,000 |
 
 Research time is geometric from 2 h to 10 days (ratio 120 over nine steps, rounded to the minute, last level exactly 10 days; Mind of the Flame shortens it). Ember cost doubles each level (before Research Discount), between Boss Frequency's first level and Game Speed's last. Source: `core/AutoRestart.kt`.
+
+### Bellows Draw (1.3.56)
+Core group, gate wave 0, 4 levels. Level 0 (every new and old save) leaves only x1 usable in a run. Each level unlocks the next in-run buy-amount tier. Only the in-run bar is gated; the Workshop buy amount is unchanged. Source: `core/BellowsDraw.kt`.
+
+| Level | Unlocks in runs | Research time (this level) | Ember cost (this level) |
+|------:|-----------------|----------------------------|-------------------------|
+| 1 | x10 | 30 min | 5,000 |
+| 2 | x25 | 4 h | 50,000 |
+| 3 | x50 | 1 day | 250,000 |
+| 4 | x100 and Max | 3 days | 1,000,000 |
 
 ### Overdrive research (1.3.16)
 Nine lines, open from a fresh save (gate wave 0), 1,000 levels each: **ASSAULT** Strike, Fire Rate, Distance; **SHIELD** Hull Integrity, Core Repair, Barrier; **CINDERBANK** Ember Gain, Tribute, Ember Yield (`ResearchProject.OD_*`, source `core/Research.kt → Overdrive`).
