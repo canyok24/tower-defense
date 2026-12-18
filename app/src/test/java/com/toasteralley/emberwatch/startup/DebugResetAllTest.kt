@@ -144,7 +144,7 @@ class DebugResetAllTest {
             if (t.name in WorkshopUiKit.tabNames) {
                 for (u in Upgrade.ofTab(com.toasteralley.emberwatch.core.WorkshopTab.valueOf(t.name))) {
                     // Hidden-until-unlocked: after a full wipe only the Stage 1 starters are shown (Lv 0); the rest are absent.
-                    if (StageUnlocks.gateStage(u) == 1) {
+                    if (u in StageUnlocks.STARTERS) {
                         assertEquals("${t.label} / ${u.label}: level 0", "Lv 0", with(WorkshopUiKit) { home.levelShown(u) })
                     } else {
                         assertNull("${t.label} / ${u.label}: stage-locked tile is hidden", home.window.decorView.findViewWithTag<android.view.View>("ws:${u.name}"))

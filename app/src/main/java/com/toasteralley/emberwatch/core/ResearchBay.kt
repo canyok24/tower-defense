@@ -66,7 +66,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     }
 
     fun gateBlockedReason(p: ResearchProject): String? {
-        if (!StageUnlocks.isOpen(p, save)) return StageUnlocks.longLabel(StageUnlocks.gateStage(p))
+        if (!StageUnlocks.isOpen(p, save)) return StageUnlocks.longLabel(p)
         if (save.bestWave < p.gateWave) return "Reach wave ${p.gateWave}"
         if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ultimates.lights(save) < Ultimate.MAX_LIGHTS)
             return "Buy all 4 Watchfires"

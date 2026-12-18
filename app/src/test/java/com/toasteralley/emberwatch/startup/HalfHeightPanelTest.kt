@@ -31,7 +31,7 @@ class HalfHeightPanelTest {
         ReflectionHelpers.ClassParameter.from(Int::class.java, W), ReflectionHelpers.ClassParameter.from(Int::class.java, H))
 
     @Before fun setUp() {
-        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; bestWave = 100_000 })   // all tiles unlocked: the full grids
+        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; bestWave = 100_000; stageBestWave[5] = 20_000 })   // all tiles unlocked: the full grids
         engine = GameEngine(EmberwatchApp.instance.save, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
         view = GameView(ApplicationProvider.getApplicationContext(), engine)
         layout()

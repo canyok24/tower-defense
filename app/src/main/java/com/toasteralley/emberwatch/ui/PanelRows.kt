@@ -367,7 +367,7 @@ object ResearchRows {
             val button = levelLabel(lvl, p.maxLevel)
             if (!bay.gateOpen(p, bypass))
                 return RowSpec(title,
-                    if (!StageUnlocks.isOpen(p, save, bypass)) StageUnlocks.longLabel(StageUnlocks.gateStage(p))
+                    if (!StageUnlocks.isOpen(p, save, bypass)) StageUnlocks.longLabel(p)
                     else "Unlocks at best wave ${p.gateWave} (your best: ${save.bestWave})",
                     button, enabled = false, dim = true)
             val running = save.activeResearch.firstOrNull { it.project == p }

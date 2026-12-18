@@ -104,6 +104,8 @@ class HideLockedTilesTest {
     @Test(timeout = 60_000) fun stage5SaveShowsEveryTile() {
         save.legacyUnlockedStage = 5
         save.bestWave = 100_000
+        // Milestone unlock curve: every Workshop upgrade is open once the Stage 5 milestones are completed.
+        save.stageBestWave[5] = StageDefinitions.FINAL_MILESTONE_WAVE
         val a = menu()
         for ((p, t) in listOf(BulkPanel.ASSAULT to WorkshopTab.ASSAULT, BulkPanel.SHIELD to WorkshopTab.SHIELD, BulkPanel.LEDGER to WorkshopTab.LEDGER)) {
             openWorkshop(a, p)
@@ -114,12 +116,11 @@ class HideLockedTilesTest {
     }
 
     @Test(timeout = 60_000) fun claimingAMilestoneRefreshesAnOpenWorkshopPanel() {
-        val unlock = StageDefinitions.get(2).unlockWave
         val a = menu()
         openWorkshop(a, BulkPanel.ASSAULT)
         assertFalse(shownWorkshop(a, WorkshopTab.ASSAULT).contains("Firestrike"))
-        // Stage 2's unlock wave reached on Stage 1, but the milestone rewards are not claimed yet.
-        save.stageBestWave[1] = unlock
+        // Milestone unlock curve: Firestrike opens at the Stage 1 wave-200 milestone, not when Stage 2 opens.
+        save.stageBestWave[1] = StageUnlocks.FIRESTRIKE_STAGE1_WAVE
         save.stageMilestonesClaimed[1] = 0
         assertEquals(2, Stages.highestUnlocked(save))
         assertFalse("panel still shows the old tiles before the claim", shownWorkshop(a, WorkshopTab.ASSAULT).contains("Firestrike"))

@@ -33,7 +33,7 @@ object RunShop {
         val total = e.totalLevel(u)
         val cap = WorkshopLabs.effectiveMax(u, e.save)
         val button = when {
-            !open -> if (!StageUnlocks.isOpen(u, e.save, e.bypassGates)) StageUnlocks.shortLabel(StageUnlocks.gateStage(u)) else "wave ${u.gateWave}"
+            !open -> if (!StageUnlocks.isOpen(u, e.save, e.bypassGates)) StageUnlocks.shortLabel(u) else "wave ${u.gateWave}"
             maxed -> "MAX"
             else -> if (WorkshopLabs.isUncapped(u)) "Lv $total" else "Lv $total / $cap"   // uncapped lines: no denominator
         }

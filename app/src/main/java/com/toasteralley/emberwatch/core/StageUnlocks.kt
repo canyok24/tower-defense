@@ -1,43 +1,93 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * 1.3.64: stage-gated unlocks for the public release progression.
+ * Stage-gated unlocks for the public release progression, spread across the Stage 1-5 milestones.
  *
  * A fresh save (only Stage 1 unlocked) starts with exactly:
  *  - ASSAULT: Strike, Fire Rate, Distance
  *  - SHIELD: Hull Integrity, Core Repair, Emberplate
  *  - VAULT: Tribute
- * Everything else opens when the player's highest unlocked stage reaches its [gateStage].
+ * Every other Workshop upgrade opens at one Stage 1-5 milestone (see [MILESTONE_GATES]).
+ *
+ * An upgrade gated on Stage S wave W opens once the best cleared wave on Stage S, or on any later stage,
+ * reaches W. Reaching a milestone therefore opens its upgrade(s) right away (milestone rewards are paid at
+ * run end), normal progress through Stages 1-5 opens everything without replaying earlier stages, and
+ * completing the Stage 5 milestones opens 100% of the Workshop.
  *
  * Only StageDefinitions.STAGE_COUNT (5) stages are released, so every gate is 1..5.
  * Existing saves never lose access: an upgrade with permanent levels, or a research line with
- * levels (or with its upgrade already owned), stays usable whatever the stage.
+ * levels (or with its upgrade already owned), stays usable whatever the milestone progress.
  */
 object StageUnlocks {
-    private val GATES: Map<Upgrade, Int> = mapOf(
-        // ASSAULT
-        Upgrade.DAMAGE to 1, Upgrade.ATTACK_SPEED to 1, Upgrade.RANGE to 1,
-        Upgrade.FIRESTRIKE to 2,
-        Upgrade.CHAIN_BARRAGE to 3,
-        Upgrade.FIRESTORM to 3, Upgrade.RAPID_FIRE to 3,
-        Upgrade.RICOCHET to 4, Upgrade.ECHO_REACH to 4, Upgrade.SPLASH to 4,
-        Upgrade.BURN to 5, Upgrade.TRUE_DAMAGE to 5, Upgrade.SHRED_ARMOR to 5, Upgrade.CRIT_SURGE to 5,
-        // SHIELD
-        Upgrade.HULL_INTEGRITY to 1, Upgrade.CORE_REPAIR to 1, Upgrade.PLATING to 1,
-        Upgrade.BARRIER to 2, Upgrade.REPULSE to 2, Upgrade.IMPACT to 2,
-        Upgrade.COUNTERFIRE to 3, Upgrade.DRAIN to 3, Upgrade.FORTIFICATION to 3,
-        Upgrade.RECONSTRUCTION to 4, Upgrade.SATELLITES to 4, Upgrade.SATELLITE_SPIN to 4,
-        Upgrade.PULSE to 5, Upgrade.PULSE_REACH to 5, Upgrade.CHARGES to 5,
-        Upgrade.CHARGE_DROP to 5, Upgrade.CHARGE_YIELD to 5, Upgrade.CHARGE_BLAST to 5, Upgrade.LAST_STAND to 5,
-        // VAULT
-        Upgrade.TRIBUTE to 1,
-        Upgrade.BOUNTY_GAIN to 2, Upgrade.WAVE_STIPEND to 2, Upgrade.WAVE_BOUNTY to 2, Upgrade.RECOVERY_AMOUNT to 2,
-        Upgrade.MAX_RECOVERY to 3, Upgrade.PARCEL_CHANCE to 3, Upgrade.INTEREST to 3, Upgrade.INTEREST_CAP to 3,
-        Upgrade.FREE_ASSAULT to 4, Upgrade.FREE_SHIELD to 4, Upgrade.FREE_LEDGER to 4, Upgrade.BOSS_PARCEL to 4,
-        Upgrade.D_WAVE to 5, Upgrade.ENEMY_FORCE_SKIP to 5, Upgrade.ENEMY_BULK_SKIP to 5,
+    /** One Stage milestone: Stage [stage], best cleared wave [wave]. */
+    data class MilestoneGate(val stage: Int, val wave: Int) {
+        /** e.g. "Stage 2 Wave 500". */
+        val label: String get() = "Stage $stage Wave $wave"
+    }
+
+    /** Stage 1 starters: open from wave 0 on a fresh save. */
+    val STARTERS: Set<Upgrade> = setOf(
+        Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.RANGE,
+        Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.PLATING,
+        Upgrade.TRIBUTE,
     )
 
-    /** Non-workshop Research Bay projects (meta / utility). */
+    /**
+     * Every non-starter Assault, Shield and Vault Workshop upgrade -> the milestone that unlocks it.
+     * Early foundational mechanics on Stages 1-2, mid-game mechanics on Stages 3-4, endgame powerhouses on Stage 5.
+     * Firestrike stays on the Stage 1 wave-200 milestone.
+     */
+    val MILESTONE_GATES: Map<Upgrade, MilestoneGate> = linkedMapOf(
+        // ---------------- Stage 1: first foundations
+        Upgrade.BOUNTY_GAIN to MilestoneGate(1, 20),          // Ember Gain (Vault)
+        Upgrade.BARRIER to MilestoneGate(1, 50),              // Barrier (Shield)
+        Upgrade.REPULSE to MilestoneGate(1, 100),             // Repulse (Shield)
+        Upgrade.FIRESTRIKE to MilestoneGate(1, 200),          // Firestrike (Assault): Stage 1 wave 200
+        Upgrade.WAVE_STIPEND to MilestoneGate(1, 500),        // Tribute Per Wave (Vault)
+        Upgrade.RECOVERY_AMOUNT to MilestoneGate(1, 1_000),   // Rekindle (Vault)
+        Upgrade.IMPACT to MilestoneGate(1, 2_000),            // Impact (Shield)
+        // ---------------- Stage 2: early foundations
+        Upgrade.WAVE_BOUNTY to MilestoneGate(2, 20),          // Wave Ember (Vault)
+        Upgrade.COUNTERFIRE to MilestoneGate(2, 50),          // Counterfire (Shield)
+        Upgrade.FREE_ASSAULT to MilestoneGate(2, 100),        // Free Assault (Vault)
+        Upgrade.FORTIFICATION to MilestoneGate(2, 200),       // Fortification (Shield)
+        Upgrade.FREE_SHIELD to MilestoneGate(2, 500),         // Free Shield (Vault)
+        Upgrade.MAX_RECOVERY to MilestoneGate(2, 1_000),      // Rekindle Cap (Vault)
+        Upgrade.FREE_LEDGER to MilestoneGate(2, 2_000),       // Free Vault (Vault)
+        Upgrade.DRAIN to MilestoneGate(2, 5_000),             // Drain (Shield)
+        // ---------------- Stage 3: mid-game mechanics
+        Upgrade.CHAIN_BARRAGE to MilestoneGate(3, 20),        // Chain Barrage (Assault)
+        Upgrade.INTEREST to MilestoneGate(3, 50),             // Interest Per Wave (Vault)
+        Upgrade.FIRESTORM to MilestoneGate(3, 100),           // Firestorm (Assault)
+        Upgrade.INTEREST_CAP to MilestoneGate(3, 200),        // Interest Cap (Vault)
+        Upgrade.RAPID_FIRE to MilestoneGate(3, 500),          // Firestorm Chance (Assault)
+        Upgrade.PARCEL_CHANCE to MilestoneGate(3, 1_000),     // Extra Heal Chance (Vault)
+        Upgrade.RECONSTRUCTION to MilestoneGate(3, 2_000),    // Phoenixwall (Shield)
+        Upgrade.SATELLITES to MilestoneGate(3, 5_000),        // Satellites (Shield)
+        // ---------------- Stage 4: mid-game mechanics
+        Upgrade.RICOCHET to MilestoneGate(4, 20),             // Ricochet (Assault)
+        Upgrade.SATELLITE_SPIN to MilestoneGate(4, 50),       // Wisp Whirl (Shield)
+        Upgrade.ECHO_REACH to MilestoneGate(4, 100),          // Echo Reach (Assault)
+        Upgrade.BOSS_PARCEL to MilestoneGate(4, 200),         // Boss Heal Chance (Vault)
+        Upgrade.SPLASH to MilestoneGate(4, 500),              // Splash (Assault)
+        Upgrade.PULSE to MilestoneGate(4, 1_000),             // Pulse (Shield)
+        Upgrade.PULSE_REACH to MilestoneGate(4, 2_000),       // Pulse Reach (Shield)
+        Upgrade.CHARGES to MilestoneGate(4, 5_000),           // Charges (Shield)
+        // ---------------- Stage 5: endgame powerhouses
+        Upgrade.CHARGE_DROP to MilestoneGate(5, 20),          // Charge Drop (Shield)
+        Upgrade.LAST_STAND to MilestoneGate(5, 50),           // Last Stand (Shield)
+        Upgrade.CHARGE_YIELD to MilestoneGate(5, 100),        // Charge Yield (Shield)
+        Upgrade.CRIT_SURGE to MilestoneGate(5, 200),          // Flashpoint (Assault)
+        Upgrade.CHARGE_BLAST to MilestoneGate(5, 500),        // Charge Blast (Shield)
+        Upgrade.SHRED_ARMOR to MilestoneGate(5, 1_000),       // Slagmelt (Assault)
+        Upgrade.D_WAVE to MilestoneGate(5, 2_000),            // D-Wave (Vault)
+        Upgrade.TRUE_DAMAGE to MilestoneGate(5, 5_000),       // True Damage (Assault)
+        Upgrade.BURN to MilestoneGate(5, 10_000),             // Burn (Assault)
+        Upgrade.ENEMY_FORCE_SKIP to MilestoneGate(5, 15_000), // Smokescreen (Vault)
+        Upgrade.ENEMY_BULK_SKIP to MilestoneGate(5, 20_000),  // Firebreak (Vault)
+    )
+
+    /** Non-workshop Research Bay projects (meta / utility), unchanged stage schedule. */
     private val RESEARCH_GATES: Map<ResearchProject, Int> = mapOf(
         ResearchProject.GAME_SPEED to 1,
         ResearchProject.RESEARCH_SPEED to 1,
@@ -64,8 +114,11 @@ object StageUnlocks {
         ResearchProject.EMBERFORGE_EXT to 5,
     )
 
+    /** The milestone that unlocks [u], or null for Stage 1 starters and retired upgrades. */
+    fun milestoneGate(u: Upgrade): MilestoneGate? = if (u.retired) null else MILESTONE_GATES[u]
+
     /** Retired upgrades are never sold; they report Stage 1 so nothing else changes for them. */
-    fun gateStage(u: Upgrade): Int = GATES[u] ?: 1
+    fun gateStage(u: Upgrade): Int = if (u.retired || u in STARTERS) 1 else MILESTONE_GATES[u]?.stage ?: 1
 
     /** Workshop research lines inherit their upgrade's stage; everything else uses the meta schedule. */
     fun gateStage(p: ResearchProject): Int {
@@ -75,40 +128,63 @@ object StageUnlocks {
 
     fun highestStage(save: SaveData): Int = Stages.highestUnlocked(save)
 
-    fun isOpen(u: Upgrade, save: SaveData, bypass: Boolean = false): Boolean =
-        bypass || u.retired || highestStage(save) >= gateStage(u) || save.level(u) > 0 || earlyFirestrike(u, save)
+    /** True once Stage [g]'s milestone wave is reached on Stage [g] itself or on any later stage. */
+    fun milestoneReached(g: MilestoneGate, save: SaveData): Boolean =
+        (g.stage..StageDefinitions.STAGE_COUNT).any { Stages.best(save, it) >= g.wave }
 
-    /**
-     * Extra Firestrike unlock: Stage 1 best (cleared) wave 200, i.e. the Stage 1 wave-200 milestone, in addition to
-     * Stage 2. (Stage 2 normally opens at Stage 1 wave 100, so this only matters for saves that keep Stage 2 closed.)
-     */
+    /** Kept for the Firestrike Stage 1 wave-200 rule (the Stage 1 wave-200 milestone). */
     const val FIRESTRIKE_STAGE1_WAVE = 200
-    private fun earlyFirestrike(u: Upgrade, save: SaveData) =
-        u == Upgrade.FIRESTRIKE && Stages.best(save, 1) >= FIRESTRIKE_STAGE1_WAVE
+
+    fun isOpen(u: Upgrade, save: SaveData, bypass: Boolean = false): Boolean {
+        if (bypass || u.retired || save.level(u) > 0) return true
+        val g = MILESTONE_GATES[u] ?: return true   // Stage 1 starters
+        return milestoneReached(g, save)
+    }
 
     fun isOpen(p: ResearchProject, save: SaveData, bypass: Boolean = false): Boolean {
         if (bypass || p.isRetired) return true
-        if (highestStage(save) >= gateStage(p)) return true
         if (save.level(p) > 0) return true
         if (save.activeResearch.any { it.project == p }) return true
         val u = WorkshopLabs.upgradeOf(p)
-        // A workshop research line is visible/usable whenever its upgrade is (owned, or Firestrike's wave-200 unlock).
-        return u != null && (save.level(u) > 0 || earlyFirestrike(u, save))
+        // A workshop research line opens together with its upgrade (milestone, owned, or starter).
+        if (u != null) return isOpen(u, save)
+        // Meta / utility lines keep their stage schedule.
+        return highestStage(save) >= gateStage(p)
     }
 
     /**
      * Hidden-until-unlocked (hide locked tiles): the upgrades of [tab] a Workshop grid shows, in tab order.
-     * Stage-locked upgrades are left out entirely (never shown dimmed); owned ones on existing saves stay.
+     * Locked upgrades are left out entirely (never shown dimmed); owned ones on existing saves stay.
      */
     fun visibleWorkshop(tab: WorkshopTab, save: SaveData, bypass: Boolean = false): List<Upgrade> =
         Upgrade.ofTab(tab).filter { isOpen(it, save, bypass) }
 
-    /** Hidden-until-unlocked for the Research Bay: stage-locked projects are left out (owned / running ones stay). */
+    /** Hidden-until-unlocked for the Research Bay: locked projects are left out (owned / running ones stay). */
     fun visibleResearch(p: ResearchProject, save: SaveData, bypass: Boolean = false): Boolean =
         isOpen(p, save, bypass)
+
+    /** Workshop upgrades (in Assault, Shield, Vault tab order) that the Stage [stage] wave [wave] milestone unlocks. */
+    fun unlocksAt(stage: Int, wave: Int): List<Upgrade> {
+        val all = WorkshopTab.entries.flatMap { Upgrade.ofTab(it) }
+        return all.filter { MILESTONE_GATES[it] == MilestoneGate(stage, wave) }
+    }
+
+    /** Milestone card line, e.g. "Unlocks: Barrier (Shield)"; null when the milestone unlocks nothing. */
+    fun unlockText(stage: Int, wave: Int): String? {
+        val ups = unlocksAt(stage, wave)
+        if (ups.isEmpty()) return null
+        return "Unlocks: " + ups.joinToString(", ") { "${it.label} (${it.tab.label.lowercase().replaceFirstChar { c -> c.uppercase() }})" }
+    }
 
     /** Short tile label, e.g. "Stage 3". */
     fun shortLabel(stage: Int) = "Stage $stage"
     /** Row / pop-up label, e.g. "Unlock at Stage 3". */
     fun longLabel(stage: Int) = "Unlock at Stage $stage"
+
+    /** Short locked label for [u]: its milestone ("Stage 3 Wave 100") or its stage for starters. */
+    fun shortLabel(u: Upgrade): String = milestoneGate(u)?.label ?: shortLabel(gateStage(u))
+    /** Locked reason for [u], e.g. "Unlock at Stage 3 Wave 100". */
+    fun longLabel(u: Upgrade): String = milestoneGate(u)?.let { "Unlock at ${it.label}" } ?: longLabel(gateStage(u))
+    /** Locked reason for research [p]: workshop lines name their upgrade's milestone, meta lines their stage. */
+    fun longLabel(p: ResearchProject): String = WorkshopLabs.upgradeOf(p)?.let { longLabel(it) } ?: longLabel(gateStage(p))
 }

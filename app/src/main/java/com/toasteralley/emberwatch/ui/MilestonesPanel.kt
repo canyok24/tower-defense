@@ -10,6 +10,7 @@ import android.widget.TextView
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.StageDefinitions
 import com.toasteralley.emberwatch.core.StageMithril
+import com.toasteralley.emberwatch.core.StageUnlocks
 import com.toasteralley.emberwatch.core.Stages
 
 /**
@@ -97,6 +98,8 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
             list.addView(entryCard(
                 title = "Wave ${m.wave}",
                 reward = reward,
+                // Milestone unlock curve: name the Workshop upgrade(s) this milestone unlocks.
+                unlocks = StageUnlocks.unlockText(stage, m.wave),
                 claimed = claimed,
                 locked = !reached,
                 claimable = claimable,
@@ -138,6 +141,7 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
     private fun entryCard(
         title: String,
         reward: String,
+        unlocks: String? = null,
         claimed: Boolean,
         locked: Boolean,
         claimable: Boolean,
@@ -160,6 +164,12 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
         val text = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         text.addView(activity.label(title, 16f, Palette.TEXT, bold = true))
         text.addView(activity.label(reward, 13f, Palette.LINE).apply { setPadding(0, activity.dp(2), 0, 0) })
+        if (unlocks != null) {
+            text.addView(activity.label(unlocks, 13f, Palette.EMBER, bold = true).apply {
+                this.tag = "$tag:unlocks"
+                setPadding(0, activity.dp(2), 0, 0)
+            })
+        }
         row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val state = when {
             claimed -> activity.label("Claimed", 12f, Palette.LINE, bold = true)

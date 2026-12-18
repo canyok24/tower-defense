@@ -42,7 +42,7 @@ class ProgressionUiTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private val save get() = EmberwatchApp.instance.save
 
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5 }) }
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[5] = 20_000 }) }   // milestone curve: Stage 5 milestones done = every tile open
 
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
