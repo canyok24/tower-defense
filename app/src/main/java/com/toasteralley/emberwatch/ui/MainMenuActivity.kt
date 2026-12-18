@@ -111,7 +111,7 @@ class MainMenuActivity : AppCompatActivity() {
             onWorkshop = { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.ASSAULT) },
             onPlaceholder = { t, b -> noticePanel.open(t, b) })
         frame.addView(sidebar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        settingsPanel = SettingsPanel(this) { build() }
+        settingsPanel = SettingsPanel(this, onProgressReset = { build() }) { build() }
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onClosed = { build() })
         frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

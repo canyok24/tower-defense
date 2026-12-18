@@ -17,7 +17,7 @@ import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.core.ProgressionReset
 import com.toasteralley.emberwatch.core.RunRegistry
-import com.toasteralley.emberwatch.core.RunSettlement
+import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.service.BackgroundPlayService
 import com.toasteralley.emberwatch.ui.ListScreenActivity
 import com.toasteralley.emberwatch.ui.row
@@ -39,7 +39,7 @@ class DebugMenuActivity : ListScreenActivity() {
         list.addView(
             row(
                 "Reset All",
-                "Shop, Ultimates, Emberforge and Research Bay back to starting levels. Currencies, stages, history, perks, Mastery and research slots are kept.",
+                "Full wipe back to a brand-new account: every upgrade, research, currency, stage, milestone, perk, Mastery, stat, setting, debug flag and stored pack.",
                 "Reset All",
                 enabled = true,
                 danger = true,
@@ -137,6 +137,7 @@ class DebugMenuActivity : ListScreenActivity() {
             lock = { GameSpeeds.lockAll(save) })
         section(UltimateNames.TAB.uppercase() + " (STONES)")
         addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
+        addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
         for (u in Ultimate.active) {
             val on = Ultimates.isUnlocked(save, u)
             unlockRow(u.label, "Toggle without spending Mithril" + if (on) " (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})" else "",
@@ -190,7 +191,17 @@ class DebugMenuActivity : ListScreenActivity() {
             "all research slots", unlocked = ResearchBay(save).slotsUnlocked >= ResearchBay.MAX_SLOTS,
             unlock = { ResearchBay(save).unlockAllSlots() },
             lock = { ResearchBay(save).lockExtraSlots() })
-        addRow("Grant Gems", "+1,000 Gems (rush / slots testing)", "+1000") { save.gems += 1000 }
+        addRow("Get 10,000 Gems", "+10,000 Gems (rush / slots testing). Balance: ${"%,d".format(save.gems)}", "Get") { DebugGrants.getGems(save); toast("Gems +10,000") }
+        addRow("Get 10,000 Mithril", "+10,000 Mithril (Ultimates testing). Balance: ${"%,d".format(save.mithril)}", "Get") { DebugGrants.getMithril(save); toast("Mithril +10,000") }
+        addRow("Get 10,000 Ember", "+10,000 Ember (Workshop testing). Balance: ${NumberFormat.compact(save.ember)}", "Get") { DebugGrants.getEmber(save); toast("Ember +10,000") }
+        addRow("Grant Ember", "Add a typed amount of Ember (supports 1e15). Balance: ${NumberFormat.compact(save.ember)}", "Add") {
+            askAmount("Grant Ember") { amt -> if (DebugGrants.grantEmber(save, amt)) { app.persist(); build(); toast("Ember +${NumberFormat.compact(amt!!)}") } else toast("Enter a positive amount") }
+        }
+        addRow("Grant Cash", "Add a typed amount of Cash to the active run (supports 1e15)", "Add") {
+            val engine = RunRegistry.activeEngine
+            if (engine == null) toast("No active run: start a Battle or leave one running in the background first")
+            else askAmount("Grant Cash") { amt -> if (DebugGrants.grantCash(engine, amt)) toast("Cash +${NumberFormat.compact(amt!!)}") else toast("Enter a positive amount") }
+        }
         // Offline test purchase flow: same idempotent credit path as a real Play purchase (unique token per tap).
         for (p in com.toasteralley.emberwatch.core.GemPacks.ALL)
             addRow("Test purchase: ${p.title}", "Simulates the $${p.usd} pack: +${"%,d".format(p.gems)} Gems (no Play needed)", "$${p.usd}") {
@@ -198,18 +209,21 @@ class DebugMenuActivity : ListScreenActivity() {
             }
 
         section("BALANCES")
+        addRow("Get 10,000 Ember", "Balance: ${NumberFormat.compact(save.ember)}", "Get") { DebugGrants.getEmber(save); toast("Ember +10,000") }
         addRow("Ember", "%.0f".format(save.ember), "Set") {
             DebugTools.askNumber(this, "Ember") {
                 save.ember = it.coerceAtLeast(0.0)
                 toast("Ember set to ${"%.0f".format(save.ember)}")
             }
         }
+        addRow("Get 10,000 Gems", "Balance: ${"%,d".format(save.gems)}", "Get") { DebugGrants.getGems(save); toast("Gems +10,000") }
         addRow("Gems", "${save.gems}", "Set") {
             DebugTools.askNumber(this, "Gems") {
                 save.gems = it.toLong().coerceAtLeast(0)
                 toast("Gems set to ${save.gems}")
             }
         }
+        addRow("Get 10,000 Mithril", "Balance: ${"%,d".format(save.mithril)}", "Get") { DebugGrants.getMithril(save); toast("Mithril +10,000") }
         addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
         addRow("Best wave", "${save.bestWave}", "Set") { DebugTools.askNumber(this, "Best wave") { save.bestWave = it.toInt().coerceAtLeast(0); app.persist(); build() } }
 
@@ -249,24 +263,36 @@ class DebugMenuActivity : ListScreenActivity() {
 
     private fun showResetAllDialog() {
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Reset all progression?")
-            .setMessage("This resets every workshop row, locks all Ultimate weapons, clears Emberforge and Research Bay, cancels in-progress research, and returns Auto Restart, Chrono Leap, Rift Odds and Ghost Garrison toggles to their defaults. Ember, Gems, Mithril, stages, history, perks, Mastery and research slots are kept.")
+            .setTitle("Reset everything?")
+            .setMessage("This wipes everything back to a brand-new account: Ember, Gems, Mithril, every workshop row, Ultimates, Emberforge, Research Bay and Mastery, research slots, Gem Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
             .setPositiveButton("Reset All") { _, _ -> confirmResetAll() }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
     private fun confirmResetAll() {
+        // Stop (do not settle) a background run: settling would bank Ember / stats into the save being wiped.
         if (RunRegistry.isParked) {
-            RunRegistry.reclaim()?.let { h ->
-                RunSettlement.settle(save, h.engine, System.currentTimeMillis())
-                BackgroundPlayService.stop(this)
-            }
+            RunRegistry.reclaim()
+            BackgroundPlayService.stop(this)
         }
-        ProgressionReset.resetPermanentProgression(save)
+        ProgressionReset.resetAll(save)
+        app.billing.debugClearAllEntitlements()
+        ProgressionReset.refreshLiveRuns(app.emberMultiplier())
         app.persist()
         build()
-        toast("Shop, Ultimates, Emberforge and Research Bay reset")
+        toast("Everything reset to a brand-new account")
+    }
+
+    /** Text input so scientific notation such as 1e15 can be typed; passes the parsed amount (null when invalid). */
+    private fun askAmount(title: String, onAmount: (Double?) -> Unit) {
+        val input = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            hint = "e.g. 5000 or 1e15"
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(title).setView(input)
+            .setPositiveButton("Add") { _, _ -> onAmount(DebugGrants.parseAmount(input.text.toString())) }
+            .setNegativeButton("Cancel", null).show()
     }
 
 }

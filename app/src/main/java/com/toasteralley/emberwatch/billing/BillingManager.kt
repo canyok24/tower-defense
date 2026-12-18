@@ -249,6 +249,20 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
         _owned.value = merge()
     }
 
+    /**
+     * Management override (debug builds only): forget every locally stored entitlement, debug grants AND the
+     * cached Play purchases, so the debug Reset All gives a brand-new account. A later Play restore / sync
+     * re-adds anything actually bought on Google Play.
+     */
+    fun debugClearAllEntitlements() {
+        if (!BuildConfig.DEBUG) return
+        debugOwned = emptySet()
+        purchased = emptySet()
+        store.saveDebug(debugOwned)
+        store.savePurchased(purchased)
+        _owned.value = merge()
+    }
+
     fun isPurchased(productId: String) = productId in purchased
 
     private fun merge(): Set<String> = purchased + debugOwned

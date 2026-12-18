@@ -108,7 +108,7 @@ class DebugResetAllTest {
         assertEquals(1, save.level(ResearchProject.entries.first()))
     }
 
-    @Test(timeout = 90_000) fun resetAllConfirmZerosEveryShopTabAndAllResearch() {
+    @Test(timeout = 90_000) fun resetAllConfirmWipesEveryShopTabAllResearchAndCurrencies() {
         fattenProgression()
         val menu = launchMenu()
         row(menu, "Reset All").performClick()
@@ -123,11 +123,12 @@ class DebugResetAllTest {
         assertTrue(save.autoRestart)
         assertTrue(save.backgroundPlay)
         assertEquals(0, save.speedIndex)
-        assertEquals(99_000.0, save.ember, 0.0)
-        assertEquals(42L, save.gems)
-        assertEquals(17L, save.mithril)
-        assertEquals(200, save.bestWave)
-        assertEquals(3, save.researchSlotsUnlocked)
+        // 1.3.58: debug Reset All is a full wipe, so currencies, best wave and research slots go back to fresh too.
+        assertEquals(0.0, save.ember, 0.0)
+        assertEquals(0L, save.gems)
+        assertEquals(0L, save.mithril)
+        assertEquals(0, save.bestWave)
+        assertEquals(1, save.researchSlotsUnlocked)
 
         val disk = SaveStore(ctx).load()
         for (u in Upgrade.entries) assertEquals(u.name, 0, disk.level(u))

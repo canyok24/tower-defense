@@ -8,6 +8,12 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.59** (versionCode 63)
+
+- **Debug Reset All is now a true full wipe.** The Management Override **Reset All** returns the save to a brand-new account: Ember, Gems and Mithril to 0, every Workshop row, Ultimate, Emberforge, Research Bay and Mastery level, paid research slots, Gem Perks, stages (selected stage and legacy unlock back to 1), best waves, claimed milestones, stats history, bulk-buy tiers, settings and debug flags. Stored pack entitlements (debug grants and the cached Play list) are cleared too, so the Ember Bonus drops back to a brand-new account's **x1.60** (Stage 1 has a built-in x1.6 reward multiplier; every other source is x1.00). A run playing in the background is stopped without banking. Stored packs actually bought on Google Play come back on the next Play restore.
+- **Settings refresh fix.** After **Reset progress** in the main-menu Settings pop-up, the hub (Ember Bonus readout, currency pills, stage card) refreshes immediately instead of only after the pop-up closes, and any live or background run re-reads its Ember multiplier.
+- **Debug currency buttons.** New **Get 10,000 Gems**, **Get 10,000 Mithril** and **Get 10,000 Ember** rows (button **Get**) in the Management Override menu, plus **Grant Ember** and **Grant Cash** rows that accept a typed amount, including scientific notation such as `1e15`. The old Grant Gems (+1,000) row is now Get 10,000 Gems.
+
 **1.3.58** (versionCode 62)
 
 - **Five dead Assault upgrades now work on a fresh save.** Chain Barrage, Firestorm, Ricochet, Echo Reach and Slagmelt used to wait on retired chance / per-hit lines that sit at level 0 on a fresh save, so buying them did nothing in combat. Each now carries its own trigger, and every substat rises at every level up to its research-extended max:

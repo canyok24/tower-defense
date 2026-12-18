@@ -26,14 +26,19 @@ object SettingsRows {
         fun rebuild()
     }
 
-    fun build(a: Activity, s: Sink) {
+    fun build(a: Activity, s: Sink, onProgressReset: () -> Unit = {}) {
         val app = EmberwatchApp.instance
         val save = app.save
         s.row("Restore purchases", "Re-sync owned packs from Google Play", "Restore") { app.billing.restorePurchasesAsync(true) }
         s.row("Reset progress", "Wipes Ember, upgrades, research and waves. Purchases are never wiped.", "Reset") {
             AlertDialog.Builder(a).setTitle("Reset all progress?")
                 .setMessage("Your store purchases stay owned.")
-                .setPositiveButton("Reset") { _, _ -> resetProgress(save); app.persist(); s.rebuild() }
+                .setPositiveButton("Reset") { _, _ -> resetProgress(save); app.persist()
+                // A live / background run must not keep its cached Ember multiplier from before the reset.
+                com.toasteralley.emberwatch.core.ProgressionReset.refreshLiveRuns(app.emberMultiplier())
+                s.rebuild()
+                // Host (main menu hub) refreshes right away, while the settings pop-up is still open.
+                onProgressReset() }
                 .setNegativeButton("Cancel", null).show()
         }
         s.row("Live stats: ${if (save.liveStats) "ON" else "OFF"}",
@@ -86,7 +91,11 @@ object SettingsRows {
  * Closes with the X, back (host calls [close]) or a tap outside the card.
  */
 @SuppressLint("ViewConstructor")
-class SettingsPanel(private val activity: Activity, private val onClosed: () -> Unit = {}) : FrameLayout(activity) {
+class SettingsPanel(
+    private val activity: Activity,
+    private val onProgressReset: () -> Unit = {},
+    private val onClosed: () -> Unit = {},
+) : FrameLayout(activity) {
     private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, activity.dp(8)) }
     private val card: LinearLayout
     val isOpen get() = visibility == View.VISIBLE
@@ -128,6 +137,6 @@ class SettingsPanel(private val activity: Activity, private val onClosed: () -> 
             override fun row(title: String, desc: String, action: String, onClick: () -> Unit) { list.addView(activity.row(title, desc, action, true, onClick = onClick)) }
             override fun note(text: String) { list.addView(activity.label(text, 13f, Palette.TEXT_DIM).apply { setPadding(0, activity.dp(8), 0, 0) }) }
             override fun rebuild() = this@SettingsPanel.rebuild()
-        })
+        }, onProgressReset)
     }
 }

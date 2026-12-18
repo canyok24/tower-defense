@@ -243,4 +243,10 @@ object RunRegistry {
     }
 
     val isParked get() = host != null
+
+    /** The engine of the foreground game screen, if one exists (set by GameActivity). */
+    @Volatile var liveEngine: GameEngine? = null
+
+    /** The run a debug currency grant applies to: the parked Ghost Garrison run, else the live game screen's run. */
+    val activeEngine: GameEngine? get() = host?.engine ?: liveEngine
 }

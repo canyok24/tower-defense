@@ -115,6 +115,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         val adopt = parked?.takeIf { it.engine.stage == save.selectedStage }
         if (parked != null && adopt == null) abandonParked(parked)
         engine = adopt?.engine ?: newEngine(save.selectedStage)
+        RunRegistry.liveEngine = engine
         view = GameView(this, engine).also { it.listener = this }
         pausePanel = buildPausePanel()
         val root = FrameLayout(this)
@@ -245,6 +246,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         handler.removeCallbacks(statsTicker)
         // A run parked with the Ghost Garrison host keeps its stats session; the host still owns the engine.
         if (!RunRegistry.isParked && StatsSession.current === engine.runStats) StatsSession.current = null
+        if (RunRegistry.liveEngine === engine && (isFinishing || !RunRegistry.isParked)) RunRegistry.liveEngine = null
         super.onDestroy()
     }
 
@@ -297,6 +299,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             view.pause(pauseEngine = false)
             rootFrame.removeView(view)
             engine = h.engine
+            RunRegistry.liveEngine = engine
             view = GameView(this, engine).also { it.listener = this }
             rootFrame.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             StatsSession.current = engine.runStats

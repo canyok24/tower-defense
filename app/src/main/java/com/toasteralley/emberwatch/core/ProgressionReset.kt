@@ -1,9 +1,12 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * Developer "Reset All": wipe permanent shop / research progression back to
- * starting levels, keeping currencies, stage unlocks, history, settings, and
- * gem-bought research slots.
+ * Developer "Reset All".
+ *
+ * [resetPermanentProgression] is the older partial reset (shop / research only; currencies, stages, history,
+ * perks, Mastery and research slots kept). It stays for callers and tests that rely on it.
+ *
+ * [resetAll] (1.3.58) is the debug menu's Reset All: a true full wipe back to a brand-new [SaveData].
  */
 object ProgressionReset {
 
@@ -33,5 +36,70 @@ object ProgressionReset {
         save.autoRestart = true
         save.backgroundPlay = true
         save.speedIndex = 0
+    }
+
+    /**
+     * Full wipe: every field of [save] is set to the value of a brand-new [SaveData].
+     * The same [SaveData] instance is kept, so every live reference (activities, a running engine) sees the wipe.
+     *
+     * Cleared: currencies (Ember, Gems, Mithril), workshop, Ultimates (+ Mithril event awards and processed
+     * purchase tokens), Emberforge, Research Bay levels / active research / auto-research / paid slots,
+     * Mastery, Gem Perks, stages (selected, legacy unlock, best waves, claimed milestones), best wave,
+     * total runs, lifetime stats (+ pending snapshot), bulk-buy tiers, speed, sound / panel / live-stats
+     * settings, toggles (defaults), interstitial counter, legacy boost expiry, and every debug flag.
+     *
+     * Store entitlements live outside [SaveData]; the debug menu clears them through BillingManager.
+     */
+    fun resetAll(save: SaveData) {
+        val fresh = SaveData()
+        save.version = fresh.version
+        save.ember = fresh.ember
+        save.gems = fresh.gems
+        save.mithril = fresh.mithril
+        save.bestWave = fresh.bestWave
+        save.totalRuns = fresh.totalRuns
+        save.selectedStage = fresh.selectedStage
+        save.legacyUnlockedStage = fresh.legacyUnlockedStage
+        save.stageBestWave.clear()
+        save.stageMilestonesClaimed.clear()
+        save.workshop.clear()
+        save.perks.clear()
+        save.uwUnlockOrder.clear()
+        save.uwStats.clear()
+        save.uwPlus.clear()
+        save.awardedEvents.clear()
+        save.processedStoneTokens.clear()
+        save.enhancement = fresh.enhancement
+        save.research.clear()
+        save.activeResearch.clear()
+        save.researchSlotsUnlocked = fresh.researchSlotsUnlocked
+        save.researchAutoSlots.clear()
+        save.masteries.clear()
+        save.activeMastery.clear()
+        save.boostUntilMs = fresh.boostUntilMs
+        save.runsSinceInterstitial = fresh.runsSinceInterstitial
+        save.soundOn = fresh.soundOn
+        save.speedIndex = fresh.speedIndex
+        save.runPanelCollapsed = fresh.runPanelCollapsed
+        save.lifetime = LifetimeStats().also { it.markPlayed() }
+        save.autoRestart = fresh.autoRestart
+        save.backgroundPlay = fresh.backgroundPlay
+        save.bulkTiers.clear()
+        save.liveStats = fresh.liveStats
+        save.pendingLifetime = fresh.pendingLifetime
+        save.debugGodMode = fresh.debugGodMode
+        save.debugBypassGates = fresh.debugBypassGates
+        save.debugStartWave = fresh.debugStartWave
+        save.debugResearchTabUnlocked = fresh.debugResearchTabUnlocked
+    }
+
+    /**
+     * Re-reads a live run's cached stats / ember multiplier from the (possibly reset) save, so a run that is
+     * still alive never keeps a stale multiplier such as x582.
+     */
+    fun refreshLiveRuns(emberMultiplier: Double) {
+        val parked = RunRegistry.host?.engine
+        parked?.let { synchronized(it) { it.refreshFromSave(emberMultiplier) } }
+        RunRegistry.liveEngine?.takeIf { it !== parked }?.let { synchronized(it) { it.refreshFromSave(emberMultiplier) } }
     }
 }
