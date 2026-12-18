@@ -76,7 +76,15 @@ object StageUnlocks {
     fun highestStage(save: SaveData): Int = Stages.highestUnlocked(save)
 
     fun isOpen(u: Upgrade, save: SaveData, bypass: Boolean = false): Boolean =
-        bypass || u.retired || highestStage(save) >= gateStage(u) || save.level(u) > 0
+        bypass || u.retired || highestStage(save) >= gateStage(u) || save.level(u) > 0 || earlyFirestrike(u, save)
+
+    /**
+     * Extra Firestrike unlock: Stage 1 best (cleared) wave 200, i.e. the Stage 1 wave-200 milestone, in addition to
+     * Stage 2. (Stage 2 normally opens at Stage 1 wave 100, so this only matters for saves that keep Stage 2 closed.)
+     */
+    const val FIRESTRIKE_STAGE1_WAVE = 200
+    private fun earlyFirestrike(u: Upgrade, save: SaveData) =
+        u == Upgrade.FIRESTRIKE && Stages.best(save, 1) >= FIRESTRIKE_STAGE1_WAVE
 
     fun isOpen(p: ResearchProject, save: SaveData, bypass: Boolean = false): Boolean {
         if (bypass || p.isRetired) return true
@@ -84,8 +92,20 @@ object StageUnlocks {
         if (save.level(p) > 0) return true
         if (save.activeResearch.any { it.project == p }) return true
         val u = WorkshopLabs.upgradeOf(p)
-        return u != null && save.level(u) > 0
+        // A workshop research line is visible/usable whenever its upgrade is (owned, or Firestrike's wave-200 unlock).
+        return u != null && (save.level(u) > 0 || earlyFirestrike(u, save))
     }
+
+    /**
+     * Hidden-until-unlocked (hide locked tiles): the upgrades of [tab] a Workshop grid shows, in tab order.
+     * Stage-locked upgrades are left out entirely (never shown dimmed); owned ones on existing saves stay.
+     */
+    fun visibleWorkshop(tab: WorkshopTab, save: SaveData, bypass: Boolean = false): List<Upgrade> =
+        Upgrade.ofTab(tab).filter { isOpen(it, save, bypass) }
+
+    /** Hidden-until-unlocked for the Research Bay: stage-locked projects are left out (owned / running ones stay). */
+    fun visibleResearch(p: ResearchProject, save: SaveData, bypass: Boolean = false): Boolean =
+        isOpen(p, save, bypass)
 
     /** Short tile label, e.g. "Stage 3". */
     fun shortLabel(stage: Int) = "Stage $stage"

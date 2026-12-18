@@ -421,7 +421,8 @@ object ResearchRows {
             return progress
         }
 
-        val lines = ResearchProject.entries.filter { !it.isRetired }
+        // Hidden-until-unlocked: stage-locked research projects are not listed at all (owned / running ones stay).
+        val lines = ResearchProject.entries.filter { !it.isRetired && StageUnlocks.visibleResearch(it, save, bypass) }
         fun ordered(l: List<ResearchProject>) = l.sortedWith(compareBy({ !bay.gateOpen(it, bypass) }, { !it.isOverdrive }, { it.gateWave }, { it.label }))
         val q = query.trim()
         val shown = if (q.isEmpty()) lines else lines.filter {

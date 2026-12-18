@@ -112,7 +112,8 @@ object WorkshopGridUi {
         val save = EmberwatchApp.instance.save
         val panel = WorkshopRows.panelOf(tab)
         val tier = save.bulkTier(panel)
-        val ups = Upgrade.ofTab(tab)
+        // Hidden-until-unlocked: stage-locked tiles are not built at all (they appear once their stage opens).
+        val ups = StageUnlocks.visibleWorkshop(tab, save, EmberwatchApp.instance.bypassGates)
         return ResponsiveTileGrid(activity, ups.map { u -> tile(activity, u, tier).also { bindWorkshopTileBuy(it, u, panel, onHoldStep, afterBuy) } })
             .apply { tag = "wsGrid"; setPadding(0, activity.dp(2), 0, 0) }
     }

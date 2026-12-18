@@ -17,7 +17,7 @@ import com.toasteralley.emberwatch.core.Stages
  * (cold steel field, coral headings, rounded steel cards) — not a compact
  * dialog dump of the whole table.
  */
-class MilestonesPanel(private val activity: MainMenuActivity, private val onClosed: () -> Unit = {}) : FrameLayout(activity) {
+class MilestonesPanel(private val activity: MainMenuActivity, private val onClosed: () -> Unit = {}, private val onClaimed: () -> Unit = {}) : FrameLayout(activity) {
     private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     val isOpen get() = visibility == View.VISIBLE
 
@@ -105,6 +105,7 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
                 Stages.recordWave(save, stage, best)
                 activity.persistUi()
                 rebuild(stage)
+                onClaimed()
             })
         }
 
@@ -124,6 +125,7 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
                 StageMithril.grantReached(save, stage)
                 activity.persistUi()
                 rebuild(stage)
+                onClaimed()
             })
         }
     }

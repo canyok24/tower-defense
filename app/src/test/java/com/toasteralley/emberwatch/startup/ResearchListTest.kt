@@ -44,6 +44,9 @@ class ResearchListTest {
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
 
+    private var listedHidden = 0
+    private fun expected0(g: ResearchTab) = ResearchProject.entries.any { !it.isRetired && it.tab == g && StageUnlocks.visibleResearch(it, save) }
+
     private fun View.rows(): List<View> {
         val out = mutableListOf<View>()
         fun walk(v: View) {
@@ -70,10 +73,21 @@ class ResearchListTest {
         assertNull("$where: no buy-amount chips", a.window.decorView.findViewWithTag("bulkSelector"))
         assertNull("$where: no research tab strip", a.window.decorView.findViewWithTag("researchTabs"))
         assertNotNull("$where: search stays", a.v("researchSearch"))
-        for (g in ResearchTab.entries) assertNotNull("$where: group ${g.label}", a.v("researchGroup:${g.name}"))
+        // Hidden-until-unlocked: a group shows only when it has at least one stage-open line.
+        for (g in ResearchTab.entries) {
+            val any = expected0(g)
+            if (any) assertNotNull("$where: group ${g.label}", a.window.decorView.findViewWithTag<View>("researchGroup:${g.name}"))
+            else assertNull("$where: group ${g.label} has no unlocked line and is hidden", a.window.decorView.findViewWithTag<View>("researchGroup:${g.name}"))
+        }
         val rows = p.rows()
-        var listed = 0; var startable = 0
-        val expected = ResearchProject.entries.filter { !it.isRetired }
+        var listed = 0; var startable = 0; listedHidden = 0
+        val all = ResearchProject.entries.filter { !it.isRetired }
+        val expected = all.filter { StageUnlocks.visibleResearch(it, save) }
+        for (line in all - expected.toSet()) {
+            val hiddenRow = rows.firstOrNull { (it.tag as String) == line.label || (it.tag as String).startsWith("${line.label}  Lv ") }
+            assertNull("$where: stage-locked '${line.label}' is hidden", hiddenRow)
+            listedHidden++
+        }
         for (line in expected) {
             val row = rows.firstOrNull { (it.tag as String) == line.label || (it.tag as String).startsWith("${line.label}  Lv ") }
             assertNotNull("$where: '${line.label}' is not listed", row)
@@ -86,12 +100,10 @@ class ResearchListTest {
             for (bad in listOf("+", "•", "Ember", "Need", "Gems", "Research"))
                 assertFalse("$where / ${line.label}: button '$b' contains '$bad'", b.contains(bad))
             assertFalse("$where / ${line.label}: no Next-cost in the row ('$text')", Regex("""Next:.*Ember""").containsMatchIn(text) || Regex("""\+\d+\s*•""").containsMatchIn(text))
-            // 1.3.64: stage-gated lines are locked until their stage is unlocked (existing levels keep them open).
-            val stageOpen = StageUnlocks.isOpen(line, save)
-            val gateOpen = stageOpen && save.bestWave >= line.gateWave
+            // Hidden-until-unlocked: stage-locked lines are not listed; wave-locked (stage-open) lines still show their condition.
+            val gateOpen = save.bestWave >= line.gateWave
             if (!gateOpen) {
-                if (!stageOpen) assertTrue("$where / ${line.label}: stage-locked shows its stage ('$text')", text.contains(StageUnlocks.longLabel(StageUnlocks.gateStage(line))))
-                else assertTrue("$where / ${line.label}: locked shows its unlock condition ('$text')", text.contains("Unlocks at best wave ${line.gateWave}"))
+                assertTrue("$where / ${line.label}: locked shows its unlock condition ('$text')", text.contains("Unlocks at best wave ${line.gateWave}"))
                 assertTrue("$where / ${line.label}: locked shows current level on the button", b.startsWith("Lv "))
                 assertTrue("$where / ${line.label}: locked is dimmed / not tappable", !btn.isEnabled || btn.alpha < 1f)
                 assertFalse("$where / ${line.label}: locked is not a start button", btn.isEnabled && btn.alpha == 1f)
@@ -105,13 +117,15 @@ class ResearchListTest {
             }
             listed++
         }
+        assertEquals("$where: listed + hidden = all lines", all.size, listed + listedHidden)
         return listed to startable
     }
 
     @Test(timeout = 120_000) fun freshSaveListsEveryLineAndSomeAreStartable() {
         assertEquals(0, save.bestWave)
         save.ember = 1e9
-        val total = ResearchProject.entries.count { !it.isRetired }
+        val total = ResearchProject.entries.count { !it.isRetired && StageUnlocks.visibleResearch(it, save) }
+        assertTrue("fresh save hides some stage-locked lines", total < ResearchProject.entries.count { !it.isRetired })
         val (listed, startable) = checkGroupedList(menu(), "fresh")
         assertEquals(total, listed)
         assertTrue("startable on a fresh save: $startable", startable >= 3)
@@ -122,7 +136,7 @@ class ResearchListTest {
     @Test(timeout = 120_000) fun freshSaveWithNoEmberStillListsEverything() {
         save.ember = 0.0
         val (listed, _) = checkGroupedList(menu(), "fresh/no ember")
-        assertEquals(ResearchProject.entries.count { !it.isRetired }, listed)
+        assertEquals(ResearchProject.entries.count { !it.isRetired && StageUnlocks.visibleResearch(it, save) }, listed)
     }
 
     @Test(timeout = 120_000) fun afterResetAllEverythingIsStillListed() {
@@ -131,7 +145,7 @@ class ResearchListTest {
         ProgressionReset.resetPermanentProgression(save)
         save.bestWave = 0
         val (listed, startable) = checkGroupedList(menu(), "after reset")
-        assertEquals(ResearchProject.entries.count { !it.isRetired }, listed)
+        assertEquals(ResearchProject.entries.count { !it.isRetired && StageUnlocks.visibleResearch(it, save) }, listed)
         assertTrue(startable >= 1)
     }
 
@@ -139,7 +153,7 @@ class ResearchListTest {
         save.bestWave = 12; save.ember = 2e6; save.researchSlotsUnlocked = 2
         save.research[ResearchProject.STARTING_CASH.saveKey] = 3
         val (listed, startable) = checkGroupedList(menu(), "mid-progress")
-        assertEquals(ResearchProject.entries.count { !it.isRetired }, listed)
+        assertEquals(ResearchProject.entries.count { !it.isRetired && StageUnlocks.visibleResearch(it, save) }, listed)
         assertTrue(startable >= 1)
     }
 
@@ -184,7 +198,7 @@ class ResearchListTest {
         val rows = p.rows()
         fun matches(line: ResearchProject) =
             line.label.contains("Hull", ignoreCase = true) || line.shortName.contains("Hull", ignoreCase = true)
-        val visible = ResearchProject.entries.filter { !it.isRetired && matches(it) }
+        val visible = ResearchProject.entries.filter { !it.isRetired && matches(it) && StageUnlocks.visibleResearch(it, save) }
         assertTrue("expected hull matches", visible.isNotEmpty())
         for (line in visible) assertTrue(line.label, rows.any { (it.tag as String) == line.label })
         val hidden = ResearchProject.entries.filter { !it.isRetired && !matches(it) }
@@ -203,11 +217,17 @@ class ResearchListTest {
 
     @Test(timeout = 60_000) fun everyGroupStaysOpenWithItsTilesVisible() {
         val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
-        for (g in ResearchTab.entries) assertNotNull(a.v("researchGroup:${g.name}"))
+        // Hidden-until-unlocked: groups with no stage-open line (Emberforge on a fresh Stage 1 save) are not shown.
+        for (g in ResearchTab.entries) {
+            if (expected0(g)) assertNotNull(a.v("researchGroup:${g.name}"))
+            else assertNull("group ${g.name} hidden", a.window.decorView.findViewWithTag<View>("researchGroup:${g.name}"))
+        }
         // A tile from each group is visible without tapping a header.
         assertNotNull(a.v(ResearchProject.GAME_SPEED.label))
-        assertNotNull(a.v(ResearchProject.LAB_DAMAGE.label))
-        assertNotNull(a.v(ResearchProject.LAB_HEALTH.label))
+        // Hidden-until-unlocked: the Stage 2 lab lines are not listed on a fresh Stage 1 save; Stage 1 lines are.
+        assertNull(a.window.decorView.findViewWithTag<View>(ResearchProject.LAB_DAMAGE.label))
+        assertNull(a.window.decorView.findViewWithTag<View>(ResearchProject.LAB_HEALTH.label))
+        assertNotNull(a.v(ResearchProject.RESEARCH_SPEED.label))
         assertNotNull(a.v(ResearchProject.STARTING_CASH.label))
         a.v("researchGroup:CORE").performClick()
         assertNotNull("groups do not collapse", a.v(ResearchProject.GAME_SPEED.label))

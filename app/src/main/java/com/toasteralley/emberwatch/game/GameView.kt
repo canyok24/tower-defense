@@ -123,7 +123,11 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     // in-run upgrade panel: 3 tabs + a vertically scrollable 3-column grid (collapsible; state on the save)
     private val tabBtns = WorkshopTab.entries.map { RectF() }
     private var tab = WorkshopTab.ASSAULT
-    private fun tabUpgrades() = Upgrade.ofTab(tab)
+    /**
+     * Hidden-until-unlocked: the in-run grid shows only upgrades the run can buy (stage-locked and wave-locked cells
+     * are left out, not drawn dimmed). Read live from the engine's save, so a newly opened upgrade appears at once.
+     */
+    private fun tabUpgrades() = Upgrade.ofTab(tab).filter { engine.isRunUpgradeOpen(it) }
     /** Visible window of the scrollable upgrade list; cells are clipped to it. Empty while the panel is collapsed. */
     private val gridView = RectF()
     /** Responsive columns of the in-run upgrade grid (2 on a ~360 dp phone, 3 on 540 dp+, 4 on 720 dp+). */
@@ -164,6 +168,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     internal fun maxScrollPx() = synchronized(engine) { maxScroll() }
     internal fun visibleCellRect(i: Int): RectF = RectF().also { synchronized(engine) { cellRect(i, it) } }
     internal fun gridColumns() = cols
+    /** Test hook: the upgrades the current in-run tab shows (hidden-until-unlocked filtering applied). */
+    internal fun visibleTabUpgrades(): List<Upgrade> = synchronized(engine) { tabUpgrades() }
     internal fun gridViewRect(): RectF = RectF(gridView)
     internal fun panelRect(): RectF = RectF(bar)
     internal fun currentTab() = tab

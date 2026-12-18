@@ -21,6 +21,7 @@ import com.toasteralley.emberwatch.ui.MainMenuActivity
 import com.toasteralley.emberwatch.ui.NavTab
 import com.toasteralley.emberwatch.ui.ProgressionPanel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -142,9 +143,12 @@ class DebugResetAllTest {
             home.v("nav:${t.name}").performClick(); home.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
             if (t.name in WorkshopUiKit.tabNames) {
                 for (u in Upgrade.ofTab(com.toasteralley.emberwatch.core.WorkshopTab.valueOf(t.name))) {
-                    // 1.3.64: after a full wipe only the Stage 1 starters are open; the rest show "Locked".
-                    val want = if (StageUnlocks.gateStage(u) == 1) "Lv 0" else "Locked"
-                    assertEquals("${t.label} / ${u.label}: level 0", want, with(WorkshopUiKit) { home.levelShown(u) })
+                    // Hidden-until-unlocked: after a full wipe only the Stage 1 starters are shown (Lv 0); the rest are absent.
+                    if (StageUnlocks.gateStage(u) == 1) {
+                        assertEquals("${t.label} / ${u.label}: level 0", "Lv 0", with(WorkshopUiKit) { home.levelShown(u) })
+                    } else {
+                        assertNull("${t.label} / ${u.label}: stage-locked tile is hidden", home.window.decorView.findViewWithTag<android.view.View>("ws:${u.name}"))
+                    }
                 }
                 home.v("progressionClose").performClick()
                 continue

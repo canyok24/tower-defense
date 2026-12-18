@@ -117,7 +117,9 @@ class MainMenuActivity : AppCompatActivity() {
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onClosed = { build() })
         frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        milestonesPanel = MilestonesPanel(this, onClosed = { build() })
+        // Hidden-until-unlocked: after a milestone claim, rebuild the Workshop / Research panel if it is open so a
+        // newly unlocked tile shows right away; closing the milestones ledger rebuilds the hub as before.
+        milestonesPanel = MilestonesPanel(this, onClosed = { build() }, onClaimed = { if (progressionPanel.isOpen) progressionPanel.rebuild() })
         frame.addView(milestonesPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(noticePanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(frame)

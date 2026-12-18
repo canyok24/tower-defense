@@ -31,7 +31,7 @@ class InRunScrollTest {
     private var clock = 0L
 
     @Before fun setUp() {
-        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData())
+        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; bestWave = 100_000 })   // all tiles unlocked: scroll tests need the full grids
         engine = GameEngine(EmberwatchApp.instance.save, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
         view = GameView(ApplicationProvider.getApplicationContext(), engine)
         ReflectionHelpers.callInstanceMethod<Unit>(view, "layout",
