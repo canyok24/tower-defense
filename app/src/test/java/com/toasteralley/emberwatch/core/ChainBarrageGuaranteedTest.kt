@@ -25,7 +25,7 @@ class ChainBarrageGuaranteedTest {
     @Test fun assaultOrderHasChainBarrageAfterFirestrikeAndNoChanceTile() {
         val assault = Upgrade.ofTab(WorkshopTab.ASSAULT)
         assertEquals(
-            listOf("Strike", "Fire Rate", "Distance", "Firestrike", "Chain Barrage", "Firestorm", "Firestorm Chance",
+            listOf("Strike", "Strike Rate", "Strike Distance", "Firestrike", "Chain Barrage", "Firestorm", "Firestorm Chance",
                 "Ricochet", "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"),
             assault.map { it.label },
         )

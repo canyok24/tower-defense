@@ -283,11 +283,11 @@ class ProgressionUiTest {
         walk(this); return out
     }
 
-    @Test(timeout = 60_000) fun assaultShopHidesRetiredNamesAndShowsFireRate() {
+    @Test(timeout = 60_000) fun assaultShopHidesRetiredNamesAndShowsStrikeRate() {
         save.ember = 1e15
         val a = menu(); a.v("nav:ASSAULT").performClick()
         val texts = a.panel().texts()
-        assertTrue(texts.any { it == "Fire Rate" })
+        assertTrue(texts.any { it == "Strike Rate" })
         assertFalse(texts.any { it.startsWith("Attack Speed") })
         for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Bounce Shot", "Super Crit")) {
             assertFalse(n, texts.any { it == n || it.startsWith("$n (") })

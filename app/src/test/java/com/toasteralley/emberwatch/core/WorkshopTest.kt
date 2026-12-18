@@ -9,7 +9,7 @@ class WorkshopTest {
     private fun names(t: WorkshopTab) = Upgrade.ofTab(t).map { it.label }
 
     @Test fun tabsHaveExactlyTheListedUpgrades() {
-        assertEquals(listOf("Strike", "Fire Rate", "Distance",
+        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance",
             "Firestrike", "Chain Barrage", "Firestorm", "Firestorm Chance", "Ricochet",
             "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
@@ -355,7 +355,7 @@ class WorkshopTest {
             assertTrue(u.retired)
             assertFalse(Upgrade.ofTab(WorkshopTab.ASSAULT).contains(u))
         }
-        assertEquals("Fire Rate", Upgrade.ATTACK_SPEED.label)
+        assertEquals("Strike Rate", Upgrade.ATTACK_SPEED.label)
         assertFalse(Upgrade.ATTACK_SPEED.retired)
         assertTrue(Upgrade.RICOCHET in Upgrade.ofTab(WorkshopTab.ASSAULT))
         assertTrue(Upgrade.ECHO_REACH in Upgrade.ofTab(WorkshopTab.ASSAULT))

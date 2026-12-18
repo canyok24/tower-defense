@@ -50,9 +50,9 @@ class DebugMenuActivity : ListScreenActivity() {
 
         note("Debug builds only. Release builds do not contain this screen.")
 
-        section("FIRE RATE CURVE")
+        section("STRIKE RATE CURVE")
         val frCurve = com.toasteralley.emberwatch.core.FireRateCurves.selected
-        addRow("Fire Rate curve: ${frCurve.label}", "Switches the Workshop Fire Rate curve (Steady or Blaze) until the app restarts. Not saved.", "Switch") {
+        addRow("Strike Rate curve: ${frCurve.label}", "Switches the Workshop Strike Rate curve (Steady or Blaze) until the app restarts. Not saved.", "Switch") {
             com.toasteralley.emberwatch.core.FireRateCurves.selected =
                 if (frCurve == com.toasteralley.emberwatch.core.FireRateCurve.STEADY) com.toasteralley.emberwatch.core.FireRateCurve.BLAZE
                 else com.toasteralley.emberwatch.core.FireRateCurve.STEADY

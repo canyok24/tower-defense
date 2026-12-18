@@ -68,7 +68,7 @@ class MilestoneUnlockCurveTest {
     @Test fun freshStage1SaveOpensOnlyTheSevenStarters() {
         val s = SaveData()
         assertEquals(1, Stages.highestUnlocked(s))
-        assertEquals(listOf("Strike", "Fire Rate", "Distance"), Upgrade.ofTab(WorkshopTab.ASSAULT).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
+        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), Upgrade.ofTab(WorkshopTab.ASSAULT).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), Upgrade.ofTab(WorkshopTab.SHIELD).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         assertEquals(listOf("Tribute"), Upgrade.ofTab(WorkshopTab.LEDGER).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         // Reaching Stage 2 (Stage 1 wave 100) no longer opens a whole stage bundle: only the milestones reached so far.

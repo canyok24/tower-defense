@@ -42,11 +42,11 @@ enum class Upgrade(
     // ------------------------------------------------------------------ ASSAULT
     DAMAGE(WorkshopTab.ASSAULT, "Strike", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    ATTACK_SPEED(WorkshopTab.ASSAULT, "Fire Rate", "Shots per second (0.75/s at L0, 12/s at L125, then keeps growing with no max level)", 1000, 30.0, 1.15, 20.0, 1.18,
+    ATTACK_SPEED(WorkshopTab.ASSAULT, "Strike Rate", "Shots per second (0.75/s at L0, 12/s at L125, then keeps growing with no max level)", 1000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
-    RANGE(WorkshopTab.ASSAULT, "Distance", "Targeting distance from the tower (25% of the way to the top edge at L0, reaches the top edge at L90)", 90, 40.0, 1.17, 25.0, 1.20),
+    RANGE(WorkshopTab.ASSAULT, "Strike Distance", "Targeting distance from the tower (25% of the way to the top edge at L0, reaches the top edge at L90)", 90, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
     RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, 5% at L1, rising evenly every level to exactly 50% at the base cap of 85; Firestorm Chance Research adds up to +20%, capped at 50% combined", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),

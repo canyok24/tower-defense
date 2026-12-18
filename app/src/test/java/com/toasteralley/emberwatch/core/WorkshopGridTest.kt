@@ -100,18 +100,18 @@ class WorkshopGridTest {
 
     @Test fun strikeAndDistanceAreTheDisplayNamesWithUnchangedSaveKeys() {
         assertEquals("Strike", Upgrade.DAMAGE.label)
-        assertEquals("Distance", Upgrade.RANGE.label)
+        assertEquals("Strike Distance", Upgrade.RANGE.label)
         assertEquals("DAMAGE", Upgrade.DAMAGE.name); assertEquals("RANGE", Upgrade.RANGE.name)
         val save = SaveData().apply { workshop["DAMAGE"] = 12; workshop["RANGE"] = 5 }
         assertEquals(12, save.level(Upgrade.DAMAGE)); assertEquals(5, save.level(Upgrade.RANGE))
         val assault = Upgrade.ofTab(WorkshopTab.ASSAULT).map { it.label }
-        assertTrue("Strike" in assault); assertTrue("Distance" in assault)
+        assertTrue("Strike" in assault); assertTrue("Strike Distance" in assault)
         assertFalse("Damage" in assault); assertFalse("Range" in assault)
         assertTrue("compound names stay", "True Damage" in assault && "Echo Reach" in assault)
         assertEquals("Strike Research", ResearchProject.DAMAGE_EXT.label)
-        assertEquals("Distance Research", ResearchProject.RANGE_EXT.label)
+        assertEquals("Strike Distance Research", ResearchProject.RANGE_EXT.label)
         assertEquals("Strike Overdrive", ResearchProject.OD_DAMAGE.label)
-        assertEquals("Distance Overdrive", ResearchProject.OD_RANGE.label)
+        assertEquals("Strike Distance Overdrive", ResearchProject.OD_RANGE.label)
         assertEquals("Strike Multiplier", DiamondPerk.MULT_DAMAGE.label)
     }
 }

@@ -29,8 +29,8 @@ enum class Mastery(
     // ---------------------------------------------------------------- Assault Research
     DAMAGE_MASTERY(ResearchCategory.ASSAULT, "Strike Mastery",
         "+2% to how much each Strike level adds (per mastery level)", 50, 0.02, 1e15, 1.45, 4.0, 1.10),
-    ATTACK_SPEED_MASTERY(ResearchCategory.ASSAULT, "Fire Rate Mastery",
-        "+1% fire rate per level (x1.3 at level 30; Fire Rate has no ceiling)", 30, 0.01, 8e14, 1.45, 4.0, 1.12),
+    ATTACK_SPEED_MASTERY(ResearchCategory.ASSAULT, "Strike Rate Mastery",
+        "+1% fire rate per level (x1.3 at level 30; Strike Rate has no ceiling)", 30, 0.01, 8e14, 1.45, 4.0, 1.12),
     CRIT_CHANCE_MASTERY(ResearchCategory.ASSAULT, "Crit Chance Mastery",
         "+0.5% crit chance per level", 20, 0.005, 8e14, 1.50, 6.0, 1.12),
     CRIT_FACTOR_MASTERY(ResearchCategory.ASSAULT, "Crit Factor Mastery",

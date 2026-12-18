@@ -84,7 +84,7 @@ class RangedStopDistanceTest {
                 runUntilStopped(e, m)
                 assertTrue("worldH=$wh $shape: stopped", m.engaged)
                 val shots0 = e.shotsFired
-                assertFalse("worldH=$wh $shape: not damaged at Distance L0", damagedWithin(e, m, 8))
+                assertFalse("worldH=$wh $shape: not damaged at Strike Distance L0", damagedWithin(e, m, 8))
                 assertEquals("worldH=$wh $shape: no shot fired at the out-of-reach shooter", shots0, e.shotsFired)
             }
         }
@@ -99,17 +99,17 @@ class RangedStopDistanceTest {
                 assertFalse("worldH=$wh: safe at L0", damagedWithin(e, m, 3))
                 e.debugAddCash(1e12)
                 repeat(lvl) { assertEquals(BuyResult.BOUGHT, e.buyRunUpgrade(Upgrade.RANGE)) }
-                assertEquals("worldH=$wh: Distance L" + lvl, GameEngine.rangeRadius(lvl, e.worldH), e.attackRange, 1e-6)
+                assertEquals("worldH=$wh: Strike Distance L" + lvl, GameEngine.rangeRadius(lvl, e.worldH), e.attackRange, 1e-6)
                 val front = dist(e, m) - m.radius
                 if (lvl == 1) {
                     // L1 reaches 25.83% of towerY: still short of the 26% front edge.
                     assertTrue("worldH=$wh: L1 reach " + e.attackRange + " still short of front edge $front", e.attackRange < front)
                 } else {
                     assertTrue("worldH=$wh: L2 reach " + e.attackRange + " covers front edge $front", e.attackRange >= front)
-                    assertTrue("worldH=$wh: shooter damaged at Distance L2", damagedWithin(e, m, 8))
+                    assertTrue("worldH=$wh: shooter damaged at Strike Distance L2", damagedWithin(e, m, 8))
                     var steps = 0
                     while (steps < 60 * 120 && m.alive) { isolated(e, m); e.step(); steps++ }
-                    assertFalse("worldH=$wh: shooter killed at Distance L2", m.alive)
+                    assertFalse("worldH=$wh: shooter killed at Strike Distance L2", m.alive)
                 }
             }
         }

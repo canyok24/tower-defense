@@ -25,7 +25,7 @@ class StageGatedUnlocksTest {
     @Test fun freshStage1SaveHasOnlyTheStartersOpen() {
         val s = fresh()
         assertEquals(1, Stages.highestUnlocked(s))
-        assertEquals(listOf("Strike", "Fire Rate", "Distance"), active(WorkshopTab.ASSAULT).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
+        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), active(WorkshopTab.ASSAULT).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), active(WorkshopTab.SHIELD).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         assertEquals(listOf("Tribute"), active(WorkshopTab.LEDGER).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
     }

@@ -65,13 +65,13 @@ class HideLockedTilesTest {
         openWorkshop(a, BulkPanel.SHIELD)
         assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), shownWorkshop(a, WorkshopTab.SHIELD))
         openWorkshop(a, BulkPanel.ASSAULT)
-        assertEquals(listOf("Strike", "Fire Rate", "Distance"), shownWorkshop(a, WorkshopTab.ASSAULT))
+        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), shownWorkshop(a, WorkshopTab.ASSAULT))
         assertNull("no dimmed stage-lock label", a.tag("wsGrid")!!.findViewWithTag<View>("wsStageLock"))
     }
 
     @Test(timeout = 60_000) fun stage1FreshSaveInRunShowsOnlyTheStarters() {
         val v = runView()
-        assertEquals(listOf("Strike", "Fire Rate", "Distance"), shownRun(v, WorkshopTab.ASSAULT))
+        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), shownRun(v, WorkshopTab.ASSAULT))
         // Emberplate is a Stage 1 Shield starter, but in-run it is also wave-locked until best wave 3, so it stays hidden.
         assertEquals(3, Upgrade.PLATING.gateWave)
         assertEquals(listOf("Hull Integrity", "Core Repair"), shownRun(v, WorkshopTab.SHIELD))
