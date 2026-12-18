@@ -14,6 +14,26 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - **Firestrike tile shows a multiplier.** The Assault **Firestrike** tile now reads `x1.00` at L0, `x1.01` at L1 and `x1.80` at L100 instead of `+X.X% at range 1`; the Firestrike bonus formula and combat math, and Distance, are unchanged. Built on 1.3.63.
 - **Pop-ups only for Gems.** Assault, Shield and Cinderbank upgrades (Workshop tiles on the home screen and the in-run Cash upgrade panel) buy on tap with no details or confirmation pop-up; press and hold still repeats the buy. Starting a Research Bay research also starts on tap again, with no **Start research?** Okay pop-up (the Okay pop-up added by the earlier unreleased pop-up change is removed), and hold-to-repeat works on a line that is not running yet. The **Finish Now** Gem-cost card in the Research Bay is unchanged and stays the Gem confirmation. Menus the player opens on purpose (Settings, side menu, Milestones, Stats, Store, Research search, Settings reset confirmations, game over) are unchanged. Code: `ui/WorkshopGridUi.kt`, `ui/PanelRows.kt`.
 
+- **Plain-English upgrade names for Cinderbank and the Research Bay Buy Multiplier line. Display only: save keys and enum identifiers are unchanged, so saved games keep their levels. Assault and Shield names are unchanged.
+
+| Before (1.3.63) | After (1.3.64) |
+|---|---|
+| Stoker's Pay | **Tribute Per Wave** |
+| Afterglow | **Wave Ember** |
+| Ember Yield | **Interest Per Wave** |
+| Spark Gift: Assault | **Free Assault** |
+| Spark Gift: Shield | **Free Shield** |
+| Spark Gift: Cinderbank | **Free Cinderbank** |
+| Ashdrop Chance | **Extra Heal Chance** |
+| Boss Ashdrop | **Boss Heal Chance** |
+| Yield Ceiling | **Interest Cap** |
+| Tribute | Tribute (already plain) |
+| Bellows Draw (Research Bay, Core) | **Buy Multiplier** (short tile caption "Buy Mult") |
+
+- Their Research Bay Extension lines, the Interest Per Wave Mastery line, and the Interest Overdrive description follow the new names.
+- The stats screens now say "Healed: bonus heals" instead of "Healed: ashdrops".
+- Kept as they are: D-Wave, Rekindle, Rekindle Cap, Smokescreen, Firebreak, Ember Gain, and every Assault and Shield name.
+
 **1.3.63** (versionCode 67)
 
 - **Game Speed is capped at 15x, and level 1 now unlocks 1.5x.** Research Bay **Game Speed** still has exactly 15 levels (`Lv 0 / 15` ... `Lv 15 / 15`), but the speeds are now: L0 1x (always free), L1 **1.5x**, L2 2x, L3 3x, ... L14 14x, L15 **15x**. The old 16x top speed is gone. The in-run speed button cycles 1x, 1.5x, 2x, ... up to the researched top speed and wraps back to 1x; the button shows `1.5x` and whole speeds without `.0`.
@@ -262,7 +282,7 @@ Where older changelog entries and sections below describe the earlier curves, ca
 - **Grouped icon tiles replace the Main / Assault / Shield / Cinderbank toggle tabs.** Everything is on one vertically scrollable page, all groups open at once (nothing collapses). Each project is a tappable tile (monogram icon, short name, Lv N/max or MAX). Search still filters the list and hides empty groups. The intro paragraph and the decorative “All research” label are gone; the header, Search, slots, and groups stay. Workshop extension tiles follow each upgrade’s workshop tab automatically (`WorkshopLabs.PROJECTS`), so a new upgrade shows up in the matching Bay group when it is added. Locked lines still appear with their unlock condition. Workshop shop screens are unchanged.
 - **Former MAIN lines were redistributed.** Assault also has Ember Rounds, Rapid Breech, Instant Ember, Projectile Velocity, and the Assault Overdrives. Shield also has Hull Integrity Research and the Shield Overdrives. Cinderbank also has Starting Cash, Ember Ledger, Ember Siphon, and the Cinderbank Overdrives. **Core** holds the leftovers: Game Speed, Mind of the Flame, Research Discount, Boss Frequency, Auto Restart, Chrono Leap, Rift Odds, Ghost Garrison, and Watchfire Convergence. Emberforge stays its own nav tab, and the Bay now also has an **Emberforge** group for every Enhancement-tab upgrade (today: Emberforge Extension, 100 levels, +0.5% Emberforge multiplier per level, ×1.50 at max). Future Emberforge upgrades get a tile automatically via `EmberforgeLabs.PROJECTS`.
 - **Retired The Tower names are gone from the Research Bay and the rest of the UI.** Retired workshop extensions (including Chain Barrage, Firestorm, Ricochet, Slagmelt, Crit Chance, Crit Factor, and Super Crit) are hidden from the Bay and every other visible list; save keys stay for compatibility. Instant Ember is the name used for the instant-hit shots line (short name Instant). Chain Barrage, Firestorm, Ricochet / Echo Reach, and Slagmelt are the live names everywhere, including stats and damage labels. The Bay shows exactly one Slagmelt tile.
-- **Spark Gift: Assault, Spark Gift: Shield, and Spark Gift: Cinderbank now cap at 80% in the Workshop** (1.6% per level over the existing 50 levels). Their Research Bay lines add up to +15% more (0.5% per research level over 30 levels). The live in-run chance is workshop + research, clamped at 95%, and still applies to every upgradable in-run purchase in that category.
+- **Free Assault, Free Shield, and Free Cinderbank now cap at 80% in the Workshop** (1.6% per level over the existing 50 levels). Their Research Bay lines add up to +15% more (0.5% per research level over 30 levels). The live in-run chance is workshop + research, clamped at 95%, and still applies to every upgradable in-run purchase in that category.
 - **Type is one weight step heavier everywhere.** Menu, workshop, Research Bay, dialogs, settings, and bottom-bar labels use Medium for body text (Regular → Medium), set centrally via `Fonts` and the app theme so new screens inherit it. Titles stay Bold so they do not slim down. The in-run HUD, upgrade rows, buttons, labels, and pop-ups sit one step heavier still (body SemiBold, titles Bold) with a hairline canvas stroke so small readouts stay clear without going chunky.
 - **Home stage card slides vertically.** Next/Previous use an up/down arrow column on the right of the card (tags `stageUp` / `stageDown` unchanged, 48dp drawn chevrons, ScrollView no longer steals the tap). The 250 ms whole-card animation is up/down instead of left/right. The card, sigil, and arrow boxes are hollow — transparent fills with orange (or steel, when locked) outlines only. Stage 1 has no orange fill.
 
@@ -322,7 +342,7 @@ Where older changelog entries and sections below describe the earlier curves, ca
   The tower ceiling (research, Fire Rate Extension, Overdrive) is 1500/s. The in-run Cash Fire Rate goes through the same resolver, so there is no separate cap. **Shot batching:** above 60 shots/s the tower accumulates fractional shots per tick and fires `k = floor(accum)` as hitscan with **no projectile objects**: crits are rolled per shot with no allocation, each target takes only the shots it needs to die (overkill moves on to the next), and bounce, chain, splash, Chain Barrage, Firestorm, knockback and Slagmelt procs scale with the shots fired. It is drawn as a continuous jittering tracer with a muzzle flash. At or below 60/s the old per-shot projectiles are unchanged. Because the batched path allocates nothing, no object pool was needed. Perf test: 10,000 ticks at 1000 shots/s with 200 enemies runs in about 1.2 s and dealt DPS matches `1000 × per-shot damage` within 3%.
 - **Research Bay is never empty.** Every non-retired line is always listed on its tab: open lines first (Overdrive lines on top of ASSAULT / SHIELD / CINDERBANK), then locked lines with `Unlocks at best wave N (your best: M)` and their current level. The tab strip is first and the slots are compact (one row per unlocked slot, the next slot to buy is at the bottom), so lines are on screen as soon as the Bay opens. A button you cannot afford shows the next level's cost, faded but tappable ("Not enough Ember"). The RESEARCH BAY button is on the Home screen and on the pause overlay. A research level that completes mid-run now updates the live run (checked every 5 s and while the Bay is open).
 - **Bulk and hold now join a running line.** Tapping or holding a line that is already researching appends levels to that batch: Ember is paid up front for the new levels and the single timer's end moves back by their summed time (`ResearchBay.addLevels`).
-- **Overdrive research: nine lines, always open (no gate).** ASSAULT: Strike, Fire Rate, Distance. SHIELD: Hull Integrity, Core Repair, Barrier. CINDERBANK: Ember Gain, Tribute, Ember Yield. 1,000 levels each; the multiplier is `100^(L/1000)` (about ×1.0046 per level), **exactly ×100 at L1000**. The level counts only when its timer completes, then it applies at once to the live stat in runs and out, multiplying with Workshop levels, in-run levels and every other source. Existing caps still clamp the result: Barrier 90%, Interest 10%, Core Repair's 2.8% of max health/s ceiling, and Distance stops growing at 4.0 (the field diagonal is about 2.3). Hull Overdrive also scales Fortification (it is a multiple of max health). Percent stats that start at 0 (Barrier, Interest) need at least one Workshop level for the multiplier to show. See [Overdrive research](#overdrive-research-1316).
+- **Overdrive research: nine lines, always open (no gate).** ASSAULT: Strike, Fire Rate, Distance. SHIELD: Hull Integrity, Core Repair, Barrier. CINDERBANK: Ember Gain, Tribute, Interest Per Wave. 1,000 levels each; the multiplier is `100^(L/1000)` (about ×1.0046 per level), **exactly ×100 at L1000**. The level counts only when its timer completes, then it applies at once to the live stat in runs and out, multiplying with Workshop levels, in-run levels and every other source. Existing caps still clamp the result: Barrier 90%, Interest 10%, Core Repair's 2.8% of max health/s ceiling, and Distance stops growing at 4.0 (the field diagonal is about 2.3). Hull Overdrive also scales Fortification (it is a multiple of max health). Percent stats that start at 0 (Barrier, Interest) need at least one Workshop level for the multiplier to show. See [Overdrive research](#overdrive-research-1316).
 - Version 1.3.16 (code 20). Preview renders in `emberwatch-previews/`: `1.3.16_battle.png`, `1.3.16_inrun_assault.png`, `1.3.16_research_fresh.png`, `1.3.16_home.png`, `1.3.16_pause.png`.
 
 **1.3.15**
@@ -600,7 +620,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 - **Damage order on the tower:** Barrier → Emberplate (formerly Plating; a flat block per hit, and a hit no bigger than the block does 0 damage) → Counterfire reflect (% of the raw hit) → Fortification absorbs → Last Stand (lethal hit: survive at 1% HP, "LAST STAND" popup) → Hull Integrity.
 - **Fortification:** with Fortification > 0, a steel bar sits just above the tower. Contact enemies stop at it and it absorbs all damage (contact and ranged) until it falls; it regenerates slowly and rebuilds after Phoenixwall seconds.
 - **Recovery:** after each wave the tower heals `min(Rekindle, Rekindle Cap) × max HP`.
-- **Interest:** after each wave you get `min(cash × Interest, Yield Ceiling × that wave's base cash)` (Yield Ceiling starts at 40 at L0).
+- **Interest:** after each wave you get `min(cash × Interest, Interest Cap × that wave's base cash)` (Interest Cap starts at 40 at L0).
 - Rendering stays cheap: Satellites are small circles, Charges are small crosses, the Fortification is a bar and the Pulse is an expanding ring (only tower-side effects are round; no mob is a circle). Mobs are drawn as outline-only cutouts (no fills).
 
 - **Fire Rate** (1.3.52) has two selectable curves that share `1 + 0.152 × l` up to L125 (20/s at L125). **Steady** (default) continues as `20 + 4 × ln(1 + (l − 125) / 50)` (L1000 ~31.67/s); **Blaze** continues as `20 × (l / 125)^1.2146` (L1000 = 250/s). Both have no max level. Research and Fire Rate Overdrive multiply on top with no tower ceiling. Up to 60/s the 1/60 s simulation fires individual projectiles (several per step when needed); above 60/s it fires in batches as hitscan with no per-shot objects (see 1.3.16).
@@ -660,18 +680,18 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 |---|---|---|---|---|---|---|
 | **Ember Gain** | Multiplies ALL Ember income: kills, wave rewards, bosses (×100 at L1000) | `max(1 + 0.03 l, 100^(l/1000))` | 1000 | 100 × 1.16^L, ×1.05/level after L200 | 50 × 1.20^L, ×1.06/level after L200 | — |
 | **Tribute** | Multiplies ALL cash income: kills and wave rewards | `1.0 + 0.03 * l` | 100 | 60 × 1.15^L | 30 × 1.18^L | — |
-| **Ember Yield** | Cash interest on held cash after each wave (cap 10%, max 40x wave cash) | `(0.002 * l).coerceAtMost(0.10)` | 50 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
-| **Spark Gift: Assault** | Chance an in-run ASSAULT purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
-| **Spark Gift: Shield** | Chance an in-run SHIELD purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
-| **Spark Gift: Cinderbank** | Chance an in-run CINDERBANK purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
+| **Interest Per Wave** | Cash interest on held cash after each wave (cap 10%, max 40x wave cash) | `(0.002 * l).coerceAtMost(0.10)` | 50 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
+| **Free Assault** | Chance an in-run ASSAULT purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
+| **Free Shield** | Chance an in-run SHIELD purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
+| **Free Cinderbank** | Chance an in-run CINDERBANK purchase is free (cap 25%) | `(0.005 * l).coerceAtMost(0.25)` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 8 |
 | **D-Wave** | Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower) | `(0.01 * l).coerceAtMost(0.5)` · secondary `(1 + l / 10).toDouble()` | 50 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
 | **Rekindle** | Heals % of max health at the end of each wave (cap 50%) | `(0.01 * l).coerceAtMost(0.5)` | 50 | 80 × 1.17^L | 40 × 1.20^L | wave 3 |
 | **Rekindle Cap** | Cap on the per-wave heal, % of max health (10% -> 100%) | `(0.10 + 0.01 * l).coerceAtMost(1.0)` | 90 | 80 × 1.17^L | 40 × 1.20^L | wave 3 |
-| **Stoker's Pay** | Flat cash paid at the end of each wave (L0 = 0) | `2.0 * l` | 150 | 60 × 1.15^L | 30 × 1.18^L | — |
-| **Afterglow** | Flat Ember paid at the end of each wave (L0 = 0) | `1.0 * l` | 150 | 100 × 1.16^L | 50 × 1.20^L | — |
-| **Ashdrop Chance** | Chance of an *extra* recovery ashdrop each wave (L0 = 0; the base end-of-wave heal still always applies) | `0.3 * l / 60.0` | 60 | 80 × 1.17^L | 40 × 1.20^L | wave 3 |
-| **Yield Ceiling** | Interest is capped at this many times the wave's base cash (L0 = 40, the old constant) | `40.0 + 0.5 * l` | 90 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
-| **Boss Ashdrop** | Chance a boss kill grants an extra recovery ashdrop (L0 = 0) | `0.5 * l / 40.0` | 40 | 80 × 1.17^L | 40 × 1.20^L | wave 10 |
+| **Tribute Per Wave** | Flat cash paid at the end of each wave (L0 = 0) | `2.0 * l` | 150 | 60 × 1.15^L | 30 × 1.18^L | — |
+| **Wave Ember** | Flat Ember paid at the end of each wave (L0 = 0) | `1.0 * l` | 150 | 100 × 1.16^L | 50 × 1.20^L | — |
+| **Extra Heal Chance** | Chance of an *extra* recovery heal each wave (L0 = 0; the base end-of-wave heal still always applies) | `0.3 * l / 60.0` | 60 | 80 × 1.17^L | 40 × 1.20^L | wave 3 |
+| **Interest Cap** | Interest is capped at this many times the wave's base cash (L0 = 40, the old constant) | `40.0 + 0.5 * l` | 90 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
+| **Boss Heal Chance** | Chance a boss kill grants an extra recovery heal (L0 = 0) | `0.5 * l / 40.0` | 40 | 80 × 1.17^L | 40 × 1.20^L | wave 10 |
 | **Smokescreen** | Chance a spawning enemy keeps a lower wave's damage (L0 = 0) | `0.35 * l / 80.0` | 80 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
 | **Firebreak** | Chance a spawning enemy keeps a lower wave's health (L0 = 0) | `0.35 * l / 80.0` | 80 | 1000 × 1.30^L | 400 × 1.32^L | wave 15 |
 
@@ -705,7 +725,7 @@ Timers run on the real wall clock (they keep going while the app is closed). Cos
 
 Research time is geometric from 2 h to 10 days (ratio 120 over nine steps, rounded to the minute, last level exactly 10 days; Mind of the Flame shortens it). Ember cost doubles each level (before Research Discount), between Boss Frequency's first level and Game Speed's last. Source: `core/AutoRestart.kt`.
 
-### Bellows Draw (1.3.56)
+### Buy Multiplier (formerly Bellows Draw, 1.3.56)
 Core group, gate wave 0, 4 levels. Level 0 (every new and old save) leaves only x1 usable in a run. Each level unlocks the next in-run buy-amount tier. Only the in-run bar is gated; the Workshop buy amount is unchanged. Source: `core/BellowsDraw.kt`.
 
 | Level | Unlocks in runs | Research time (this level) | Ember cost (this level) |
@@ -716,7 +736,7 @@ Core group, gate wave 0, 4 levels. Level 0 (every new and old save) leaves only 
 | 4 | x100 and Max | 3 days | 1,000,000 |
 
 ### Overdrive research (1.3.16)
-Nine lines, open from a fresh save (gate wave 0), 1,000 levels each: **ASSAULT** Strike, Fire Rate, Distance; **SHIELD** Hull Integrity, Core Repair, Barrier; **CINDERBANK** Ember Gain, Tribute, Ember Yield (`ResearchProject.OD_*`, source `core/Research.kt → Overdrive`).
+Nine lines, open from a fresh save (gate wave 0), 1,000 levels each: **ASSAULT** Strike, Fire Rate, Distance; **SHIELD** Hull Integrity, Core Repair, Barrier; **CINDERBANK** Ember Gain, Tribute, Interest Per Wave (`ResearchProject.OD_*`, source `core/Research.kt → Overdrive`).
 
 - **Effect:** `100^(L/1000)`, applied to the stat only after the level's timer completes. L1 ×1.0046, L100 ×1.585, L250 ×3.162, L500 ×10, L750 ×31.62, L1000 ×100 (exactly). It multiplies the stat's Workshop value, so it stacks with permanent and in-run levels.
 - **Caps that still hold:** Barrier 90%, Interest 10%, Core Repair 2.8% of max health/s, Distance 4.0 (past the field diagonal). Barrier and Interest start at 0, so they need a Workshop level first.
@@ -879,7 +899,7 @@ A separate **Research** screen (from the pause menu), independent of the **Resea
 | Shield | **Emberplate Mastery** | +2% Emberplate per level | 50 | 8e+14 × 1.45^L | 4 h × 1.10^L (max 14 days) |
 | Cinderbank | **Ember Gain Mastery** | +3% ALL Ember income per level (multiplies Ember Gain) | 50 | 1.5e+15 × 1.45^L | 6 h × 1.10^L (max 14 days) |
 | Cinderbank | **Tribute Mastery** | +3% ALL cash income per level (multiplies Tribute) | 50 | 1e+15 × 1.45^L | 4 h × 1.10^L (max 14 days) |
-| Cinderbank | **Ember Yield Mastery** | +0.1% interest per level past the 10% cap, and +5% interest ceiling per level | 20 | 1e+15 × 1.50^L | 6 h × 1.12^L (max 14 days) |
+| Cinderbank | **Interest Per Wave Mastery** | +0.1% interest per level past the 10% cap, and +5% interest ceiling per level | 20 | 1e+15 × 1.50^L | 6 h × 1.12^L (max 14 days) |
 | Cinderbank | **D-Wave Mastery** | Degraded enemies can drop +1 more wave per level | 10 | 3e+15 × 1.70^L | 12 h × 1.15^L (max 14 days) |
 
 ## Ultimates and Mithril
@@ -1042,7 +1062,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - save migration v1 → v2, v2 → v3 (old six workshop stats into the new tabs), v3 → v4 (Shield renames, clamping to new max levels), clamp-on-load and v1 → current
 - Workshop tabs: ASSAULT 20, SHIELD 19, CINDERBANK 16 (the third tab stays named CINDERBANK), no retired labels, cost curves monotonic and finite to max and to the Research Bay effective cap, L0 of split/new upgrades equals previous behaviour, every upgrade has a matching 10-level Research Bay Extension that raises the cap, v10 merging bounty+cores into Ember 1:1 and renaming diamonds→gems, stones→mithril (old JSON keys still load)
 - permanent + in-run levels stacking, gates and max level in-run, permanent Ember purchases
-- Spark Gift: Assault/Shield/Cinderbank chance applied (and only to its own tab)
+- Free Assault/Shield/Cinderbank chance applied (and only to its own tab)
 - D-Wave lowering the stat wave (and HP) while rewards stay at the current wave
 - Ember Gain in the Ember pipeline and Tribute in the cash pipeline
 - Last Stand (0 at L0, ~30% at max, leaves 1% HP), the Fortification absorbing damage before the tower, the Plating floor (since removed: Emberplate can block a hit fully) and Counterfire, Rekindle Cap capping Recovery

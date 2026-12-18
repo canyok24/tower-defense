@@ -153,30 +153,30 @@ enum class ResearchProject(
         "Raises the Ember Gain workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     TRIBUTE_EXT("Tribute Extension",
         "Raises the Tribute workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    INTEREST_EXT("Ember Yield Extension",
-        "Raises the Ember Yield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    FREE_ASSAULT_EXT("Spark Gift: Assault Extension",
-        "Raises the Spark Gift: Assault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FREE_SHIELD_EXT("Spark Gift: Shield Extension",
-        "Raises the Spark Gift: Shield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FREE_LEDGER_EXT("Spark Gift: Cinderbank Extension",
-        "Raises the Spark Gift: Cinderbank workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+    INTEREST_EXT("Interest Per Wave Extension",
+        "Raises the Interest Per Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
+    FREE_ASSAULT_EXT("Free Assault Extension",
+        "Raises the Free Assault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+    FREE_SHIELD_EXT("Free Shield Extension",
+        "Raises the Free Shield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+    FREE_LEDGER_EXT("Free Cinderbank Extension",
+        "Raises the Free Cinderbank workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
     D_WAVE_EXT("D-Wave Extension",
         "Raises the D-Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     RECOVERY_AMOUNT_EXT("Rekindle Extension",
         "Raises the Rekindle workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
     MAX_RECOVERY_EXT("Rekindle Cap Extension",
         "Raises the Rekindle Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    WAVE_STIPEND_EXT("Stoker's Pay Extension",
-        "Raises the Stoker's Pay workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    WAVE_BOUNTY_EXT("Afterglow Extension",
-        "Raises the Afterglow workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    PARCEL_CHANCE_EXT("Ashdrop Chance Extension",
-        "Raises the Ashdrop Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    INTEREST_CAP_EXT("Yield Ceiling Extension",
-        "Raises the Yield Ceiling workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    BOSS_PARCEL_EXT("Boss Ashdrop Extension",
-        "Raises the Boss Ashdrop workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
+    WAVE_STIPEND_EXT("Tribute Per Wave Extension",
+        "Raises the Tribute Per Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    WAVE_BOUNTY_EXT("Wave Ember Extension",
+        "Raises the Wave Ember workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    PARCEL_CHANCE_EXT("Extra Heal Chance Extension",
+        "Raises the Extra Heal Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
+    INTEREST_CAP_EXT("Interest Cap Extension",
+        "Raises the Interest Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
+    BOSS_PARCEL_EXT("Boss Heal Chance Extension",
+        "Raises the Boss Heal Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
     ENEMY_FORCE_SKIP_EXT("Smokescreen Extension",
         "Raises the Smokescreen workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     ENEMY_BULK_SKIP_EXT("Firebreak Extension",
@@ -191,9 +191,9 @@ enum class ResearchProject(
     OD_BARRIER("Barrier Overdrive", "Multiplies Barrier damage reduction (the Barrier cap still applies). ×100 at level 1000.", 1000, 0),
     OD_EMBER("Ember Gain Overdrive", "Multiplies the Ember Gain stat (all Ember income). ×100 at level 1000.", 1000, 0),
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
-    OD_INTEREST("Interest Overdrive", "Multiplies Ember Yield (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
+    OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
     /** 4 levels (L0 = x1 only): unlocks the in-run bulk-buy multipliers one tier per level. See [BellowsDraw]. */
-    BELLOWS_DRAW("Bellows Draw",
+    BELLOWS_DRAW("Buy Multiplier",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
     EMBERFORGE_EXT("Emberforge Extension",
         "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30);
@@ -260,7 +260,7 @@ enum class ResearchProject(
         GHOST_GARRISON -> "Garrison"
         WATCHFIRE_CONVERGENCE -> "Watchfire"
         WAVE_TEMPO -> "Tempo"
-        BELLOWS_DRAW -> "Bellows"
+        BELLOWS_DRAW -> "Buy Mult"
         OD_DAMAGE -> "Strike OD"
         OD_FIRE_RATE -> "Rate OD"
         OD_RANGE -> "Distance OD"
@@ -588,7 +588,7 @@ object GameSpeeds {
 /**
  * Overdrive research (1.3.16): nine lines that are open from the very first run (no wave gate), three per tab:
  * ASSAULT (Damage, Fire Rate, Range), SHIELD (Hull Integrity, Core Repair, Barrier), LEDGER (Ember Gain, Tribute,
- * Ember Yield). Each has [MAX_LEVEL] levels and multiplies its stat by `100^(L/1000)`: ×1.0046 per level,
+ * Interest Per Wave). Each has [MAX_LEVEL] levels and multiplies its stat by `100^(L/1000)`: ×1.0046 per level,
  * exactly ×100 at level 1000 (L250 = ×3.16, L500 = ×10, L750 = ×31.6). Only COMPLETED levels count (the level is
  * written when the timer finishes). Caps that already existed on a stat still clamp the result.
  *
@@ -618,7 +618,7 @@ object Overdrive {
 private fun shortUpgradeLabel(label: String) = when (label) {
     "Hull Integrity" -> "Hull"
     "Core Repair" -> "Repair"
-    "Ember Yield" -> "Yield"
+    "Interest Per Wave" -> "Interest"
     "Crit Chance" -> "Crits"
     "Crit Factor" -> "Crit x"
     "Flashpoint" -> "Flashpoint"

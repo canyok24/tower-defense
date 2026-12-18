@@ -15,7 +15,7 @@ class BellowsDrawTest {
     private fun save(level: Int) = SaveData().apply { research[p.name] = level }
 
     @Test fun trackIsInTheCoreGroupWithFourLevelsAndIsOpenFromTheStart() {
-        assertEquals("Bellows Draw", p.label)
+        assertEquals("Buy Multiplier", p.label)
         assertTrue(p.description.startsWith("Unlock bigger buy multipliers during runs"))
         assertEquals(4, p.maxLevel)
         assertEquals(0, p.gateWave)

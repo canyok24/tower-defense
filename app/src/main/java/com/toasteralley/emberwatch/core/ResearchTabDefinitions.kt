@@ -53,7 +53,7 @@ enum class Mastery(
         "+3% ALL Ember income per level (multiplies Ember Gain)", 50, 0.03, 1.5e15, 1.45, 6.0, 1.10),
     TRIBUTE_MASTERY(ResearchCategory.LEDGER, "Tribute Mastery",
         "+3% ALL cash income per level (multiplies Tribute)", 50, 0.03, 1e15, 1.45, 4.0, 1.10),
-    INTEREST_MASTERY(ResearchCategory.LEDGER, "Ember Yield Mastery",
+    INTEREST_MASTERY(ResearchCategory.LEDGER, "Interest Per Wave Mastery",
         "+0.1% interest per level past the 10% cap, and +5% interest ceiling per level", 20, 0.001, 1e15, 1.50, 6.0, 1.12),
     D_WAVE_MASTERY(ResearchCategory.LEDGER, "D-Wave Mastery",
         "Degraded enemies can drop +1 more wave per level", 10, 1.0, 3e15, 1.70, 12.0, 1.15);

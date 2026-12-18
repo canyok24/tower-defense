@@ -15,9 +15,9 @@ class WorkshopTest {
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse", "Last Stand", "Fortification", "Phoenixwall", "Charges",
             "Impact", "Wisp Whirl", "Pulse Reach", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
-        assertEquals(listOf("Ember Gain", "Tribute", "Ember Yield", "Spark Gift: Assault", "Spark Gift: Shield", "Spark Gift: Cinderbank",
+        assertEquals(listOf("Ember Gain", "Tribute", "Interest Per Wave", "Free Assault", "Free Shield", "Free Cinderbank",
             "D-Wave", "Rekindle", "Rekindle Cap",
-            "Stoker's Pay", "Afterglow", "Ashdrop Chance", "Yield Ceiling", "Boss Ashdrop",
+            "Tribute Per Wave", "Wave Ember", "Extra Heal Chance", "Interest Cap", "Boss Heal Chance",
             "Smokescreen", "Firebreak"), names(WorkshopTab.LEDGER))
         assertEquals(14, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
         assertEquals(19, Upgrade.ofTab(WorkshopTab.SHIELD).size)

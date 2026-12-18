@@ -28,7 +28,7 @@ class MasteryTest {
             Mastery.of(ResearchCategory.ASSAULT).map { it.label })
         assertEquals(listOf("Hull Integrity Mastery", "Core Repair Mastery", "Barrier Mastery", "Emberplate Mastery"),
             Mastery.of(ResearchCategory.SHIELD).map { it.label })
-        assertEquals(listOf("Ember Gain Mastery", "Tribute Mastery", "Ember Yield Mastery", "D-Wave Mastery"),
+        assertEquals(listOf("Ember Gain Mastery", "Tribute Mastery", "Interest Per Wave Mastery", "D-Wave Mastery"),
             Mastery.of(ResearchCategory.LEDGER).map { it.label })
         // distinct from the Research Bay
         val bay = ResearchProject.entries.map { it.label }.toSet()
