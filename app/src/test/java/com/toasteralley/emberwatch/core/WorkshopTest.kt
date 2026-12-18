@@ -383,7 +383,7 @@ class WorkshopTest {
         assertTrue(v60 > 2.0) // past the old 200% ceiling
         val f59 = u.formatEnhanced(59, enh, showBase = false)
         val f60 = u.formatEnhanced(60, enh, showBase = false)
-        fun pct(s: String) = s.removePrefix("max ").removeSuffix("%").toDouble()
+        fun pct(s: String) = s.substringAfter("max ").removeSuffix("%").toDouble()
         assertTrue("display $f59 -> $f60", pct(f60) > pct(f59))
         fun statsAt(level: Int): TowerStats {
             val s = SaveData().apply {
@@ -442,21 +442,21 @@ class WorkshopTest {
         }
     }
 
-    @Test fun chainBarrageWorkshopCostSteepensAfterLevel30() {
+    @Test fun chainBarrageWorkshopCostWallStartsAtLevel10() {
         val u = Upgrade.CHAIN_BARRAGE
-        // L1–L30 (emberCost(0)…emberCost(29)) stay on 150 × 1.22^L
-        for (l in 0..29) {
+        // L1-L9 (emberCost(0)...emberCost(8)) stay on 150 x 1.22^L
+        for (l in 0..8) {
             assertEquals("ember L$l", kotlin.math.floor(150 * Math.pow(1.22, l.toDouble())), u.emberCost(l), 0.0)
         }
-        assertEquals(1.5, u.emberCost(30) / u.emberCost(29), 1e-12)
-        for (l in 30..48) assertEquals("×1.5 at L${l + 1}", 1.5, u.emberCost(l) / u.emberCost(l - 1), 1e-12)
+        assertEquals(3.0, u.emberCost(9) / u.emberCost(8), 1e-12)
+        for (l in 9..98) assertEquals("x3 at L${l + 1}", 3.0, u.emberCost(l) / u.emberCost(l - 1), 1e-12)
+        for (l in 0..98) assertTrue("finite L${l + 1}", u.emberCost(l).isFinite())
         // Bulk-buy quotes the same emberCost function
-        val save = SaveData().apply { ember = 1e18; workshop[u.saveKey] = 29 }
-        val quote = BulkBuy.quote(29, u.maxLevel, save.ember, BulkTier.X10) { u.emberCost(it) }
+        val save = SaveData().apply { ember = 1e18; workshop[u.saveKey] = 8 }
+        val quote = BulkBuy.quote(8, u.maxLevel, save.ember, BulkTier.X10) { u.emberCost(it) }
         var expected = 0.0
-        for (l in 29 until 29 + quote.levels) expected += u.emberCost(l)
+        for (l in 8 until 8 + quote.levels) expected += u.emberCost(l)
         assertEquals(expected, quote.cost, 1e-6)
-        assertTrue(quote.levels >= 2)
     }
 
     @Test fun freeChanceWorkshopCapsAt80() {

@@ -106,7 +106,7 @@ class WorkshopLabsTest {
         val stacked = SaveData().apply { workshop[Upgrade.MULTISHOT.saveKey] = 110 }
         assertEquals(3, TowerStats.resolve(stacked).multishotTargets)
         stacked.workshop[Upgrade.CHAIN_BARRAGE.saveKey] = 8
-        assertEquals(9, TowerStats.resolve(stacked).multishotTargets)
+        assertEquals(11, TowerStats.resolve(stacked).multishotTargets)   // 1.3.58: legacy extra targets add to Chain Barrage levels
     }
 
     @Test fun newShieldAndLedgerStatsMatchOldBehaviourAtLevelZero() {

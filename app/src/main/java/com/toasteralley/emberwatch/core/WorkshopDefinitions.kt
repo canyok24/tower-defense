@@ -54,12 +54,12 @@ enum class Upgrade(
     REND_ARMOR(WorkshopTab.ASSAULT, "Legacy Armor Shred", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
-    CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Extra targets each shot can hit", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
-    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a fire-rate burst lasts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
-    RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "How many times a shot can jump to another enemy", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
-    ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "How far a shot can jump to another enemy", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
+    CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Chance each shot also hits extra targets, and how many extra targets", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
+    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "Chance per shot to start a fire-rate burst, plus how long the burst lasts and how fast it fires", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "Chance a hit jumps to another enemy, and how many times it can jump", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
+    ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "Chance a hit jumps to another enemy, and how far each jump can reach", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     CRIT_SURGE(WorkshopTab.ASSAULT, "Flashpoint", "Super-crit damage multiplier", 80, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
-    SHRED_ARMOR(WorkshopTab.ASSAULT, "Slagmelt", "Maximum armor shred on one enemy", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
+    SHRED_ARMOR(WorkshopTab.ASSAULT, "Slagmelt", "Armor shredded by each hit, and the maximum armor shred on one enemy", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
     SPLASH(WorkshopTab.ASSAULT, "Splash", "Chance a hit also damages nearby enemies for a portion of the shot", 60, 200.0, 1.21, 90.0, 1.23, gateWave = 15),
     TRUE_DAMAGE(WorkshopTab.ASSAULT, "True Damage", "Portion of damage that bypasses enemy shields", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 18),
     BURN(WorkshopTab.ASSAULT, "Burn", "Damage over time on hit, as a portion of tower damage per second", 60, 200.0, 1.21, 90.0, 1.23, gateWave = 16),
@@ -117,15 +117,16 @@ enum class Upgrade(
 
     /**
      * Workshop Ember cost at the current permanent level (price of the next level).
-     * Chain Barrage keeps `150 × 1.22^L` through the price of L30 (`emberCost(29)`);
-     * from L31 through L49 each level is the previous Ember cost × 1.5, continuous
-     * from that L30 price. In-run Cash cost is unchanged ([cashCost]).
+     * Chain Barrage keeps `150 × 1.22^L` for levels 1-9 (`emberCost(0)`..`emberCost(8)`);
+     * from level 10 on (`permanentLevel >= 9`) each level costs the previous Ember cost × 3,
+     * starting from the level-9 price (1.3.58). Finite at every level up to the research max L99.
+     * In-run Cash cost is unchanged ([cashCost]).
      */
     fun emberCost(permanentLevel: Int): Double {
         if (this == ATTACK_SPEED && permanentLevel > FIRE_RATE_LATE_COST_FROM) return fireRateLateCost(emberCost(FIRE_RATE_LATE_COST_FROM), permanentLevel)
-        if (this == CHAIN_BARRAGE && permanentLevel >= 30) {
-            return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, 29) *
-                1.5.pow(permanentLevel - 29)
+        if (this == CHAIN_BARRAGE && permanentLevel >= 9) {
+            return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, 8) *
+                CHAIN_BARRAGE_WALL_GROWTH.pow(permanentLevel - 8)
         }
         if (this == DAMAGE && permanentLevel > DAMAGE_COST_ANCHOR) {
             return damageCostPastAnchor(curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, DAMAGE_COST_ANCHOR), permanentLevel)
@@ -219,6 +220,12 @@ enum class Upgrade(
     fun secondary(l: Int): Double = when (this) {
         SPLASH -> 0.25 * l / 60.0                                      // portion of shot damage
         BURN -> if (l <= 0) 0.0 else 2.0 + 0.05 * l                    // burn duration seconds
+        // 1.3.58: own trigger chances, so these work on a fresh save without the retired chance lines.
+        CHAIN_BARRAGE -> assaultRamp(l, CHAIN_BARRAGE_TOP, 0.10, 0.80)   // chance a shot hits extra targets
+        FIRESTORM -> assaultRamp(l, FIRESTORM_TOP, 0.05, 0.50)          // chance per shot to start a burst
+        RICOCHET -> assaultRamp(l, RICOCHET_TOP, 0.10, 0.75)            // chance a hit jumps
+        ECHO_REACH -> assaultRamp(l, ECHO_REACH_TOP, 0.05, 0.40)        // chance a hit jumps
+        SHRED_ARMOR -> assaultRamp(l, SHRED_ARMOR_TOP, 0.02, 0.20)      // armor shred per hit
         MULTISHOT -> (1 + 2 * l / 110).coerceAtMost(3).toDouble()          // extra targets (legacy; Chain Barrage is the split)
         RAPID_FIRE -> (2.0 + l / 60.0).coerceAtMost(3.0)              // fire-rate multiplier during burst
         BOUNCE_SHOT -> (1 + 2 * l / 60).coerceAtMost(3).toDouble()        // bounces
@@ -322,11 +329,13 @@ enum class Upgrade(
             SUPER_CRIT -> pct(primary)
             REND_ARMOR -> "${pct(primary)}/hit"
             FIRESTRIKE -> "+${pct(primary)} at range 1"
-            CHAIN_BARRAGE, RICOCHET -> "+${primary.toInt()}"
-            FIRESTORM -> "%.2fs".format(primary)
-            ECHO_REACH, PULSE_REACH, CHARGE_BLAST -> "%.2f".format(primary)
+            CHAIN_BARRAGE -> "${pct(secondary)} +${primary.toInt()}"
+            RICOCHET -> "${pct(secondary)} +${primary.toInt()} jumps"
+            FIRESTORM -> pct(secondary) + " " + "%.2fs x%.2f".format(primary, firestormSpeed(l))
+            ECHO_REACH -> pct(secondary) + " " + "%.2f".format(primary)
+            PULSE_REACH, CHARGE_BLAST -> "%.2f".format(primary)
             CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(primary)
-            SHRED_ARMOR -> "max ${pct(primary)}"
+            SHRED_ARMOR -> "${pct(secondary)}/hit, max ${pct(primary)}"
             SPLASH -> "${pct(primary)} for ${pct(secondary)}"
             TRUE_DAMAGE, CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL, ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> pct(primary)
             BURN -> "${pct(primary)}/s ${"%.1f".format(secondary)}s"
@@ -345,6 +354,25 @@ enum class Upgrade(
     }
 
     companion object {
+        /** Research-extended max levels (base max + full Extension line) used to spread the 1.3.58 curves. */
+        const val CHAIN_BARRAGE_TOP = 99
+        /** Chain Barrage Ember cost multiplier per level from level 10 on. */
+        const val CHAIN_BARRAGE_WALL_GROWTH = 3.0
+        const val FIRESTORM_TOP = 85
+        const val RICOCHET_TOP = 58
+        const val ECHO_REACH_TOP = 110
+        const val SHRED_ARMOR_TOP = 120
+
+        /** 0 at L0; [atOne] at L1; linear up to [atTop] at [top]; keeps rising past [top]. */
+        fun assaultRamp(l: Int, top: Int, atOne: Double, atTop: Double): Double =
+            if (l <= 0) 0.0 else atOne + (atTop - atOne) * (l - 1) / (top - 1).toDouble()
+
+        /** Firestorm burst fire-rate multiplier: x2 at L0, +0.02 per level, never capped. */
+        fun firestormSpeed(l: Int): Double = 2.0 + 0.02 * l.coerceAtLeast(0)
+
+        /** Independent chances combine: 1 - (1 - a)(1 - b). */
+        fun combineChances(a: Double, b: Double): Double =
+            1.0 - (1.0 - a.coerceIn(0.0, 1.0)) * (1.0 - b.coerceIn(0.0, 1.0))
         const val CURVE_CAP = 10_000
         /** ln(1.012): the early per-level growth both curves start from (same feel as the 1.3.19 curve). */
         val EARLY_GROWTH = kotlin.math.ln(1.012)

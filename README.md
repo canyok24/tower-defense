@@ -8,6 +8,17 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.58** (versionCode 62)
+
+- **Five dead Assault upgrades now work on a fresh save.** Chain Barrage, Firestorm, Ricochet, Echo Reach and Slagmelt used to wait on retired chance / per-hit lines that sit at level 0 on a fresh save, so buying them did nothing in combat. Each now carries its own trigger, and every substat rises at every level up to its research-extended max:
+  - **Chain Barrage**: chance a shot also hits extra targets, 10% at L1 rising linearly to 80% at L99; extra targets stay `1 + l` (+1 per level). Retired extra-target levels now **add** to the Chain Barrage count instead of taking the larger value, so no level is dead on old saves.
+  - **Firestorm**: chance per shot to start a burst, 5% at L1 to 50% at L85; burst length stays `2.0 + 0.1 l` s; burst speed `x2 + 0.02 l`.
+  - **Ricochet**: chance a hit jumps, 10% at L1 to 75% at L58; jumps stay `1 + l`. Retired jump counts add to the Ricochet count.
+  - **Echo Reach**: adds its own jump chance, 5% at L1 to 40% at L110, so jumps happen even with Ricochet at L0; reach stays `0.35 + 0.01 l`.
+  - **Slagmelt**: armor shred per hit, 2% at L1 to 20% at L120; max shred stays `2.0 l / 60`. Retired shred amounts add, so old saves no longer have dead early Slagmelt levels.
+  - Own chances combine with any retired chance independently (`1 - (1 - a)(1 - b)`), so legacy saves keep their chances and every new level still adds. Tiles show chance plus value.
+- **Chain Barrage Ember cost wall from level 10.** Levels 1-9 keep `150 x 1.22^L` (L1 150, L9 736 Ember). From level 10 each level costs the previous price x3 (L10 2,208; L20 about 130.4 million; L49 about 8.95e21; L99 about 6.42e45), finite up to L99. In-run Cash cost is unchanged.
+
 **1.3.57** (versionCode 61)
 
 - **Fire Rate now uses the Blaze curve.** Workshop **Fire Rate** climbs as `1 + 0.152·L` shots/s up to L125: L1 = **1.152/s**, L50 = 8.6/s, L100 = 16.2/s, and **exactly 20/s at L125**. Past L125 it follows `20·(L / 125)^p` with `p = ln(12.5) / ln(8) ≈ 1.2146`: L150 ≈ 24.96/s, L200 ≈ 35.40/s, L300 ≈ 57.92/s, L500 ≈ **107.7/s**, L1000 = **250/s**, L5000 ≈ **1,766/s**. It has **no max level** and keeps growing; the tile shows only `Lv n` and never turns gold or shows MAXED. Costs are unchanged, and so are the multipliers (Fire Rate lab ×1.9 at its max, Fire Rate Mastery ×1.3, Fire Rate Overdrive ×100). Values show 2 decimals.
