@@ -315,7 +315,7 @@ class GameEngine(
         if (Stats.enabled) {
             val ms = (capped * 1000).toLong()
             runStats.activeRealMs += ms
-            val si = (speed - 1).coerceIn(0, Stats.SPEED_COUNT - 1)
+            val si = GameSpeeds.statsBucket(speed)
             runStats.timeAtSpeedMs[si] += ms
         }
         accumulator += capped * speed
@@ -422,7 +422,7 @@ class GameEngine(
         if (w > 0 && w % GameEvents.FARM_WAVE_STEP == 0) stoneEvents += GameEvent.WaveCleared(w)
         if (Stats.enabled) {
             runStats.closeWave(health, time, System.currentTimeMillis() - runStats.startMs)
-            val si = (speed - 1).coerceIn(0, Stats.SPEED_COUNT - 1)
+            val si = GameSpeeds.statsBucket(speed)
             if (runStats.wavesCleared > 0) { /* highest wave at this speed is recorded at run end too */ }
         }
     }

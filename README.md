@@ -8,6 +8,32 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.63** (versionCode 67)
+
+- **Game Speed is capped at 15x, and level 1 now unlocks 1.5x.** Research Bay **Game Speed** still has exactly 15 levels (`Lv 0 / 15` ... `Lv 15 / 15`), but the speeds are now: L0 1x (always free), L1 **1.5x**, L2 2x, L3 3x, ... L14 14x, L15 **15x**. The old 16x top speed is gone. The in-run speed button cycles 1x, 1.5x, 2x, ... up to the researched top speed and wraps back to 1x; the button shows `1.5x` and whole speeds without `.0`.
+- **New Game Speed Ember prices.** Levels 1-5 are much cheaper, and levels 7-15 grow x2.5 per level:
+
+  | Level | Unlocks | Ember cost | Research time |
+  |---:|---:|---:|---|
+  | 1 | 1.5x | 150 | 1 min |
+  | 2 | 2x | 1,500 | 5 min |
+  | 3 | 3x | 20,000 | 30 min |
+  | 4 | 4x | 100,000 | 1 h |
+  | 5 | 5x | 250,000 | 10 h |
+  | 6 | 6x | 1,000,000 | 30 h |
+  | 7 | 7x | 2,500,000 | 90 h |
+  | 8 | 8x | 6,250,000 | 99 h |
+  | 9 | 9x | 15,625,000 | 108.9 h |
+  | 10 | 10x | 39,062,500 | 119.79 h |
+  | 11 | 11x | 97,656,250 | 131.769 h |
+  | 12 | 12x | 244,140,625 | 144.9459 h |
+  | 13 | 13x | 610,351,563 | 159.44049 h |
+  | 14 | 14x | 1,525,878,906 | 175.384539 h |
+  | 15 | 15x | 3,814,697,266 | 192.922993 h |
+
+  Research times are unchanged from 1.3.60.
+- **Existing saves.** The `GAME_SPEED` level is kept, so a save keeps its level number but the speed that level unlocks follows the new table (for example an old L1 = 2x save is now L1 = 1.5x, and an old L15 = 16x save is now L15 = 15x). Save version moves to 13 so the stored speed-button choice is shifted to keep the same speed where it still exists (old 16x becomes 15x). Refunds of gapped legacy per-speed timers still use the old prices that were actually paid.
+
 **1.3.62** (versionCode 66)
 
 - **Minimal in-game pause menu.** Pausing a run now shows only the **PAUSED** title and two buttons: **Resume** (continues the run) and **Abandon Run** (ends the run and leaves the game screen, same as before). The Stats, Workshop, Research Bay, Research, Ultimates, Gem Perks, Emberforge, Store and Settings buttons and the bottom progression tab bar are gone from the pause menu. The overlay uses a **translucent black scrim** (`#99000000`, ~60% opacity) so the live battlefield shows through, and the title + buttons sit **proportionally above center** via weighted spacers (top 0.32 / bottom 0.68) so every phone and tablet lands in the same relative spot. The in-run debug gesture (hold pause 2 s, then tap WAVE 5x) is unchanged. Built on 1.3.61.

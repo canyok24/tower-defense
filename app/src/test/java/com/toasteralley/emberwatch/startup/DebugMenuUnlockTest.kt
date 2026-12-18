@@ -53,14 +53,16 @@ class DebugMenuUnlockTest {
     private fun assertAllSpeeds(save: com.toasteralley.emberwatch.core.SaveData, where: String) {
         assertTrue("$where: expected all 15 speed levels", GameSpeeds.allUnlocked(save))
         assertEquals(15, GameSpeeds.unlockedCount(save))
-        assertEquals((1..16).toList(), GameSpeeds.unlocked(save))
+        assertEquals(15f, GameSpeeds.maxUnlockedSpeed(save), 0f)
+        assertEquals(ALL_SPEEDS, GameSpeeds.unlocked(save))
     }
     private fun assertCycle1to16(engine: GameEngine, where: String) {
-        val seen = ArrayList<Int>()
+        val seen = ArrayList<Float>()
         seen += engine.speed
         repeat(16) { engine.cycleSpeed(); seen += engine.speed }
-        assertEquals("$where: cycle", (1..16).toList() + 1, seen)
+        assertEquals("$where: cycle", ALL_SPEEDS + 1f, seen)
     }
+    private val ALL_SPEEDS = listOf(1f, 1.5f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f)
     private fun reloadFromDisk() = SaveStore(ctx).load()
 
     @Test(timeout = 60_000) fun unlockAllGameSpeedsRowUnlocksAll15AndPersists() {

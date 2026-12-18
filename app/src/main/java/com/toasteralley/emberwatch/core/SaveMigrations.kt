@@ -208,7 +208,7 @@ object SaveMigrations {
                     converted = true
                 }
                 else -> {   // gap or a second overlapping timer: refund, don't skip a tier
-                    save.ember += GameSpeeds.emberCost(speed) + GameSpeeds.legacyCoreCost(speed)
+                    save.ember += GameSpeeds.legacyEmberCost(speed) + GameSpeeds.legacyCoreCost(speed)
                 }
             }
         }
@@ -318,6 +318,11 @@ object SaveMigrations {
             // spent unlocking, upgrading, or buying Plus for them, then drop their slots.
             refundRetiredUltimates(save)
             v = 12
+        }
+        if (v < 13) {
+            // v12 -> v13: 1.3.61 inserts 1.5x at speed index 1 and caps at 15x, so old indices shift.
+            save.speedIndex = GameSpeeds.migrateSpeedIndexV13(save.speedIndex)
+            v = 13
         }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION

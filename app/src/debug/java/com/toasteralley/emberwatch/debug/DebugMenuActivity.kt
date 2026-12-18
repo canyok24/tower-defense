@@ -112,7 +112,7 @@ class DebugMenuActivity : ListScreenActivity() {
         }
         addRow("Reset Mastery", "All Research tab levels to 0", "Reset") { save.activeMastery.clear(); save.masteries.clear() }
         section("RESEARCH BAY")
-        addRow("Max all research", "Every Research Bay project to max level, including Game Speed (15 levels, up to 16x)", "Max") {
+        addRow("Max all research", "Every Research Bay project to max level, including Game Speed (15 levels, up to 15x)", "Max") {
             save.activeResearch.clear()
             ResearchProject.entries.forEach { save.research[it.saveKey] = it.maxLevel }
             GameSpeeds.unlockAll(save)
@@ -130,8 +130,8 @@ class DebugMenuActivity : ListScreenActivity() {
             })
         val speedsDone = GameSpeeds.unlockedCount(save)
         unlockRow("Unlock all game speeds",
-            if (GameSpeeds.allUnlocked(save)) "Game Speed level 15 (up to 16x). 1x is always free. Lock returns to 1x only."
-            else "Game Speed level $speedsDone/15 (up to ${1 + speedsDone}x).",
+            if (GameSpeeds.allUnlocked(save)) "Game Speed level 15 (up to 15x). 1x is always free. Lock returns to 1x only."
+            else "Game Speed level $speedsDone/15 (up to ${GameSpeeds.label(GameSpeeds.speedAtLevel(speedsDone))}).",
             "all game speeds", unlocked = GameSpeeds.allUnlocked(save),
             unlock = { GameSpeeds.unlockAll(save); toast("All game speeds unlocked") },
             lock = { GameSpeeds.lockAll(save) })

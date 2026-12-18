@@ -83,7 +83,7 @@ class RobolectricMenuTest {
         putRaw(v6Json())
         val s = reloadApp()
         assertEquals(SaveData.CURRENT_VERSION, s.version); assertEquals(0, s.speedIndex)
-        assertEquals(listOf(1), GameSpeeds.unlocked(s))     // 2x/3x/5x are NOT granted free
+        assertEquals(listOf(1f), GameSpeeds.unlocked(s))     // 2x/3x/5x are NOT granted free
         launchAllScreens(); launch(GameActivity::class.java)
     }
 

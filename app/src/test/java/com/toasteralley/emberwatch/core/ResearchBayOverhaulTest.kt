@@ -42,11 +42,17 @@ class ResearchBayOverhaulTest {
 
     @Test fun gameSpeedFoldedInUnchanged() {
         val p = ResearchProject.GAME_SPEED
-        assertEquals(15, p.maxLevel)   // 1.3.60: L15 unlocks 16x
+        assertEquals(15, p.maxLevel)   // 1.3.61: 15 levels, L15 unlocks 15x
         assertEquals(ResearchTab.CORE, p.tab)
         for (l in 0 until 15) {
-            assertEquals(GameSpeeds.emberCost(l + 2), p.emberCost(l), 0.0)
-            assertEquals(GameSpeeds.durationMs(l + 2), p.durationMs(l))
+            assertEquals(GameSpeeds.emberCost(l + 1), p.emberCost(l), 0.0)
+            assertEquals(GameSpeeds.durationMs(l + 1), p.durationMs(l))
+        }
+        assertEquals(listOf(150.0, 1_500.0, 20_000.0, 100_000.0, 250_000.0, 1_000_000.0), (0 until 6).map { p.emberCost(it) })
+        assertEquals(15f, GameSpeeds.speedAtLevel(15), 0f)
+        assertEquals(1.5f, GameSpeeds.speedAtLevel(1), 0f)
+        for (l in 0 until 15) {
+            assertTrue("never above 15x", GameSpeeds.speedAtLevel(l) <= 15f)
         }
         assertEquals(ResearchTab.ASSAULT, WorkshopLabs.project(Upgrade.entries.first { it.tab == WorkshopTab.ASSAULT }).tab)
     }
@@ -234,7 +240,7 @@ class ResearchBayOverhaulTest {
         assertEquals(listOf(0, 1), s.activeResearch.map { it.slot })
         assertEquals(8, s.activeResearch[0].targetLevel)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.HULL_INTEGRITY, 4), s.activeResearch[1].targetLevel)
-        assertEquals(12, SaveData.CURRENT_VERSION)
+        assertEquals(13, SaveData.CURRENT_VERSION)
     }
 
     /** Every Assault, Shield, Ledger, and Emberforge upgrade has exactly one research line in the matching Bay group. */

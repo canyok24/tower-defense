@@ -512,7 +512,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         text.color = Palette.TEXT; text.textAlign = Paint.Align.RIGHT
         c.drawText("${NumberFormat.compact(max(0.0, e.health))} / ${NumberFormat.compact(e.maxHealth)}", hbR, hbT - 4 * density, text)
         text.textAlign = Paint.Align.LEFT
-        button(c, speedBtn, "${e.speed}x" + if (e.rapidActive) "!" else "", BtnStyle.OUTLINE)
+        button(c, speedBtn, com.toasteralley.emberwatch.core.GameSpeeds.label(e.speed) + if (e.rapidActive) "!" else "", BtnStyle.OUTLINE)
         button(c, gearBtn, "II", BtnStyle.OUTLINE)
         drawStatsIcon(c, statsBtn)
     }
