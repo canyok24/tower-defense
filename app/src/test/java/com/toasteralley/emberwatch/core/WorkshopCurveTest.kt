@@ -177,7 +177,6 @@ class WorkshopCurveTest {
             workshop[Upgrade.DAMAGE.saveKey] = 10_000
             workshop[Upgrade.HULL_INTEGRITY.saveKey] = 10_000
             research[ResearchProject.DAMAGE_EXT.saveKey] = ResearchProject.DAMAGE_EXT.maxLevel
-            research[ResearchProject.HULL_INTEGRITY_EXT.saveKey] = ResearchProject.HULL_INTEGRITY_EXT.maxLevel
             research[ResearchProject.LAB_DAMAGE.saveKey] = ResearchProject.LAB_DAMAGE.maxLevel
             research[ResearchProject.LAB_HEALTH.saveKey] = ResearchProject.LAB_HEALTH.maxLevel
             research[ResearchProject.OD_DAMAGE.saveKey] = 1000

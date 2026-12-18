@@ -21,12 +21,12 @@ class NoDeadUpgradeLevelsTest {
     private val active = Upgrade.entries.filter { !it.retired }
 
     private fun researchMax(u: Upgrade): Int {
-        val s = SaveData().apply { research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u) }
+        val s = SaveData().apply { WorkshopLabs.PROJECTS[u]?.let { research[it.saveKey] = WorkshopLabs.lineLevels(u) } }
         return WorkshopLabs.effectiveMax(u, s)
     }
 
     private fun save(u: Upgrade, l: Int, othersMaxed: Boolean) = SaveData().apply {
-        for (x in active) research[WorkshopLabs.project(x).saveKey] = WorkshopLabs.lineLevels(x)
+        for (x in active) WorkshopLabs.PROJECTS[x]?.let { research[it.saveKey] = WorkshopLabs.lineLevels(x) }
         if (othersMaxed) for (x in active) if (x != u) workshop[x.saveKey] = x.maxLevel
         if (u == Upgrade.FIRESTORM && !othersMaxed) workshop[Upgrade.RAPID_FIRE.saveKey] = 1
         workshop[u.saveKey] = l

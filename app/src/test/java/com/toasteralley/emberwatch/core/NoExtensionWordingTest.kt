@@ -13,9 +13,7 @@ import java.io.File
  */
 class NoExtensionWordingTest {
 
-    /** "<Upgrade> Research"; Hull Integrity's line is "Hull Integrity Research Bay" because the Shield lab is already "Hull Integrity Research". */
-    private fun researchLabel(u: Upgrade) =
-        if (u == Upgrade.HULL_INTEGRITY) "Hull Integrity Research Bay" else "${u.label} Research"
+    private fun researchLabel(u: Upgrade) = "${u.label} Research"
 
     private val banned = Regex("extension", RegexOption.IGNORE_CASE)
 
@@ -27,11 +25,11 @@ class NoExtensionWordingTest {
     @Test fun researchBayLinesUseResearchNaming() {
         assertEquals("Emberforge Research", ResearchProject.EMBERFORGE_EXT.label)
         for (u in Upgrade.entries) {
-            val p = WorkshopLabs.project(u) ?: continue
+            val p = WorkshopLabs.PROJECTS[u] ?: continue   // Hull Integrity has no Research Bay line
             assertEquals("${u.name} Research Bay line label", researchLabel(u), p.label)
         }
         for (p in ResearchProject.entries.filter { it.isWorkshopLine }) {
-            assertTrue("${p.name} label uses Research naming: ${p.label}", p.label.endsWith(" Research") || p.label.endsWith(" Research Bay"))
+            assertTrue("${p.name} label uses Research naming: ${p.label}", p.label.endsWith(" Research"))
         }
     }
 

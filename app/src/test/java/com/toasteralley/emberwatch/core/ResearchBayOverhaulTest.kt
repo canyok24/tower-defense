@@ -15,7 +15,7 @@ class ResearchBayOverhaulTest {
     private fun rich() = SaveData().apply { ember = 1e300; gems = 1_000_000; bestWave = 100_000 }
 
     @Test fun deepLinesTotalThousandsOfLevels() {
-        for (u in Upgrade.entries) {
+        for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS }) {
             val p = WorkshopLabs.project(u)
             assertTrue(p.isWorkshopLine)
             assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
@@ -33,7 +33,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200, total)   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired Workshop Research Bay lines (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200 - 100, total)   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired Workshop Research Bay lines (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
         assertEquals(2_310 - 30 + 200, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // Firestorm Chance Research 200
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
@@ -204,7 +204,7 @@ class ResearchBayOverhaulTest {
     @Test fun v10MigrationKeepsResearchProgressAndSlots() {
         for (old in 0..10) {
             val s = SaveData()
-            for (u in Upgrade.entries) s.research[WorkshopLabs.project(u).saveKey] = old
+            for (u in Upgrade.entries) WorkshopLabs.PROJECTS[u]?.let { s.research[it.saveKey] = old }
             val before = Upgrade.entries.associateWith { u -> u.maxLevel + old * WorkshopLabs.legacyExtrasPerLevel(u) }
             SaveMigrations.migrateResearchV11(s)
             SaveMigrations.normalize(s)
@@ -219,7 +219,7 @@ class ResearchBayOverhaulTest {
                     assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
                 }
             }
-            if (old == 10) for (u in Upgrade.entries) {
+            if (old == 10) for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS }) {
                 // 1.3.59: the old full Firestorm Chance Research (30 deep levels) carries over as 30 of 200 bonus levels.
                 if (u == Upgrade.RAPID_FIRE) assertEquals(WorkshopLabs.migrateLegacyLevel(u, 10), s.level(WorkshopLabs.project(u)))
                 else assertEquals(WorkshopLabs.lineLevels(u), s.level(WorkshopLabs.project(u)))
@@ -233,39 +233,39 @@ class ResearchBayOverhaulTest {
             ember = 0.0
             activeResearch += ActiveResearch(ResearchProject.GAME_SPEED, 8, 10, 20)
             activeResearch += ActiveResearch(ResearchProject.BAY_EXPANSION, 2, 10, 20)
-            activeResearch += ActiveResearch(WorkshopLabs.project(Upgrade.HULL_INTEGRITY), 4, 10, 30)
+            activeResearch += ActiveResearch(WorkshopLabs.project(Upgrade.CORE_REPAIR), 4, 10, 30)
         }
         SaveMigrations.migrateResearchV11(s); SaveMigrations.normalize(s)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.DAMAGE, 5), s.level(dmg))
         assertEquals(4, s.researchSlotsUnlocked)   // 2 base + 1 Bay Expansion, raised to the 4 free bays
         assertEquals(7, s.level(ResearchProject.GAME_SPEED))
         assertEquals(ResearchProject.BAY_EXPANSION.emberCost(1), s.ember, 0.0)   // in-flight Bay Expansion refunded
-        assertEquals(listOf(ResearchProject.GAME_SPEED, WorkshopLabs.project(Upgrade.HULL_INTEGRITY)), s.activeResearch.map { it.project })
+        assertEquals(listOf(ResearchProject.GAME_SPEED, WorkshopLabs.project(Upgrade.CORE_REPAIR)), s.activeResearch.map { it.project })
         assertEquals(listOf(0, 1), s.activeResearch.map { it.slot })
         assertEquals(8, s.activeResearch[0].targetLevel)
-        assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.HULL_INTEGRITY, 4), s.activeResearch[1].targetLevel)
+        assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.CORE_REPAIR, 4), s.activeResearch[1].targetLevel)
         assertEquals(13, SaveData.CURRENT_VERSION)
     }
 
     /** Every Assault, Shield, Ledger, and Emberforge upgrade has exactly one research line in the matching Bay group. */
     @Test fun everyWorkshopAndEmberforgeUpgradeMapsToExactlyOneResearchGroup() {
         val assigned = mutableMapOf<Upgrade, ResearchTab>()
-        for (u in Upgrade.entries) {
+        for (u in Upgrade.entries.filter { it != Upgrade.HULL_INTEGRITY }) {
             val p = WorkshopLabs.PROJECTS[u]
             assertNotNull("${u.name} (${u.label}, ${u.tab}) has a research counterpart", p)
             val group = p!!.tab
             assertEquals("${u.name} follows its workshop tab ${u.tab}", ResearchTab.valueOf(u.tab.name), group)
             assertNull("${u.name} mapped twice", assigned.put(u, group))
         }
-        assertEquals(Upgrade.entries.size, assigned.size)
+        assertEquals(Upgrade.entries.size - 1, assigned.size)   // Hull Integrity has no Research Bay line
         val projects = WorkshopLabs.PROJECTS.values
-        assertEquals("one research line per workshop upgrade", Upgrade.entries.size, projects.toSet().size)
+        assertEquals("one research line per workshop upgrade", Upgrade.entries.size - 1, projects.toSet().size)   // except Hull Integrity
         for (p in projects) {
             assertEquals("${p.name} belongs to exactly one group", 1, ResearchTab.entries.count { it == p.tab })
         }
         // Live workshop rows (not retired) have a live Bay tile in that group, except Ember Gain,
         // whose Research Bay line was retired when the workshop cap became a hard 1,000.
-        for (u in Upgrade.entries.filter { !it.retired }) {
+        for (u in Upgrade.entries.filter { !it.retired && it in WorkshopLabs.PROJECTS }) {
             val p = WorkshopLabs.project(u)
             if (p.isRetired) {
                 assertTrue(

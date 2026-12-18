@@ -17,7 +17,7 @@ class WorkshopResearchDurationCurveTest {
         150 * MIN, 4 * HOUR, 330 * MIN, 450 * MIN, 10 * HOUR,
     )
 
-    private fun tabLines() = Upgrade.entries.map { WorkshopLabs.project(it) }
+    private fun tabLines() = Upgrade.entries.filter { it in WorkshopLabs.PROJECTS }.map { WorkshopLabs.project(it) }
 
     @Test fun firstTenLevelsMatchTheRequestedCurveForEveryWorkshopLine() {
         assertEquals(listOf(3L, 15L, 45L, 60L, 90L, 150L, 240L, 330L, 450L, 600L), early.map { it / MIN })
@@ -29,7 +29,7 @@ class WorkshopResearchDurationCurveTest {
 
     @Test fun strikeFireRateHullCoreRepairBarrierEmberplateUseTheNewCurve() {
         val named = listOf(
-            Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.HULL_INTEGRITY,
+            Upgrade.DAMAGE, Upgrade.ATTACK_SPEED,
             Upgrade.CORE_REPAIR, Upgrade.BARRIER, Upgrade.PLATING,
         )
         val tabs = named.map { WorkshopLabs.project(it).tab }.toSet()

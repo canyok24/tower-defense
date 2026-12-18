@@ -111,8 +111,6 @@ enum class ResearchProject(
         "Raises the True Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
     BURN_EXT("Burn Research",
         "Raises the Burn workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 16),
-    HULL_INTEGRITY_EXT("Hull Integrity Research Bay",
-        "Raises the Hull Integrity workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     CORE_REPAIR_EXT("Core Repair Research",
         "Raises the Core Repair workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     BARRIER_EXT("Barrier Research",

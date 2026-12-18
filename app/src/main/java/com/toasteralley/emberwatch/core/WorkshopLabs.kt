@@ -69,7 +69,7 @@ object WorkshopLabs {
         if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE) 0
         else researchLevel.coerceIn(0, lineLevels(u)) * extrasPerLevel(u)
 
-    fun extraLevels(u: Upgrade, save: SaveData): Int = extraLevels(u, save.level(project(u)))
+    fun extraLevels(u: Upgrade, save: SaveData): Int = if (u in PROJECTS) extraLevels(u, save.level(project(u))) else 0
 
     /**
      * Highest purchasable total level. Damage, Hull Integrity and Fire Rate have no max level: they can be bought
@@ -98,6 +98,7 @@ object WorkshopLabs {
 
     fun isWorkshopResearch(p: ResearchProject): Boolean = p in PROJECTS.values
 
+    /** The Research Bay line of [u]. Hull Integrity has none: it has no level cap, so its cap-raiser line was removed. */
     fun project(u: Upgrade): ResearchProject = PROJECTS.getValue(u)
 
     fun upgradeOf(p: ResearchProject): Upgrade? = PROJECTS.entries.firstOrNull { it.value == p }?.key
@@ -182,7 +183,6 @@ object WorkshopLabs {
         Upgrade.SPLASH to ResearchProject.SPLASH_EXT,
         Upgrade.TRUE_DAMAGE to ResearchProject.TRUE_DAMAGE_EXT,
         Upgrade.BURN to ResearchProject.BURN_EXT,
-        Upgrade.HULL_INTEGRITY to ResearchProject.HULL_INTEGRITY_EXT,
         Upgrade.CORE_REPAIR to ResearchProject.CORE_REPAIR_EXT,
         Upgrade.BARRIER to ResearchProject.BARRIER_EXT,
         Upgrade.PLATING to ResearchProject.PLATING_EXT,

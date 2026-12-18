@@ -6,12 +6,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkshopLabsTest {
-    private fun researchLabel(u: Upgrade) =
-        if (u == Upgrade.HULL_INTEGRITY) "Hull Integrity Research Bay" else "${u.label} Research"
+    private fun researchLabel(u: Upgrade) = "${u.label} Research"
 
     @Test fun everyWorkshopUpgradeHasAMatchingResearchBayLine() {
         assertEquals(setOf("ASSAULT", "SHIELD", "VAULT"), WorkshopTab.entries.map { it.label }.toSet())
-        for (u in Upgrade.entries) {
+        for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS }) {
             val p = WorkshopLabs.project(u)
             assertEquals("${u.name} Research label", researchLabel(u), p.label)
             assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
@@ -20,7 +19,8 @@ class WorkshopLabsTest {
             assertEquals(u, WorkshopLabs.upgradeOf(p))
             assertTrue(WorkshopLabs.isWorkshopResearch(p))
         }
-        assertEquals(Upgrade.entries.size, WorkshopLabs.PROJECTS.size)
+        assertEquals(Upgrade.entries.size - 1, WorkshopLabs.PROJECTS.size)   // Hull Integrity has no Research Bay line
+        assertTrue(Upgrade.HULL_INTEGRITY !in WorkshopLabs.PROJECTS)
         assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.GAME_SPEED))
         assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.LIGHT_SPEED_SHOTS))
         assertTrue(ResearchProject.BOUNTY_GAIN_EXT.isRetired)
@@ -43,7 +43,7 @@ class WorkshopLabsTest {
             if (WorkshopLabs.isUncapped(u)) {
                 // Damage, Hull Integrity, Fire Rate and Absolute Defense have no max level.
                 assertEquals("${u.name} has no max level", if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
-                if (u != Upgrade.ATTACK_SPEED) {
+                if (u != Upgrade.ATTACK_SPEED && u in WorkshopLabs.PROJECTS) {
                     s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
                     assertEquals(if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
                     assertTrue(WorkshopLabs.researchValue(u, 20_000) > WorkshopLabs.researchValue(u, 11_000))
