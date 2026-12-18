@@ -116,6 +116,8 @@ class MilestoneUnlockCurveTest {
 
     @Test fun pairedResearchBayLinesOpenWithTheirWorkshopUpgrade() {
         for (u in allUpgrades) {
+            // Hull Integrity has no Research Bay line (removed), so it has nothing paired to check.
+            if (u !in WorkshopLabs.PROJECTS) continue
             val p = WorkshopLabs.project(u)
             if (p.isRetired) continue
             val g = StageUnlocks.milestoneGate(u) ?: continue
