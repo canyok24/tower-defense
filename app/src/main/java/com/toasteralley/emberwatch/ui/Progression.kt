@@ -246,8 +246,12 @@ class ProgressionPanel(
     }
 
     companion object {
-        /** Hub Workshop: the card's top edge sits about 1 inch (160 dp) lower than the other hub pop-ups. */
+        /** In-run Workshop: original inner top offset of the header + tile grid. */
         const val WORKSHOP_TOP_TRIM_DP = 160
+        /** Hub Workshop: card top margin, about 1 inch below the top of the phone (was 188 dp = 28 + 160). */
+        const val HUB_WORKSHOP_TOP_MARGIN_DP = 132
+        /** Hub Workshop: inner top padding that keeps the header + tile grid at their old screen position. */
+        const val HUB_WORKSHOP_INNER_TOP_DP = 56
         /** Hub pop-ups: small gap between the card's bottom edge and the top of the bottom bar. */
         const val HUB_CARD_BOTTOM_GAP_DP = 8
         /** Active Workshop switcher tab text: bright radiant gold. */
@@ -325,15 +329,19 @@ class ProgressionPanel(
         selectorHost.removeAllViews(); cycleHost.removeAllViews()
         bindWorkshopSwitch(p)
         val workshop = workshopTab(p)
-        // Hub Workshop tabs (Assault / Shield / Vault): the card is trimmed ~160 dp from the top and ends just above
-        // the bottom bar. The header + tile grid keep their screen position (no inner top offset any more).
+        // Hub Workshop tabs (Assault / Shield / Vault): the card top sits 132 dp from the top and ends just above
+        // the bottom bar. A 56 dp inner top padding keeps the header + tile grid at their old screen position.
         val hubWorkshop = hubOverlay && workshop != null
         // In-run Workshop keeps its original inner top offset; the hub no longer needs it (the card top moved instead).
-        val topDrop = if (workshop != null && !hubOverlay) activity.dp(WORKSHOP_TOP_TRIM_DP) else 0
+        val topDrop = when {
+            workshop == null -> 0
+            hubOverlay -> activity.dp(HUB_WORKSHOP_INNER_TOP_DP)
+            else -> activity.dp(WORKSHOP_TOP_TRIM_DP)
+        }
         card.setPadding(activity.dp(14), activity.dp(10) + topDrop, activity.dp(14), activity.dp(12))
         (card.layoutParams as LayoutParams).apply {
             val m = activity.dp(12)
-            val top = activity.dp(28) + if (hubWorkshop) activity.dp(WORKSHOP_TOP_TRIM_DP) else 0
+            val top = if (hubWorkshop) activity.dp(HUB_WORKSHOP_TOP_MARGIN_DP) else activity.dp(28)
             val bottom = if (hubOverlay) activity.dp(HUB_CARD_BOTTOM_GAP_DP) else activity.dp(28)
             setMargins(m, top, m, bottom)
             card.layoutParams = this

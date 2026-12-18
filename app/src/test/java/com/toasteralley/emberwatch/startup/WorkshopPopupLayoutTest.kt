@@ -53,8 +53,8 @@ class WorkshopPopupLayoutTest {
                 assertEquals("$t visible", View.VISIBLE, cell.visibility)
                 assertTrue("$t below the card", top(cell) >= top(card) + card.height)
             }
-            // Card top trimmed about 1 inch (160 dp) from the old 28 dp margin.
-            val expectTop = ((28 + ProgressionPanel.WORKSHOP_TOP_TRIM_DP) * d).toInt()
+            // Card top sits 132 dp from the top of the screen (about 1 inch on a phone).
+            val expectTop = (ProgressionPanel.HUB_WORKSHOP_TOP_MARGIN_DP * d).toInt()
             assertEquals("card top trimmed ($tab)", expectTop.toFloat(), top(card).toFloat(), d + 1f)
             // Header + tile grid keep their old screen position (old 28 dp margin + 10 dp + 160 dp inner offset).
             assertEquals("tile grid unmoved ($tab)", 750f, top(a.v("wsGrid")).toFloat(), 0.5f)
