@@ -11,6 +11,7 @@ import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.UltimateLoadout
 import com.toasteralley.emberwatch.game.GameView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,8 +56,19 @@ class BossBarRenderTest {
     }
 
     @Test fun bossBarShowsUnderTheTowerWhenABossIsAlive() {
-        val (px, e, v) = frame(collapsed = false, bossHpFrac = 0.68)
+        // Tower lock: with the upgrade panel open, the translucent overlay covers the gap under the tower, so check
+        // the docked boss bar with the panel collapsed (the gap is uncovered there).
+        val (px, e, v) = frame(collapsed = true, bossHpFrac = 0.68)
         assertTrue("boss bar should draw orange in the gap", orangeInGap(px, e, v) > 800)
+    }
+
+    @Test fun openUpgradePanelOverlaysTheBossBarGap() {
+        val (px, e, v) = frame(collapsed = false, bossHpFrac = 0.68)
+        val overlay = v.overlayRect()
+        assertFalse("overlay is laid out while the panel is open", overlay.isEmpty)
+        val scale = W.toFloat()
+        val ringBottom = 192f + (e.towerY + GameEngine.TOWER_RADIUS) * scale
+        assertTrue("overlay covers the boss bar gap", overlay.top <= ringBottom)
     }
 
     @Test fun noBossNoBar() {

@@ -44,6 +44,7 @@ class ShopButtonsTest {
         if (t in WorkshopUiKit.tabNames) with(WorkshopUiKit) { assertWorkshopTiles(WorkshopTab.valueOf(t), where) }
         else assertEveryRowHasLevelButton(panel(), where)
     private val save get() = EmberwatchApp.instance.save
+    private val unlockPrice = Regex("""[\d.,]+[KMBT]? Mithril""")
     private val levelText = Regex("""Lv \d+( / \d+)?""")   // uncapped lines (Damage, Fire Rate, Hull Integrity, Absolute Defense) show just "Lv N"
     private val tabs = listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS")
 
@@ -92,10 +93,12 @@ class ShopButtonsTest {
             val text = b.text.toString()
             assertTrue("$where / $title: label not empty", text.isNotBlank())
             val maxed = text == "MAX"
+            // 1.3.68: a locked Ultimate unlock tile (and a not-yet-owned Plus tile) shows its Mithril unlock price.
+            val price = unlockPrice.matches(text)
             assertFalse("$where / $title: no 'current → next' preview anywhere on the row", r.allText().contains("→"))
-            assertTrue("$where / $title: shows a level number (was '$text')", maxed || levelText.matches(text))
+            assertTrue("$where / $title: shows a level number (was '$text')", maxed || price || levelText.matches(text))
             assertFalse("$where / $title: no cost text (was '$text')",
-                text.contains("•") || text.contains("Ember") || text.contains("Mithril") || text.contains("Need") || text.contains("+") || text.contains("—") ||
+                text.contains("•") || text.contains("Ember") || (text.contains("Mithril") && !price) || text.contains("Need") || text.contains("+") || text.contains("—") ||
                     Regex("""\d[KMBTkmbt]\b""").containsMatchIn(text) || text.contains("e+"))
             val locked = r.allText().contains("Unlocks at best wave")
             if (!maxed && !locked) {
@@ -150,10 +153,10 @@ class ShopButtonsTest {
         save.ember = 0.0; unlockAllUltimates(); save.mithril = 0
         val a = menu(); a.v("nav:ULTIMATES").performClick()
         val rows = a.panel().rowCards()
-        // 9 weapons x 3 stats + 9 Plus rows, none of them locked rows
-        assertEquals(27 + 9, rows.size)
+        // 9 weapons x 3 stats, plus the 4th stats of Magma Pool (Ember Multiplier) and Ashfall (Coverage), + 9 Plus rows, none of them locked rows
+        assertEquals(27 + 2 + 9, rows.size)
         assertFalse(rows.any { (it.tag as String).endsWith("(locked)") })
-        for (u in Ultimate.active) for (i in 0 until 3) {
+        for (u in Ultimate.active) for (i in u.stats.indices) {
             if (u == Ultimate.LIGHTHOUSE && i == 2) {
                 assertEquals("Lv 1 / 4", a.v("Lights  1/4").buttons().single().text.toString())
             } else {
@@ -162,7 +165,7 @@ class ShopButtonsTest {
             }
         }
         assertEveryRowHasLevelButton(a.panel(), "ultimates unlocked, no Mithril")
-        assertEquals("Lv 0 / 1", a.v(Ultimate.active.first().plusLabel).buttons().single().text.toString())
+        assertEquals("500 Mithril", a.v(Ultimate.active.first().plusLabel).buttons().single().text.toString())   // first Plus price
         for (old in listOf("Ember Seekers", "Cinder Traps", "Smart Missiles", "Inner Land Mines", "Ember Seekers+", "Cinder Traps+")) {
             assertNull("retired UW still visible: $old", a.panel().findViewWithTag<android.view.View>(old))
             assertNull(a.panel().findViewWithTag<android.view.View>("$old (locked)"))

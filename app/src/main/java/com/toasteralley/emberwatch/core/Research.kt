@@ -209,7 +209,13 @@ enum class ResearchProject(
         "Adds +5 s to Hive's Duration per level: +60 s at level 12. With the Mithril Duration maxed at 60 s, Hive stays active for 120 s (2 minutes).", 12, 20),
     /** 10 levels: -2 s Hive cooldown per level (-20 s at 10), taking the maxed 60 s Mithril Cooldown to 40 s. */
     HIVE_COOLDOWN("Hive Cooldown Research",
-        "Cuts 2 s off Hive's Cooldown per level: -20 s at level 10. With the Mithril Cooldown maxed at 60 s, Hive fires every 40 s.", 10, 20);
+        "Cuts 2 s off Hive's Cooldown per level: -20 s at level 10. With the Mithril Cooldown maxed at 60 s, Hive fires every 40 s.", 10, 20),
+    /** 15 levels: -2 s Magma Pool cooldown per level (-30 s at 15), taking the maxed 40 s Mithril Cooldown to 10 s. */
+    MAGMA_COOLDOWN("Magma Pool Cooldown Research",
+        "Cuts 2 s off Magma Pool's Cooldown per level: -30 s at level 15. With the Mithril Cooldown maxed at 40 s, Magma Pool fires every 10 s.", 15, 20),
+    /** 10 levels: +2.5% Ashfall coverage per level (+25% at 10), taking the maxed 60% Mithril Coverage to 85% of the field. */
+    ASHFALL_COVERAGE("Ashfall Coverage Research",
+        "Adds +2.5% of the field to Ashfall's Coverage per level: +25% at level 10. With the Mithril Coverage maxed at 60%, Ashfall covers 85% of the field.", 10, 20);
 
     /**
      * Key this project is stored under in saves. Normally the enum name; D-Wave Research keeps its legacy key
@@ -224,8 +230,9 @@ enum class ResearchProject(
     /** One of the nine Overdrive lines. */
     val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT
-    /** One of the four Requisition / Hive Duration / Cooldown Research Bay lines. */
-    val isUltimateLine: Boolean get() = this == REQUISITION_DURATION || this == REQUISITION_COOLDOWN || this == HIVE_DURATION || this == HIVE_COOLDOWN
+    /** One of the Ultimate Weapon Research Bay lines (Requisition / Hive Duration / Cooldown, Magma Pool Cooldown, Ashfall Coverage). */
+    val isUltimateLine: Boolean get() = this == REQUISITION_DURATION || this == REQUISITION_COOLDOWN || this == HIVE_DURATION || this == HIVE_COOLDOWN ||
+        this == MAGMA_COOLDOWN || this == ASHFALL_COVERAGE
 
     val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) }
         ?: EmberforgeLabs.upgradeOf(this)?.let { EmberforgeLabs.lineLevels(it) }
@@ -290,6 +297,8 @@ enum class ResearchProject(
         REQUISITION_COOLDOWN -> "Req Cool"
         HIVE_DURATION -> "Hive Uptime"
         HIVE_COOLDOWN -> "Hive Cool"
+        MAGMA_COOLDOWN -> "Pool Cool"
+        ASHFALL_COVERAGE -> "Ash Cover"
         else -> WorkshopLabs.upgradeOf(this)?.let { shortUpgradeLabel(it.label) } ?: label
     }
 

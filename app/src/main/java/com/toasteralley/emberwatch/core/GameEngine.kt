@@ -88,7 +88,7 @@ class HiveAlly(
     var target: Mob? = null
 }
 
-enum class FxKind { BEAM, NOVA, CHAIN, POP, BOSS_WARN, SHOCK, FREE, LAST_STAND, GOLDEN, SIPHON, CONVERT }
+enum class FxKind { BEAM, NOVA, CHAIN, FIRECHAIN, POP, BOSS_WARN, SHOCK, FREE, LAST_STAND, GOLDEN, SIPHON, CONVERT }
 class Fx(val kind: FxKind, val x: Float, val y: Float, val x2: Float, val y2: Float, val maxLife: Float, val color: Int = 0) {
     var life = maxLife
 }
@@ -1012,6 +1012,8 @@ class GameEngine(
     fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0, shots: Int = 1) {
         if (!m.alive) return
         var d = dmg * (1 + m.rend) * chronoVulnerability(m) * watchfireMultiplierOn(m)
+        // Magma Pool: tower hits (and their bounces) on enemies standing in the lava deal x Damage, and x1.5 more with Magma Pool+.
+        if (source == HitSource.TOWER || source == HitSource.BOUNCE) d *= magmaAmplify(m)
         val truePct = if (source == HitSource.TOWER || source == HitSource.BOUNCE) stats.trueDamage.coerceIn(0.0, 1.0) else 0.0
         val bypass = d * truePct
         var rest = d - bypass
@@ -1107,6 +1109,13 @@ class GameEngine(
         val src = if (m.isBoss) EmberSource.BOSSES else EmberSource.KILLS
         var lootEmber = earnEmber(m.bounty, src)
         var lootCash = earnCash(m.cash)
+        // Magma Pool: while the lava is on the field, mob kills pay Ember x Ember Multiplier (x1.0 .. x4.0) and +25% Tribute.
+        if (swampTimer > 0f && has(Ultimate.POISON_SWAMP)) {
+            val emberBonus = lootEmber * (uv(Ultimate.POISON_SWAMP, 3).coerceAtLeast(1.0) - 1.0)
+            if (emberBonus > 0.0 && emberBonus.isFinite()) { runEmber += emberBonus; runStats.emberEarned += emberBonus; lootEmber += emberBonus }
+            val cashBonus = lootCash * (Ultimates.MAGMA_TRIBUTE_BONUS - 1.0)
+            if (cashBonus > 0.0 && cashBonus.isFinite()) { cash += cashBonus; runStats.cashEarned += cashBonus; lootCash += cashBonus }
+        }
         // Requisition: while active, every mob death pays extra cash so the death pays x Cash Siphon in total.
         if (requisitionTimer > 0f) {
             val siphon = uv(Ultimate.REQUISITION, 0).coerceAtLeast(1.0)
@@ -1224,7 +1233,8 @@ class GameEngine(
     /** Cooldown of a cooldown-based UW (null for the always-on Watchfire and per-hit Firechain). */
     fun cooldownOf(u: Ultimate): Float? = when (u) {
         Ultimate.GOLDEN_TOWER, Ultimate.BLACK_HOLE, Ultimate.DEATH_WAVE, Ultimate.CHRONO_FIELD,
-        Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES, Ultimate.POISON_SWAMP -> uv(u, 2).toFloat()
+        Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES -> uv(u, 2).toFloat()
+        Ultimate.POISON_SWAMP -> ultimates.magmaCooldown.toFloat()   // Mithril Cooldown minus Magma Pool Cooldown Research (min 10 s)
         Ultimate.REQUISITION, Ultimate.HIVE -> Ultimates.effectiveCooldown(save, u).toFloat()
         Ultimate.LIGHTHOUSE, Ultimate.CHAIN_LIGHTNING -> null
     }
@@ -1266,16 +1276,38 @@ class GameEngine(
 
     fun goldenMult() = if (goldenTimer > 0f) uv(Ultimate.GOLDEN_TOWER, 0) else 1.0
 
-    private fun inChrono(m: Mob) = chronoTimer > 0f && hypot(m.x - towerX, m.y - towerY) < CHRONO_RADIUS
-    private fun inSwamp(m: Mob) = swampTimer > 0f && hypot(m.x - swampX, m.y - swampY) < SWAMP_RADIUS + m.radius
-    /** Ashfall slow and Magma Pool+ slow multiply mob speed. */
+    /**
+     * Top edge (world y) of a band covering [coverage] of the field, measured upward from the tower line
+     * (the field runs from y = 0 at the top to the tower line at towerY). Coverage 1 reaches the top edge.
+     */
+    fun bandTop(coverage: Double): Float = (towerY * (1.0 - coverage.coerceIn(0.0, 1.0))).toFloat()
+    /** Ashfall coverage of the field: Coverage stat (20% .. 60%) plus Ashfall Coverage Research, up to 85%. */
+    val ashfallCoverage: Double get() = ultimates.ashfallCoverage.coerceIn(0.0, Ultimates.ASHFALL_MAX_COVERAGE)
+    /** Magma Pool lava coverage of the field: 35% at Damage L0 rising evenly to 85% at Damage L30. */
+    val magmaCoverage: Double get() = Ultimates.magmaCoverage(ultimates.magmaDamageLevel)
+    val ashfallBandTop: Float get() = bandTop(ashfallCoverage)
+    val magmaBandTop: Float get() = bandTop(magmaCoverage)
+    private fun inBand(m: Mob, top: Float) = m.y + m.radius >= top && m.y - m.radius <= towerY + TOWER_RADIUS * 4f
+
+    private fun inChrono(m: Mob) = chronoTimer > 0f && inBand(m, ashfallBandTop)
+    private fun inSwamp(m: Mob) = swampTimer > 0f && inBand(m, magmaBandTop)
+    /** Test / view hook: is [m] inside the active Ashfall band? */
+    fun inAshfall(m: Mob) = inChrono(m)
+    /** Test / view hook: is [m] inside the active Magma Pool lava? */
+    fun inMagmaPool(m: Mob) = inSwamp(m)
+    /** Magma Pool damage multiplier on tower hits inside the lava (x1 outside it or while inactive); Magma Pool+ adds x1.5. */
+    fun magmaAmplify(m: Mob): Double {
+        if (!inSwamp(m)) return 1.0
+        val mult = uv(Ultimate.POISON_SWAMP, 0).coerceAtLeast(1.0)
+        return if (ultimates.plus(Ultimate.POISON_SWAMP)) mult * 1.5 else mult
+    }
+    /** Ashfall slows enemies inside its covered band. */
     fun slowFactor(m: Mob): Float {
         var f = 1f
         if (inChrono(m)) f *= (1 - uv(Ultimate.CHRONO_FIELD, 1)).toFloat()
-        if (inSwamp(m) && ultimates.plus(Ultimate.POISON_SWAMP)) f *= 0.7f
         return f
     }
-    /** Ashfall+: enemies in the field take +50% damage. */
+    /** Ashfall+: enemies in the covered band take +50% damage. */
     private fun chronoVulnerability(m: Mob) = if (inChrono(m) && ultimates.plus(Ultimate.CHRONO_FIELD)) 1.5 else 1.0
 
     // ---- Watchfire: sweeping cones from the tower (1–4 lights; overlapping stacks multiplicatively)
@@ -1327,7 +1359,7 @@ class GameEngine(
         repeat(uv(Ultimate.CHAIN_LIGHTNING, 1).toInt()) {
             val next = mobs.filter { it.alive && it !in hitSet && hypot(it.x - px, it.y - py) < CHAIN_RANGE }
                 .minByOrNull { hypot(it.x - px, it.y - py) } ?: return
-            addFx(Fx(FxKind.CHAIN, px, py, next.x, next.y, 0.25f))
+            addFx(Fx(FxKind.FIRECHAIN, px, py, next.x, next.y, 0.32f))
             hitSet += next; px = next.x; py = next.y
             hit(next, dmg, HitSource.OTHER, DamageKind.CHAIN_LIGHTNING)
         }
@@ -1410,14 +1442,9 @@ class GameEngine(
             if (--mine.charges <= 0) mine.alive = false
         }
         uwMines.removeAll { !it.alive }
-        // Magma Pool
+        // Magma Pool: no passive ticks any more; the lava amplifies tower hits on enemies inside it (see hit()).
         if (swampTimer > 0) {
-            swampTimer -= dt; swampTick -= dt
-            if (swampTick <= 0f) {
-                swampTick += Ultimate.TICK_SECONDS
-                val dmg = effectiveDamage * uv(Ultimate.POISON_SWAMP, 0)
-                for (m in mobs.toList()) if (m.alive && inSwamp(m)) hit(m, dmg, HitSource.OTHER, DamageKind.POISON_SWAMP)
-            }
+            swampTimer -= dt
         }
     }
 
@@ -1511,8 +1538,7 @@ class GameEngine(
             Ultimate.CHRONO_FIELD -> chronoTimer = uv(uw, 0).toFloat()
             Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES -> return false
             Ultimate.POISON_SWAMP -> {
-                front ?: return false
-                swampX = front.x; swampY = front.y; swampTimer = uv(uw, 1).toFloat(); swampTick = 0f
+                swampTimer = uv(uw, 1).toFloat(); swampTick = 0f
             }
             Ultimate.LIGHTHOUSE, Ultimate.CHAIN_LIGHTNING -> return false
             Ultimate.REQUISITION -> {

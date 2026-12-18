@@ -60,6 +60,8 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     fun ultimateLineOwner(p: ResearchProject): Ultimate? = when (p) {
         ResearchProject.REQUISITION_DURATION, ResearchProject.REQUISITION_COOLDOWN -> Ultimate.REQUISITION
         ResearchProject.HIVE_DURATION, ResearchProject.HIVE_COOLDOWN -> Ultimate.HIVE
+        ResearchProject.MAGMA_COOLDOWN -> Ultimate.POISON_SWAMP
+        ResearchProject.ASHFALL_COVERAGE -> Ultimate.CHRONO_FIELD
         else -> null
     }
 

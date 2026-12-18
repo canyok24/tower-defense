@@ -324,14 +324,16 @@ class ProgressionUiTest {
         a.v("progressionClose").performClick()
 
         a.v("nav:ULTIMATES").performClick()
-        assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("•") || t.contains("Mithril") || t.contains("Need") })
+        // 1.3.68: locked Ultimate unlock buttons show their Mithril price; nothing else shows a cost.
+        assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("•") || t.contains("Need") })
+        assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("Mithril") && !Regex("""[\d.,]+[KMBT]? Mithril""").matches(t) })
         for (u in com.toasteralley.emberwatch.core.Ultimate.active) {
-            val row = a.v("${u.label} (locked)")
+            val row = a.v(u.label)
             assertTrue(u.label, row.buttons().single().isEnabled)
             row.performClick()
         }
         for (u in com.toasteralley.emberwatch.core.Ultimate.active) {
-            for (i in 0 until 3) {
+            for (i in u.stats.indices) {
                 if (u == com.toasteralley.emberwatch.core.Ultimate.LIGHTHOUSE && i == 2) {
                     val row = a.v("Lights  1/4")
                     assertTrue("Lights", row.buttons().single().isEnabled)

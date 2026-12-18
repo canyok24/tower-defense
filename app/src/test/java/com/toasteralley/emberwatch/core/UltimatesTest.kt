@@ -20,22 +20,22 @@ class UltimatesTest {
             listOf("Ember Boost", "Ember Vortex", "Inferno Ring", "Watchfire", "Ashfall", "Firechain", "Magma Pool", "Requisition", "Hive"),
             Ultimate.active.map { it.label },
         )
-        for (u in Ultimate.active) assertEquals(u.name, 3, u.stats.size)
+        for (u in Ultimate.active) assertEquals(u.name, if (u == Ultimate.POISON_SWAMP || u == Ultimate.CHRONO_FIELD) 4 else 3, u.stats.size)
         assertFalse(Ultimate.active.any { it.label.contains("Spotlight", ignoreCase = true) })
         assertEquals("", Ultimate.SMART_MISSILES.label)
         assertEquals("", Ultimate.INNER_LAND_MINES.label)
     }
 
-    @Test fun unlockCostsSum10305AndEscalateBySlotOrder() {
+    @Test fun unlockCostsSum39874AndEscalateBySlotOrder() {
         val c = Ultimate.UNLOCK_COSTS
-        assertEquals(listOf(5L, 50, 150, 300, 600, 1000, 1700, 2500, 4000), c.toList())
-        assertEquals(10305L, c.sum())
+        assertEquals(listOf(500L, 1000, 1950, 3100, 4400, 5650, 6850, 7750, 8674), c.toList())
+        assertEquals(39874L, c.sum())
         for (i in 1 until c.size) assertTrue(c[i] > c[i - 1])
         for (first in Ultimate.active) {
-            val s = SaveData().apply { mithril = 5 }
+            val s = SaveData().apply { mithril = 500 }
             assertTrue(Ultimates.unlock(s, first)); assertEquals(0L, s.mithril)
         }
-        val s = SaveData().apply { mithril = 10305 }
+        val s = SaveData().apply { mithril = 39874 }
         for ((i, u) in Ultimate.active.reversed().withIndex()) {
             assertEquals(c[i], Ultimates.nextUnlockCost(s))
             assertTrue(Ultimates.unlock(s, u))
@@ -47,7 +47,7 @@ class UltimatesTest {
     }
 
     @Test fun cannotUnlockWithoutStones() {
-        val s = SaveData().apply { mithril = 4 }
+        val s = SaveData().apply { mithril = 499 }
         assertFalse(Ultimates.unlock(s, Ultimate.GOLDEN_TOWER)); assertEquals(4L, s.mithril)
     }
 
@@ -85,7 +85,7 @@ class UltimatesTest {
         }
         check(Ultimate.DEATH_WAVE, 0, 3.0, 12_000.0)
         check(Ultimate.CHAIN_LIGHTNING, 0, 4.0, 6_000.0)
-        check(Ultimate.POISON_SWAMP, 0, 8.0, 8_000.0)
+        check(Ultimate.POISON_SWAMP, 0, 9.70, 8_364.77)
         check(Ultimate.LIGHTHOUSE, 0, 1.5, 5.0)
         check(Ultimate.LIGHTHOUSE, 1, 30.0, 120.0)
         check(Ultimate.LIGHTHOUSE, 2, 1.0, 4.0)

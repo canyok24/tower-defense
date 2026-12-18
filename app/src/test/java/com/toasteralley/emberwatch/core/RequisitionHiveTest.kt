@@ -291,8 +291,8 @@ class RequisitionHiveTest {
         assertEquals(2, Ultimates.plusCount(s))
         assertFalse(Ultimates.isUnlocked(s, Ultimate.REQUISITION))
         assertFalse(Ultimates.isUnlocked(s, Ultimate.HIVE))
-        // All seven owned: the 8th unlock is the next slot (2,500), and Plus waits for all nine.
-        assertEquals(2500L, Ultimates.nextUnlockCost(s))
+        // All seven owned: the 8th unlock is the next slot (7,750 on the 1.3.68 ladder), and Plus waits for all nine.
+        assertEquals(7750L, Ultimates.nextUnlockCost(s))
         assertFalse(Ultimates.plusAvailable(s))
         assertTrue(Ultimates.hasPlus(s, Ultimate.GOLDEN_TOWER))
         val round = SaveStore.fromJson(SaveStore.toJson(s))

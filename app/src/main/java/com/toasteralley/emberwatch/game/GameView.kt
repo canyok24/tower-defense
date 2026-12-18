@@ -532,6 +532,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             when (f.kind) {
                 FxKind.BEAM -> drawEmberOrb(c, f, a)
                 FxKind.CHAIN -> { stroke.color = Palette.LINE; stroke.alpha = (255 * a).toInt(); c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke) }
+                FxKind.FIRECHAIN -> drawFirechainLink(c, f, a)
                 FxKind.NOVA -> { stroke.color = Palette.EMBER; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1 - a * 0.7f), stroke) }
                 FxKind.POP -> { stroke.color = f.color; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (2 - a), stroke) }
                 FxKind.SIPHON -> {
@@ -716,24 +717,103 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         Ultimate.REQUISITION -> "Req"; Ultimate.HIVE -> "Hive"
     }
 
+    /**
+     * Magma Pool: a clean molten lava blanket across the full width, from the tower line up over [GameEngine.magmaCoverage]
+     * of the field. Dark molten red-orange base with a few slowly drifting glowing veins and bubbles.
+     */
+    private fun drawMagmaBlanket(c: Canvas, e: GameEngine) {
+        val top = sy(e.magmaBandTop)
+        val bottom = sy(e.towerY)
+        if (bottom <= top) return
+        fill.color = Palette.LAVA_DEEP; fill.alpha = 70
+        c.drawRect(0f, top, w, bottom, fill)
+        fill.color = Palette.LAVA; fill.alpha = 28
+        c.drawRect(0f, top, w, bottom, fill)
+        val hgt = bottom - top
+        val t = e.time
+        // A few glowing lava veins drifting slowly sideways.
+        stroke.color = Palette.EMBER; stroke.strokeWidth = 2f * density
+        for (k in 0 until 4) {
+            val y = top + hgt * (0.18f + 0.21f * k) + sin(t * 0.6f + k) * 3f * density
+            val drift = ((t * 12f * density + k * 97f * density) % (w + 160f * density)) - 80f * density
+            stroke.alpha = 70 + (30 * (0.5f + 0.5f * sin(t * 1.3f + k * 1.7f))).toInt()
+            c.drawLine(drift - 60f * density, y, drift + 50f * density, y + sin(t + k) * 4f * density, stroke)
+        }
+        // Subtle bubbles pulsing in place.
+        stroke.strokeWidth = 1.5f * density
+        for (k in 0 until 5) {
+            val bx = w * (0.12f + 0.19f * k)
+            val by = top + hgt * (0.3f + 0.12f * ((k * 3) % 5))
+            val pulse = 0.5f + 0.5f * sin(t * 2.1f + k * 1.3f)
+            stroke.color = Palette.EMBER; stroke.alpha = (40 + 50 * pulse).toInt()
+            c.drawCircle(bx, by, (2.5f + 2f * pulse) * density, stroke)
+        }
+        // Glowing top edge of the lava.
+        stroke.color = Palette.EMBER; stroke.alpha = 150; stroke.strokeWidth = 2f * density
+        c.drawLine(0f, top, w, top, stroke)
+        stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
+    }
+
+    /**
+     * Ashfall: an ultra-simple ash-wind blanket over the covered band (from the tower line up over
+     * [GameEngine.ashfallCoverage] of the field): a faint warm tint, a soft top edge, and a few subtle drifting wind streaks.
+     */
+    private fun drawAshfallBlanket(c: Canvas, e: GameEngine) {
+        val top = sy(e.ashfallBandTop)
+        val bottom = sy(e.towerY)
+        if (bottom <= top) return
+        fill.color = Palette.TEXT; fill.alpha = 18
+        c.drawRect(0f, top, w, bottom, fill)
+        fill.alpha = 255
+        stroke.color = Palette.TEXT; stroke.alpha = 60; stroke.strokeWidth = 1.5f * density
+        c.drawLine(0f, top, w, top, stroke)
+        val hgt = bottom - top
+        val t = e.time
+        stroke.color = Palette.TEXT_SOFT; stroke.strokeWidth = 1.5f * density
+        for (k in 0 until 5) {
+            val y = top + hgt * (0.15f + 0.17f * k)
+            val len = (46f + 14f * (k % 3)) * density
+            val span = w + len * 2
+            val x = ((t * (28f + 6f * (k % 2)) * density + k * 173f * density) % span) - len
+            stroke.alpha = 55 + 25 * (k % 2)
+            c.drawLine(x, y, x + len, y + 2f * density, stroke)
+        }
+        stroke.strokeWidth = 2f * density; stroke.alpha = 255
+    }
+
+    /** Firechain link: a fiery jagged arc from one chained enemy to the next, ember-orange outer stroke with a warm cream core. */
+    private fun drawFirechainLink(c: Canvas, f: Fx, a: Float) {
+        val x1 = sx(f.x); val y1 = sy(f.y); val x2 = sx(f.x2); val y2 = sy(f.y2)
+        val dx = x2 - x1; val dy = y2 - y1
+        val len = hypot(dx, dy).coerceAtLeast(1f)
+        val nx = -dy / len; val ny = dx / len
+        val segs = 6
+        val jag = (7f * density).coerceAtMost(len * 0.18f)
+        val seed = (f.x * 131f + f.y * 57f + f.x2 * 17f)
+        firechainPath.rewind()
+        firechainPath.moveTo(x1, y1)
+        for (k in 1 until segs) {
+            val fr = k.toFloat() / segs
+            val side = if (k % 2 == 0) 1f else -1f
+            val amp = jag * side * (0.65f + 0.35f * sin(seed + k * 2.3f + (1f - a) * 9f))
+            firechainPath.lineTo(x1 + dx * fr + nx * amp, y1 + dy * fr + ny * amp)
+        }
+        firechainPath.lineTo(x2, y2)
+        val fade = (a * 1.6f).coerceAtMost(1f)
+        stroke.strokeJoin = Paint.Join.ROUND
+        stroke.color = Palette.EMBER; stroke.alpha = (235 * fade).toInt(); stroke.strokeWidth = 5f * density
+        c.drawPath(firechainPath, stroke)
+        stroke.color = Palette.TEXT; stroke.alpha = (255 * fade).toInt(); stroke.strokeWidth = 2f * density
+        c.drawPath(firechainPath, stroke)
+        stroke.strokeWidth = 2f * density; stroke.alpha = 255
+    }
+    private val firechainPath = android.graphics.Path()
+
     /** Field-level UW effects drawn under the mobs: Ashfall, Magma Pool, Ember Vortex, Watchfire cones. */
     private fun drawUltimatesUnder(c: Canvas) {
         val e = engine
-        if (e.chronoTimer > 0f) {
-            fill.color = Palette.LINE; fill.alpha = 26
-            c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.CHRONO_RADIUS * scale, fill)
-            stroke.color = Palette.LINE; stroke.alpha = 90
-            c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.CHRONO_RADIUS * scale, stroke)
-        }
-        if (e.swampTimer > 0f) {
-            fill.color = Palette.LAVA_DEEP; fill.alpha = 110
-            c.drawCircle(sx(e.swampX), sy(e.swampY), GameEngine.SWAMP_RADIUS * scale, fill)
-            fill.color = Palette.LAVA; fill.alpha = 90
-            c.drawCircle(sx(e.swampX), sy(e.swampY), GameEngine.SWAMP_RADIUS * scale * 0.62f, fill)
-            stroke.color = Palette.LAVA; stroke.alpha = 180; stroke.strokeWidth = 2f * density
-            c.drawCircle(sx(e.swampX), sy(e.swampY), GameEngine.SWAMP_RADIUS * scale, stroke)
-            stroke.strokeWidth = 2f * density; stroke.alpha = 255
-        }
+        if (e.swampTimer > 0f) drawMagmaBlanket(c, e)
+        if (e.chronoTimer > 0f) drawAshfallBlanket(c, e)
         val n = e.watchfireLights
         if (n > 0) {
             val ang = e.watchfireAngleDeg.toFloat()

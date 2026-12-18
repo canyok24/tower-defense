@@ -148,7 +148,7 @@ class PopupRulesTest {
 
         a.v("nav:ULTIMATES").performClick(); idle()
         val u = Ultimate.active.first()
-        val cards = a.window.decorView.all().filter { it.tag == "${u.label} (locked)" }
+        val cards = a.window.decorView.all().filter { it.tag == u.label }
         assertTrue("locked ultimate row", cards.isNotEmpty())
         cards.first().performClick(); idle()
         a.assertNoUpgradePopup("Ultimates unlock")

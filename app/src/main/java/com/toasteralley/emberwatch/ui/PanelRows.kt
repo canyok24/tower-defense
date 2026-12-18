@@ -116,7 +116,11 @@ object WorkshopRows {
     }
 }
 
-/** ULTIMATES: nine Mithril Ultimate Weapons, three stats each (bulk-buyable), then Ultimate Weapon Plus. */
+/**
+ * ULTIMATES: nine Mithril Ultimate Weapons, three stats each (four for Magma Pool and Ashfall; bulk-buyable), then
+ * Ultimate Weapon Plus. A locked Ultimate shows its name only inside its unlock tile (no heading above it, no "(locked)").
+ * An unlocked Ultimate keeps its heading above its stat tiles.
+ */
 object UltimatesRows {
     fun build(out: RowSink) {
         val app = EmberwatchApp.instance
@@ -124,16 +128,17 @@ object UltimatesRows {
         val tier = save.bulkTier(BulkPanel.ULTIMATES)
         val next = Ultimates.nextUnlockCost(save)
         for (u in Ultimate.active) {
-            out.section(u.label.uppercase())
             if (!Ultimates.isUnlocked(save, u)) {
                 val cost = next ?: 0
                 val can = next != null && save.mithril >= cost
-                out.row("${u.label} (locked)", "", levelLabel(0, 1), true, dim = !can) {
+                // Locked unlock tile: the button shows the Mithril unlock price (by slot order) instead of "Lv 0 / 1".
+                out.row(u.label, "", if (next != null) "${c(cost.toDouble())} Mithril" else levelLabel(0, 1), true, dim = !can) {
                     if (!can) notEnough("Mithril") else Ultimates.unlock(save, u)
                 }
                 continue
             }
-            for (i in 0 until 3) {
+            out.section(u.label.uppercase())
+            for (i in u.stats.indices) {
                 val st = u.stat(i)
                 val lightsRow = u == Ultimate.LIGHTHOUSE && i == 2
                 fun spec(): RowSpec {
@@ -159,7 +164,9 @@ object UltimatesRows {
         for (u in Ultimate.active) {
             val has = Ultimates.hasPlus(save, u)
             val can = !has && pc != null && save.mithril >= pc
-            out.row(u.plusLabel, if (has) "On" else "Off", levelLabel(if (has) 1 else 0, 1), !has, dim = !can) {
+            // Not-yet-owned Plus: the button shows the Mithril Plus price instead of "Lv 0 / 1"; owned Plus stays MAX.
+            val plusAction = if (has) levelLabel(1, 1) else if (pc != null) "${c(pc.toDouble())} Mithril" else levelLabel(0, 1)
+            out.row(u.plusLabel, if (has) "On" else "Off", plusAction, !has, dim = !can) {
                 if (!can) notEnough("Mithril") else Ultimates.buyPlus(save, u)
             }
         }

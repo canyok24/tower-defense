@@ -22,8 +22,11 @@ data class UwStat(
     val unit: String = "",
     val costBase: Double = 10.0,
     val costGrowth: Double = 1.16,
+    /** Optional explicit per-level table (index = level, size maxLevel + 1); overrides the linear / geometric curve. */
+    val table: DoubleArray? = null,
 ) {
     fun value(level: Int): Double {
+        table?.let { return it[level.coerceIn(0, maxLevel)] }
         val t = level.coerceIn(0, maxLevel).toDouble() / maxLevel
         return if (geometric) from * (to / from).pow(t) else from + (to - from) * t
     }
@@ -42,7 +45,18 @@ data class UwStat(
 }
 
 /**
- * The playable Ultimate Weapons (Mithril). Index 0..2 of [stats] are the three upgradable stats.
+ * Magma Pool Damage multiplier, L0..L30 (custom three-phase curve, strictly rising):
+ * L0-L4 strong early hook (9.70, 18.40, 31.20, 49.50, 74.80), L5-L22 steady climb to exactly 780.00 at L22,
+ * L23-L30 exponential endgame rocket to exactly 8,364.77 at L30.
+ */
+internal val MAGMA_DAMAGE = doubleArrayOf(
+    9.7, 18.4, 31.2, 49.5, 74.8, 85.21, 97.06, 110.56, 125.94, 143.46, 163.42, 186.15, 212.05, 241.55, 275.15, 313.42,
+    357.02, 406.69, 463.27, 527.71, 601.12, 684.74, 780.0, 1049.28, 1411.51, 1898.8, 2554.31, 3436.13, 4622.36, 6218.12, 8364.77,
+)
+
+/**
+ * The playable Ultimate Weapons (Mithril). Indices of [stats] are the upgradable stats: three for most weapons,
+ * four for Magma Pool (Ember Multiplier) and Ashfall (Coverage). Old saves without a 4th-stat entry read it as level 0.
  * Two earlier UWs are retired: their enum/save keys remain for migration and refunds.
  * Damage multipliers are x tower damage (Enhancement already multiplies tower damage, so it multiplies UW damage too).
  */
@@ -67,11 +81,12 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
             UwStat("Angle", 33, 30.0, 120.0, unit = "deg", costBase = 8.0, costGrowth = 1.16),
             UwStat("Lights", 3, 1.0, 4.0, costBase = 100.0, costGrowth = 2.5)),
         "${UltimateNames.LIGHTHOUSE}+", "Each light's cone is 30° wider"),
-    CHRONO_FIELD("Ashfall", "Slow field around the tower (radius 0.6)",
+    CHRONO_FIELD("Ashfall", "An ash-wind blanket drifts down over the field from the tower line, slowing every enemy inside the covered band (Coverage: 20% of the field at L0, 60% at L20, up to 85% with Ashfall Coverage Research)",
         listOf(UwStat("Duration", 15, 5.0, 20.0, unit = "s", costBase = 8.0, costGrowth = 1.2),
             UwStat("Slow", 25, 0.20, 0.70, unit = "%", costBase = 10.0),
-            UwStat("Cooldown", 24, 180.0, 60.0, unit = "s", costBase = 10.0)),
-        "Ashfall+", "Enemies inside the field take +50% damage"),
+            UwStat("Cooldown", 24, 180.0, 60.0, unit = "s", costBase = 10.0),
+            UwStat("Coverage", 20, 0.20, 0.60, unit = "%", costBase = 10.0, costGrowth = 1.18)),
+        "Ashfall+", "Enemies inside the covered band take +50% damage"),
     CHAIN_LIGHTNING("Firechain", "Tower hits have a chance to arc lightning through nearby enemies",
         listOf(UwStat("Damage", 40, 4.0, 6_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Quantity", 6, 2.0, 8.0, costBase = 40.0, costGrowth = 1.6),
@@ -87,11 +102,12 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
             UwStat("Quantity", 6, 3.0, 9.0, costBase = 30.0, costGrowth = 1.5),
             UwStat("Cooldown", 30, 40.0, 10.0, unit = "s", costBase = 10.0)),
         "", ""),
-    POISON_SWAMP("Magma Pool", "A pool of lava on the front line that burns enemies (ticks every 0.5 s, radius 0.18)",
-        listOf(UwStat("Damage", 40, 8.0, 8_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
+    POISON_SWAMP("Magma Pool", "A molten lava blanket spreads up the field from the tower line (35% of the field at Damage L0, up to 85% at L30). Tower hits on enemies inside the lava deal multiplied damage (Damage x9.70 at L0 to x8,364.77 at L30). While the lava is on the field, mob kills pay +25% Tribute and Ember x the Ember Multiplier (x1.0 to x4.0)",
+        listOf(UwStat("Damage", 30, 9.70, 8_364.77, unit = "x", costBase = 10.0, costGrowth = 1.17, table = MAGMA_DAMAGE),
             UwStat("Duration", 15, 5.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
-            UwStat("Cooldown", 20, 120.0, 40.0, unit = "s", costBase = 10.0, costGrowth = 1.2)),
-        "Magma Pool+", "Enemies in the lava are also slowed by 30%"),
+            UwStat("Cooldown", 20, 120.0, 40.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
+            UwStat("Ember Multiplier", 30, 1.0, 4.0, unit = "x", costBase = 10.0)),
+        "Magma Pool+", "Enemies inside the lava take +50% burn damage from tower hits"),
     REQUISITION("Requisition", "While active, siphons bonus cash from every mob death (cash x Cash Siphon)",
         listOf(UwStat("Cash Siphon", 30, 1.5, 12.0, unit = "x", costBase = 10.0),
             UwStat("Duration", 30, 30.0, 60.0, unit = "s", costBase = 8.0, costGrowth = 1.2),
@@ -111,8 +127,8 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
     companion object {
         /** Playable Ultimate Weapons, in enum order. Retired keys are omitted. */
         val active: List<Ultimate> = entries.filter { !it.isRetired }
-        /** Unlock cost by SLOT ORDER (the nth UW you unlock costs UNLOCK_COSTS[n-1]); sums to 10,305 for all nine. */
-        val UNLOCK_COSTS = longArrayOf(5, 50, 150, 300, 600, 1000, 1700, 2500, 4000)
+        /** Unlock cost by SLOT ORDER (the nth UW you unlock costs UNLOCK_COSTS[n-1]); sums to 39,874 for all nine (1.3.68 ladder). */
+        val UNLOCK_COSTS = longArrayOf(500, 1000, 1950, 3100, 4400, 5650, 6850, 7750, 8674)
         /** Ultimate Weapon Plus cost by how many Plus abilities you already own (any order). */
         val PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 4000)
         const val TICK_SECONDS = 0.5f
@@ -145,7 +161,8 @@ object Ultimates {
     fun lights(save: SaveData): Int =
         if (!isUnlocked(save, Ultimate.LIGHTHOUSE)) 0 else Ultimate.lightCount(level(save, Ultimate.LIGHTHOUSE, 2))
 
-    fun level(save: SaveData, u: Ultimate, stat: Int) = save.uwStats["${u.name}.$stat"] ?: 0
+    /** Saved level of stat [stat] (0 when the save has no entry, e.g. a 4th stat added later), clamped to its cap. */
+    fun level(save: SaveData, u: Ultimate, stat: Int) = (save.uwStats["${u.name}.$stat"] ?: 0).coerceIn(0, u.stat(stat).maxLevel)
     fun value(save: SaveData, u: Ultimate, stat: Int) = u.stat(stat).value(level(save, u, stat))
 
     fun canUpgrade(save: SaveData, u: Ultimate, stat: Int): Boolean {
@@ -208,6 +225,42 @@ object Ultimates {
 
     fun isLongHaul(u: Ultimate) = u == Ultimate.REQUISITION || u == Ultimate.HIVE
 
+    // ------------------------------------------------ Magma Pool / Ashfall Research Bay lines
+    /** Magma Pool Cooldown Research: 15 levels, -2 s each (-30 s at 15), so a maxed 40 s Mithril Cooldown becomes 10 s. */
+    const val MAGMA_COOLDOWN_RESEARCH_PER_LEVEL = 2.0
+    const val MAGMA_MIN_COOLDOWN = 10.0
+    /** While Magma Pool is on the field, mob kills pay +25% Tribute (cash). */
+    const val MAGMA_TRIBUTE_BONUS = 1.25
+    /** Magma Pool lava coverage: 35% of the field at Damage L0, rising evenly to 85% at Damage L30. */
+    const val MAGMA_COVERAGE_MIN = 0.35
+    const val MAGMA_COVERAGE_MAX = 0.85
+    /** Ashfall Coverage Research: 10 levels, +2.5% of the field each (+25% at 10), so a maxed 60% Coverage becomes 85%. */
+    const val ASHFALL_COVERAGE_RESEARCH_PER_LEVEL = 0.025
+    const val ASHFALL_MAX_COVERAGE = 0.85
+
+    /** Seconds between Magma Pool activations: the Mithril Cooldown minus Magma Pool Cooldown Research, never below 10 s. */
+    fun magmaCooldown(save: SaveData): Double {
+        val p = ResearchProject.MAGMA_COOLDOWN
+        val cut = MAGMA_COOLDOWN_RESEARCH_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
+        return (value(save, Ultimate.POISON_SWAMP, 2) - cut).coerceAtLeast(MAGMA_MIN_COOLDOWN)
+    }
+
+    /** Ember multiplier on mob kills while Magma Pool is on the field: x1.0 at L0, +0.1x per level, x4.0 at L30. */
+    fun magmaEmberMultiplier(save: SaveData): Double = value(save, Ultimate.POISON_SWAMP, 3)
+
+    /** Fraction of the field covered by Magma Pool's lava at Damage stat level [damageLevel]. */
+    fun magmaCoverage(damageLevel: Int): Double {
+        val max = Ultimate.POISON_SWAMP.stat(0).maxLevel
+        return MAGMA_COVERAGE_MIN + (MAGMA_COVERAGE_MAX - MAGMA_COVERAGE_MIN) * damageLevel.coerceIn(0, max) / max
+    }
+
+    /** Fraction of the field covered by Ashfall: the Coverage stat (20% at L0 .. 60% at L20) plus Ashfall Coverage Research, capped at 85%. */
+    fun ashfallCoverage(save: SaveData): Double {
+        val p = ResearchProject.ASHFALL_COVERAGE
+        val bonus = ASHFALL_COVERAGE_RESEARCH_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
+        return (value(save, Ultimate.CHRONO_FIELD, 3) + bonus).coerceIn(0.0, ASHFALL_MAX_COVERAGE)
+    }
+
     private fun durationResearch(u: Ultimate) = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_DURATION else ResearchProject.HIVE_DURATION
     private fun cooldownResearch(u: Ultimate) = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_COOLDOWN else ResearchProject.HIVE_COOLDOWN
 
@@ -236,6 +289,12 @@ data class UltimateLoadout(
     val unlocked: Set<Ultimate>,
     val values: Map<Ultimate, DoubleArray>,
     val plus: Set<Ultimate>,
+    /** Magma Pool cooldown in seconds after Magma Pool Cooldown Research (defaults to the Mithril Cooldown). */
+    val magmaCooldown: Double = values[Ultimate.POISON_SWAMP]?.getOrNull(2) ?: Ultimate.POISON_SWAMP.stat(2).value(0),
+    /** Ashfall covered fraction of the field including Ashfall Coverage Research (defaults to the Coverage stat). */
+    val ashfallCoverage: Double = values[Ultimate.CHRONO_FIELD]?.getOrNull(3) ?: Ultimate.CHRONO_FIELD.stat(3).value(0),
+    /** Magma Pool Damage stat level, which sets the lava coverage (35% at L0 .. 85% at L30). */
+    val magmaDamageLevel: Int = 0,
 ) {
     fun has(u: Ultimate) = u in unlocked
     fun v(u: Ultimate, i: Int) = values[u]?.get(i) ?: u.stat(i).value(0)
@@ -245,13 +304,16 @@ data class UltimateLoadout(
         val NONE = UltimateLoadout(emptySet(), emptyMap(), emptySet())
         fun from(save: SaveData) = UltimateLoadout(
             Ultimate.active.filter { Ultimates.isUnlocked(save, it) }.toSet(),
-            Ultimate.active.associateWith { u -> DoubleArray(3) { Ultimates.value(save, u, it) } },
+            Ultimate.active.associateWith { u -> DoubleArray(u.stats.size) { Ultimates.value(save, u, it) } },
             Ultimate.active.filter { Ultimates.hasPlus(save, it) }.toSet(),
+            magmaCooldown = Ultimates.magmaCooldown(save),
+            ashfallCoverage = Ultimates.ashfallCoverage(save),
+            magmaDamageLevel = Ultimates.level(save, Ultimate.POISON_SWAMP, 0),
         )
         /** Every playable UW unlocked at the given stat levels (tests / god-mode sims). */
         fun all(level: Int, plus: Boolean = false) = UltimateLoadout(
             Ultimate.active.toSet(),
-            Ultimate.active.associateWith { u -> DoubleArray(3) { u.stat(it).value(level) } },
+            Ultimate.active.associateWith { u -> DoubleArray(u.stats.size) { u.stat(it).value(level) } },
             if (plus) Ultimate.active.toSet() else emptySet(),
         )
     }
