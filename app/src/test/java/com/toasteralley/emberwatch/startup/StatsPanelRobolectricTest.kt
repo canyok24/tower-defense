@@ -37,11 +37,11 @@ class StatsPanelRobolectricTest {
     private fun texts(v: View): List<String> =
         if (v is TextView) listOf(v.text.toString()) else (v as? android.view.ViewGroup)?.let { vg -> (0 until vg.childCount).flatMap { texts(vg.getChildAt(it)) } } ?: emptyList()
 
-    /** Pause menu is how the user reaches the item, so pause first (back button) like a player would. */
+    /** 1.3.60: the pause menu no longer has a Stats button; pause first (back button), then open Stats the in-run way. */
     private fun openFromPauseMenu(g: GameActivity) {
         g.onBackPressedDispatcher.onBackPressed()
         assertTrue("pause menu shown", root(g).tagged("pausePanel").visibility == View.VISIBLE)
-        root(g).tagged("Stats").performClick()
+        g.openStats()
     }
 
     @Test(timeout = 60_000) fun liveOffPausesShowsSnapshotAndResumesOnClose() {

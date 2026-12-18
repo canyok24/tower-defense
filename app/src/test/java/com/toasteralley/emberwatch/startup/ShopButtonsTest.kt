@@ -226,17 +226,24 @@ class ShopButtonsTest {
         }
     }
 
-    @Test(timeout = 120_000) fun inGamePauseOverlayHasLevelButtonsOnEveryTab() {
+    @Test(timeout = 60_000) fun inGamePauseOverlayHasNoWorkshopTabs() {
+        // 1.3.60: the pause menu no longer opens Workshop / Ultimates / Emberforge tabs.
         save.ember = 0.0; save.bestWave = 0
         val g = game()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
-        for (t in NavTab.entries) {
-            g.v("nav:${t.name}").performClick()
-            g.checkTab(t.name, "in-game ${t.label} ember=0")
-            g.onBackPressedDispatcher.onBackPressed()
+        val panel = g.window.decorView.findViewWithTag<View>("pausePanel")
+        assertNotNull(panel)
+        assertEquals(View.VISIBLE, panel!!.visibility)
+        for (t in NavTab.entries) assertNull("no ${t.label} tab on pause", panel.findViewWithTag("nav:${t.name}"))
+        val buttons = mutableListOf<Button>()
+        fun walk(v: View) {
+            if (v is Button) buttons += v
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
+        walk(panel)
+        assertEquals(listOf("Resume", "Abandon Run"), buttons.map { it.text.toString() })
     }
 
     // ---------------------------------------------------------------- in-run (Cash) bar, 1.3.16

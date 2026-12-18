@@ -32,7 +32,7 @@ class EmberforgeRenameTest {
     }
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
 
-    @Test fun homeBarPanelAndPauseOverlayAllSayEmberforge() {
+    @Test fun homeBarAndPanelSayEmberforgeAndPauseOverlayHasNoOldName() {
         assertEquals("EMBERFORGE", NavTab.ENHANCEMENTS.label)
         assertTrue("short enough for its tab", NavTab.ENHANCEMENTS.label.length <= 10)
         assertEquals("ENHANCEMENTS", NavTab.ENHANCEMENTS.name)           // internal key unchanged
@@ -49,7 +49,8 @@ class EmberforgeRenameTest {
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
         val pt = texts(g.window.decorView)
-        assertTrue(pt.contains("EMBERFORGE")); assertTrue(pt.contains("Emberforge"))
+        // 1.3.60: the pause menu holds only Resume and Abandon Run, so no Emberforge entry remains there.
+        assertFalse("no Emberforge on the minimal pause menu", pt.any { it.contains("emberforge", ignoreCase = true) })
         assertFalse("no old name in the pause overlay: " + pt.filter { it.contains("nhancement", true) }, pt.any { it.contains("enhancement", ignoreCase = true) })
     }
 }

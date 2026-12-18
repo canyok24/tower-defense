@@ -139,7 +139,7 @@ class ResearchListTest {
         assertTrue(startable >= 1)
     }
 
-    @Test(timeout = 120_000) fun researchBayTabIsVisibleOnHomeAndPauseOverlay() {
+    @Test(timeout = 120_000) fun researchBayTabIsVisibleOnHomeAndGoneFromPauseOverlay() {
         val a = menu()
         val b = a.v("nav:RESEARCH")
         assertEquals(View.VISIBLE, b.visibility)
@@ -149,7 +149,8 @@ class ResearchListTest {
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
-        assertEquals(View.VISIBLE, g.v("nav:RESEARCH").visibility)
+        // 1.3.60: the pause menu no longer carries the bottom tab bar (only Resume and Abandon Run).
+        assertNull("pause overlay tab bar is gone", g.window.decorView.findViewWithTag("nav:RESEARCH"))
         assertNull("pause research button is gone", g.window.decorView.findViewWithTag("research"))
     }
 

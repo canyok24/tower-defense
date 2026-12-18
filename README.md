@@ -8,6 +8,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.62** (versionCode 66)
+
+- **Minimal in-game pause menu.** Pausing a run now shows only the **PAUSED** title and two buttons: **Resume** (continues the run) and **Abandon Run** (ends the run and leaves the game screen, same as before). The Stats, Workshop, Research Bay, Research, Ultimates, Gem Perks, Emberforge, Store and Settings buttons and the bottom progression tab bar are gone from the pause menu. The overlay uses a **translucent black scrim** (`#99000000`, ~60% opacity) so the live battlefield shows through, and the title + buttons sit **proportionally above center** via weighted spacers (top 0.32 / bottom 0.68) so every phone and tablet lands in the same relative spot. The in-run debug gesture (hold pause 2 s, then tap WAVE 5x) is unchanged. Built on 1.3.61.
+
 **1.3.61** (versionCode 65)
 
 - **New Assault upgrade: Firestorm Chance**, directly left of **Firestorm** on the same row. It sets the chance per shot to start a Firestorm burst: **+0.5% per level**, from 0.5% at L1 to **exactly 30% at the base cap L60**. Ember cost `150 x 1.20^L` and in-run Cash cost `70 x 1.22^L`, the same as Firestorm; gate wave 10. It reuses the save key of the old retired burst-chance line, so existing saves keep those levels (now worth +0.5% each).

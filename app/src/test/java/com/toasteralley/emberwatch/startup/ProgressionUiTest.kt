@@ -239,39 +239,28 @@ class ProgressionUiTest {
     // ---- during battle ----
     private fun game(): GameActivity = Robolectric.buildActivity(GameActivity::class.java).setup().get()
 
-    @Test(timeout = 60_000) fun inGamePauseOverlayHasTheSameSixTabsIncludingResearch() {
-        save.ember = 1e12; save.bestWave = 40
+    @Test(timeout = 60_000) fun inGamePauseOverlayHasOnlyResumeAndAbandonRun() {
+        // 1.3.60: pause menu is minimal — no bottom tab bar, no Workshop / Research / etc.
         val g = game()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        val decor = g.window.decorView
-        val dw = if (decor.width > 0) decor.width else g.resources.displayMetrics.widthPixels
-        val dh = if (decor.height > 0) decor.height else g.resources.displayMetrics.heightPixels
-        decor.measure(
-            View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(dh, View.MeasureSpec.EXACTLY),
-        )
-        decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
-        val bar = g.v("navBar") as LinearLayout
-        assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:RESEARCH"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
-        val loc = IntArray(2); bar.getLocationInWindow(loc)
-        assertEquals("pause bar starts at the left edge", 0, loc[0])
-        assertEquals("pause bar spans the window", decor.width, bar.width)
-        val p = g.panel()
-        for (t in NavTab.entries) {
-            g.v("nav:${t.name}").performClick()
-            assertEquals(View.VISIBLE, p.visibility); assertEquals(t.panel, p.current)
-            g.onBackPressedDispatcher.onBackPressed(); assertEquals(View.GONE, p.visibility)
+        val panel = g.window.decorView.findViewWithTag<View>("pausePanel")
+        assertNotNull(panel)
+        assertEquals(View.VISIBLE, panel!!.visibility)
+        assertNull("no bottom tab bar on the pause menu", panel.findViewWithTag("navBar"))
+        assertNull("no Research tab on the pause menu", panel.findViewWithTag("nav:RESEARCH"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "Emberforge", "Store", "Settings"))
+            assertNull("$gone removed from pause menu", panel.findViewWithTag(gone))
+        val buttons = mutableListOf<android.widget.Button>()
+        fun walk(v: View) {
+            if (v is android.widget.Button) buttons += v
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
-        g.v("nav:RESEARCH").performClick(); assertEquals(BulkPanel.RESEARCH, p.current)
-        g.v("progressionClose").performClick()
-        // a buy during the run reaches the live engine
-        g.v("nav:ENHANCEMENTS").performClick(); g.v("bulk:x10").performClick()
-        g.v("Level 0 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
-        assertEquals(10, save.enhancement)
-        assertEquals(10, ReflectionHelpers.getField<Int>(engine, "enhancementLevel"))
+        walk(panel)
+        assertEquals(listOf("Resume", "Abandon Run"), buttons.map { it.text.toString() })
+        assertTrue(synchronized(engine) { engine.paused })
     }
 
     private fun View.buttons(): List<android.widget.Button> {
@@ -364,22 +353,18 @@ class ProgressionUiTest {
         }
     }
 
-    @Test(timeout = 60_000) fun inGamePauseAssaultHidesRetiredAndBuysRicochet() {
-        save.ember = 1e15; save.bestWave = 0
+    @Test(timeout = 60_000) fun inGamePauseMenuHasNoAssaultTabOrWorkshopPath() {
+        // 1.3.60: Assault / Workshop are no longer reachable from the pause menu (home Assault still covers buys).
         val g = game()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
-        g.v("nav:ASSAULT").performClick()
-        val texts = g.panel().texts()
-        assertTrue(texts.any { it == "Fire Rate" })
-        for (n in listOf("Crit Chance", "Crit Factor", "Multishot", "Rapid Fire", "Rend Armor", "Attack Speed", "Bounce Shot", "Super Crit")) {
-            assertFalse(n, texts.any { it == n })
-        }
-        val u = Upgrade.RICOCHET
-        with(WorkshopUiKit) { g.buyViaPopup(u) }
-        assertEquals(1, save.level(u))
-        val stats = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.TowerStats>(engine, "stats")
-        assertTrue(stats.bounces >= 2)
+        assertNull(g.window.decorView.findViewWithTag("nav:ASSAULT"))
+        assertNull(g.window.decorView.findViewWithTag("Workshop"))
+        val panel = g.window.decorView.findViewWithTag<View>("pausePanel")
+        assertNotNull(panel)
+        assertEquals(View.VISIBLE, panel!!.visibility)
+        assertNotNull(panel.findViewWithTag("Resume"))
+        assertNotNull(panel.findViewWithTag("Abandon Run"))
     }
 }

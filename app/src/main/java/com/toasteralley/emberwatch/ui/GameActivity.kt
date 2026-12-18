@@ -1,18 +1,16 @@
 package com.toasteralley.emberwatch.ui
 
-import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -55,7 +53,6 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     private lateinit var engine: GameEngine
     private lateinit var view: GameView
     private lateinit var pausePanel: LinearLayout
-    private lateinit var pauseProgressionBar: ProgressionBar
     private lateinit var rootFrame: FrameLayout
     private lateinit var progressionPanel: ProgressionPanel
     private lateinit var autoPanel: LinearLayout
@@ -122,11 +119,6 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         rootFrame = root
         root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(pausePanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        ViewCompat.setOnApplyWindowInsetsListener(pausePanel) { _, insets ->
-            val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            pauseProgressionBar.applyEdgeInsets(i.left, i.right, i.bottom)
-            insets
-        }
         statsPanel = StatsPanelView(this, this).apply { visibility = android.view.View.GONE }
         root.addView(statsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onPurchase = { synchronized(engine) { engine.refreshFromSave(app.emberMultiplier()) } },
@@ -152,40 +144,34 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         })
     }
 
-    /** In-run progression menu. The run stays paused while these screens are open and after returning. */
+    /**
+     * In-run pause menu: only the "PAUSED" title, Resume and Abandon Run (1.3.60).
+     * Translucent black scrim (~60% opacity) so the battlefield shows through; content sits
+     * proportionally above center via weighted spacers (top 0.32 / bottom 0.68) so every
+     * phone and tablet lands in the same relative spot without a fixed dp offset.
+     */
     private fun buildPausePanel(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        setBackgroundColor(0xCC070707.toInt())
+        setBackgroundColor(0x99000000.toInt())   // ~60% opaque black — battlefield peeks through
         visibility = android.view.View.GONE
         tag = "pausePanel"
-        val list = LinearLayout(this@GameActivity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        list.addView(label("PAUSED", 28f, Palette.EMBER, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(24), 0, dp(16)) })
-        fun item(title: String, cls: Class<*>?) {
-            list.addView(emberButton(title) {
-                if (cls == null) resumeRun()
-                else startActivity(Intent(this@GameActivity, cls))
-            }.apply { tag = title; textSize = 16f }, LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        // Proportional spacers: top weight 0.32, bottom 0.68 → content ~16% above vertical mid.
+        addView(View(this@GameActivity).apply { tag = "pauseTopSpacer" },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.32f))
+        val content = LinearLayout(this@GameActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            tag = "pauseContent"
+            addView(label("PAUSED", 28f, Palette.EMBER, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
+            addView(emberButton("Resume") { resumeRun() }.apply { tag = "Resume"; textSize = 16f },
+                LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            addView(emberButton("Abandon Run") { onQuit() }.apply { tag = "Abandon Run"; textSize = 16f },
+                LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
         }
-        item("Resume", null)
-        list.addView(emberButton("Stats") { openStats() }.apply { tag = "Stats"; textSize = 16f },
-            LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-        item("Workshop", WorkshopActivity::class.java)
-        item("Research Bay", ResearchActivity::class.java)
-        item("Research", MasteryActivity::class.java)
-        item("Ultimates", UltimatesActivity::class.java)
-        item("Gem Perks", PerksActivity::class.java)
-        item("Emberforge", EnhancementActivity::class.java)
-        item("Store", StoreActivity::class.java)
-        item("Settings", SettingsActivity::class.java)
-        list.addView(emberButton("Abandon run") { onQuit() }.apply { tag = "Abandon run" },
-            LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
-        addView(ScrollView(this@GameActivity).apply { addView(list) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        // Same six-tab bar as the Home screen, including Research Bay.
-        pauseProgressionBar = ProgressionBar(this@GameActivity) { progressionPanel.open(it.panel) }
-        addView(pauseProgressionBar,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(View(this@GameActivity).apply { tag = "pauseBottomSpacer" },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.68f))
     }
 
     private fun resumeRun() {

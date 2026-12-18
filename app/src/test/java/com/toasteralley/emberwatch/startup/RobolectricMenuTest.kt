@@ -129,43 +129,23 @@ class RobolectricMenuTest {
         assertEquals(a.getString(R.string.battle), buttons.single().text.toString())
     }
 
-    @Test(timeout = 60_000) fun pauseMenuOpensEachProgressionScreenAndKeepsTheRunPaused() {
+    @Test(timeout = 60_000) fun pauseMenuHasOnlyResumeAndAbandonRunAndResumeKeepsWorking() {
         val g = launch(GameActivity::class.java)
         val engine = org.robolectric.util.ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
-        engine.paused = true
-        g.onPausedChanged(true)
+        g.onBackPressedDispatcher.onBackPressed()
         val panel = g.findViewById<View>(android.R.id.content).findViewWithTag<View>("pausePanel")
         assertNotNull(panel)
         assertEquals(View.VISIBLE, panel!!.visibility)
         assertEquals(true, engine.paused)
 
-        val screens = listOf(
-            "Workshop" to WorkshopActivity::class.java,
-            "Research Bay" to ResearchActivity::class.java,
-            "Research" to MasteryActivity::class.java,
-            "Ultimates" to UltimatesActivity::class.java,
-            "Gem Perks" to PerksActivity::class.java,
-            "Emberforge" to EnhancementActivity::class.java,
-            "Store" to StoreActivity::class.java,
-            "Settings" to SettingsActivity::class.java,
-        )
-        for ((title, cls) in screens) {
-            val btn = panel.findViewWithTag<View>(title)
-            assertNotNull("missing pause button $title", btn)
-            Shadows.shadowOf(g).clearNextStartedActivities()
-            btn!!.performClick()
-            val started = Shadows.shadowOf(g).nextStartedActivity
-            assertNotNull("did not start $title", started)
-            assertEquals(cls.name, started.component!!.className)
-            assertEquals("$title should leave the run paused", true, engine.paused)
-            assertEquals("$title should leave the pause panel up", View.VISIBLE, panel.visibility)
-        }
+        val buttons = walk(panel).filterIsInstance<Button>().map { it.text.toString() }
+        assertEquals(buttons.toString(), listOf("Resume", "Abandon Run"), buttons)
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "Emberforge", "Store", "Settings"))
+            assertEquals("$gone must not be on the pause menu", null, panel.findViewWithTag<View>(gone))
+        assertEquals("no bottom progression tab bar on the pause menu", null, panel.findViewWithTag<View>("nav:RESEARCH"))
 
-        val resume = panel.findViewWithTag<View>("Resume")
-        assertNotNull(resume)
-        resume!!.performClick()
+        panel.findViewWithTag<View>("Resume")!!.performClick()
         assertEquals(false, engine.paused)
         assertEquals(View.GONE, panel.visibility)
     }
-
 }
