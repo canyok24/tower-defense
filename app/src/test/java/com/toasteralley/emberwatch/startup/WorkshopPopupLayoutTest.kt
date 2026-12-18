@@ -56,8 +56,9 @@ class WorkshopPopupLayoutTest {
             // Card top sits 132 dp from the top of the screen (about 1 inch on a phone).
             val expectTop = (ProgressionPanel.HUB_WORKSHOP_TOP_MARGIN_DP * d).toInt()
             assertEquals("card top trimmed ($tab)", expectTop.toFloat(), top(card).toFloat(), d + 1f)
-            // Header + tile grid keep their old screen position (old 28 dp margin + 10 dp + 160 dp inner offset).
-            assertEquals("tile grid unmoved ($tab)", 750f, top(a.v("wsGrid")).toFloat(), 0.5f)
+            // Header + tile grid moved up 56 dp (750 -> 582 px) to fill the gap under the card top: tight 10 dp padding only.
+            assertEquals("tile grid raised ($tab)", 582f, top(a.v("wsGrid")).toFloat(), 0.5f)
+            assertTrue("no empty gap above the tile grid ($tab)", top(a.v("wsGrid")) - top(card) < 70 * d)
         }
     }
 

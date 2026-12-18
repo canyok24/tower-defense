@@ -250,8 +250,6 @@ class ProgressionPanel(
         const val WORKSHOP_TOP_TRIM_DP = 160
         /** Hub Workshop: card top margin, about 1 inch below the top of the phone (was 188 dp = 28 + 160). */
         const val HUB_WORKSHOP_TOP_MARGIN_DP = 132
-        /** Hub Workshop: inner top padding that keeps the header + tile grid at their old screen position. */
-        const val HUB_WORKSHOP_INNER_TOP_DP = 56
         /** Hub pop-ups: small gap between the card's bottom edge and the top of the bottom bar. */
         const val HUB_CARD_BOTTOM_GAP_DP = 8
         /** Active Workshop switcher tab text: bright radiant gold. */
@@ -330,12 +328,12 @@ class ProgressionPanel(
         bindWorkshopSwitch(p)
         val workshop = workshopTab(p)
         // Hub Workshop tabs (Assault / Shield / Vault): the card top sits 132 dp from the top and ends just above
-        // the bottom bar. A 56 dp inner top padding keeps the header + tile grid at their old screen position.
+        // the bottom bar. Normal tight inner top padding, so the header + tile grid sit right under the card top.
         val hubWorkshop = hubOverlay && workshop != null
         // In-run Workshop keeps its original inner top offset; the hub no longer needs it (the card top moved instead).
         val topDrop = when {
             workshop == null -> 0
-            hubOverlay -> activity.dp(HUB_WORKSHOP_INNER_TOP_DP)
+            hubOverlay -> 0
             else -> activity.dp(WORKSHOP_TOP_TRIM_DP)
         }
         card.setPadding(activity.dp(14), activity.dp(10) + topDrop, activity.dp(14), activity.dp(12))
