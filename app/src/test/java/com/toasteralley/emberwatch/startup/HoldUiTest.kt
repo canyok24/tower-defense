@@ -36,7 +36,7 @@ import java.time.Duration
 class HoldUiTest {
     private val save get() = EmberwatchApp.instance.save
     private val looper get() = shadowOf(Looper.getMainLooper())
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData()); ShadowToast.reset() }
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5 }); ShadowToast.reset() }
 
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }

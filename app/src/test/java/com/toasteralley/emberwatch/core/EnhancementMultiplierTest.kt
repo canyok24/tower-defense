@@ -122,7 +122,8 @@ class EnhancementMultiplierTest {
         assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.ASSAULT), 0.0)
         assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.SHIELD), 0.0)
         assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.LEDGER), 0.0)
-        assertEquals(EnhancementCaps.RECOVERY_AMOUNT, t.recoveryAmount, 0.0)
+        // 1.3.63: Rekindle Cap (L90 here) adds +0.1% heal per level on top of the capped Rekindle.
+        assertEquals(EnhancementCaps.RECOVERY_AMOUNT + Upgrade.REKINDLE_CAP_HEAL_PER_LEVEL * Upgrade.MAX_RECOVERY.maxLevel, t.recoveryAmount, 1e-12)
         assertEquals(EnhancementCaps.MAX_RECOVERY, t.maxRecovery, 0.0)
         // 1.3.64: Chain Barrage extra shots are guaranteed; with Chain Barrage L0 there are none.
         assertEquals(0.0, t.multishotChance, 0.0)

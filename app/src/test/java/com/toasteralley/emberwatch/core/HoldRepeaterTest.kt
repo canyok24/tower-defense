@@ -123,7 +123,7 @@ class HoldRepeaterTest {
     }
 
     @Test fun researchHoldAddsLevelsToOneTimerUntilBrokeOrMaxed() {
-        val save = SaveData().apply { ember = Overdrive.emberCost(0) + Overdrive.emberCost(1) + Overdrive.emberCost(2) + 1 }
+        val save = SaveData().apply { ember = Overdrive.emberCost(0) + Overdrive.emberCost(1) + Overdrive.emberCost(2) + 1; legacyUnlockedStage = 5 }
         val bay = ResearchBay(save) { 1_000L }
         val p = ResearchProject.OD_DAMAGE
         val r = HoldRepeater {

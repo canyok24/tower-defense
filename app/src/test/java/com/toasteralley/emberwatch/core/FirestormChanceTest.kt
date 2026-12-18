@@ -19,7 +19,7 @@ class FirestormChanceTest {
     private val ext = ResearchProject.RAPID_FIRE_EXT
 
     private fun save(chance: Int = 0, firestorm: Int = 0, research: Int = 0, fireRate: Int = 0) = SaveData().apply {
-        bestWave = 60
+        bestWave = 60; legacyUnlockedStage = 5   // 1.3.64: Firestorm Chance is stage-gated
         workshop[Upgrade.ATTACK_SPEED.saveKey] = fireRate
         // Full Firestorm Extension so Firestorm can be leveled to its research max L85.
         this.research[WorkshopLabs.project(Upgrade.FIRESTORM).saveKey] = WorkshopLabs.lineLevels(Upgrade.FIRESTORM)

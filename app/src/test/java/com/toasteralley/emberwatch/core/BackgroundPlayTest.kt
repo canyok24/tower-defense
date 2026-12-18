@@ -78,13 +78,13 @@ class BackgroundPlayTest {
     }
 
     @Test fun researchBayRunsItThroughTheNormalFlowAndGatesAtWave12() {
-        val s = SaveData().apply { ember = 1e12; bestWave = 12 }
+        val s = SaveData().apply { ember = 1e12; bestWave = 12; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s)
         assertEquals(ResearchBay.StartResult.Ok, bay.startBulk(ResearchProject.GHOST_GARRISON, BulkTier.X1))
         bay.completeAllNow()
         assertEquals(1, BackgroundPlay.level(s)); assertEquals(30 * min, BackgroundPlay.limitMs(s))
         assertTrue(BackgroundPlay.isActive(s))
-        val blocked = ResearchBay(SaveData().apply { ember = 1e12; bestWave = 11 }).check(ResearchProject.GHOST_GARRISON)
+        val blocked = ResearchBay(SaveData().apply { ember = 1e12; bestWave = 11; legacyUnlockedStage = 5 }).check(ResearchProject.GHOST_GARRISON)
         assertTrue(blocked is ResearchBay.StartResult.Blocked)
     }
 

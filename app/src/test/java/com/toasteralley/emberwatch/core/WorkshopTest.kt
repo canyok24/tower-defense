@@ -197,12 +197,16 @@ class WorkshopTest {
         val capped = SaveData().apply { workshop[u.saveKey] = 2000 }
         val c = TowerStats.resolve(capped)
         assertTrue(c.regenPerSec > 0.028 * c.maxHealth)
-        assertEquals(0.028 * c.maxHealth, c.effectiveRegen(), 1e-12)
+        // 1.3.63: past the 2.8% ceiling Core Repair keeps growing slowly (logarithmic) instead of going flat.
+        val ceil = 0.028 * c.maxHealth
+        assertEquals(ceil * (1.0 + TowerStats.CORE_REPAIR_OVER_CEILING_GAIN * Math.log(c.regenPerSec / ceil)), c.effectiveRegen(), 1e-12)
+        assertTrue(c.effectiveRegen() > ceil)
         val ec = GameEngine(capped, UltimateLoadout.NONE, 1.0, seed = 1)
         ec.hurtTower(ec.maxHealth * 0.9, piercing = true)
         val hc = ec.health
         repeat(60) { ec.step() }
-        assertEquals(0.028 * ec.maxHealth, ec.health - hc, 0.028 * ec.maxHealth * 0.02)
+        // 1.3.63: the engine applies the slow over-ceiling growth too.
+        assertEquals(c.effectiveRegen(), ec.health - hc, c.effectiveRegen() * 0.02)
     }
 
     @Test fun platingCurve() {
@@ -325,8 +329,14 @@ class WorkshopTest {
         e.hurtTower(abs + 5, piercing = false, attacker = m)
         assertEquals(hp0 - 5, e.health, 1e-9)
         assertTrue(m.hp + m.shield < mobHp || !m.alive)            // 100% thorns reflected
+        // 1.3.64: the shared Emberplate pool was already spent by the first hit, so this one gets through.
         e.hurtTower(abs / 2, piercing = false)
-        assertEquals(hp0 - 5, e.health, 1e-9)                       // Absolute Defense: a hit no bigger than the block does 0
+        assertEquals(hp0 - 5 - abs / 2, e.health, 1e-9)
+        // A fresh engine's pool is full: a hit no bigger than Emberplate does 0.
+        val e2 = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 2)
+        val hp2 = e2.health
+        e2.hurtTower(abs / 2, piercing = false)
+        assertEquals(hp2, e2.health, 1e-9)                       // Absolute Defense: a hit no bigger than the block does 0
     }
 
     @Test fun recoveryCappedByMaxRecovery() {
@@ -469,9 +479,10 @@ class WorkshopTest {
             assertEquals(u.name, 0.80 / 50, u.value(1), 1e-12)
             assertEquals(u.name, 0.80, u.value(u.maxLevel), 1e-12)
             assertEquals(u.name, 0.80, u.value(1_000), 1e-12)
-            assertEquals(u.name, 0.80, WorkshopLabs.extendedValue(u, WorkshopLabs.effectiveMax(u, SaveData().apply {
+            // 1.3.63: extension levels past the base max now add +0.05% each (the old 80% cap made them dead levels).
+            assertEquals(u.name, 0.80, WorkshopLabs.extendedValue(u, u.maxLevel), 1e-12)
+            assertEquals(u.name, 0.83, WorkshopLabs.extendedValue(u, WorkshopLabs.effectiveMax(u, SaveData().apply {
                 research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
-                workshop[u.saveKey] = u.maxLevel
             })), 1e-12)
         }
     }

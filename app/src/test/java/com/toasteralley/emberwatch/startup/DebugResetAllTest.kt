@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.SaveData
+import com.toasteralley.emberwatch.core.StageUnlocks
 import com.toasteralley.emberwatch.core.Ultimate
 import com.toasteralley.emberwatch.core.Ultimates
 import com.toasteralley.emberwatch.core.Upgrade
@@ -140,8 +141,11 @@ class DebugResetAllTest {
         for (t in NavTab.entries) {
             home.v("nav:${t.name}").performClick()
             if (t.name in WorkshopUiKit.tabNames) {
-                for (u in Upgrade.ofTab(com.toasteralley.emberwatch.core.WorkshopTab.valueOf(t.name)))
-                    assertEquals("${t.label} / ${u.label}: level 0", "Lv 0", with(WorkshopUiKit) { home.levelShown(u) })
+                for (u in Upgrade.ofTab(com.toasteralley.emberwatch.core.WorkshopTab.valueOf(t.name))) {
+                    // 1.3.64: after a full wipe only the Stage 1 starters are open; the rest show "Locked".
+                    val want = if (StageUnlocks.gateStage(u) == 1) "Lv 0" else "Locked"
+                    assertEquals("${t.label} / ${u.label}: level 0", want, with(WorkshopUiKit) { home.levelShown(u) })
+                }
                 home.v("progressionClose").performClick()
                 continue
             }

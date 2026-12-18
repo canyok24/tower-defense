@@ -8,6 +8,28 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.66** (versionCode 70)
+
+- **Emberplate blocks total incoming damage.** Emberplate (Shield) no longer subtracts its block from every single enemy hit. It is now a shared block pool: all enemies hitting the tower draw from the same pool, the pool starts full, and it refills continuously at the Emberplate value per second (never above it). Example: 30 hits of 300 in one burst (9,000 total) against Emberplate 30 block 30 in total and let 8,970 through. Incoming damage of 2,000/s against Emberplate 2,000 is fully blocked; 4,000/s against Emberplate 2,000 lets 2,000/s through. Buying Emberplate during a run adds the gained block to the pool right away. Barrier still applies first (halved vs piercing), and Counterfire, Fortification, Last Stand and health work as before. The Emberplate description and tile value now read as total block per second (`-X/s total`). Contact cooldown is unchanged (1 s, bosses 1.5 s). Built on 1.3.65.
+
+- **Stage-gated unlocks for the public release.** Upgrades in Assault, Shield and Cinderbank, and Research Bay projects, now open as stages are unlocked. Only 5 stages are released, so the gates run from Stage 1 to Stage 5. Locked Workshop tiles are dimmed and show "Locked" plus "Stage X"; locked in-run Cash cells show "Stage X"; locked Research Bay rows say "Unlock at Stage X". Locked items cannot be bought or started.
+- **Existing saves are safe:** an upgrade that already has permanent levels stays usable, and so does a research line that already has levels, is running, or whose upgrade is owned.
+
+  | Stage | Assault | Shield | Cinderbank | Research Bay (meta projects) |
+  |---:|---|---|---|---|
+  | 1 | Strike, Fire Rate, Distance | Hull Integrity, Core Repair, Emberplate | Tribute | Game Speed, Mind of the Flame, Research Discount, Starting Cash |
+  | 2 | Firestrike | Barrier, Repulse, Impact | Ember Gain, Tribute Per Wave, Wave Ember, Rekindle | Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Strike / Fire Rate / Distance / Hull / Repair / Tribute Overdrive |
+  | 3 | Chain Barrage, Firestorm, Firestorm Chance | Counterfire, Drain, Fortification | Rekindle Cap, Extra Heal Chance, Interest Per Wave, Interest Cap | Ember Ledger, Ember Siphon, Multi-Buy, Barrier / Ember Gain / Interest Overdrive |
+  | 4 | Ricochet, Echo Reach, Splash | Phoenixwall, Satellites, Wisp Whirl | Free Assault / Shield / Cinderbank, Boss Heal Chance | Boss Frequency, Auto Restart, Ghost Garrison, Wave Tempo |
+  | 5 | Burn, True Damage, Slagmelt, Flashpoint | Pulse, Pulse Reach, Charges, Charge Drop, Charge Yield, Charge Blast, Last Stand | D-Wave, Smokescreen, Firebreak | Chrono Leap, Rift Odds, Watchfire Convergence, Instant Ember, Emberforge Extension |
+
+  Each Workshop research line (Extension) opens at the same stage as its upgrade.
+
+- **No dead upgrade levels** across Assault, Shield and Cinderbank. Research-extension levels that were stuck at old caps now keep improving: Barrier past 90%, Counterfire past 200%, Drain past 5%, Repulse past 50% (its push keeps growing past 100% chance), Last Stand past 30%, Phoenixwall past its 8 s / 5%/s floors, Interest Per Wave past 10%, all three Free Assault / Shield / Cinderbank upgrades past 80% (+0.05% each, up to 99%), D-Wave (chance keeps rising to 100% and reaches one more wave back per extension level), Rekindle and Rekindle Cap past their caps, and Boss Heal Chance past 100% (boss heals heal more).
+- **Core Repair** past its 2.8% of max health/s ceiling keeps growing slowly (logarithmic) instead of going flat. **Distance** past L90 (the whole field is already covered) adds +0.25% tower damage per level.
+- **Upgrades that did nothing on a fresh save now work on their own:** Flashpoint brings +0.25% super-crit chance per level; Phoenixwall adds its own fortification (5% + 0.1%/level of max health); Impact brings +0.2% Repulse chance per level; Wisp Whirl brings one satellite; Pulse Reach starts a slow pulse; Charge Yield / Charge Blast lay charges every 12 s and Charge Drop charges detonate without Charges; Charge Yield's bonus now adds on top of Charges; Interest Cap adds +0.02% interest per level; Rekindle Cap adds +0.1% heal per level; Extra Heal Chance and Boss Heal Chance heal at least 10% with Rekindle at 0. Rekindle held below its heal by the cap, and Rekindle Cap past 100%, pay extra wave-end cash. Firestorm keeps its 1.3.59 design (Firestorm Chance is its trigger).
+- New regression test `NoDeadUpgradeLevelsTest` checks every active upgrade at every level up to its research max.
+
 **1.3.65** (versionCode 69)
 
 - **Chain Barrage extra shots are now guaranteed.** Every Chain Barrage level adds **+1 guaranteed extra shot** on every shot, with no chance roll: L0 none, L1 +1 extra, L2 +2 extra, and so on (+1 per level up to the research max L99). The tile shows `+N extra` and no longer shows a percent chance. The percent-chance mechanic is removed completely. The retired legacy extra-target line stays retired and keeps its save key, but its saved levels no longer add chance or extra shots, so old saves that relied on it lose those extra shots.

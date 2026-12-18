@@ -218,14 +218,14 @@ class UltimatesTest {
         assertEquals(80, p.gateWave)
         assertEquals(8_000_000.0, p.emberCost(0), 0.0)
         assertEquals(48 * 3_600_000L, p.durationMs(0))
-        val s = SaveData().apply { ember = 1e12; bestWave = 100; mithril = 10_000 }
+        val s = SaveData().apply { ember = 1e12; bestWave = 100; mithril = 10_000; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s)
         assertEquals("Buy all 4 Watchfires", (bay.check(p) as ResearchBay.StartResult.Blocked).reason)
         assertTrue(Ultimates.unlock(s, Ultimate.LIGHTHOUSE))
         s.uwStats["${Ultimate.LIGHTHOUSE.name}.2"] = 3
         assertEquals(4, Ultimates.lights(s))
         assertEquals(ResearchBay.StartResult.Ok, bay.check(p))
-        val poor = SaveData().apply { bestWave = 50; ember = 1e12 }
+        val poor = SaveData().apply { bestWave = 50; ember = 1e12; legacyUnlockedStage = 5 }
         Ultimates.unlock(poor.apply { mithril = 10_000 }, Ultimate.LIGHTHOUSE)
         poor.uwStats["${Ultimate.LIGHTHOUSE.name}.2"] = 3
         assertEquals("Reach wave 80", (ResearchBay(poor).check(p) as ResearchBay.StartResult.Blocked).reason)

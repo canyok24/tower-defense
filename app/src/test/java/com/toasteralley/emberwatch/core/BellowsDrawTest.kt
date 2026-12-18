@@ -69,7 +69,7 @@ class BellowsDrawTest {
 
     @Test fun researchCompletesLevelByLevelAndUnlocksMaxAtLevel4() {
         var now = 10_000_000L
-        val s = SaveData().apply { ember = 10_000_000.0 }
+        val s = SaveData().apply { ember = 10_000_000.0; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s, Clock { now })
         for (k in 1..4) {
             val before = s.ember
@@ -91,7 +91,7 @@ class BellowsDrawTest {
             assertEquals(want, ResearchBay.rushPrice(p.durationMs(l)))
         }
         var now = 5_000_000L
-        val s = SaveData().apply { ember = 1e9; gems = 100_000 }
+        val s = SaveData().apply { ember = 1e9; gems = 100_000; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s, Clock { now })
         assertEquals(ResearchBay.StartResult.Ok, bay.start(p))
         val price = bay.finishNowPrice(p)!!

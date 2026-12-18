@@ -18,7 +18,7 @@ class ResearchTest {
 
     @Test fun timerCompletesOnWallClock() {
         val clock = FakeClock()
-        val s = SaveData().apply { ember = 5_000_000.0; bestWave = 10 }
+        val s = SaveData().apply { ember = 5_000_000.0; bestWave = 10; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s, clock)
         assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.LIGHT_SPEED_SHOTS))
         assertEquals(2_000_000.0, s.ember, 0.0)

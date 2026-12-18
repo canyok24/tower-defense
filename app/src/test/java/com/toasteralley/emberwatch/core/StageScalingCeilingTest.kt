@@ -120,7 +120,8 @@ class StageScalingCeilingTest {
         val dps = t.damage * TowerStats.MAX_FIRE_RATE * crit
         val seconds = effective / dps
         println("S25 W20000 TTK=%.2fs E[crit]=%.1f dps=%.3e rate=%s".format(seconds, crit, dps, TowerStats.MAX_FIRE_RATE))
-        assertEquals(275.0, crit, 5.0)
+        // 1.3.63: Flashpoint (L80) now brings its own +20% super-crit chance, so the average crit rises ~275 -> ~320.
+        assertEquals(320.0, crit, 5.0)
         // /200 on a 20 s no-crit fight, with x275 average crit, is 20 x 200 / 275 ≈ 14.5 s.
         // (A 25–30 s fight would need a divisor around 375; the chosen 200 is the first step, 275 later if needed.)
         // 10B-at-L10,000 Damage curve: the boss falls in well under a second (~0.1 ms).

@@ -67,7 +67,7 @@ object BulkBuy {
 
     // ---- Workshop (Ember) ----
     fun workshopQuote(u: Upgrade, save: SaveData, bypass: Boolean, tier: BulkTier): Quote {
-        if (u.retired) return Quote.NONE
+        if (u.retired || !Workshop.stageOpen(u, save, bypass)) return Quote.NONE
         return quote(save.level(u), WorkshopLabs.effectiveMax(u, save), save.ember, tier) { u.emberCost(it) }
     }
 
@@ -108,8 +108,9 @@ object BulkBuy {
     /** True when [q] is a real block that [budget] can pay for in full. */
     fun affordable(q: Quote, budget: Double): Boolean = q.any && q.cost.isFinite() && q.cost <= budget
 
+    /** Stage-locked upgrades (1.3.64) quote nothing, so no tile, pop-up or hold can buy them. */
     fun workshopGridQuote(u: Upgrade, save: SaveData, tier: BulkTier): Quote {
-        if (u.retired) return Quote.NONE
+        if (u.retired || !Workshop.stageOpen(u, save)) return Quote.NONE
         return gridQuote(save.level(u), WorkshopLabs.effectiveMax(u, save), save.ember, tier) { u.emberCost(it) }
     }
 

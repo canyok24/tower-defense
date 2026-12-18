@@ -117,7 +117,7 @@ class BulkBuyTest {
     }
 
     @Test fun researchBulkFundsOneTimerWithSummedCostAndTime() {
-        val save = SaveData().apply { ember = 1e12; bestWave = 100 }
+        val save = SaveData().apply { ember = 1e12; bestWave = 100; legacyUnlockedStage = 5 }
         val bay = ResearchBay(save, Clock { 1_000L })
         val p = ResearchProject.LAB_DAMAGE
         val q = bay.quote(p, BulkTier.X10)

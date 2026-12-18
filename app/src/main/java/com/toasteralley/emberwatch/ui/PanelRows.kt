@@ -20,6 +20,7 @@ import com.toasteralley.emberwatch.core.EmberMultipliers
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.Gates
+import com.toasteralley.emberwatch.core.StageUnlocks
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.ResearchBay
@@ -348,7 +349,9 @@ object ResearchRows {
             val title = p.label
             val button = levelLabel(lvl, p.maxLevel)
             if (!bay.gateOpen(p, bypass))
-                return RowSpec(title, "Unlocks at best wave ${p.gateWave} (your best: ${save.bestWave})",
+                return RowSpec(title,
+                    if (!StageUnlocks.isOpen(p, save, bypass)) StageUnlocks.longLabel(StageUnlocks.gateStage(p))
+                    else "Unlocks at best wave ${p.gateWave} (your best: ${save.bestWave})",
                     button, enabled = false, dim = true)
             val running = save.activeResearch.firstOrNull { it.project == p }
             val maxed = lvl >= p.maxLevel

@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Absolute Defense (the old Plating row): flat block per hit, no level cap. */
+/** Absolute Defense (the old Plating row), now Emberplate: total incoming damage blocked per second, no level cap. */
 class AbsoluteDefenseTest {
     private val u = Upgrade.PLATING
 
@@ -15,7 +15,7 @@ class AbsoluteDefenseTest {
         assertFalse(Upgrade.BARRIER.uncapped)
         val shield = Upgrade.ofTab(WorkshopTab.SHIELD)
         assertEquals(shield.indexOf(Upgrade.BARRIER) + 1, shield.indexOf(u))
-        assertTrue(u.format(1), u.format(1).endsWith("per hit"))
+        assertTrue(u.format(1), u.format(1).endsWith("/s total"))
     }
 
     @Test fun blockValuesAndNoCap() {
@@ -52,12 +52,25 @@ class AbsoluteDefenseTest {
         val hp0 = e.health
         e.hurtTower(block * 0.01, piercing = false)
         e.hurtTower(block * 0.5, piercing = false)
-        e.hurtTower(block, piercing = false)
         assertEquals(hp0, e.health, 0.0)
+        // 1.3.64: shared pool. 0.51 x block was already spent, so a hit of block lets 0.51 x block through.
+        e.hurtTower(block, piercing = false)
+        assertEquals(hp0 - block * 0.51, e.health, 1e-9)
+        val solo = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 3)
+        val s0 = solo.health
+        solo.hurtTower(block, piercing = false)
+        assertEquals(s0, solo.health, 0.0)
+        val hpA = e.health
         e.hurtTower(block + 3.0, piercing = false)
-        assertEquals(hp0 - 3.0, e.health, 1e-9)
+        assertEquals(hpA - (block + 3.0), e.health, 1e-9)       // pool empty
+        // 1.3.64: the shared pool is empty now, so the next hit is not blocked (refill is tested in EmberplateTotalBlockTest).
+        val hp1 = e.health
         e.hurtTower(block + 3.0, piercing = true)
-        assertEquals(hp0 - 6.0, e.health, 1e-9)
+        assertEquals(hp1 - (block + 3.0), e.health, 1e-9)
+        val fresh = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 2)
+        val f0 = fresh.health
+        fresh.hurtTower(block + 3.0, piercing = true)
+        assertEquals(f0 - 3.0, fresh.health, 1e-9)
         assertTrue(e.health <= hp0)
     }
 

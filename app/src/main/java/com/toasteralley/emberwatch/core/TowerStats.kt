@@ -47,11 +47,34 @@ data class TowerStats(
     val parcelChance: Double, val bossParcelChance: Double,
     /** Interest is capped at this many times the wave's base cash (Interest Mastery raises it). */
     val interestCapWaveCash: Double = Upgrade.INTEREST_CAP_WAVE_CASH,
+    // ------------------------------------------------------------------ 1.3.63 dead-level fixes
+    /** Ashdrop / Boss Ashdrop heal even with Rekindle at 0: at least this share of max health (Rekindle Cap L0 = 10%). */
+    val parcelHealFloor: Double = 0.0,
+    /** Boss Ashdrop past its 100% chance (L80): boss ashdrops heal this multiple of the normal ashdrop. */
+    val bossParcelMult: Double = 1.0,
+    /** Rekindle Cap past a 100% cap (L90): extra wave-end cash, as a share of the wave's base cash. */
+    val rekindleCapOverflow: Double = 0.0,
 ) {
-    /** Core Repair after its ceiling: min(flat HP/s, 2.8% of [maxHp] per second). */
-    fun effectiveRegen(maxHp: Double = maxHealth) = minOf(regenPerSec, Upgrade.CORE_REPAIR_MAX_FRACTION * maxHp)
+    /**
+     * Core Repair after its ceiling. Up to 2.8% of [maxHp] per second it is the flat rate. Above the ceiling
+     * (Core Repair far ahead of Hull Integrity) 1.3.63 keeps it growing slowly and without bound:
+     * ceiling x (1 + CORE_REPAIR_OVER_CEILING_GAIN x ln(rate / ceiling)).
+     */
+    fun effectiveRegen(maxHp: Double = maxHealth): Double {
+        val ceiling = Upgrade.CORE_REPAIR_MAX_FRACTION * maxHp
+        if (regenPerSec <= ceiling || ceiling <= 0.0) return minOf(regenPerSec, ceiling)
+        return ceiling * (1.0 + CORE_REPAIR_OVER_CEILING_GAIN * kotlin.math.ln(regenPerSec / ceiling))
+    }
 
     companion object {
+        /** 1.3.63: Core Repair growth past its 2.8% ceiling (logarithmic in how far past the ceiling the rate is). */
+        const val CORE_REPAIR_OVER_CEILING_GAIN = 0.10
+        /** 1.3.63: Distance past the level that covers the whole field adds this much tower damage per level. */
+        const val RANGE_PAST_COVER_DAMAGE_PER_LEVEL = 0.0025
+        /** 1.3.63: Rekindle / Rekindle Cap past a 100% heal: +2% of the wave's base cash per extra percent. */
+        const val REKINDLE_OVERFLOW_CASH_PER_PERCENT = 0.02
+        /** Boss Ashdrop reaches 100% at L80; later levels raise the heal instead. */
+        const val BOSS_PARCEL_FULL_LEVEL = 80
         const val BASE_PROJECTILE_SPEED = 1.1
         /** Range Overdrive stops growing here: the field's diagonal is about 2.3, so this already covers all of it. */
         const val MAX_RANGE = 4.0
@@ -97,6 +120,15 @@ data class TowerStats(
             fun mag(x: Double) = x * enh
             /** 0-based percent or chance, then clamp to the existing cap. */
             fun chance(x: Double, cap: Double) = (x * enh).coerceAtMost(cap)
+            /**
+             * 1.3.63: past the base max level, Research Bay extension levels keep adding their growth on top of
+             * the capped value, so no extension level is lost to the old cap.
+             */
+            fun pastCap(u: Upgrade, capped: Double, raw: Double): Double {
+                val l = lv(u)
+                if (l <= u.maxLevel) return capped
+                return capped + (raw - WorkshopLabs.extendedValue(u, u.maxLevel)).coerceAtLeast(0.0)
+            }
             /** Multiplier that starts at 1: scale the bonus part only. */
             fun factor(x: Double) = 1.0 + (x - 1.0) * enh
 
@@ -107,7 +139,10 @@ data class TowerStats(
             fun od(rp: ResearchProject) = Overdrive.of(save, rp)
             val health = mastered(Upgrade.HULL_INTEGRITY, lv(Upgrade.HULL_INTEGRITY), Mastery.HULL_INTEGRITY_MASTERY) * healthMult *
                 od(ResearchProject.OD_HULL)
+            // 1.3.63: Distance past L90 (the whole field is already covered) adds +0.25% tower damage per level.
+            val rangePastCover = (lv(Upgrade.RANGE) - Upgrade.RANGE.maxLevel).coerceAtLeast(0)
             val dmg = mastered(Upgrade.DAMAGE, lv(Upgrade.DAMAGE), Mastery.DAMAGE_MASTERY) *
+                (1.0 + RANGE_PAST_COVER_DAMAGE_PER_LEVEL * rangePastCover) *
                 1.08.pow(p(DiamondPerk.MULT_DAMAGE)) *
                 ResearchProject.LAB_DAMAGE.effect(r(ResearchProject.LAB_DAMAGE)) * enh * od(ResearchProject.OD_DAMAGE)
             val rawCritChance = Upgrade.CRIT_CHANCE.value(lv(Upgrade.CRIT_CHANCE)) *
@@ -125,6 +160,9 @@ data class TowerStats(
             fun mx(a: Double, b: Double) = kotlin.math.max(a, b)
             val wsl = lv(Upgrade.SUPER_CRIT)
             val wsSuperChance = chance(WorkshopLabs.extendedValue(Upgrade.SUPER_CRIT, wsl), EnhancementCaps.SUPER_CRIT_CHANCE)
+            // 1.3.63: Flashpoint carries its own super-crit chance (+0.25%/level) so it works on a fresh save
+            // without the Super Crits Gem Perk or retired Super Crit levels.
+            val flashChance = Upgrade.flashpointChance(lv(Upgrade.CRIT_SURGE))
             val legacySurge = if (wsl > 0) WorkshopLabs.extendedSecondary(Upgrade.SUPER_CRIT, wsl) else 1.0
             val critSurge = WorkshopLabs.extendedValue(Upgrade.CRIT_SURGE, lv(Upgrade.CRIT_SURGE))
             val wsSuperFactor = mx(legacySurge, critSurge)
@@ -141,12 +179,13 @@ data class TowerStats(
             return TowerStats(
                 maxHealth = health,
                 damage = dmg,
-                defense = chance(v(Upgrade.BARRIER) * od(ResearchProject.OD_BARRIER) + m(Mastery.BARRIER_MASTERY), EnhancementCaps.BARRIER),
+                defense = pastCap(Upgrade.BARRIER, chance(v(Upgrade.BARRIER) * od(ResearchProject.OD_BARRIER) + m(Mastery.BARRIER_MASTERY), EnhancementCaps.BARRIER),
+                    v(Upgrade.BARRIER)),
                 defenseAbs = mag(v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY))),
                 fireRate = fireRate,   // no tower fire-rate ceiling: Fire Rate upgrades forever
                 critChance = mag(rawCritChance),
                 critFactor = rawCritFactor.coerceIn(1.0, MAX_CRIT_FACTOR),
-                superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance),
+                superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance) * (1 - flashChance),
                 superCritFactor = (1 + (perkSuperFactor * wsSuperFactor - 1) * (1 + m(Mastery.SUPER_CRIT_MASTERY))).coerceIn(1.0, MAX_SUPER_CRIT_FACTOR),
                 projectileSpeed = if (lightSpeed) Double.POSITIVE_INFINITY
                     else BASE_PROJECTILE_SPEED * ResearchProject.PROJECTILE_VELOCITY.effect(velocityLvl),
@@ -184,40 +223,68 @@ data class TowerStats(
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
                 regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)) * od(ResearchProject.OD_REPAIR),
                 thorns = mag(v(Upgrade.COUNTERFIRE)),
-                lifesteal = chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL),
-                knockbackChance = chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE),
+                lifesteal = pastCap(Upgrade.DRAIN, chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL), v(Upgrade.DRAIN)),
+                // 1.3.63: Impact carries its own small Repulse chance (+0.2%/level) so push distance matters
+                // on a fresh save without Repulse.
+                knockbackChance = Upgrade.combineChances(
+                    pastCap(Upgrade.REPULSE, chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE), v(Upgrade.REPULSE)).coerceAtMost(1.0),
+                    Upgrade.impactOwnChance(lv(Upgrade.IMPACT))),
                 knockbackForce = mx(s2(Upgrade.REPULSE), v(Upgrade.IMPACT)),
-                orbs = v(Upgrade.SATELLITES).toInt(), orbDamage = dmg * s2(Upgrade.SATELLITES),
+                // 1.3.63: Wisp Whirl brings one satellite of its own, so orbit speed matters without Satellites.
+                orbs = v(Upgrade.SATELLITES).toInt().let { if (it == 0 && lv(Upgrade.SATELLITE_SPIN) > 0) 1 else it }, orbDamage = dmg * s2(Upgrade.SATELLITES),
                 orbSpeed = v(Upgrade.SATELLITE_SPIN).toFloat(),
-                shockPeriod = v(Upgrade.PULSE), shockDamage = dmg * s2(Upgrade.PULSE),
+                // 1.3.63: Pulse Reach starts a slow pulse of its own (Pulse L1 period), so radius matters without Pulse.
+                shockPeriod = v(Upgrade.PULSE).let { if (it <= 0.0 && lv(Upgrade.PULSE_REACH) > 0) Upgrade.PULSE.value(1) else it }, shockDamage = dmg * s2(Upgrade.PULSE),
                 shockRadius = v(Upgrade.PULSE_REACH).toFloat(),
-                deathDefy = chance(v(Upgrade.LAST_STAND), EnhancementCaps.DEATH_DEFY),
-                wallMaxHp = health * v(Upgrade.FORTIFICATION),
+                deathDefy = pastCap(Upgrade.LAST_STAND, chance(v(Upgrade.LAST_STAND), EnhancementCaps.DEATH_DEFY), v(Upgrade.LAST_STAND)).coerceAtMost(1.0),
+                // 1.3.63: Phoenixwall adds its own small fortification (5% + 0.1%/level of max health) so its
+                // regeneration and rebuild matter without Fortification.
+                wallMaxHp = health * (v(Upgrade.FORTIFICATION) + Upgrade.phoenixwallOwnWall(lv(Upgrade.RECONSTRUCTION))),
                 wallRebuildSec = v(Upgrade.RECONSTRUCTION), wallRegenPerSec = s2(Upgrade.RECONSTRUCTION),
-                mineInterval = v(Upgrade.CHARGES),
-                mineDamage = dmg * mx(s2(Upgrade.CHARGES), v(Upgrade.CHARGE_YIELD)),
+                // 1.3.63: Charge Yield / Charge Blast lay charges of their own, and dropped charges (Charge Drop)
+                // detonate even without Charges, so all three work on a fresh save.
+                mineInterval = v(Upgrade.CHARGES).let {
+                    if (it <= 0.0 && (lv(Upgrade.CHARGE_YIELD) > 0 || lv(Upgrade.CHARGE_BLAST) > 0 || lv(Upgrade.CHARGE_DROP) > 0))
+                        Upgrade.CHARGE_SIDE_INTERVAL else it
+                },
+                // 1.3.63: Charge Yield's bonus above its L0 value adds on top of the Charges multiplier, so every Charge Yield
+                // level helps even when Charges already gives a bigger multiplier.
+                mineDamage = dmg * (s2(Upgrade.CHARGES) + (v(Upgrade.CHARGE_YIELD) - Upgrade.CHARGE_YIELD.value(0)).coerceAtLeast(0.0)),
                 mineRadius = v(Upgrade.CHARGE_BLAST).toFloat(),
                 chargeDropChance = chance(v(Upgrade.CHARGE_DROP), EnhancementCaps.PARCEL),
                 emberGain = factor(v(Upgrade.BOUNTY_GAIN) * od(ResearchProject.OD_EMBER) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))),
                 tribute = factor(v(Upgrade.TRIBUTE) * od(ResearchProject.OD_TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))),
-                interest = chance(v(Upgrade.INTEREST) * od(ResearchProject.OD_INTEREST), EnhancementCaps.INTEREST) + m(Mastery.INTEREST_MASTERY),
+                // 1.3.63: Yield Ceiling adds +0.02% interest per level, so it pays even before interest is capped
+                // and without Ember Yield.
+                interest = pastCap(Upgrade.INTEREST, chance(v(Upgrade.INTEREST) * od(ResearchProject.OD_INTEREST), EnhancementCaps.INTEREST), v(Upgrade.INTEREST)) +
+                    m(Mastery.INTEREST_MASTERY) + Upgrade.YIELD_CEILING_INTEREST_PER_LEVEL * lv(Upgrade.INTEREST_CAP),
                 waveStipend = mag(v(Upgrade.WAVE_STIPEND)),
                 waveEmber = mag(v(Upgrade.WAVE_BOUNTY)),
                 interestCapWaveCash = mag(v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY))),
                 freeChance = WorkshopTab.entries.associateWith {
                     val u = Upgrade.freeUpgradeFor(it)
-                    val raw = v(u).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) + WorkshopLabs.freeChanceResearchBonus(u, save)
-                    chance(raw, EnhancementCaps.FREE_CHANCE)
+                    val l = lv(u)
+                    val raw = WorkshopLabs.extendedValue(u, minOf(l, u.maxLevel)).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) +
+                        WorkshopLabs.freeChanceResearchBonus(u, save)
+                    // 1.3.63: extension levels add their own chance on top, up to 99%.
+                    val ext = if (l > u.maxLevel) WorkshopLabs.FREE_CHANCE_EXTENSION_PER_LEVEL * (l - u.maxLevel) else 0.0
+                    (chance(raw, EnhancementCaps.FREE_CHANCE) + ext).coerceAtMost(Upgrade.FREE_CHANCE_WITH_EXTENSION_CAP)
                 },
 
-                degradeChance = chance(v(Upgrade.D_WAVE), EnhancementCaps.DEGRADE_CHANCE),
+                degradeChance = pastCap(Upgrade.D_WAVE, chance(v(Upgrade.D_WAVE), EnhancementCaps.DEGRADE_CHANCE), v(Upgrade.D_WAVE)).coerceAtMost(1.0),
                 degradeMaxWaves = s2(Upgrade.D_WAVE).toInt() + m(Mastery.D_WAVE_MASTERY).toInt(),
                 forceSkip = chance(v(Upgrade.ENEMY_FORCE_SKIP), EnhancementCaps.SKIP),
                 bulkSkip = chance(v(Upgrade.ENEMY_BULK_SKIP), EnhancementCaps.SKIP),
-                recoveryAmount = chance(v(Upgrade.RECOVERY_AMOUNT), EnhancementCaps.RECOVERY_AMOUNT),
-                maxRecovery = chance(v(Upgrade.MAX_RECOVERY), EnhancementCaps.MAX_RECOVERY),
+                // 1.3.63: Rekindle Cap adds +0.1% heal per level, so it helps even before Rekindle reaches the cap.
+                recoveryAmount = pastCap(Upgrade.RECOVERY_AMOUNT, chance(v(Upgrade.RECOVERY_AMOUNT), EnhancementCaps.RECOVERY_AMOUNT), v(Upgrade.RECOVERY_AMOUNT)) +
+                    Upgrade.REKINDLE_CAP_HEAL_PER_LEVEL * lv(Upgrade.MAX_RECOVERY),
+                maxRecovery = pastCap(Upgrade.MAX_RECOVERY, chance(v(Upgrade.MAX_RECOVERY), EnhancementCaps.MAX_RECOVERY), v(Upgrade.MAX_RECOVERY)).coerceAtMost(1.0),
                 parcelChance = chance(v(Upgrade.PARCEL_CHANCE), EnhancementCaps.PARCEL),
                 bossParcelChance = chance(v(Upgrade.BOSS_PARCEL), EnhancementCaps.PARCEL),
+                parcelHealFloor = Upgrade.MAX_RECOVERY.value(0),
+                bossParcelMult = 1.0 + 0.05 * (lv(Upgrade.BOSS_PARCEL) - BOSS_PARCEL_FULL_LEVEL).coerceAtLeast(0),
+                rekindleCapOverflow = REKINDLE_OVERFLOW_CASH_PER_PERCENT *
+                    (WorkshopLabs.extendedValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
             )
         }
     }

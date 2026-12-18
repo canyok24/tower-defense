@@ -11,6 +11,7 @@ import com.toasteralley.emberwatch.core.ProgressionReset
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.ResearchTab
 import com.toasteralley.emberwatch.core.SaveData
+import com.toasteralley.emberwatch.core.StageUnlocks
 import com.toasteralley.emberwatch.ui.GameActivity
 import com.toasteralley.emberwatch.ui.MainMenuActivity
 import com.toasteralley.emberwatch.ui.ProgressionPanel
@@ -85,9 +86,12 @@ class ResearchListTest {
             for (bad in listOf("+", "•", "Ember", "Need", "Gems", "Research"))
                 assertFalse("$where / ${line.label}: button '$b' contains '$bad'", b.contains(bad))
             assertFalse("$where / ${line.label}: no Next-cost in the row ('$text')", Regex("""Next:.*Ember""").containsMatchIn(text) || Regex("""\+\d+\s*•""").containsMatchIn(text))
-            val gateOpen = save.bestWave >= line.gateWave
+            // 1.3.64: stage-gated lines are locked until their stage is unlocked (existing levels keep them open).
+            val stageOpen = StageUnlocks.isOpen(line, save)
+            val gateOpen = stageOpen && save.bestWave >= line.gateWave
             if (!gateOpen) {
-                assertTrue("$where / ${line.label}: locked shows its unlock condition ('$text')", text.contains("Unlocks at best wave ${line.gateWave}"))
+                if (!stageOpen) assertTrue("$where / ${line.label}: stage-locked shows its stage ('$text')", text.contains(StageUnlocks.longLabel(StageUnlocks.gateStage(line))))
+                else assertTrue("$where / ${line.label}: locked shows its unlock condition ('$text')", text.contains("Unlocks at best wave ${line.gateWave}"))
                 assertTrue("$where / ${line.label}: locked shows current level on the button", b.startsWith("Lv "))
                 assertTrue("$where / ${line.label}: locked is dimmed / not tappable", !btn.isEnabled || btn.alpha < 1f)
                 assertFalse("$where / ${line.label}: locked is not a start button", btn.isEnabled && btn.alpha == 1f)

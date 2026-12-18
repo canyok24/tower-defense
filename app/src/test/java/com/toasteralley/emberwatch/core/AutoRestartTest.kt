@@ -90,11 +90,11 @@ class AutoRestartTest {
     }
 
     @Test fun researchBayCanResearchItThroughTheNormalFlow() {
-        val s = SaveData().apply { ember = 1e12; bestWave = 20 }
+        val s = SaveData().apply { ember = 1e12; bestWave = 20; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s)
         assertEquals(ResearchBay.StartResult.Ok, bay.startBulk(ResearchProject.AUTO_RESTART, BulkTier.X1))
         bay.completeAllNow()
         assertEquals(1, AutoRestart.level(s)); assertEquals(60 * min, AutoRestart.delayMs(s))
-        assertTrue(ResearchBay(SaveData().apply { ember = 1e12; bestWave = 14 }).check(ResearchProject.AUTO_RESTART) is ResearchBay.StartResult.Blocked)
+        assertTrue(ResearchBay(SaveData().apply { ember = 1e12; bestWave = 14; legacyUnlockedStage = 5 }).check(ResearchProject.AUTO_RESTART) is ResearchBay.StartResult.Blocked)
     }
 }

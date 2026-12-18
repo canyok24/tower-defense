@@ -84,6 +84,11 @@ object WorkshopLabs {
 
     /** Highest level an uncapped upgrade can reach (Int range; costs stay finite up to here). */
     const val DAMAGE_NO_CAP = Int.MAX_VALUE
+    /** 1.3.63: Barrier extension reaches 90% at this level (300 + 0.002 x 75). */
+    const val BARRIER_EXTENDED_CAP_LEVEL = 375
+    const val BARRIER_EXTENDED_CAP = 0.9
+    /** 1.3.63: Spark Gift workshop chance added per extension level past the base max (60 levels: +3%). */
+    const val FREE_CHANCE_EXTENSION_PER_LEVEL = 0.0005
 
     /** True for upgrades that can be bought without any level limit (Damage, Hull Integrity, Fire Rate, Absolute Defense). */
     fun isUncapped(u: Upgrade): Boolean = u == Upgrade.DAMAGE || u == Upgrade.HULL_INTEGRITY || u == Upgrade.ATTACK_SPEED || u.uncapped
@@ -115,17 +120,26 @@ object WorkshopLabs {
             Upgrade.BOUNCE_SHOT -> 0.5 * l / 60.0
             Upgrade.SUPER_CRIT -> 0.4 * l / 95.0
             Upgrade.REND_ARMOR -> 0.2 * l / 60.0
-            Upgrade.BARRIER -> (0.75 + 0.002 * (l - u.maxLevel)).coerceAtMost(0.9)
-            Upgrade.COUNTERFIRE -> (0.02 * l).coerceAtMost(2.0)
+            // 1.3.63: Barrier keeps gaining +0.05% per level past the 90% point (L375) up to its research max.
+            Upgrade.BARRIER -> if (l <= BARRIER_EXTENDED_CAP_LEVEL) 0.75 + 0.002 * (l - u.maxLevel)
+                else BARRIER_EXTENDED_CAP + 0.0005 * (l - BARRIER_EXTENDED_CAP_LEVEL)
+            // 1.3.63: Counterfire keeps gaining +1% per level past 200% (L100) up to its research max.
+            Upgrade.COUNTERFIRE -> if (l <= 100) 0.02 * l else 2.0 + 0.01 * (l - 100)
             Upgrade.DRAIN -> 0.001 * l
-            Upgrade.REPULSE -> (0.01 * l).coerceAtMost(0.8)
+            // 1.3.63: no 80% ceiling here; TowerStats caps the chance at 100% and the push keeps growing.
+            Upgrade.REPULSE -> 0.01 * l
             Upgrade.LAST_STAND -> 0.005 * l
             Upgrade.FORTIFICATION -> 0.05 * l
-            Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> (0.80 * l / u.maxLevel).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
+            // 1.3.63: Spark Gift extension levels add +0.05% each on top of the 80% workshop cap.
+            Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER ->
+                if (l <= u.maxLevel) (0.80 * l / u.maxLevel).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
+                else FREE_CHANCE_WORKSHOP_CAP + FREE_CHANCE_EXTENSION_PER_LEVEL * (l - u.maxLevel)
             Upgrade.D_WAVE -> 0.01 * l
             Upgrade.RECOVERY_AMOUNT -> 0.01 * l
             Upgrade.MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(3.0)
             Upgrade.INTEREST -> 0.002 * l
+            // 1.3.63: Phoenixwall rebuild keeps getting 0.1 s faster per level past the 8 s floor (5 s at L115).
+            Upgrade.RECONSTRUCTION -> 8.0 - 0.05 * (l - u.maxLevel)
             else -> u.value(l) // uncapped or already scales past max (Damage, new upgrades, etc.)
         }
     }
@@ -137,6 +151,12 @@ object WorkshopLabs {
             Upgrade.RAPID_FIRE -> 2.0 + l / 60.0
             Upgrade.BOUNCE_SHOT -> (1 + 2 * l / 60).toDouble()
             Upgrade.REND_ARMOR -> 2.0 * l / 60.0
+            // 1.3.63: Phoenixwall regen keeps gaining +0.05%/s per level past the 5%/s cap.
+            Upgrade.RECONSTRUCTION -> 0.05 + 0.0005 * (l - u.maxLevel)
+            // 1.3.63: Repulse push keeps growing +0.0012 per level past its 0.08 cap, so levels past 100% chance still help.
+            Upgrade.REPULSE -> 0.02 + 0.0012 * l
+            // 1.3.63: D-Wave extension levels reach one more wave back per level past the base max.
+            Upgrade.D_WAVE -> (1 + u.maxLevel / 10 + (l - u.maxLevel)).toDouble()
             else -> u.secondary(l)
         }
     }

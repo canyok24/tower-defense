@@ -172,7 +172,7 @@ class GemRushTest {
 
     @Test fun shortResearchIsCheapToFinish() {
         val clock = FakeClock()
-        val s = SaveData().apply { ember = 1e300; gems = 100; bestWave = 100_000 }
+        val s = SaveData().apply { ember = 1e300; gems = 100; bestWave = 100_000; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s, clock)
         bay.start(ResearchProject.WAVE_TEMPO)   // level 1 takes 5 minutes
         assertEquals(4L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))

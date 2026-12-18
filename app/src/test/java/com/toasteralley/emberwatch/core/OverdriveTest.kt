@@ -20,7 +20,7 @@ class OverdriveTest {
     }
 
     @Test fun freshSaveCanStartAllNineWithEmber() {
-        val save = SaveData().apply { ember = 1e6; researchSlotsUnlocked = 5 }
+        val save = SaveData().apply { ember = 1e6; researchSlotsUnlocked = 5; legacyUnlockedStage = 5 }
         assertEquals(0, save.bestWave)
         val bay = ResearchBay(save, FakeClock())
         for (p in lines) assertEquals(p.name, ResearchBay.StartResult.Ok, bay.check(p))
@@ -67,7 +67,7 @@ class OverdriveTest {
 
     @Test fun statChangesOnlyWhenTheLevelCompletes() {
         val clock = FakeClock()
-        val save = SaveData().apply { ember = 1e9; workshop[Upgrade.DAMAGE.saveKey] = 10 }
+        val save = SaveData().apply { ember = 1e9; workshop[Upgrade.DAMAGE.saveKey] = 10; legacyUnlockedStage = 5 }
         val bay = ResearchBay(save, clock)
         val base = TowerStats.resolve(save).damage
         assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.OD_DAMAGE))
@@ -108,13 +108,17 @@ class OverdriveTest {
         assertEquals(EnhancementCaps.BARRIER, x.defense, 1e-12)
         assertTrue(base.defense > 0 && x.defense <= EnhancementCaps.BARRIER)
         assertEquals(EnhancementCaps.INTEREST, x.interest, 1e-12)
-        assertTrue(x.effectiveRegen() <= Upgrade.CORE_REPAIR_MAX_FRACTION * x.maxHealth + 1e-9)
+        // 1.3.63: past the ceiling the rate may exceed 2.8% slightly (slow logarithmic growth).
+        assertTrue(x.effectiveRegen() >= minOf(x.regenPerSec, Upgrade.CORE_REPAIR_MAX_FRACTION * x.maxHealth) - 1e-9)
         assertEquals("Core Repair x100 on the stat", base.regenPerSec * 100, x.regenPerSec, base.regenPerSec * 1e-9)
         // only Repair Overdrive (hull unchanged): the raw value passes the 2.8% ceiling and is clamped to it
         val only = fresh().apply { workshop[Upgrade.CORE_REPAIR.saveKey] = 400; research[ResearchProject.OD_REPAIR.saveKey] = 1000 }
         val o = TowerStats.resolve(only)
         assertTrue(o.regenPerSec > Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth)
-        assertEquals(Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth, o.effectiveRegen(), 1e-6)
+        // 1.3.63: past the ceiling the effective rate keeps rising slowly instead of being clamped flat.
+        val oCeil = Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth
+        assertEquals(oCeil * (1.0 + TowerStats.CORE_REPAIR_OVER_CEILING_GAIN * Math.log(o.regenPerSec / oCeil)), o.effectiveRegen(), 1e-6)
+        assertTrue(o.effectiveRegen() > oCeil)
         assertEquals(GameEngine.fieldCoverRange(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
         assertTrue(x.range > base.range)
         // fire rate has no tower ceiling: Overdrive x100 on the L1000 rate (~17.95/s) gives ~1795/s
@@ -125,7 +129,7 @@ class OverdriveTest {
 
     @Test fun addLevelsExtendsARunningBatchAndPaysUpFront() {
         val clock = FakeClock()
-        val save = SaveData().apply { ember = 1e12 }
+        val save = SaveData().apply { ember = 1e12; legacyUnlockedStage = 5 }
         val bay = ResearchBay(save, clock)
         val p = ResearchProject.OD_DAMAGE
         assertEquals(ResearchBay.StartResult.Ok, bay.addLevels(p, BulkTier.X1))

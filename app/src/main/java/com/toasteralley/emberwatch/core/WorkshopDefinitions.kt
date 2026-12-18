@@ -71,7 +71,7 @@ enum class Upgrade(
     CORE_REPAIR(WorkshopTab.SHIELD, "Core Repair", "Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s)", 10_000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
     BARRIER(WorkshopTab.SHIELD, "Barrier", "Damage reduction (cap 75%)", 300, 40.0, 1.16, 30.0, 1.19),
-    PLATING(WorkshopTab.SHIELD, "Emberplate", "Flat damage blocked from every hit (after Barrier); a hit no bigger than the block does 0 damage. No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
+    PLATING(WorkshopTab.SHIELD, "Emberplate", "Blocks up to this much total incoming damage per second across all enemies (after Barrier). No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03, uncapped = true),
     COUNTERFIRE(WorkshopTab.SHIELD, "Counterfire", "Reflects % of damage taken back at the attacker (cap 100%)", 50, 80.0, 1.18, 40.0, 1.20, gateWave = 6),
     DRAIN(WorkshopTab.SHIELD, "Drain", "% of damage dealt heals the tower (cap 5%)", 50, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
@@ -325,7 +325,7 @@ enum class Upgrade(
         fun pct(v: Double) = "%.1f%%".format(v * 100)
         return when (this) {
             DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
-            PLATING -> "-" + NumberFormat.compact(primary) + " per hit"
+            PLATING -> "-" + NumberFormat.compact(primary) + "/s total"
             ATTACK_SPEED -> if (primary < 10_000.0) "%.${fireRateDecimals(l)}f/s".format(primary) else NumberFormat.compact(primary) + "/s"
             CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
             RANGE -> "%.2f".format(primary)
@@ -395,6 +395,22 @@ enum class Upgrade(
 
         /** Firestorm burst fire-rate multiplier: x2 at L0, +0.02 per level, never capped. */
         fun firestormSpeed(l: Int): Double = 2.0 + 0.02 * l.coerceAtLeast(0)
+
+        // ------------------------------------------------------------------ 1.3.63 dead-level fixes
+        /** Flashpoint's own super-crit chance: +0.25% per level (40% at its research max L160). */
+        fun flashpointChance(l: Int): Double = 0.0025 * l.coerceAtLeast(0)
+        /** Impact's own Repulse chance: +0.2% per level (22% at its research max L110). */
+        fun impactOwnChance(l: Int): Double = 0.002 * l.coerceAtLeast(0)
+        /** Phoenixwall's own fortification, share of max health: 5% + 0.1% per level; 0 at L0. */
+        fun phoenixwallOwnWall(l: Int): Double = if (l <= 0) 0.0 else 0.05 + 0.001 * l
+        /** Yield Ceiling: +0.02% interest per level. */
+        const val YIELD_CEILING_INTEREST_PER_LEVEL = 0.0002
+        /** Rekindle Cap: +0.1% per-wave heal per level. */
+        const val REKINDLE_CAP_HEAL_PER_LEVEL = 0.001
+        /** Seconds between self-laid charges when Charge Yield / Charge Blast / Charge Drop act without Charges (slower than Charges L1 = 9.9 s). */
+        const val CHARGE_SIDE_INTERVAL = 12.0
+        /** Spark Gift chance ceiling once extension levels are counted. */
+        const val FREE_CHANCE_WITH_EXTENSION_CAP = 0.99
 
         /** Independent chances combine: 1 - (1 - a)(1 - b). */
         fun combineChances(a: Double, b: Double): Double =
@@ -548,12 +564,19 @@ enum class Upgrade(
 
 /** Permanent workshop purchases (Ember). */
 object Workshop {
-    fun gateOpen(u: Upgrade, save: SaveData, bypass: Boolean) = Gates.open(u.gateWave, save, bypass)
+    /**
+     * In-run Cash gate. 1.3.64: stage-gated unlocks ([StageUnlocks]) apply on top of the existing best-wave gate.
+     * Owned upgrades (permanent level > 0) stay open on existing saves.
+     */
+    fun gateOpen(u: Upgrade, save: SaveData, bypass: Boolean) =
+        Gates.open(u.gateWave, save, bypass) && StageUnlocks.isOpen(u, save, bypass)
+
+    /** 1.3.64: permanent Ember buys in the Workshop are stage-gated (they were never wave-gated). */
+    fun stageOpen(u: Upgrade, save: SaveData, bypass: Boolean = false) = StageUnlocks.isOpen(u, save, bypass)
 
     fun canBuy(u: Upgrade, save: SaveData, bypass: Boolean): Boolean {
         val l = save.level(u)
-        // Permanent Ember buys are not wave-gated: every shop row is purchasable if you can afford it.
-        return !u.retired && l < WorkshopLabs.effectiveMax(u, save) && save.ember >= u.emberCost(l)
+        return !u.retired && stageOpen(u, save, bypass) && l < WorkshopLabs.effectiveMax(u, save) && save.ember >= u.emberCost(l)
     }
 
     fun buy(u: Upgrade, save: SaveData, bypass: Boolean): Boolean {

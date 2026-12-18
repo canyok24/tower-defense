@@ -25,7 +25,9 @@ import com.toasteralley.emberwatch.core.BulkTier
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
+import com.toasteralley.emberwatch.core.StageUnlocks
 import com.toasteralley.emberwatch.core.Upgrade
+import com.toasteralley.emberwatch.core.Workshop
 import com.toasteralley.emberwatch.core.WorkshopGrid
 import com.toasteralley.emberwatch.core.WorkshopTab
 
@@ -118,12 +120,15 @@ object WorkshopGridUi {
     fun tile(ctx: Context, u: Upgrade, tier: BulkTier): View {
         val save = EmberwatchApp.instance.save
         val t = WorkshopGrid.tile(u, save, tier)
+        // 1.3.64: stage-locked tiles stay visible but dimmed, show "Stage X" and cannot be bought on tap or hold.
+        val stageLocked = !Workshop.stageOpen(u, save, EmberwatchApp.instance.bypassGates)
         val nameColor = if (t.maxed) WorkshopColors.GOLD else WorkshopColors.CREAM
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            tag = tileTag(u); contentDescription = "${u.label}, ${t.levelText}"
-            isClickable = true; isFocusable = true
-            val border = when { t.maxed -> WorkshopColors.GOLD; t.affordable -> Palette.EMBER; else -> WorkshopColors.TILE_BORDER_DIM }
+            tag = tileTag(u); contentDescription = if (stageLocked) "${u.label}, ${StageUnlocks.longLabel(StageUnlocks.gateStage(u))}" else "${u.label}, ${t.levelText}"
+            isClickable = !stageLocked; isFocusable = true
+            alpha = if (stageLocked) 0.55f else 1f
+            val border = when { stageLocked -> WorkshopColors.TILE_BORDER_DIM; t.maxed -> WorkshopColors.GOLD; t.affordable -> Palette.EMBER; else -> WorkshopColors.TILE_BORDER_DIM }
             background = roundedBg(if (t.maxed) WorkshopColors.TILE_MAXED else WorkshopColors.TILE, border, ctx.dp(10).toFloat(), ctx.dp(if (t.maxed) 2 else 1.5f))
             setPadding(ctx.dp(8), ctx.dp(5), ctx.dp(7), ctx.dp(5))
             minimumHeight = ctx.dp(TILE_MIN_H_DP)
@@ -133,7 +138,7 @@ object WorkshopGridUi {
                 addView(ctx.autoText(13, 9, nameColor, true, 3, Gravity.START or Gravity.CENTER_VERTICAL).apply {
                     text = u.label; tag = "wsName"
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(40)))
-                addView(ctx.label(t.levelText, 11f, if (t.maxed) WorkshopColors.GOLD else Palette.TEXT_DIM, bold = true).apply {
+                addView(ctx.label(if (stageLocked) "Locked" else t.levelText, 11f, if (t.maxed) WorkshopColors.GOLD else Palette.TEXT_DIM, bold = true).apply {
                     tag = "wsLevel"; maxLines = 1; includeFontPadding = false
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(3) })
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.1f))
@@ -141,9 +146,11 @@ object WorkshopGridUi {
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.END or Gravity.CENTER_VERTICAL
                 addView(ctx.autoText(14, 8, if (t.maxed) WorkshopColors.GOLD else WorkshopColors.CREAM, true, 2, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-                    text = t.value; tag = "wsValue"
+                    text = if (stageLocked) "LOCKED" else t.value; tag = "wsValue"
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(32)))
-                addView(if (t.maxed) {
+                addView(if (stageLocked) {
+                    ctx.label(StageUnlocks.shortLabel(StageUnlocks.gateStage(u)), 12f, Palette.TEXT_DIM, bold = true).apply { tag = "wsStageLock"; gravity = Gravity.END; includeFontPadding = false }
+                } else if (t.maxed) {
                     ctx.label(WorkshopGrid.MAXED_LABEL, 12f, WorkshopColors.GOLD, bold = true).apply { tag = "wsMaxed"; gravity = Gravity.END; includeFontPadding = false }
                 } else costRow(ctx, t.costText ?: "", if (t.affordable) Palette.EMBER else Palette.TEXT_DIM, 12f, 10, "wsCost"),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(3) })
@@ -157,6 +164,8 @@ object WorkshopGridUi {
         val save = EmberwatchApp.instance.save
         val t = WorkshopGrid.tile(u, save, tier)
         val g = tile as ViewGroup
+        val stageLocked = !Workshop.stageOpen(u, save, EmberwatchApp.instance.bypassGates)
+        if (stageLocked) return   // 1.3.66: a stage-locked tile keeps its dimmed "Stage X" look
         tile.contentDescription = "${u.label}, ${t.levelText}"
         val border = when { t.maxed -> WorkshopColors.GOLD; t.affordable -> Palette.EMBER; else -> WorkshopColors.TILE_BORDER_DIM }
         tile.background = roundedBg(if (t.maxed) WorkshopColors.TILE_MAXED else WorkshopColors.TILE, border, ctx.dp(10).toFloat(), ctx.dp(if (t.maxed) 2 else 1.5f))
@@ -222,6 +231,15 @@ object WorkshopGridUi {
 fun bindWorkshopTileBuy(tile: View, u: Upgrade, panel: BulkPanel, onHoldStep: () -> Unit, afterBuy: () -> Unit) {
     val ctx = tile.context
     val save = EmberwatchApp.instance.save
+    // 1.3.66: stage-locked tiles (stage-gated unlocks) never buy on tap or hold; a tap only says which stage unlocks them.
+    if (!Workshop.stageOpen(u, save, EmberwatchApp.instance.bypassGates)) {
+        tile.setOnClickListener {
+            android.widget.Toast.makeText(ctx.applicationContext, StageUnlocks.longLabel(StageUnlocks.gateStage(u)), android.widget.Toast.LENGTH_SHORT).show()
+        }
+        tile.isClickable = true
+        tile.setOnTouchListener(null)
+        return
+    }
     fun toast(msg: String) = android.widget.Toast.makeText(ctx.applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show()
     tile.setOnClickListener {
         if (WorkshopGrid.isMaxed(u, save)) return@setOnClickListener

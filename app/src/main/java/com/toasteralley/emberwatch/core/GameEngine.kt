@@ -200,6 +200,13 @@ class GameEngine(
     // tower state
     val runLevels = IntArray(Upgrade.entries.size)
     var stats: TowerStats = TowerStats.resolve(save, runLevels, worldH); private set
+    /**
+     * Emberplate (1.3.64): shared block pool. Emberplate blocks TOTAL incoming damage across all enemies,
+     * not a flat amount from every hit. Starts full, is spent by hits, and refills continuously at
+     * [TowerStats.defenseAbs] per second, never above defenseAbs.
+     */
+    internal var platingBudget: Double = stats.defenseAbs
+        private set
     val maxHealth get() = stats.maxHealth
     var health = stats.maxHealth; private set
     var cash = stats.startingCash; private set
@@ -332,6 +339,8 @@ class GameEngine(
         if (gameOver) return
         val dt = STEP
         time += dt
+        // Emberplate pool refills continuously: defenseAbs per second of game time.
+        platingBudget = minOf(stats.defenseAbs, platingBudget + stats.defenseAbs * dt.toDouble())
         if (Stats.enabled) { runStats.gameSec = time.toDouble(); runStats.dps.tick(dt); if (runStats.dps.peak > runStats.peakDps) runStats.peakDps = runStats.dps.peak; noteUwUptime(dt) }
         updateWave(dt)
         updateMobs(dt)
@@ -408,7 +417,9 @@ class GameEngine(
         }
         // Rekindle, capped by Rekindle Cap. Always applies (L0 Parcel Chance is 0 extra).
         fun applyRecovery(parcel: Boolean) {
-            val heal = minOf(stats.recoveryAmount, stats.maxRecovery) * maxHealth
+            // 1.3.63: ashdrops heal at least the Rekindle Cap L0 share (10%), so they work with Rekindle at 0.
+            val amount = if (parcel) maxOf(stats.recoveryAmount, stats.parcelHealFloor) else stats.recoveryAmount
+            val heal = minOf(amount, stats.maxRecovery) * maxHealth
             if (heal > 0) {
                 val gain = minOf(maxHealth - health, heal).coerceAtLeast(0.0)
                 health += gain
@@ -416,6 +427,12 @@ class GameEngine(
             }
         }
         applyRecovery(false)
+        // 1.3.63: Rekindle or Rekindle Cap past a 100% heal, and Rekindle held below its heal by the cap,
+        // pay extra cash at wave end (2% of the wave's base cash per excess percent).
+        val excessHeal = (stats.recoveryAmount - stats.maxRecovery).coerceAtLeast(0.0)
+        val overflowCash = stats.rekindleCapOverflow +
+            TowerStats.REKINDLE_OVERFLOW_CASH_PER_PERCENT * excessHeal * 100.0
+        if (overflowCash > 0.0) earnCash(WaveRules.cashScale(w) * overflowCash)
         if (stats.parcelChance > 0 && rng.nextDouble() < stats.parcelChance) applyRecovery(true)
         if (w % 5 == 0) earnEmber(1.0, EmberSource.WAVES)
         // Farmable Mithril: 1 for each cleared multiple of 100 (reaching the next wave), not boss kills.
@@ -598,8 +615,8 @@ class GameEngine(
     }
 
     /**
-     * Damage to the tower. Order: Barrier % (halved vs piercing) -> Absolute Defense (flat block per hit,
-     * never below 0: a post-Barrier hit no bigger than the block does no damage) -> Thorns reflect (of the raw hit)
+     * Damage to the tower. Order: Barrier % (halved vs piercing) -> Emberplate (shared total-damage block pool
+     * that refills at defenseAbs per second across all enemies; never below 0) -> Counterfire reflect (of the raw hit)
      * -> Wall absorbs first -> Death Defy roll on a lethal hit -> health.
      * Every source of tower damage (melee contact, boss contact, ranged enemy shots) comes through here.
      */
@@ -607,7 +624,9 @@ class GameEngine(
         if (godMode) return
         val def = if (piercing) stats.defense / 2 else stats.defense
         val afterPct = raw * (1 - def)
-        var d = (afterPct - stats.defenseAbs).coerceAtLeast(0.0)
+        val blocked = minOf(afterPct, platingBudget).coerceAtLeast(0.0)
+        platingBudget = (platingBudget - blocked).coerceAtLeast(0.0)
+        var d = (afterPct - blocked).coerceAtLeast(0.0)
         if (attacker != null && attacker.alive && stats.thorns > 0) hit(attacker, raw / ENEMY_DAMAGE_SCALE * stats.thorns, HitSource.OTHER, DamageKind.THORNS)
         if (wallUp) {
             val a = minOf(wallHp, d)
@@ -960,7 +979,8 @@ class GameEngine(
             mines += Mine(m.x, m.y)
         }
         if (m.isBoss && stats.bossParcelChance > 0 && rng.nextDouble() < stats.bossParcelChance) {
-            val heal = minOf(stats.recoveryAmount, stats.maxRecovery) * maxHealth
+            // 1.3.63: boss ashdrops heal at least the 10% floor (works with Rekindle at 0); past L80 they heal more.
+            val heal = minOf(maxOf(stats.recoveryAmount, stats.parcelHealFloor), stats.maxRecovery) * stats.bossParcelMult * maxHealth
             if (heal > 0) {
                 val gain = minOf(maxHealth - health, heal).coerceAtLeast(0.0)
                 health += gain; runStats.parcels++; runStats.healParcels += gain
@@ -1313,10 +1333,14 @@ class GameEngine(
     }
 
     private fun refreshStats() {
+        val oldAbs = stats.defenseAbs
         val oldMax = stats.maxHealth
         val oldWallMax = stats.wallMaxHp
         val oldShock = stats.shockPeriod; val oldMine = stats.mineInterval
         stats = TowerStats.resolve(save, runLevels, worldH)
+        // Emberplate bought mid-run adds the gained block to the pool right away; a lower value clamps it.
+        val newAbs = stats.defenseAbs
+        platingBudget = if (newAbs > oldAbs) minOf(newAbs, platingBudget + (newAbs - oldAbs)) else minOf(platingBudget, newAbs)
         if (stats.maxHealth > oldMax) health += stats.maxHealth - oldMax
         if (stats.wallMaxHp > oldWallMax && (wallHp > 0 || oldWallMax == 0.0)) wallHp += stats.wallMaxHp - oldWallMax
         if (oldShock == 0.0 && stats.shockPeriod > 0) shockTimer = stats.shockPeriod.toFloat()
