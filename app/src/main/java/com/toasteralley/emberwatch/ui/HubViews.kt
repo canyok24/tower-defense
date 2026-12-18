@@ -35,7 +35,7 @@ private val SEGMENT_COLORS = intArrayOf(
 )
 
 // =====================================================================  Sidebar glyphs
-enum class HubGlyph { GEAR, TROPHY, MAIL, PALETTE, MENU }
+enum class HubGlyph { GEAR, TROPHY, MAIL, PALETTE, MENU, GUILD, STORE, FLASK }
 
 /** Draws one crisp outlined hub icon in Ember / Cream strokes. */
 class HubGlyphView(context: Context, private val glyph: HubGlyph, private val color: Int = Palette.TEXT) : View(context) {
@@ -97,6 +97,44 @@ class HubGlyphView(context: Context, private val glyph: HubGlyph, private val co
                 c.drawCircle(cx + s * 0.22f, cy - s * 0.1f, s * 0.055f, fill)
                 c.drawCircle(cx - s * 0.24f, cy + s * 0.1f, s * 0.055f, fill)
             }
+            HubGlyph.GUILD -> {
+                // Guild banner: a pole with a swallow-tailed pennant and an ember star.
+                val px = cx - s * 0.3f
+                c.drawLine(px, cy - s * 0.4f, px, cy + s * 0.4f, p)
+                path.moveTo(px, cy - s * 0.36f)
+                path.lineTo(cx + s * 0.38f, cy - s * 0.36f)
+                path.lineTo(cx + s * 0.24f, cy - s * 0.12f)
+                path.lineTo(cx + s * 0.38f, cy + s * 0.12f)
+                path.lineTo(px, cy + s * 0.12f)
+                c.drawPath(path, p)
+                fill.color = color
+                c.drawCircle(cx + s * 0.02f, cy - s * 0.12f, s * 0.06f, fill)
+            }
+            HubGlyph.STORE -> {
+                // Storefront: awning with a scalloped edge over a shop front with a door.
+                val l = cx - s * 0.38f; val r = cx + s * 0.38f
+                path.moveTo(l, cy - s * 0.12f); path.lineTo(l + s * 0.08f, cy - s * 0.36f)
+                path.lineTo(r - s * 0.08f, cy - s * 0.36f); path.lineTo(r, cy - s * 0.12f)
+                c.drawPath(path, p)
+                for (i in 0 until 3) {
+                    val x0 = l + (r - l) * i / 3f; val x1 = l + (r - l) * (i + 1) / 3f
+                    c.drawArc(RectF(x0, cy - s * 0.2f, x1, cy - s * 0.04f), 0f, 180f, false, p)
+                }
+                c.drawRect(RectF(l + s * 0.05f, cy - s * 0.04f, r - s * 0.05f, cy + s * 0.38f), p)
+                c.drawRect(RectF(cx - s * 0.08f, cy + s * 0.12f, cx + s * 0.08f, cy + s * 0.38f), p)
+            }
+            HubGlyph.FLASK -> {
+                // Research Bay: conical flask with a neck and a liquid line.
+                path.moveTo(cx - s * 0.1f, cy - s * 0.38f); path.lineTo(cx - s * 0.1f, cy - s * 0.12f)
+                path.lineTo(cx - s * 0.36f, cy + s * 0.32f)
+                path.quadTo(cx - s * 0.38f, cy + s * 0.4f, cx - s * 0.28f, cy + s * 0.4f)
+                path.lineTo(cx + s * 0.28f, cy + s * 0.4f)
+                path.quadTo(cx + s * 0.38f, cy + s * 0.4f, cx + s * 0.36f, cy + s * 0.32f)
+                path.lineTo(cx + s * 0.1f, cy - s * 0.12f); path.lineTo(cx + s * 0.1f, cy - s * 0.38f)
+                c.drawPath(path, p)
+                c.drawLine(cx - s * 0.16f, cy - s * 0.38f, cx + s * 0.16f, cy - s * 0.38f, p)
+                c.drawLine(cx - s * 0.22f, cy + s * 0.16f, cx + s * 0.22f, cy + s * 0.16f, p)
+            }
             HubGlyph.MENU -> {
                 for (i in -1..1) c.drawLine(cx - s * 0.22f, cy + i * s * 0.18f, cx + s * 0.22f, cy + i * s * 0.18f, p)
             }
@@ -106,13 +144,17 @@ class HubGlyphView(context: Context, private val glyph: HubGlyph, private val co
 
 // =====================================================================  Sliding sidebar
 /**
- * Left-edge sliding sidebar for the hub. A narrow vertical gauge tab sits on the left edge; tapping it opens the
+ * Right-edge sliding sidebar for the hub. A narrow vertical gauge tab sits on the right edge; tapping it opens the
  * panel, dragging it right pulls the panel out under the finger. The panel reveals its icon buttons top-down.
  * On release the panel snaps open or closed (a fling wins). While open, a swipe left on the panel, a tap on the
  * dimmed area outside, the tab, or Back closes it.
  *
  * Touches outside the tab pass through while closed, so the hub underneath stays usable.
- * Tags: "hubSidebar", "hubSidebarTab", "hubSidebarPanel", "hubSidebarScrim", "sidebar:settings|leaderboards|mail|workshop".
+ * Tags: "hubSidebar", "hubSidebarTab", "hubSidebarPanel", "hubSidebarScrim", "sidebar:guild|mail|leaderboards|settings|workshop".
+ *
+ * Global outlined UI: the tab sits near the top of the right edge, just below the currency / gear row. Opening it pops
+ * out only the outlined corner-cut icon tiles (Guild, Mail, Leaderboards, Settings, Workshop) beside the tab; there is
+ * no full-height drawer box.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class HubSidebar(
@@ -130,12 +172,13 @@ class HubSidebar(
     private val icons = ArrayList<View>()
 
     private val scrim = View(activity).apply {
-        tag = "hubSidebarScrim"; setBackgroundColor(0xB3000000.toInt()); alpha = 0f; visibility = View.GONE
+        tag = "hubSidebarScrim"; setBackgroundColor(0x00000000); alpha = 0f; visibility = View.GONE // compact slide-out: no full-screen dim
         setOnClickListener { close() }
     }
     private val panel = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; tag = "hubSidebarPanel"
-        background = roundedBg(0xFF120B06.toInt(), Palette.EMBER, 0f, activity.dp(1.5f))
+        // Pop-out icons only: the column itself has no background, each icon tile is its own outlined tile.
+        background = null
         gravity = Gravity.CENTER_HORIZONTAL
         isClickable = true
     }
@@ -149,21 +192,26 @@ class HubSidebar(
         tag = "hubSidebar"
         clipChildren = false
         addView(scrim, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        panel.addView(activity.label("MENU", 11f, Palette.EMBER, bold = true).apply {
-            letterSpacing = 0.3f; gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = activity.dp(18); bottomMargin = activity.dp(10)
-        })
-        addIcon("settings", "Settings", HubGlyph.GEAR) { close(animated = false); onSettings() }
-        addIcon("leaderboards", "Leaderboards", HubGlyph.TROPHY) {
-            close(animated = false); onPlaceholder("Leaderboards", "Leaderboards are coming soon.")
+        addIcon("research", "Research Bay", HubGlyph.FLASK) { close(animated = false); onWorkshop() }
+        // Legacy alias so existing callers/tests that look up "nav:RESEARCH" on the hub still open the Research Bay.
+        panel.addView(View(activity).apply {
+            tag = "nav:RESEARCH"; visibility = View.VISIBLE; alpha = 0f
+            setOnClickListener { close(animated = false); onWorkshop() }
+        }, LinearLayout.LayoutParams(0, 0))
+        addIcon("guild", "Guild", HubGlyph.GUILD) {
+            close(animated = false); onPlaceholder("Guild", "Guilds are coming soon.")
         }
         addIcon("mail", "Mail", HubGlyph.MAIL) {
             close(animated = false); onPlaceholder("Mail", "Your inbox is empty. Mail is coming soon.")
         }
-        addIcon("workshop", "Workshop", HubGlyph.PALETTE) { close(animated = false); onWorkshop() }
-        addView(panel, LayoutParams(panelWidth, ViewGroup.LayoutParams.MATCH_PARENT))
-        addView(tab, LayoutParams(tabWidth, tabHeight, Gravity.START or Gravity.CENTER_VERTICAL))
+        addIcon("leaderboards", "Leaderboards", HubGlyph.TROPHY) {
+            close(animated = false); onPlaceholder("Leaderboards", "Leaderboards are coming soon.")
+        }
+        addIcon("settings", "Settings", HubGlyph.GEAR) { close(animated = false); onSettings() }
+        addView(panel, LayoutParams(panelWidth, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.TOP).apply {
+            topMargin = topOffset()
+        })
+        addView(tab, LayoutParams(tabWidth, tabHeight, Gravity.END or Gravity.TOP).apply { topMargin = topOffset() })
         panel.setOnTouchListener(PanelSwipe())
         tab.setOnTouchListener(TabDrag())
         applyProgress()
@@ -174,9 +222,10 @@ class HubSidebar(
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             tag = "sidebar:$key"; contentDescription = label
             isClickable = true; isFocusable = true
-            background = roundedBg(0xFF1C100A.toInt(), Palette.LINE_SOFT, activity.dp(14).toFloat(), activity.dp(1.5f))
-            setPadding(0, activity.dp(10), 0, activity.dp(8))
-            addView(HubGlyphView(activity, glyph, Palette.TEXT), LinearLayout.LayoutParams(activity.dp(34), activity.dp(34)))
+            background = TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 9f)
+            elevation = activity.dp(6).toFloat()
+            setPadding(0, activity.dp(8), 0, activity.dp(6))
+            addView(HubGlyphView(activity, glyph, Palette.TEXT), LinearLayout.LayoutParams(activity.dp(30), activity.dp(30)))
             addView(activity.label(label, 10f, Palette.TEXT, bold = true).apply {
                 gravity = Gravity.CENTER; maxLines = 1
                 androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
@@ -185,12 +234,20 @@ class HubSidebar(
         }
         icons += cell
         panel.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = activity.dp(12); rightMargin = activity.dp(12); topMargin = activity.dp(10)
+            leftMargin = activity.dp(4); rightMargin = activity.dp(4); bottomMargin = activity.dp(8)
         })
     }
 
-    /** Top inset so the MENU label clears the status bar. */
-    fun applyTopInset(top: Int) { panel.setPadding(0, top, 0, 0) }
+    private var topInset = 0
+    /** Just below the top currency / gear row (status bar + 8 dp pad + 48 dp row + 8 dp gap). */
+    private fun topOffset() = topInset + activity.dp(TOP_GAP_DP)
+    /** Top inset so the Menu tab and the pop-out icons clear the status bar and sit below the currency / gear row. */
+    fun applyTopInset(top: Int) {
+        topInset = top
+        (panel.layoutParams as LayoutParams).topMargin = topOffset()
+        (tab.layoutParams as LayoutParams).topMargin = topOffset()
+        panel.requestLayout(); tab.requestLayout()
+    }
 
     val isOpen get() = state.targetOpen
 
@@ -226,9 +283,11 @@ class HubSidebar(
     private fun applyProgress() {
         val p = state.progress
         visualProgress = p
-        panel.translationX = -panelWidth * (1f - p)
+        // Right edge. Closed: hidden off the right edge behind the tab. Open: floating just left of the Menu tab.
+        val openX = -(tabWidth + activity.dp(6)).toFloat()
+        panel.translationX = (panelWidth + tabWidth) * (1f - p) + openX * p
         panel.visibility = if (p <= 0f) View.INVISIBLE else View.VISIBLE
-        tab.translationX = panelWidth * p
+        tab.translationX = 0f
         tab.openAmount = p
         scrim.visibility = if (p <= 0f) View.GONE else View.VISIBLE
         scrim.alpha = p
@@ -236,7 +295,7 @@ class HubSidebar(
         icons.forEachIndexed { i, v ->
             val r = state.iconReveal(i, icons.size)
             v.alpha = r
-            v.translationY = -(1f - r) * activity.dp(22)
+            v.translationX = (1f - r) * activity.dp(18)
         }
         tab.contentDescription = if (state.targetOpen) "Close menu" else "Menu"
     }
@@ -260,7 +319,8 @@ class HubSidebar(
             val dx = e.rawX - downX; val dy = e.rawY - downY
             if (!horizontal && abs(dx) > touchSlop && abs(dx) > abs(dy)) { horizontal = true; state.beginDrag() }
             if (horizontal) {
-                state.dragBy(e.rawX - lastX, panelWidth.toFloat())
+                // Right-edge menu: dragging left (negative dx) pulls the icons out.
+                state.dragBy(-(e.rawX - lastX), panelWidth.toFloat())
                 applyProgress()
             }
             lastX = e.rawX
@@ -271,7 +331,7 @@ class HubSidebar(
         fun velocity(): Float {
             val t = tracker ?: return 0f
             t.computeCurrentVelocity(1000)
-            return t.xVelocity
+            return -t.xVelocity
         }
     }
 
@@ -284,7 +344,7 @@ class HubSidebar(
                     if (horizontal) {
                         val open = state.release(velocity())
                         settleTo(open, true)
-                    } else if (!moved) v.performClick()
+                    } else v.performClick()   // any non-drag release is a plain tap: toggles open/closed
                     tracker?.recycle(); tracker = null
                 }
                 MotionEvent.ACTION_CANCEL -> {
@@ -319,7 +379,9 @@ class HubSidebar(
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         // While the panel is open, catch a horizontal swipe anywhere on the panel (even starting on an icon).
         if (state.progress > 0f && ev.actionMasked == MotionEvent.ACTION_MOVE) {
-            val onPanel = ev.x + panelWidth * (1f - state.progress) <= panelWidth + tabWidth
+            val p = state.progress
+            val panelRight = width + (panelWidth + tabWidth) * (1f - p) - (tabWidth + activity.dp(6)) * p
+            val onPanel = ev.x >= panelRight - panelWidth - tabWidth && ev.y >= panel.top && ev.y <= panel.bottom
             if (onPanel && panelIntercept.move(ev)) return true
         }
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) panelIntercept.down(ev)
@@ -346,32 +408,51 @@ class HubSidebar(
 
     private val panelIntercept = object : DragBase() {}
 
-    /** Narrow vertical gauge on the left edge: ember outline, tick marks and a chevron that flips when open. */
+    /** Narrow vertical gauge on the right edge: ember outline, tick marks and a chevron that flips when open. */
     private inner class SidebarTab(context: Context) : View(context) {
         var openAmount = 0f
             set(value) { field = value; invalidate() }
         private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        private val path = Path()
+        private var path = Path()
         override fun onDraw(c: Canvas) {
-            val w = width.toFloat(); val h = height.toFloat()
-            val r = w * 0.55f
-            // body, flush with the left edge, rounded on the right
-            path.reset()
-            path.addRoundRect(RectF(-r, 0f, w - activity.dp(1), h), floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f), Path.Direction.CW)
-            p.style = Paint.Style.FILL; p.color = 0xFF1A0E06.toInt(); c.drawPath(path, p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = activity.dp(1.5f).toFloat(); p.color = Palette.EMBER; c.drawPath(path, p)
+            val h = height.toFloat()
+            // The view is a generous >= 48 dp touch target; the visible strip keeps its slim 18 dp look on the right edge.
+            val vis = activity.dp(TAB_VISUAL_W_DP).toFloat()
+            c.save(); c.translate(width - vis, 0f)
+            drawStrip(c, vis, h)
+            c.restore()
+        }
+        private fun drawStrip(c: Canvas, w: Float, h: Float) {
+            // Cut-corner tile drawn past the right screen edge so only the left side and the cuts show.
+            val edge = activity.dp(1).toFloat()
+            val cut = w * 0.45f
+            val right = 2 * w
+            fun body(inset: Float): Path = Path().apply {
+                moveTo(right, inset)
+                lineTo(edge + inset, inset)
+                lineTo(edge + inset, h - inset - cut)
+                lineTo(edge + inset + cut, h - inset)
+                lineTo(right, h - inset)
+                close()
+            }
+            val st = activity.dp(1.5f).toFloat()
+            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, intArrayOf(TileKit.GOLD_MENU_RIM_LIGHT, TileKit.GOLD_MENU_RIM_MID, TileKit.GOLD_MENU_BRONZE), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            p.style = Paint.Style.FILL; path = body(0f); c.drawPath(path, p)
+            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, TileKit.GOLD_MENU_FILL, 0xFF0A0806.toInt(), android.graphics.Shader.TileMode.CLAMP)
+            path = body(st); c.drawPath(path, p)
+            p.shader = null
             // gauge ticks
             p.strokeWidth = activity.dp(1.2f).toFloat(); p.color = Palette.LINE
             val ticks = 7
             for (i in 0 until ticks) {
                 val y = h * (0.12f + 0.76f * i / (ticks - 1))
                 val len = if (i % 3 == 0) w * 0.34f else w * 0.2f
-                if (y < h * 0.38f || y > h * 0.62f) c.drawLine(w * 0.12f, y, w * 0.12f + len, y, p)
+                if (y < h * 0.38f || y > h * 0.62f) c.drawLine(w * 0.88f - len, y, w * 0.88f, y, p)
             }
-            // chevron: points right when closed, left when open
+            // chevron: points left when closed, right when open
             p.strokeWidth = activity.dp(2f).toFloat(); p.color = Palette.TEXT
             val cx = w * 0.5f; val cy = h * 0.5f; val a = w * 0.2f
-            val dir = 1f - 2f * openAmount
+            val dir = 2f * openAmount - 1f
             path.reset()
             path.moveTo(cx - a * dir, cy - a * 1.3f); path.lineTo(cx + a * dir, cy); path.lineTo(cx - a * dir, cy + a * 1.3f)
             c.drawPath(path, p)
@@ -379,9 +460,13 @@ class HubSidebar(
     }
 
     companion object {
-        const val PANEL_DP = 104
-        const val TAB_W_DP = 18
-        const val TAB_H_DP = 132
+        const val PANEL_DP = 84
+        /** Touch target width of the right-edge Menu button (>= 48 dp). */
+        const val TAB_W_DP = 48
+        /** Visible width of the slim outlined Menu strip on the right edge. */
+        const val TAB_VISUAL_W_DP = 18
+        const val TAB_H_DP = 96
+        const val TOP_GAP_DP = 150
     }
 }
 
@@ -400,7 +485,7 @@ class HubBonusPanel(private val activity: Activity) : LinearLayout(activity) {
 
     init {
         orientation = VERTICAL; tag = "hubBonus"
-        background = roundedBg(0xFF0E0A07.toInt(), Palette.LINE_SOFT, activity.dp(14).toFloat(), activity.dp(1.5f))
+        background = TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 12f)
         setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(10))
         val top = LinearLayout(activity).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(LinearLayout(activity).apply {

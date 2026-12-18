@@ -129,7 +129,7 @@ class DebugResetAllTest {
         assertEquals(0L, save.gems)
         assertEquals(0L, save.mithril)
         assertEquals(0, save.bestWave)
-        assertEquals(1, save.researchSlotsUnlocked)
+        assertEquals(4, save.researchSlotsUnlocked)   // 1.3.67 Burnished Gold UI: fresh saves start with the 4 free Research Bays
 
         val disk = SaveStore(ctx).load()
         for (u in Upgrade.entries) assertEquals(u.name, 0, disk.level(u))
@@ -139,7 +139,7 @@ class DebugResetAllTest {
         // Every shop row of all home tabs reports level 0 (locked Ultimates stay locked; research slots/toggles skipped).
         val home = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
         for (t in NavTab.entries) {
-            home.v("nav:${t.name}").performClick()
+            home.v("nav:${t.name}").performClick(); home.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
             if (t.name in WorkshopUiKit.tabNames) {
                 for (u in Upgrade.ofTab(com.toasteralley.emberwatch.core.WorkshopTab.valueOf(t.name))) {
                     // 1.3.64: after a full wipe only the Stage 1 starters are open; the rest show "Locked".
@@ -151,7 +151,7 @@ class DebugResetAllTest {
             }
             val rows = home.panel().rowCards()
             assertTrue("${t.label}: rows present", rows.isNotEmpty())
-            for (r in rows) {
+            for (r in rows.filter { it.tag != "‹ Bays" }) {
                 val title = r.tag as String
                 val text = r.buttons().single().text.toString()
                 if (t == NavTab.ULTIMATES) {
@@ -163,7 +163,7 @@ class DebugResetAllTest {
             }
             home.v("progressionClose").performClick()
         }
-        home.v("nav:RESEARCH").performClick()
+        home.v("nav:RESEARCH").performClick(); home.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         val researchBits = textsOf(home.panel())
         assertFalse("research should not show a levelled project", researchBits.any { Regex("""Lv [1-9]""").containsMatchIn(it) })
     }

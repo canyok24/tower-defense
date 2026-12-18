@@ -42,7 +42,7 @@ class SaveData {
     val research: MutableMap<String, Int> = mutableMapOf()
     val activeResearch: MutableList<ActiveResearch> = mutableListOf()
     /** Research Bay slots unlocked (1..5). Slot 1 is free; 2–5 are bought with Gems. */
-    var researchSlotsUnlocked: Int = 1
+    var researchSlotsUnlocked: Int = 4
     /** Slots (0-based) with auto-research on. */
     val researchAutoSlots: MutableSet<Int> = mutableSetOf()
     /** Research tab (Mastery) levels and running timers. */

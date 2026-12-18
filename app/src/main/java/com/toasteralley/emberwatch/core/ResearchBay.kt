@@ -18,9 +18,12 @@ import kotlin.math.floor
  */
 class ResearchBay(private val save: SaveData, private val clock: Clock = SystemClock) {
     companion object {
-        const val MAX_SLOTS = 5
+        const val MAX_SLOTS = 7
+        /** Bays 1-4 are free on every save. */
+        const val FREE_SLOTS = 4
         /** Gems to unlock slot index i (0-based). Slot 1 is free. */
-        val SLOT_PRICES = longArrayOf(0, 50, 200, 700, 1_500)
+        /** Gems to unlock bay index i (0-based). Bays 1-4 are free; Bay 5 = 7,500, Bay 6 = 22,500, Bay 7 = 75,000 Gems. */
+        val SLOT_PRICES = longArrayOf(0, 0, 0, 0, 7_500, 22_500, 75_000)
         /** Safety bound on auto-research chaining in one tick. */
         const val MAX_CHAIN = 10_000
 
@@ -35,7 +38,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         internal fun satAdd(a: Long, b: Long): Long = if (b > 0 && a > Long.MAX_VALUE - b) Long.MAX_VALUE else a + b
     }
 
-    val slotsUnlocked: Int get() = save.researchSlotsUnlocked.coerceIn(1, MAX_SLOTS)
+    val slotsUnlocked: Int get() = save.researchSlotsUnlocked.coerceIn(FREE_SLOTS, MAX_SLOTS)
     /** Kept for callers that only need the count. */
     val slots: Int get() = slotsUnlocked
 
@@ -269,9 +272,9 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     fun unlockAllSlots() { save.researchSlotsUnlocked = MAX_SLOTS }
     /** Debug: back to the free first slot, cancelling anything in the paid slots. */
     fun lockExtraSlots() {
-        save.activeResearch.removeAll { it.slot >= 1 }
-        save.researchAutoSlots.removeAll { it >= 1 }
-        save.researchSlotsUnlocked = 1
+        save.activeResearch.removeAll { it.slot >= FREE_SLOTS }
+        save.researchAutoSlots.removeAll { it >= FREE_SLOTS }
+        save.researchSlotsUnlocked = FREE_SLOTS
     }
 
 

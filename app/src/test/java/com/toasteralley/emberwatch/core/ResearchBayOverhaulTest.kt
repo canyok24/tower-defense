@@ -60,16 +60,17 @@ class ResearchBayOverhaulTest {
     @Test fun slotsUnlockWithGemsInOrder() {
         val s = SaveData().apply { gems = 2_450 }
         val bay = ResearchBay(s, FakeClock())
-        assertEquals(1, bay.slotsUnlocked)
-        assertEquals(listOf(50L, 200L, 700L, 1500L), (1..4).map { ResearchBay.SLOT_PRICES[it] })
+        assertEquals(4, bay.slotsUnlocked)
+        assertEquals(listOf(0L, 0L, 0L, 7_500L, 22_500L, 75_000L), (1..6).map { ResearchBay.SLOT_PRICES[it] })
         assertEquals(0L, ResearchBay.SLOT_PRICES[0])
-        for (expected in listOf(50L, 200L, 700L, 1500L)) {
+        s.gems = 105_000
+        for (expected in listOf(7_500L, 22_500L, 75_000L)) {
             assertEquals(expected, bay.nextSlotPrice())
             val before = s.gems
             assertTrue(bay.unlockNextSlot())
             assertEquals(before - expected, s.gems)
         }
-        assertEquals(5, bay.slotsUnlocked)
+        assertEquals(7, bay.slotsUnlocked)
         assertNull(bay.nextSlotPrice())
         assertFalse(bay.unlockNextSlot())
         assertEquals(0L, s.gems)
@@ -82,12 +83,15 @@ class ResearchBayOverhaulTest {
         val bay = ResearchBay(s, FakeClock())
         val a = WorkshopLabs.project(Upgrade.entries[0]); val b = WorkshopLabs.project(Upgrade.entries[1])
         assertEquals(ResearchBay.StartResult.Ok, bay.start(a))
-        assertTrue(bay.check(b) is ResearchBay.StartResult.Blocked)   // only slot 1
+        // Bays 1-4 are free: fill the remaining three, then a fifth line is blocked.
+        val rest = WorkshopLabs.PROJECTS.values.filter { it != a && it != b && bay.check(it) == ResearchBay.StartResult.Ok }
+        for (p in rest.take(3)) assertEquals(ResearchBay.StartResult.Ok, bay.start(p))
+        assertTrue(bay.check(b) is ResearchBay.StartResult.Blocked)   // all four free bays busy
         bay.unlockAllSlots()
         assertTrue(bay.check(a) is ResearchBay.StartResult.Blocked)   // same line busy
         assertTrue(bay.check(b, slot = 0) is ResearchBay.StartResult.Blocked)   // slot busy
-        assertEquals(ResearchBay.StartResult.Ok, bay.start(b, slot = 3))
-        assertEquals(b, bay.inSlot(3)!!.project)
+        assertEquals(ResearchBay.StartResult.Ok, bay.start(b, slot = 5))
+        assertEquals(b, bay.inSlot(5)!!.project)
     }
 
     @Test fun offlineCompletionAndProgress() {
@@ -233,7 +237,7 @@ class ResearchBayOverhaulTest {
         }
         SaveMigrations.migrateResearchV11(s); SaveMigrations.normalize(s)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.DAMAGE, 5), s.level(dmg))
-        assertEquals(3, s.researchSlotsUnlocked)   // 2 base + 1 Bay Expansion
+        assertEquals(4, s.researchSlotsUnlocked)   // 2 base + 1 Bay Expansion, raised to the 4 free bays
         assertEquals(7, s.level(ResearchProject.GAME_SPEED))
         assertEquals(ResearchProject.BAY_EXPANSION.emberCost(1), s.ember, 0.0)   // in-flight Bay Expansion refunded
         assertEquals(listOf(ResearchProject.GAME_SPEED, WorkshopLabs.project(Upgrade.HULL_INTEGRITY)), s.activeResearch.map { it.project })

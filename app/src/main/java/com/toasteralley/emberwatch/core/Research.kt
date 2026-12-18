@@ -12,7 +12,7 @@ private const val HOUR = 60 * MIN
 private const val MAX_LINE_MS = 7 * 24 * HOUR
 private const val WORKSHOP_LINE_BASE_EMBER = 1_000.0
 
-/** 1.3.64: research time of L1..L10 (index = 0-based level) for Assault / Shield / Cinderbank workshop lines. */
+/** 1.3.64: research time of L1..L10 (index = 0-based level) for Assault / Shield / Vault workshop lines. */
 private val WORKSHOP_EARLY_MS = longArrayOf(
     3 * MIN, 15 * MIN, 45 * MIN, 60 * MIN, 90 * MIN, 150 * MIN, 240 * MIN, 330 * MIN, 450 * MIN, 600 * MIN,
 )
@@ -159,8 +159,8 @@ enum class ResearchProject(
         "Raises the Free Assault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
     FREE_SHIELD_EXT("Free Shield Extension",
         "Raises the Free Shield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FREE_LEDGER_EXT("Free Cinderbank Extension",
-        "Raises the Free Cinderbank workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+    FREE_LEDGER_EXT("Free Vault Extension",
+        "Raises the Free Vault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
     D_WAVE_EXT("D-Wave Extension",
         "Raises the D-Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     RECOVERY_AMOUNT_EXT("Rekindle Extension",
@@ -299,7 +299,7 @@ enum class ResearchProject(
 
     /**
      * Base duration of level [level] -> [level] + 1, before Mind of the Flame.
-     * Assault / Shield / Cinderbank workshop lines (1.3.64): L1 3 min, L2 15 min, L3 45 min, L4 1 h,
+     * Assault / Shield / Vault workshop lines (1.3.64): L1 3 min, L2 15 min, L3 45 min, L4 1 h,
      * L5 1.5 h, L6 2.5 h, L7 4 h, L8 5.5 h, L9 7.5 h, L10 10 h, then geometrically from 10 h at L10
      * to 7 days at the last level. Emberforge Extension keeps 10 min at L0 growing to 7 days.
      * Meta labs: 30 min x 1.06^L (about 6.3 days at L98).
@@ -325,7 +325,7 @@ enum class ResearchProject(
     }
 
     /**
-     * 1.3.64 research time curve for Assault, Shield and Cinderbank workshop lines.
+     * 1.3.64 research time curve for Assault, Shield and Vault workshop lines.
      * [level] is 0-based: level 0 researches L1.
      */
     private fun workshopTabLineDurationMs(level: Int): Long {
@@ -639,5 +639,5 @@ private fun shortUpgradeLabel(label: String) = when (label) {
  * (Enhancement-tab) upgrade.
  */
 enum class ResearchTab(val label: String) {
-    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Cinderbank"), EMBERFORGE("Emberforge");
+    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Vault"), EMBERFORGE("Emberforge");
 }

@@ -39,7 +39,7 @@ import org.robolectric.util.ReflectionHelpers
 
 /**
  * 1.3.63: the only pop-ups left for spending are the Gem ones: Finish Now with Gems in the Research Bay (Gem-cost card).
- * Every Assault / Shield / Cinderbank upgrade (Workshop and in-run) applies on tap with no pop-up, and starting a
+ * Every Assault / Shield / Vault upgrade (Workshop and in-run) applies on tap with no pop-up, and starting a
  * Research Bay research applies on tap with no Okay confirm pop-up.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -67,7 +67,7 @@ class PopupRulesTest {
     }
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
 
-    @Test fun everyWorkshopTileInAssaultShieldAndCinderbankBuysOnTapWithNoPopup() {
+    @Test fun everyWorkshopTileInAssaultShieldAndVaultBuysOnTapWithNoPopup() {
         val a = menu()
         var tapped = 0
         for ((nav, tab) in listOf("ASSAULT" to WorkshopTab.ASSAULT, "SHIELD" to WorkshopTab.SHIELD, "LEDGER" to WorkshopTab.LEDGER)) {

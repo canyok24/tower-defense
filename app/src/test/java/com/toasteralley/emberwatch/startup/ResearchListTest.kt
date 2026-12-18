@@ -65,7 +65,7 @@ class ResearchListTest {
 
     /** Opens the Research Bay and checks the grouped list contains every non-retired line. Returns (listed, startable). */
     private fun checkGroupedList(a: android.app.Activity, where: String): Pair<Int, Int> {
-        a.v("nav:RESEARCH").performClick()
+        a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         val p = a.v("progressionPanel") as ProgressionPanel
         assertNull("$where: no buy-amount chips", a.window.decorView.findViewWithTag("bulkSelector"))
         assertNull("$where: no research tab strip", a.window.decorView.findViewWithTag("researchTabs"))
@@ -159,7 +159,7 @@ class ResearchListTest {
     }
 
     @Test(timeout = 60_000) fun researchBayHasNoBuyChipsOrToggleTabs() {
-        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         assertNull(a.window.decorView.findViewWithTag("bulkSelector"))
         assertNull(a.window.decorView.findViewWithTag("researchTabs"))
         for (tag in listOf("bulk:x1", "bulk:x10", "bulk:x25", "bulk:x50", "bulk:x100", "bulk:Max"))
@@ -170,7 +170,7 @@ class ResearchListTest {
 
     @Test(timeout = 60_000) fun searchFiltersTheGroupedListAndHidesEmptyGroups() {
         save.ember = 1e9
-        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         a.v("researchSearch").performClick()
         val d = ShadowDialog.getLatestDialog() as AlertDialog
         val edit = findEdit(d)
@@ -202,7 +202,7 @@ class ResearchListTest {
     }
 
     @Test(timeout = 60_000) fun everyGroupStaysOpenWithItsTilesVisible() {
-        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         for (g in ResearchTab.entries) assertNotNull(a.v("researchGroup:${g.name}"))
         // A tile from each group is visible without tapping a header.
         assertNotNull(a.v(ResearchProject.GAME_SPEED.label))

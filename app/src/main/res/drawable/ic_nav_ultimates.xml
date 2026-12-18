@@ -22,7 +22,7 @@
         </aapt:attr>
     </path>
     <group android:pivotX="24" android:pivotY="24" android:scaleX="-1">
-        <path android:pathData="M30.5,4.5 L19,24 L25.6,24 L17,43.5 L33,20.5 L26,20.5 Z" android:strokeColor="#E8FAFF" android:strokeWidth="0.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#7BE0FF" />
+        <path android:pathData="M30.5,4.5 L19,24 L25.6,24 L17,43.5 L33,20.5 L26,20.5 Z" android:strokeColor="#FFF6E0" android:strokeWidth="0.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#FFE2B0" />
     </group>
     <path android:pathData="M30.5,4.5 L19,24 L25.6,24 L17,43.5 L33,20.5 L26,20.5 Z" android:strokeColor="#FFFFFF" android:strokeWidth="0.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#FFF7B0" />
     <path android:pathData="M24,24 m-4.6,0 a4.6,4.6 0 1,0 9.2,0 a4.6,4.6 0 1,0 -9.2,0">

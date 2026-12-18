@@ -91,7 +91,7 @@ object SaveMigrations {
 
     /** Slots in 1..5; every running timer has a distinct unlocked slot; at most one timer per line. */
     fun clampResearch(save: SaveData): SaveData {
-        save.researchSlotsUnlocked = maxOf(save.researchSlotsUnlocked, save.activeResearch.size).coerceIn(1, ResearchBay.MAX_SLOTS)
+        save.researchSlotsUnlocked = maxOf(save.researchSlotsUnlocked, save.activeResearch.size, ResearchBay.FREE_SLOTS).coerceIn(ResearchBay.FREE_SLOTS, ResearchBay.MAX_SLOTS)
         save.researchAutoSlots.retainAll { it in 0 until ResearchBay.MAX_SLOTS }
         val seenLines = HashSet<ResearchProject>()
         val used = HashSet<Int>()

@@ -206,7 +206,7 @@ object ResearchRows {
                 val input = EditText(ctx).apply { hint = "e.g. damage"; tag = "researchSearchInput" }
                 AlertDialog.Builder(ctx).setTitle("Search research").setView(input)
                     .setPositiveButton("Search") { _, _ -> onSearch(input.text.toString().trim()) }
-                    .setNegativeButton("Cancel", null).show()
+                    .setNegativeButton("Cancel", null).show().styleTileDialog()
             }.apply {
                 textSize = 13f
                 tag = "researchSearch"
@@ -256,7 +256,7 @@ object ResearchRows {
         }
         val icon = ctx.label(monogram(p.shortName), 12f, Palette.EMBER, bold = true).apply {
             gravity = Gravity.CENTER
-            background = roundedBg(0x00000000, Palette.EMBER, ctx.dp(18).toFloat(), strokePx = ctx.dp(2))
+            background = circleBg(Palette.EMBER, ctx.dp(2))
         }
         val tile = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
@@ -326,22 +326,39 @@ object ResearchRows {
      * Search filters the groups and hides empties. Tapping a tile researches one level;
      * hold-to-repeat still adds one level at a time (50/s after 250 ms).
      */
-    fun build(out: RowSink, query: String, ctx: Context, onHoldStep: () -> Unit = {}, afterBuy: () -> Unit = {}) {
+    /** Which bay's research picker is open (null = the clean bay overview). Owned by the host screen / panel. */
+    class BayNav {
+        var pickerBay: Int? = null
+        var onChange: () -> Unit = {}
+        fun openPicker(bay: Int) { pickerBay = bay; onChange() }
+        fun closePicker() { pickerBay = null; onChange() }
+    }
+
+    fun build(out: RowSink, query: String, ctx: Context, onHoldStep: () -> Unit = {}, afterBuy: () -> Unit = {}, nav: BayNav? = null) {
         val app = EmberwatchApp.instance
         val save = app.save
         val bay = ResearchBay(save)
         val bypass = app.bypassGates
         val tier = BulkTier.X1
-        out.section("SLOTS (${bay.slotsUnlocked}/${ResearchBay.MAX_SLOTS} unlocked)")
+        val picker = nav?.pickerBay?.takeIf { it in 0 until bay.slotsUnlocked }
+        if (nav != null && picker == null) {
+            bayOverview(out, ctx, bay, nav, afterBuy)
+            return
+        }
+        if (nav != null && picker != null) {
+            out.row("‹ Bays", "Choosing research for Bay ${picker + 1}", "Back", true) { nav.closePicker() }
+        } else {
+        out.section("BAYS (${bay.slotsUnlocked}/${ResearchBay.MAX_SLOTS} unlocked)")
         for (i in 0 until bay.slotsUnlocked) {
             val a = bay.inSlot(i)
-            if (a == null) { out.row("Slot ${i + 1}: empty", "Pick a line below to start it here.", null, true) {}; continue }
-            out.row("Slot ${i + 1}: ${a.project.label}  Lv ${a.targetLevel}",
+            if (a == null) { out.row("Bay ${i + 1}: empty", "Pick a line below to start it here.", null, true) {}; continue }
+            out.row("Bay ${i + 1}: ${a.project.label}  Lv ${a.targetLevel}",
                 "${(bay.progress(a) * 100).toInt()}% · ${NumberFormat.duration(bay.remainingMs(a))} left",
                 "Finish Now", true) { FinishNowDialog.show(ctx, a.project) { afterBuy() } }
             out.progress(bay.progress(a))
-            out.row("   Auto-research (slot ${i + 1})", "Queue the next level of the same line when one finishes, if affordable",
+            out.row("   Auto-research (bay ${i + 1})", "Queue the next level of the same line when one finishes, if affordable",
                 if (bay.isAuto(i)) "AUTO ON" else "AUTO OFF", true) { bay.setAuto(i, !bay.isAuto(i)) }
+        }
         }
 
         fun spec(p: ResearchProject): RowSpec {
@@ -426,8 +443,23 @@ object ResearchRows {
                     val finish = if (running == null) null else FinishNow { FinishNowDialog.show(ctx, p) { afterBuy() } }
                     tiles += tileView(ctx, p, s, compactStatus(p, s), h, onHoldStep, afterBuy, finish) {
                         // 1.3.63: starting a research applies on tap too; no start confirm pop-up.
-                        val r = bay.addLevels(p, tier, bypass)
-                        if (r == ResearchBay.StartResult.Blocked("Need Ember")) notEnough("Ember")
+                        if (picker != null && nav != null) {
+                            val running = save.activeResearch.firstOrNull { it.project == p }
+                            val r = when {
+                                running != null && running.slot == picker -> bay.addLevels(p, tier, bypass)
+                                running != null -> ResearchBay.StartResult.Blocked("Already running in Bay ${running.slot + 1}")
+                                bay.inSlot(picker) != null -> ResearchBay.StartResult.Blocked("Bay ${picker + 1} is busy")
+                                else -> bay.startBulk(p, tier, bypass, picker)
+                            }
+                            when (r) {
+                                ResearchBay.StartResult.Ok -> nav.closePicker()
+                                is ResearchBay.StartResult.Blocked -> if (r.reason == "Need Ember") notEnough("Ember")
+                                    else android.widget.Toast.makeText(ctx, r.reason, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        } else {
+                            val r = bay.addLevels(p, tier, bypass)
+                            if (r == ResearchBay.StartResult.Blocked("Need Ember")) notEnough("Ember")
+                        }
                     }
                     if (p == ResearchProject.AUTO_RESTART && AutoRestart.isUnlocked(save)) toggles += p
                     if (p == ResearchProject.GHOST_GARRISON && BackgroundPlay.isUnlocked(save)) toggles += p
@@ -448,10 +480,76 @@ object ResearchRows {
             }
         }
 
-        if (bay.slotsUnlocked < ResearchBay.MAX_SLOTS) {
+        if (nav == null && bay.slotsUnlocked < ResearchBay.MAX_SLOTS) {
             val price = bay.nextSlotPrice() ?: 0
-            out.section("MORE SLOTS")
-            out.row("Slot ${bay.slotsUnlocked + 1} (locked)", "Unlock once with Gems", "$price Gems", save.gems >= price) { bay.unlockNextSlot() }
+            out.section("MORE BAYS")
+            out.row("Bay ${bay.slotsUnlocked + 1} (locked)", "Unlock once with Gems", "${"%,d".format(price)} Gems", save.gems >= price) { bay.unlockNextSlot() }
+        }
+    }
+
+    /** Clean overview: every unlocked bay (1..unlocked) plus only the single next locked bay, if any. */
+    private fun bayOverview(out: RowSink, ctx: Context, bay: ResearchBay, nav: BayNav, afterBuy: () -> Unit) {
+        val save = EmberwatchApp.instance.save
+        out.section("RESEARCH BAYS (${bay.slotsUnlocked}/${ResearchBay.MAX_SLOTS} unlocked)")
+        for (i in 0 until bay.slotsUnlocked) {
+            val a = bay.inSlot(i)
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL; tag = "bay:$i"
+                background = roundedBg(Palette.BG, Palette.EMBER, ctx.dp(12).toFloat(), ctx.dp(2))
+                setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(14), ctx.dp(10))
+                isClickable = true; isFocusable = true
+                setOnClickListener { nav.openPicker(i) }
+            }
+            val head = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            head.addView(ctx.label("Bay ${i + 1}", 16f, Palette.EMBER, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (a != null) head.addView(ctx.label("Finish Now", 12f, Palette.TEXT, bold = true).apply {
+                tag = "bayFinish:$i"; gravity = Gravity.CENTER
+                background = roundedBg(Palette.LIT_FILL, Palette.EMBER, ctx.dp(8).toFloat(), ctx.dp(1))
+                setPadding(ctx.dp(10), ctx.dp(6), ctx.dp(10), ctx.dp(6))
+                isClickable = true
+                setOnClickListener { FinishNowDialog.show(ctx, a.project) { afterBuy() } }
+            })
+            card.addView(head)
+            if (a == null) {
+                card.addView(ctx.label("Empty — tap to start research", 14f, Palette.TEXT_DIM).apply { tag = "bayState:$i"; setPadding(0, ctx.dp(4), 0, 0) })
+            } else {
+                card.addView(ctx.label("${a.project.label}  Lv ${a.targetLevel}", 15f, Palette.TEXT, bold = true).apply { tag = "bayState:$i"; setPadding(0, ctx.dp(4), 0, 0) })
+                card.addView(ctx.label("${(bay.progress(a) * 100).toInt()}% · ${NumberFormat.duration(bay.remainingMs(a))} left · tap to swap", 12f, Palette.TEXT_DIM))
+                card.addView(ctx.label(if (bay.isAuto(i)) "Auto-research: ON" else "Auto-research: OFF", 12f, Palette.TEXT_DIM).apply {
+                    tag = "bayAuto:$i"; setPadding(0, ctx.dp(4), 0, 0); isClickable = true
+                    setOnClickListener { bay.setAuto(i, !bay.isAuto(i)); afterBuy() }
+                })
+            }
+            card.contentDescription = "Bay ${i + 1}"
+            out.custom(card)
+            (card.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = ctx.dp(8)
+        }
+        if (bay.slotsUnlocked < ResearchBay.MAX_SLOTS) {
+            val i = bay.slotsUnlocked
+            val price = bay.nextSlotPrice() ?: 0L
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = "bay:$i"
+                background = roundedBg(Palette.DARK_FILL, Palette.DARK_BORDER, ctx.dp(12).toFloat(), ctx.dp(1))
+                setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(14), ctx.dp(10))
+            }
+            card.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(ctx.label("Bay ${i + 1} (locked)", 16f, Palette.TEXT_DIM, bold = true))
+                addView(ctx.label("Unlock once with Gems", 12f, Palette.TEXT_DIM))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            card.addView(ctx.label("${"%,d".format(price)} Gems", 13f, Palette.TEXT, bold = true).apply {
+                tag = "bayUnlock:$i"; gravity = Gravity.CENTER
+                background = roundedBg(Palette.LIT_FILL, Palette.EMBER, ctx.dp(8).toFloat(), ctx.dp(1))
+                setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(12), ctx.dp(8))
+                alpha = if (save.gems >= price) 1f else 0.6f
+                isClickable = true
+                setOnClickListener {
+                    if (!bay.unlockNextSlot()) android.widget.Toast.makeText(ctx, "Not enough Gems", android.widget.Toast.LENGTH_SHORT).show()
+                    afterBuy()
+                }
+            })
+            out.custom(card)
+            (card.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = ctx.dp(8)
         }
     }
 }

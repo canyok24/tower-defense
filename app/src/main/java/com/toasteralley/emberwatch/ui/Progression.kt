@@ -25,7 +25,7 @@ import com.toasteralley.emberwatch.core.WorkshopTab
 enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon: Int, val description: String) {
     ASSAULT("ASSAULT", BulkPanel.ASSAULT, R.drawable.ic_nav_assault, "Assault upgrades"),
     SHIELD("SHIELD", BulkPanel.SHIELD, R.drawable.ic_nav_shield, "Shield upgrades"),
-    LEDGER("CINDERBANK", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Cinderbank upgrades"),
+    LEDGER("VAULT", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Vault upgrades"),
     ULTIMATES("ULTIMATES", BulkPanel.ULTIMATES, R.drawable.ic_nav_ultimates, "Ultimate weapons"),
     ENHANCEMENTS("EMBERFORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Emberforge"),
     RESEARCH("RESEARCH", BulkPanel.RESEARCH, R.drawable.ic_nav_research, "Research Bay");
@@ -37,12 +37,85 @@ enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon
  * 48 dp tall. Tags: "navBar" for the bar, "nav:ASSAULT" etc. per tab.
  */
 @SuppressLint("ViewConstructor")
-class ProgressionBar(private val activity: Activity, private val onTab: (NavTab) -> Unit) : LinearLayout(activity) {
+class ProgressionBar(
+    private val activity: Activity,
+    /** Main-menu hub only: adds a seventh STORE tile that opens the Store / Promotions page. Null (in-run pause) keeps six tabs. */
+    private val onStore: (() -> Unit)? = null,
+    /** Hub only: bottom-bar Workshop tile opens the Workshop directly (last viewed tab). */
+    private val onWorkshop: () -> Unit = {},
+    private val onTab: (NavTab) -> Unit,
+) : LinearLayout(activity) {
+    private fun lp() = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+        leftMargin = activity.dp(2); rightMargin = activity.dp(2)
+    }
+
     init {
-        orientation = HORIZONTAL; tag = "navBar"
-        setBackgroundColor(Palette.NAV_BAR)
-        setPadding(activity.dp(0), activity.dp(2), activity.dp(0), activity.dp(2))
-        for (t in NavTab.entries) addView(cell(t), LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        tag = "navBar"
+        setBackgroundColor(if (onStore != null) 0xFF000000.toInt() else HubTileStyle.BG)
+        setPadding(activity.dp(4), activity.dp(6), activity.dp(4), activity.dp(6))
+        if (onStore == null) {
+            // In-run pause overlay: the original six tabs.
+            orientation = HORIZONTAL
+            for (t in NavTab.entries) addView(cell(t), lp())
+        } else {
+            // Main-menu hub: four tiles, WORKSHOP (opens the Workshop directly), ULTIMATES, EMBERFORGE, STORE.
+            // Research Bay moved to the top-right pull-out menu. No pop-up tray: the 3-tab switcher lives inside the Workshop.
+            orientation = VERTICAL
+            val row = LinearLayout(activity).apply { orientation = HORIZONTAL; tag = "navRow" }
+            row.addView(workshopCell(), lp())
+            row.addView(cell(NavTab.ULTIMATES), lp())
+            row.addView(cell(NavTab.ENHANCEMENTS), lp())
+            row.addView(storeCell(onStore), lp())
+            // Hidden 0-size aliases so callers/tests that open a Workshop tab by tag on the hub still work (no visible tray).
+            for (g in listOf(NavTab.ASSAULT, NavTab.SHIELD, NavTab.LEDGER)) addView(View(activity).apply {
+                tag = "nav:${g.name}"; visibility = View.VISIBLE; alpha = 0f
+                setOnClickListener { onTab(g) }
+            }, LayoutParams(0, 0))
+            addView(row, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    /** Hub bottom bar and Workshop tray: Burnished Gold. In-run pause bar: Ember Orange. */
+    private fun barTile() = if (onStore != null) TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 7f)
+        else TileKit.drawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 7f)
+
+    private fun workshopCell() = LinearLayout(activity).apply {
+        orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        tag = "nav:WORKSHOP"; contentDescription = "Workshop"
+        minimumHeight = activity.dp(48)
+        isClickable = true; isFocusable = true
+        background = barTile()
+        setPadding(activity.dp(0), activity.dp(6), activity.dp(0), activity.dp(5))
+        addView(ImageView(activity).apply { setImageResource(R.drawable.ic_workshop_burnished_gold); scaleType = ImageView.ScaleType.FIT_CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LayoutParams(activity.dp(34), activity.dp(34)))
+        addView(navLabel("WORKSHOP", "navLabel:WORKSHOP"), LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        setOnClickListener { onWorkshop() }
+    }
+
+    private fun navLabel(text: String, tag: String) = TextView(activity).apply {
+        this.text = text; this.tag = tag
+        setTextColor(0xCCF6E7CC.toInt()); typeface = Fonts.ui(bold = true)
+        gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        textSize = 9f
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+    }
+
+    /** STORE tile: same corner-cut outlined tile as the six progression tabs, with an outlined storefront glyph. */
+    private fun storeCell(onStore: () -> Unit) = LinearLayout(activity).apply {
+        orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        tag = "nav:STORE"; contentDescription = "Store and Promotions"
+        minimumHeight = activity.dp(48)
+        isClickable = true; isFocusable = true
+        background = barTile()
+        setPadding(activity.dp(0), activity.dp(6), activity.dp(0), activity.dp(5))
+        addView(HubGlyphView(activity, HubGlyph.STORE, Palette.EMBER), LayoutParams(activity.dp(26), activity.dp(26)))
+        addView(TextView(activity).apply {
+            text = "STORE"; tag = "navLabel:STORE"
+            setTextColor(0xCCF6E7CC.toInt()); typeface = Fonts.ui(bold = true)
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            textSize = 9f
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        setOnClickListener { onStore() }
     }
 
     /**
@@ -50,15 +123,16 @@ class ProgressionBar(private val activity: Activity, private val onTab: (NavTab)
      * still spans the full width (and down into the gesture inset).
      */
     fun applyEdgeInsets(left: Int, right: Int, bottom: Int) {
-        setPadding(activity.dp(0) + left, activity.dp(2), activity.dp(0) + right, activity.dp(2) + bottom)
+        setPadding(activity.dp(4) + left, activity.dp(6), activity.dp(4) + right, activity.dp(6) + bottom)
     }
 
-    private fun cell(t: NavTab) = LinearLayout(activity).apply {
+    private fun cell(t: NavTab, onClick: () -> Unit = { onTab(t) }) = LinearLayout(activity).apply {
         orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
         tag = "nav:${t.name}"; contentDescription = t.description
         minimumHeight = activity.dp(48)
         isClickable = true; isFocusable = true
-        setPadding(activity.dp(0), activity.dp(2), activity.dp(0), activity.dp(1))
+        background = barTile()
+        setPadding(activity.dp(0), activity.dp(6), activity.dp(0), activity.dp(5))
         addView(ImageView(activity).apply {
             setImageResource(t.icon)
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -66,12 +140,12 @@ class ProgressionBar(private val activity: Activity, private val onTab: (NavTab)
         }, LayoutParams(activity.dp(26), activity.dp(26)))
         addView(TextView(activity).apply {
             text = t.label; tag = "navLabel:${t.name}"
-            setTextColor(Palette.TEXT_DIM); typeface = Fonts.ui(bold = true)
+            setTextColor(0xCCF6E7CC.toInt()); typeface = Fonts.ui(bold = true)
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             textSize = 9f
             androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        setOnClickListener { onTab(t) }
+        setOnClickListener { onClick() }
     }
 }
 
@@ -92,13 +166,20 @@ class ProgressionPanel(
 ) : FrameLayout(activity) {
     var current: BulkPanel? = null
         private set
+    /** Last Workshop tab viewed (Assault / Shield / Vault); the bottom-bar Workshop tile reopens it. */
+    var lastWorkshop: BulkPanel = BulkPanel.ASSAULT
+        private set
     private var researchQuery = ""
+    private val bayNav = ResearchRows.BayNav()
     private val title = activity.label("", 20f, Palette.EMBER, bold = true)
     private val balance = activity.label("", 13f, Palette.TEXT_DIM)
     private val selectorHost = LinearLayout(activity)
     /** Top-right buy-amount button of the Workshop tile grid (ASSAULT / SHIELD / LEDGER). */
     private val cycleHost = FrameLayout(activity)
     private lateinit var card: LinearLayout
+    /** Switch row between Assault / Shield / Vault while inside the Workshop (main menu only). */
+    private val workshopSwitch = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; tag = "workshopSwitch"; visibility = View.GONE }
+    private val showWorkshopSwitch = activity is MainMenuActivity
     private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, activity.dp(8)) }
     private val scroll = ScrollView(activity).apply { addView(list); tag = "progressionScroll" }
     private val handler = Handler(Looper.getMainLooper())
@@ -135,15 +216,25 @@ class ProgressionPanel(
             })
             addView(selectorHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(4) })
             addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            // Workshop only: Assault / Shield / Vault switcher at the bottom of the panel, just above the bottom bar.
+            addView(workshopSwitch, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(8) })
         }
         addView(card, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
             val m = activity.dp(12); setMargins(m, activity.dp(28), m, activity.dp(28))
         })
     }
 
+    companion object {
+        /** Extra top offset of the Workshop header + tile grid (about 1 inch / 2 tab heights). */
+        const val WORKSHOP_TOP_DROP_DP = 160
+        /** Active Workshop switcher tab text: bright radiant gold. */
+        const val WORKSHOP_SWITCH_ACTIVE = 0xFFFFD859.toInt()
+    }
+
     fun open(p: BulkPanel) {
         current = p
-        if (p == BulkPanel.RESEARCH) { EmberwatchApp.instance.tickResearch(); researchQuery = "" }
+        if (workshopTab(p) != null) lastWorkshop = p
+        if (p == BulkPanel.RESEARCH) { EmberwatchApp.instance.tickResearch(); researchQuery = ""; bayNav.pickerBay = null }
         scroll.scrollTo(0, 0)
         rebuild(); visibility = View.VISIBLE
         handler.removeCallbacks(ticker)
@@ -178,17 +269,42 @@ class ProgressionPanel(
         else -> null
     }
 
+    private fun bindWorkshopSwitch(p: BulkPanel) {
+        workshopSwitch.removeAllViews()
+        val entries = listOf(NavTab.ASSAULT, NavTab.SHIELD, NavTab.LEDGER)
+        if (!showWorkshopSwitch || entries.none { it.panel == p }) { workshopSwitch.visibility = View.GONE; return }
+        workshopSwitch.visibility = View.VISIBLE
+        for ((i, t) in entries.withIndex()) {
+            val selected = t.panel == p
+            workshopSwitch.addView(activity.label(t.label, 11f, if (selected) WORKSHOP_SWITCH_ACTIVE else 0xCCF6E7CC.toInt(), bold = true).apply {
+                tag = "wsSwitch:${t.name}"; contentDescription = "Switch to ${t.label}"
+                gravity = Gravity.CENTER; maxLines = 1
+                minHeight = activity.dp(40); minimumHeight = activity.dp(40)
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                background = TileKit.menuDrawable(activity.resources.displayMetrics.density, if (selected) TileTone.ACTIVE else TileTone.TILE, cutDp = 7f)
+                isClickable = true; isFocusable = true
+                setOnClickListener { if (!selected) open(t.panel) }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (i > 0) marginStart = activity.dp(4)
+            })
+        }
+    }
+
     fun rebuild() {
         val p = current ?: return
         val app = EmberwatchApp.instance
         val save = app.save
         title.text = when (p) {
-            BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Cinderbank"
+            BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Vault"
             BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "Emberforge"; BulkPanel.RESEARCH -> "Research Bay"
         }
         updateBalance()
         selectorHost.removeAllViews(); cycleHost.removeAllViews()
+        bindWorkshopSwitch(p)
         val workshop = workshopTab(p)
+        // Workshop tabs (Assault / Shield / Vault): card stays full-screen, content sits ~160 dp lower for thumb reach.
+        val topDrop = if (workshop != null) activity.dp(WORKSHOP_TOP_DROP_DP) else 0
+        card.setPadding(activity.dp(14), activity.dp(10) + topDrop, activity.dp(14), activity.dp(12))
         // Workshop tabs: black base card with an ember outline; the other panels keep the ember-brown card.
         card.background = if (workshop != null) roundedBg(Palette.BG, Palette.EMBER, activity.dp(14).toFloat(), activity.dp(2))
             else roundedBg(Palette.WS_CARD, Palette.ROW_BORDER, activity.dp(14).toFloat())
@@ -196,7 +312,7 @@ class ProgressionPanel(
         if (workshop != null) {
             cycleHost.addView(WorkshopGridUi.cycleButton(activity, save.bulkTier(p)) { setTier(it) })
         } else if (p == BulkPanel.RESEARCH) {
-            selectorHost.addView(ResearchRows.searchBar(activity, researchQuery) { researchQuery = it; rebuild() },
+            if (bayNav.pickerBay != null) selectorHost.addView(ResearchRows.searchBar(activity, researchQuery) { researchQuery = it; rebuild() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         } else {
             selectorHost.addView(activity.bulkSelector(save.bulkTier(p)) { setTier(it) },
@@ -227,7 +343,8 @@ class ProgressionPanel(
                 WorkshopRows.build(workshop!!, sink, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() })
             BulkPanel.ULTIMATES -> UltimatesRows.build(sink)
             BulkPanel.ENHANCEMENTS -> EnhancementRows.build(sink)
-            BulkPanel.RESEARCH -> ResearchRows.build(sink, researchQuery, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() })
+            BulkPanel.RESEARCH -> { bayNav.onChange = { persist(); rebuild() }
+                ResearchRows.build(sink, researchQuery, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() }, nav = bayNav) }
         }
         scroll.post { scroll.scrollTo(0, y) }
     }

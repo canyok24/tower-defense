@@ -7,7 +7,7 @@ import org.junit.Test
 
 class WorkshopLabsTest {
     @Test fun everyWorkshopUpgradeHasAMatchingResearchBayExtension() {
-        assertEquals(setOf("ASSAULT", "SHIELD", "CINDERBANK"), WorkshopTab.entries.map { it.label }.toSet())
+        assertEquals(setOf("ASSAULT", "SHIELD", "VAULT"), WorkshopTab.entries.map { it.label }.toSet())
         for (u in Upgrade.entries) {
             val p = WorkshopLabs.project(u)
             assertEquals("${u.name} extension label", u.label + " Extension", p.label)

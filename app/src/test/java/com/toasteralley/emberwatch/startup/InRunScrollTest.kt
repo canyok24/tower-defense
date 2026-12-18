@@ -70,11 +70,11 @@ class InRunScrollTest {
     }
 
     @Test fun everyTabOverflowsSoItScrolls() {
-        // 1.3.55: the half-height panel fits the Assault (13 upgrades, 5 rows) and Cinderbank (16, 6 rows) tabs, so a tab
+        // 1.3.55: the half-height panel fits the Assault (13 upgrades, 5 rows) and Vault (16, 6 rows) tabs, so a tab
         // must scroll exactly when its rows overflow the grid window. Shield (19, 7 rows) still overflows and scrolls.
         for (t in WorkshopTab.entries) {
             selectTab(t)
-            val rows = (Upgrade.ofTab(t).size + 2) / 3
+            val rows = (Upgrade.ofTab(t).size + view.gridColumns() - 1) / view.gridColumns()
             val g = view.gridViewRect()
             val lastBottom = view.visibleCellRect(Upgrade.ofTab(t).lastIndex).bottom
             val overflows = lastBottom > g.bottom
@@ -131,15 +131,24 @@ class InRunScrollTest {
 
     @Test fun cellsOutsideTheVisibleWindowAreNotTappable() {
         selectTab(WorkshopTab.SHIELD)   // 1.3.55: Assault fits the half-height panel; Shield overflows
-        val rows = (Upgrade.ofTab(WorkshopTab.SHIELD).size + 2) / 3
+        val cols = view.gridColumns()   // responsive grid: 2 columns on a ~360 dp phone
+        val rows = (Upgrade.ofTab(WorkshopTab.SHIELD).size + cols - 1) / cols
         assertTrue(rows > 3)
         // 1.3.55: the half-height panel shows more than four rows, so use the first cell of the last row instead
-        val idx = (rows - 1) * 3
-        val r = view.visibleCellRect(idx)
-        // 1.3.55: with 3 dp gaps the last Shield row starts just inside the window and runs past its bottom edge
-        assertTrue("last row is cut off by the window bottom", r.top < view.gridViewRect().bottom && r.bottom > view.gridViewRect().bottom)
+        // Scroll until some row is cut off by the window bottom (2-column phone grid: more rows than before).
+        var idx = -1
+        var r = view.visibleCellRect(0)
+        for (attempt in 0 until 12) {
+            val gb = view.gridViewRect().bottom
+            idx = Upgrade.ofTab(WorkshopTab.SHIELD).indices.firstOrNull { i -> view.visibleCellRect(i).let { it.top < gb && it.bottom > gb } } ?: -1
+            if (idx >= 0) break
+            dragUp()
+        }
+        assertTrue("found a row cut off by the window bottom", idx >= 0)
+        r = view.visibleCellRect(idx)
         val before = Upgrade.entries.sumOf { engine.runLevel(it) }
-        tap(r.centerX(), r.centerY())
+        // tap the part of the cut-off cell that is below the window
+        tap(r.centerX(), (view.gridViewRect().bottom + r.bottom) / 2f)
         assertEquals(before, Upgrade.entries.sumOf { engine.runLevel(it) })
     }
 

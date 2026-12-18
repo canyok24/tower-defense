@@ -55,16 +55,17 @@ class ProgressionUiTest {
 
     @Test(timeout = 60_000) fun bottomBarHasSixTabsLeftToRightWithIconsAndLabels() {
         val a = menu()
-        val bar = a.v("navBar") as LinearLayout
+        val bar = a.v("navRow") as LinearLayout
         assertEquals(View.VISIBLE, bar.visibility)
-        assertEquals(listOf("ASSAULT", "SHIELD", "CINDERBANK", "ULTIMATES", "EMBERFORGE", "RESEARCH"), NavTab.entries.map { it.label })
+        assertEquals(listOf("ASSAULT", "SHIELD", "VAULT", "ULTIMATES", "EMBERFORGE", "RESEARCH"), NavTab.entries.map { it.label })
         assertEquals("internal key unchanged", "ENHANCEMENTS", NavTab.ENHANCEMENTS.name)
-        assertEquals(listOf("nav:ASSAULT", "nav:SHIELD", "nav:LEDGER", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:RESEARCH"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
-        for (i in 0 until bar.childCount) {
+        // Grouped hub bar: WORKSHOP (Assault / Shield / Vault tray), ULTIMATES, EMBERFORGE, STORE. Research Bay is in the pull-out menu.
+        assertEquals(listOf("nav:WORKSHOP", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:STORE"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
+        for (i in 1 until bar.childCount - 1) {
             val cell = bar.getChildAt(i) as LinearLayout
             val img = cell.getChildAt(0) as ImageView
-            assertNotNull("icon ${NavTab.entries[i].label}", img.drawable)
-            assertEquals(NavTab.entries[i].label, (cell.getChildAt(1) as TextView).text.toString())
+            assertNotNull("icon", img.drawable)
+            assertEquals(if (i == 1) "ULTIMATES" else "EMBERFORGE", (cell.getChildAt(1) as TextView).text.toString())
             assertTrue("touch target >= 48dp", cell.minimumHeight >= (48 * ctx.resources.displayMetrics.density).toInt())
             assertTrue(cell.contentDescription.isNotEmpty())
         }
@@ -75,7 +76,7 @@ class ProgressionUiTest {
     @Test(timeout = 60_000) @Config(qualifiers = "w320dp-h480dp-port") fun sixTabsFitAndStayVisibleOnASmallPhone() {
         val a = menu()
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        val bar = a.v("navBar") as LinearLayout
+        val bar = a.v("navRow") as LinearLayout
         assertTrue("bar laid out", bar.height > 0 && bar.width > 0)
         val loc = IntArray(2); bar.getLocationInWindow(loc)
         assertTrue("bar inside the window", loc[1] + bar.height <= a.window.decorView.height + 1)
@@ -83,8 +84,8 @@ class ProgressionUiTest {
         for (i in 0 until bar.childCount) { val w = bar.getChildAt(i).width; assertTrue("cell $i has width", w > 0); total += w }
         assertTrue("six cells share the width", total <= bar.width)
         assertTrue("home content scrolls above the bar", a.v("homeScroll") is android.widget.ScrollView)
-        assertEquals("bar starts at the left edge", 0, loc[0])
-        assertEquals("bar background spans the window", a.window.decorView.width, bar.width)
+        assertTrue("bar starts at the left edge", loc[0] <= (4 * a.resources.displayMetrics.density).toInt())
+        assertTrue("bar background spans the window", bar.width >= a.window.decorView.width - (8 * a.resources.displayMetrics.density).toInt())
     }
 
     @Test(timeout = 60_000) @Config(qualifiers = "w360dp-h780dp-port-xhdpi") fun homeBarSpansTheFullWindowWidth() {
@@ -118,7 +119,7 @@ class ProgressionUiTest {
         btn.performClick()
         assertEquals(View.VISIBLE, p.visibility); assertEquals(BulkPanel.RESEARCH, p.current)
         assertTrue(p.texts().any { it == "Research Bay" })
-        assertTrue("slots listed", p.texts().any { it.startsWith("Slot 1") })
+        assertTrue("bays listed", a.window.decorView.findViewWithTag<android.view.View>("bay:0") != null && a.window.decorView.findViewWithTag<android.view.View>("bay:4") != null)
         assertNull(a.window.decorView.findViewWithTag("bulkSelector"))
         a.v("progressionClose").performClick()
     }
@@ -200,7 +201,7 @@ class ProgressionUiTest {
     @Test(timeout = 60_000) fun researchTileQueuesOneLevelFromThePanel() {
         save.ember = 1e12; save.bestWave = 100
         val a = menu(); val p = a.panel()
-        a.v("nav:RESEARCH").performClick()
+        a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         assertNull("no buy-amount chips in the Bay", a.window.decorView.findViewWithTag("bulkSelector"))
         val cap = com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.maxLevel
         val row = a.v(com.toasteralley.emberwatch.core.ResearchProject.LAB_DAMAGE.label)
@@ -213,12 +214,12 @@ class ProgressionUiTest {
         // 1.3.63: a research start applies on tap, with no Okay pop-up.
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(1, save.activeResearch.size); assertEquals(1, save.activeResearch[0].targetLevel)
-        assertTrue(p.texts().any { it.contains("Running: Lv 1") })
+        assertTrue(p.texts().any { it.contains("Lv 1") })
     }
 
     @Test(timeout = 60_000) fun autoRestartRowAppearsInResearchMainTab() {
         save.ember = 1e12; save.bestWave = 100
-        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         assertNotNull(a.panel().findViewWithTag<View>("Auto Restart"))
         assertNull("toggle hidden while locked", a.panel().findViewWithTag<View>("Auto restart: ON"))
         save.research["AUTO_RESTART"] = 2
@@ -229,7 +230,7 @@ class ProgressionUiTest {
 
     @Test(timeout = 60_000) fun ghostGarrisonRowAndToggleAppearInResearchMainTab() {
         save.ember = 1e12; save.bestWave = 100
-        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         assertNotNull(a.panel().findViewWithTag<View>("Ghost Garrison"))
         assertNull("toggle hidden while locked", a.panel().findViewWithTag<View>("Ghost Garrison: ON"))
         save.research["GHOST_GARRISON"] = 2

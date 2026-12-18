@@ -73,7 +73,9 @@ class MainMenuActivity : AppCompatActivity() {
         }
         val top = FrameLayout(this)
         val gear = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_settings); background = null
+            setImageResource(R.drawable.ic_settings)
+            background = TileKit.menuDrawable(resources.displayMetrics.density, TileTone.TILE, cutDp = 8f)
+            setPadding(dp(11), dp(11), dp(11), dp(11))
             contentDescription = getString(R.string.settings)
             tag = "gear"
             setOnTouchListener { v, ev ->
@@ -101,14 +103,14 @@ class MainMenuActivity : AppCompatActivity() {
         // The content scrolls on short phones; the bottom bar below it never does.
         homeScroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; tag = "homeScroll"; addView(content) }
         root.addView(homeScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        progressionBar = ProgressionBar(this) { progressionPanel.open(it.panel) }
+        progressionBar = ProgressionBar(this, onStore = { startActivity(Intent(this, StoreActivity::class.java)) }, onWorkshop = { progressionPanel.open(progressionPanel.lastWorkshop) }) { progressionPanel.open(it.panel) }
         root.addView(progressionBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val frame = FrameLayout(this)
         frame.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         noticePanel = HubNoticePanel(this)
         sidebar = HubSidebar(this,
             onSettings = { settingsPanel.open() },
-            onWorkshop = { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.ASSAULT) },
+            onWorkshop = { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.RESEARCH) },
             onPlaceholder = { t, b -> noticePanel.open(t, b) })
         frame.addView(sidebar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         settingsPanel = SettingsPanel(this, onProgressReset = { build() }) { build() }
@@ -182,12 +184,8 @@ class MainMenuActivity : AppCompatActivity() {
         homeBlock.addView(emberButton(if (unlocked) getString(R.string.battle) else "Locked", unlocked) { battle() }.apply {
             textSize = 20f; tag = "battle"
             contentDescription = if (unlocked) getString(R.string.battle) else "Battle, locked"
-            setTextColor(if (unlocked) Palette.TEXT else Palette.DARK_TEXT)
-            background = roundedBg(
-                if (unlocked) Palette.LIT_FILL else Palette.DARK_FILL,
-                if (unlocked) Palette.EMBER else Palette.DARK_BORDER,
-                dp(12).toFloat(), dp(2),
-            )
+            setTextColor(if (unlocked) HubTileStyle.INK else Palette.DARK_TEXT)
+            background = battleTileBg(unlocked)
         }, LinearLayout.LayoutParams(homeContentWidth(dp(280)), dp(60)).apply { topMargin = dp(16) })
         content.post { layoutHomeBlock() }
     }
@@ -211,7 +209,7 @@ class MainMenuActivity : AppCompatActivity() {
 
     private fun currencyPill(tag: String, accent: Int) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        background = roundedBg(0xFF120C08.toInt(), Palette.LINE_SOFT, dp(14).toFloat(), dp(1))
+        background = EmberPillDrawable(dp(1.25f).toFloat())
         setPadding(dp(10), dp(4), dp(12), dp(4))
         addView(View(this@MainMenuActivity).apply {
             background = roundedBg(accent, accent, dp(5).toFloat(), 0)
@@ -288,14 +286,14 @@ class MainMenuActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             tag = "stageCard"
-            background = roundedBg(0x00000000, if (unlocked) Palette.EMBER else Palette.LINE_SOFT, dp(16).toFloat(), strokePx = dp(2))
+            background = TileKit.menuDrawable(resources.displayMetrics.density, if (unlocked) TileTone.TILE else TileTone.DIM, cutDp = 14f)
             setPadding(dp(10), dp(10), dp(10), dp(8))
             alpha = if (unlocked) 1f else 0.92f
         }
         // Simple Emberwatch sigil: a hollow ring around the stage numeral (not stock game-UI art).
         val art = FrameLayout(this).apply {
             tag = "stageArt"
-            background = roundedBg(0x00000000, if (unlocked) Palette.EMBER else Palette.LINE_SOFT, dp(40).toFloat(), strokePx = dp(3))
+            background = circleBg(if (unlocked) Palette.EMBER else Palette.LINE_SOFT, dp(3))
             addView(label("%02d".format(stage), 26f, if (unlocked) Palette.EMBER else Palette.TEXT_DIM, bold = true).apply {
                 gravity = Gravity.CENTER
                 letterSpacing = 0.08f
@@ -383,12 +381,8 @@ class MainMenuActivity : AppCompatActivity() {
             b.isEnabled = unlocked
             b.text = if (unlocked) getString(R.string.battle) else "Locked"
             b.contentDescription = if (unlocked) getString(R.string.battle) else "Battle, locked"
-            b.setTextColor(if (unlocked) Palette.TEXT else Palette.DARK_TEXT)
-            b.background = roundedBg(
-                if (unlocked) Palette.LIT_FILL else Palette.DARK_FILL,
-                if (unlocked) Palette.EMBER else Palette.DARK_BORDER,
-                dp(12).toFloat(), dp(2),
-            )
+            b.setTextColor(if (unlocked) HubTileStyle.INK else Palette.DARK_TEXT)
+            b.background = battleTileBg(unlocked)
             b.setOnClickListener { battle() }
         }
     }
@@ -470,10 +464,14 @@ class MainMenuActivity : AppCompatActivity() {
             isClickable = enabled
             isFocusable = enabled
             alpha = if (enabled) 1f else 0.35f
-            background = roundedBg(0x00000000, if (enabled) Palette.EMBER else Palette.LINE_SOFT, dp(10).toFloat(), strokePx = dp(2))
+            background = TileKit.menuDrawable(resources.displayMetrics.density, if (enabled) TileTone.TILE else TileTone.DIM, cutDp = 8f)
             glyph.invalidate()
         }
     }
+
+    /** Bright ember cut-corner BATTLE tile (#FF9D4E down to #FF7A1A); the dim tile when the stage is locked. */
+    private fun battleTileBg(unlocked: Boolean) =
+        TileKit.drawable(resources.displayMetrics.density, if (unlocked) TileTone.BATTLE else TileTone.DIM, cutDp = 13f)
 
     companion object {
         const val STAGE_SLIDE_MS = 250L

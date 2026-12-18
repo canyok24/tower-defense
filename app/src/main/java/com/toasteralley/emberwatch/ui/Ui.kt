@@ -27,8 +27,51 @@ fun Activity.edgeToEdge(root: View) {
     }
 }
 
-fun roundedBg(color: Int, strokeColor: Int, radius: Float, strokePx: Int = 2) = GradientDrawable().apply {
-    setColor(color); cornerRadius = radius; setStroke(strokePx, strokeColor)
+/**
+ * 1.3.58: every menu surface that used a rounded rectangle is now the shared cut-corner tile (top-left and bottom-right
+ * corners cut) in the approved hub colours. The old fill / stroke arguments only pick the tile tone:
+ * gold stroke or fill = maxed (gold), a solid bright ember fill = bright action, a muted / brown stroke or the dark
+ * fill = dim, a heavier stroke = selected, anything else = the standard dark tile. Decorative shapes drawn with no
+ * stroke (colour chips, currency dots) keep their old look. Name kept so call sites and layout stay unchanged.
+ */
+fun roundedBg(color: Int, strokeColor: Int, radius: Float, strokePx: Int = 2): android.graphics.drawable.Drawable {
+    if (strokePx == 0) return GradientDrawable().apply { setColor(color); cornerRadius = radius; setStroke(0, strokeColor) }
+    val tone = tileToneFor(color, strokeColor, strokePx, radius)
+    // Call sites pass the old corner radius in px (8..18 dp); the cut follows it, bounded to 4..14 dp.
+    val density = android.content.res.Resources.getSystem().displayMetrics.density
+    val cutDp = ((radius * 0.75f) / density).coerceIn(4f, 14f)
+    return TileKit.drawable(density, tone, cutDp = cutDp)
+}
+
+private fun isGold(c: Int) = c == Palette.GOLD || c == 0xFFB89B4E.toInt()
+private fun isBrightEmber(c: Int) = c == Palette.EMBER || c == Palette.EMBER_FILL || c == 0xFFD45F08.toInt()
+/** Round outlined shape (the stage sigil ring), which is not a tile. */
+fun circleBg(strokeColor: Int, strokePx: Int) = GradientDrawable().apply {
+    shape = GradientDrawable.OVAL; setColor(0x00000000); setStroke(strokePx, strokeColor)
+}
+
+/** Strokes that marked a control as unusable (cannot afford / locked / off). Card outlines such as ROW_BORDER,
+ *  LINE_SOFT, BORDER and LINE were only decoration, so those cards get the standard ember rim. */
+private fun isDimStroke(c: Int) = c == Palette.DARK_BORDER || c == 0xFF4A3A2A.toInt() || c == 0xFF85745B.toInt()
+
+internal fun tileToneFor(color: Int, strokeColor: Int, strokePx: Int, radius: Float): TileTone = when {
+    isGold(strokeColor) || isGold(color) -> TileTone.GOLD
+    isBrightEmber(color) && (color ushr 24) == 0xFF -> TileTone.BATTLE
+    color == Palette.DARK_FILL || color == 0xFFDCCBAB.toInt() -> TileTone.DIM
+    strokeColor != 0 && isDimStroke(strokeColor) -> TileTone.DIM
+    strokePx > radius * 0.25f -> TileTone.ACTIVE
+    color == Palette.LIT_FILL -> TileTone.LIT
+    else -> TileTone.TILE
+}
+
+/**
+ * Gives a system-style [android.app.Dialog] (AlertDialog confirmations, search, debug menus) the shared cut-corner tile
+ * as its window background, top-left and bottom-right corners cut. Returns the dialog so it can be chained after show().
+ */
+fun <T : android.app.Dialog> T.styleTileDialog(): T {
+    val d = context.resources.displayMetrics.density
+    window?.setBackgroundDrawable(TileKit.drawable(d, TileTone.TILE, cutDp = 14f))
+    return this
 }
 
 fun Context.label(text: CharSequence, sizeSp: Float = 15f, color: Int = Palette.TEXT, bold: Boolean = false) = TextView(this).apply {

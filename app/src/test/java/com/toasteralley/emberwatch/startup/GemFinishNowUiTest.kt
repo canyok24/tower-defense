@@ -60,7 +60,7 @@ class GemFinishNowUiTest {
 
     @Test fun finishNowButtonIsCleanInsideTheRunningTileOnly() {
         runningTempo(gems = 10_000)
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get().also { ra -> ra.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick() }
         val tile = a.tile(ResearchProject.WAVE_TEMPO)
         val btn = tile.all().filterIsInstance<Button>().firstOrNull { it.tag == "finishNow" }
         assertNotNull("Finish Now must be inside the running tile", btn)
@@ -75,7 +75,7 @@ class GemFinishNowUiTest {
 
     @Test fun finishNowStaysTappableEvenWithZeroGems() {
         runningTempo(gems = 0)
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get().also { ra -> ra.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick() }
         val btn = a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" } as Button
         assertTrue(btn.isEnabled)
         btn.performClick()
@@ -85,7 +85,7 @@ class GemFinishNowUiTest {
 
     @Test fun tappingFinishNowOpensThePopupShowingCostAndBalanceWithoutSpending() {
         runningTempo(gems = 20_000)
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get().also { ra -> ra.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick() }
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         val card = dialogCard()
         val t = card.text()
@@ -107,7 +107,7 @@ class GemFinishNowUiTest {
     @Test fun confirmingWithEnoughGemsSpendsFinishesAndPersists() {
         runningTempo(gems = 20_000)
         val price = GemRush.cost(120 * DAY)
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get().also { ra -> ra.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick() }
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         dialogCard().byTag("finishNowConfirm")!!.performClick()
         assertFalse(ShadowDialog.getLatestDialog().isShowing)
@@ -121,7 +121,7 @@ class GemFinishNowUiTest {
 
     @Test fun shortOnGemsShowsHowManyMoreAreNeededAndNeverDeducts() {
         runningTempo(gems = 5_000)
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get().also { ra -> ra.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick() }
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         val card = dialogCard()
         assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
@@ -141,7 +141,7 @@ class GemFinishNowUiTest {
     @Test fun slotRowFinishNowOpensTheSamePopup() {
         runningTempo(gems = 5_000)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
-        val slotBtn = a.window.decorView.all().filterIsInstance<Button>().first { it.text.toString() == "Finish Now" && it.tag != "finishNow" }
+        val slotBtn = a.window.decorView.findViewWithTag<android.view.View>("bayFinish:0") ?: a.window.decorView.all().first { (it.tag as? String)?.startsWith("bayFinish:") == true }
         slotBtn.performClick()
         val card = dialogCard()
         assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())

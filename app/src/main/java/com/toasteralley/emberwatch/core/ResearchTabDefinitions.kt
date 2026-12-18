@@ -13,7 +13,7 @@ import kotlin.math.pow
  * "Mastery" naming keeps it distinct from Research Bay's "Hull Integrity Research".
  */
 enum class ResearchCategory(val label: String) {
-    ASSAULT("Assault Research"), SHIELD("Shield Research"), LEDGER("Cinderbank Research")
+    ASSAULT("Assault Research"), SHIELD("Shield Research"), LEDGER("Vault Research")
 }
 
 enum class Mastery(

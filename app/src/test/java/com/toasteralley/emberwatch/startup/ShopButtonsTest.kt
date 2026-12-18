@@ -84,7 +84,7 @@ class ShopButtonsTest {
     private fun assertEveryRowHasLevelButton(p: ProgressionPanel, where: String) {
         val rows = p.rowCards()
         assertTrue("$where: rows present", rows.isNotEmpty())
-        for (r in rows) {
+        for (r in rows.filter { it.tag != "‹ Bays" }) {
             val title = r.tag as String
             val btns = r.buttons()
             assertEquals("$where / $title: exactly one button", 1, btns.size)
@@ -302,7 +302,7 @@ class ShopButtonsTest {
             if (t in WorkshopUiKit.tabNames) { a.checkTab(t, "rich $t"); a.v("progressionClose").performClick(); continue }
             val rows = a.panel().rowCards()
             assertTrue(t, rows.isNotEmpty())
-            for (r in rows) {
+            for (r in rows.filter { it.tag != "‹ Bays" }) {
                 assertFalse("$t / ${r.tag}: no → preview", r.allText().contains("→"))
                 assertFalse("$t / ${r.tag}: no description / cap notes", r.allText().contains("per shot") || r.allText().contains("cap ") || r.allText().contains("Permanent levels"))
             }

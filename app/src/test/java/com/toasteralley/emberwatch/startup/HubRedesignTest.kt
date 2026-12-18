@@ -12,6 +12,7 @@ import com.toasteralley.emberwatch.ui.MainMenuActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -66,26 +67,28 @@ class HubRedesignTest {
         assertFalse(a.isFinishing)
     }
 
-    @Test fun draggingTheTabRightPastHalfOpensAndAShortDragSnapsClosed() {
+    @Test fun draggingTheRightEdgeTabLeftPastHalfOpensAndAShortDragSnapsClosed() {
         val a = menu()
         val sb = a.sidebar()
         val tab = a.v("hubSidebarTab")
         val panelW = sb.v("hubSidebarPanel").width.toFloat()
         assertTrue(panelW > 0f)
-        drag(tab, 10f, 10f + panelW * 0.7f, tab.height / 2f); idle()
+        val x0 = tab.width / 2f
+        drag(tab, x0, x0 - panelW * 0.7f, tab.height / 2f); idle()
         assertTrue("drag past half opens", sb.state.isOpen)
         sb.close(animated = false)
-        drag(tab, 10f, 10f + panelW * 0.25f, tab.height / 2f); idle()
+        drag(tab, x0, x0 - panelW * 0.25f, tab.height / 2f); idle()
         assertTrue("short drag snaps closed", sb.state.isClosed)
     }
 
-    @Test fun swipingTheOpenPanelLeftClosesIt() {
+    @Test fun swipingTheOpenPanelRightClosesIt() {
         val a = menu()
         val sb = a.sidebar()
         sb.open(animated = false)
         val panel = sb.v("hubSidebarPanel")
-        drag(sb, panel.width * 0.5f, panel.width * 0.5f - panel.width * 0.7f, panel.height * 0.8f); idle()
-        assertTrue("swipe left closes", sb.state.isClosed)
+        val x0 = sb.width - panel.width * 0.9f
+        drag(sb, x0, x0 + panel.width * 0.7f, panel.top + panel.height * 0.5f); idle()
+        assertTrue("swipe right closes the right-edge menu", sb.state.isClosed)
     }
 
     private fun View.v(tag: String): View = findViewWithTag(tag)
@@ -93,15 +96,17 @@ class HubRedesignTest {
     @Test fun sidebarIconsLeadToSettingsWorkshopAndPlaceholders() {
         val a = menu()
         val sb = a.sidebar()
-        for (k in listOf("settings", "leaderboards", "mail", "workshop")) assertNotNull(k, a.window.decorView.findViewWithTag<View>("sidebar:" + k))
+        for (k in listOf("research", "guild", "settings", "leaderboards", "mail")) assertNotNull(k, a.window.decorView.findViewWithTag<View>("sidebar:" + k))
         sb.open(animated = false)
         a.v("sidebar:settings").performClick(); idle()
         assertEquals(View.VISIBLE, a.v("settingsPanel").visibility)
         assertTrue(sb.state.isClosed)
         a.v("settingsClose").performClick()
         sb.open(animated = false)
-        a.v("sidebar:workshop").performClick(); idle()
+        a.v("sidebar:research").performClick(); idle()
         assertEquals(View.VISIBLE, a.v("progressionPanel").visibility)
+        assertEquals(com.toasteralley.emberwatch.core.BulkPanel.RESEARCH, (a.v("progressionPanel") as com.toasteralley.emberwatch.ui.ProgressionPanel).current)
+        assertNull("no Workshop entry in the pull-out menu", a.window.decorView.findViewWithTag<View>("sidebar:workshop"))
         a.v("progressionClose").performClick()
         sb.open(animated = false)
         a.v("sidebar:mail").performClick(); idle()
@@ -157,7 +162,93 @@ class HubRedesignTest {
     @Test fun battleAndBottomBarStayReachable() {
         val a = menu()
         assertNotNull(a.v("battle")); assertNotNull(a.v("navBar"))
-        for (t in listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS", "RESEARCH")) assertNotNull(t, a.window.decorView.findViewWithTag<View>("nav:" + t))
+        for (t in listOf("WORKSHOP", "ULTIMATES", "ENHANCEMENTS", "STORE")) assertNotNull(t, a.window.decorView.findViewWithTag<View>("nav:" + t))
+        assertNotNull(a.window.decorView.findViewWithTag<View>("sidebar:research"))
         assertNotNull(a.v("gear"))
+    }
+
+    private fun screenTop(v: View): Int {
+        val loc = IntArray(2); v.getLocationOnScreen(loc); return loc[1]
+    }
+
+    @Test fun sidebarHasGuildAlongsideMailLeaderboardsAndSettings() {
+        val a = menu()
+        for (k in listOf("guild", "mail", "leaderboards", "settings")) assertNotNull(k, a.window.decorView.findViewWithTag<View>("sidebar:" + k))
+        val panel = a.v("hubSidebarPanel") as android.view.ViewGroup
+        val order = (0 until panel.childCount).mapNotNull { panel.getChildAt(it).tag as? String }.filter { it.startsWith("sidebar:") }
+        assertEquals(listOf("sidebar:research", "sidebar:guild", "sidebar:mail", "sidebar:leaderboards", "sidebar:settings"), order)
+    }
+
+    @Test fun tappingGuildOpensTheGuildNoticePanel() {
+        val a = menu()
+        val sb = a.sidebar()
+        sb.open(animated = false)
+        a.v("sidebar:guild").performClick(); idle()
+        assertEquals(View.VISIBLE, a.v("hubNoticePanel").visibility)
+        assertEquals("Guild", (a.v("hubNoticeTitle") as TextView).text.toString())
+        assertTrue(sb.state.isClosed)
+        a.v("hubNoticeClose").performClick()
+        assertEquals(View.GONE, a.v("hubNoticePanel").visibility)
+    }
+
+    @Test fun menuTabAndPopOutIconsSitNearTheTopOnTheRightEdge() {
+        val a = menu()
+        val sb = a.sidebar()
+        sb.open(animated = false)
+        val h = sb.height
+        val tab = a.v("hubSidebarTab")
+        val panel = a.v("hubSidebarPanel")
+        assertTrue("tab in the upper part of the screen", screenTop(tab) + tab.height < h / 2)
+        assertTrue("icons start in the upper part", screenTop(panel) < h / 3)
+        assertTrue("compact icon strip stays in the upper part of the screen", screenTop(panel) + panel.height <= h * 0.7f)
+        // below the top currency / gear row
+        val gear = a.v("gear")
+        assertTrue("below the gear row", screenTop(tab) >= screenTop(gear) + gear.height)
+        // right edge
+        val loc = IntArray(2); tab.getLocationOnScreen(loc)
+        assertTrue("tab hugs the right edge", loc[0] + tab.width >= sb.width - 2)
+        val pl = IntArray(2); panel.getLocationOnScreen(pl)
+        assertTrue("icons float left of the tab", pl[0] + panel.width <= loc[0])
+        // pop-out icons only: the icon column itself draws no drawer box
+        assertEquals(null, panel.background)
+        // closed: icons hidden
+        sb.close(animated = false)
+        assertEquals(View.INVISIBLE, panel.visibility)
+    }
+
+    @Test fun pullOutMenuIsCompactAndDoesNotCoverTheWholeScreen() {
+        val a = menu()
+        val sb = a.sidebar()
+        sb.open(animated = false)
+        val panel = a.v("hubSidebarPanel")
+        assertTrue("icon strip is narrow", panel.width < sb.width / 2)
+        assertTrue("icon strip is short, not full screen", panel.height < sb.height / 2)
+        val scrim = a.v("hubSidebarScrim")
+        assertEquals(View.VISIBLE, scrim.visibility)
+    }
+
+    @Test fun menuTabIsAGenerousSingleTapTargetThatTogglesOpenAndClosed() {
+        val a = menu()
+        val sb = a.sidebar()
+        val tab = a.v("hubSidebarTab")
+        val d = a.resources.displayMetrics.density
+        assertTrue("tab touch width >= 48dp", tab.width >= 48 * d)
+        assertTrue("tab touch height >= 48dp", tab.height >= 48 * d)
+        assertTrue(tab.hasOnClickListeners())
+        fun touch(action: Int, x: Float, y: Float) {
+            val now = android.os.SystemClock.uptimeMillis()
+            val e = MotionEvent.obtain(now, now, action, x, y, 0)
+            tab.dispatchTouchEvent(e); e.recycle()
+        }
+        touch(MotionEvent.ACTION_DOWN, 6f, tab.height / 2f); touch(MotionEvent.ACTION_UP, 6f, tab.height / 2f); idle()
+        assertTrue("single tap opens", sb.state.isOpen)
+        touch(MotionEvent.ACTION_DOWN, tab.width / 2f, tab.height / 2f)
+        touch(MotionEvent.ACTION_MOVE, tab.width / 2f + 1f, tab.height / 2f + 60f)
+        touch(MotionEvent.ACTION_UP, tab.width / 2f + 1f, tab.height / 2f + 60f); idle()
+        assertTrue("tap with wobble closes", sb.state.isClosed)
+        tab.performClick(); idle()
+        assertTrue("click opens", sb.state.isOpen)
+        tab.performClick(); idle()
+        assertTrue("click closes", sb.state.isClosed)
     }
 }

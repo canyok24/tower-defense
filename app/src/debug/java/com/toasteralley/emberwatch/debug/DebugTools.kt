@@ -1,5 +1,7 @@
 package com.toasteralley.emberwatch.debug
 
+import com.toasteralley.emberwatch.ui.styleTileDialog
+
 import android.app.Activity
 import android.content.Intent
 import android.text.InputType
@@ -37,7 +39,7 @@ object DebugTools {
                     7 -> {
                         AlertDialog.Builder(activity).setTitle("Trigger Ultimate").setItems(hooks.ultimateNames().toTypedArray()) { _, i ->
                             hooks.triggerUltimate(i); hooks.resume()
-                        }.setOnCancelListener { hooks.resume() }.show()
+                        }.setOnCancelListener { hooks.resume() }.show().styleTileDialog()
                         return@setItems
                     }
                     8 -> { hooks.resume(); hooks.openStats(); return@setItems }
@@ -45,13 +47,13 @@ object DebugTools {
                 hooks.resume()
             }
             .setOnCancelListener { hooks.resume() }
-            .show()
+            .show().styleTileDialog()
     }
 
     fun askNumber(activity: Activity, title: String, onValue: (Double) -> Unit) {
         val input = EditText(activity).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
         AlertDialog.Builder(activity).setTitle(title).setView(input)
             .setPositiveButton("Set") { _, _ -> input.text.toString().toDoubleOrNull()?.let(onValue) }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton("Cancel", null).show().styleTileDialog()
     }
 }

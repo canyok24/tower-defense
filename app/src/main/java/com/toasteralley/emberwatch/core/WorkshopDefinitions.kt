@@ -5,7 +5,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 /** The three Workshop tabs (also the three tabs of the in-run upgrade panel). */
-enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD"), LEDGER("CINDERBANK") }
+enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD"), LEDGER("VAULT") }
 
 /**
  * THE Workshop data table. Every upgrade has:
@@ -97,7 +97,7 @@ enum class Upgrade(
     INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
     FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance an in-run ASSAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance an in-run SHIELD purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_LEDGER(WorkshopTab.LEDGER, "Free Cinderbank", "Chance an in-run CINDERBANK purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_LEDGER(WorkshopTab.LEDGER, "Free Vault", "Chance an in-run VAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     D_WAVE(WorkshopTab.LEDGER, "D-Wave", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Rekindle", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
     MAX_RECOVERY(WorkshopTab.LEDGER, "Rekindle Cap", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),

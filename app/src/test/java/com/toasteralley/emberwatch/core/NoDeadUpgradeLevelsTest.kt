@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 1.3.63: no dead levels across every active Assault, Shield and Cinderbank (Ledger) upgrade.
+ * 1.3.63: no dead levels across every active Assault, Shield and Vault (Ledger) upgrade.
  *
  * For every upgrade and every reachable level step 0 -> 1 -> ... -> research-extended max, the upgrade's
  * effective gameplay output (what the engine actually uses, after caps, ceilings and dependencies) must

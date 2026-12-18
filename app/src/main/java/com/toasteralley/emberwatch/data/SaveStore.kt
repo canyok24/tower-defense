@@ -119,7 +119,7 @@ class SaveStore(context: Context) {
             j.intMap("uwStats", uwStats)
             uwPlus += strings("uwPlus"); awardedEvents += strings("awardedEvents"); processedStoneTokens += strings("processedStoneTokens")
             enhancement = j.optInt("enhancement")
-            researchSlotsUnlocked = j.optInt("researchSlotsUnlocked", 1)
+            researchSlotsUnlocked = j.optInt("researchSlotsUnlocked", 4)
             j.optJSONArray("researchAutoSlots")?.let { a -> for (i in 0 until a.length()) researchAutoSlots += a.optInt(i, -1) }
             j.optJSONArray("activeResearch")?.let { arr ->
                 for (i in 0 until arr.length()) {

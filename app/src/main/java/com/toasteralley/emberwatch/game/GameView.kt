@@ -30,6 +30,9 @@ import com.toasteralley.emberwatch.core.RunShop
 import com.toasteralley.emberwatch.core.MobShape
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
+import com.toasteralley.emberwatch.ui.HubTileStyle
+import com.toasteralley.emberwatch.ui.TileKit
+import com.toasteralley.emberwatch.ui.TileTone
 import com.toasteralley.emberwatch.ui.Fonts
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
@@ -67,7 +70,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     companion object {
-        const val COLS = 3
+        /** Fallback column count before the first layout; the live count comes from WorkshopGridColumns. */
+        const val COLS = 2
         /** Mob outline core stroke (1.3.44: 1.6 dp, was 1.9 dp, so the smaller compact mobs keep crisp hollow outlines). */
         const val MOB_STROKE_DP = 1.6f
         /** 1.3.55: the expanded in-run upgrade panel (ASSAULT / SHIELD / LEDGER) takes this share of the screen height. */
@@ -116,6 +120,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun tabUpgrades() = Upgrade.ofTab(tab)
     /** Visible window of the scrollable upgrade list; cells are clipped to it. Empty while the panel is collapsed. */
     private val gridView = RectF()
+    /** Responsive columns of the in-run upgrade grid (2 on a ~360 dp phone, 3 on 540 dp+, 4 on 720 dp+). */
+    private var cols = COLS
     private var cellW = 0f; private var cellH = 0f; private var cellGap = 0f
     private var scrollY = 0f
     private val scroller = OverScroller(context)
@@ -127,7 +133,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** The gesture started while the list was still flinging: that touch only stops the list. */
     private var stoppedFling = false
     private var downInGrid = false
-    private fun rowCount() = (tabUpgrades().size + COLS - 1) / COLS
+    private fun rowCount() = (tabUpgrades().size + cols - 1) / cols
     /** Top inset of the first row inside [gridView] (keeps its border stroke off the clip edge). */
     private var gridInset = 0f
     private fun contentHeight() = gridInset + (rowCount() * cellH + (rowCount() - 1).coerceAtLeast(0) * cellGap) + gridInset
@@ -136,7 +142,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun resetScroll() { scroller.forceFinished(true); scrollY = 0f; dragging = false }
     /** Screen rect of upgrade cell [i] of the current tab at the current scroll offset (may lie outside [gridView]). */
     private fun cellRect(i: Int, out: RectF): RectF {
-        val col = i % COLS; val row = i / COLS
+        val col = i % cols; val row = i / cols
         val x = cellGap + col * (cellW + cellGap); val y = gridView.top + gridInset + row * (cellH + cellGap) - scrollY
         out.set(x, y, x + cellW, y + cellH); return out
     }
@@ -151,6 +157,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     internal fun scrollOffsetPx() = scrollY
     internal fun maxScrollPx() = synchronized(engine) { maxScroll() }
     internal fun visibleCellRect(i: Int): RectF = RectF().also { synchronized(engine) { cellRect(i, it) } }
+    internal fun gridColumns() = cols
     internal fun gridViewRect(): RectF = RectF(gridView)
     internal fun panelRect(): RectF = RectF(bar)
     internal fun currentTab() = tab
@@ -273,7 +280,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             if (collapsed) r.set(0f, 0f, 0f, 0f) else r.set(x, tabsTop, x + tw, tabsTop + tabH)
         }
         val gridTop = tabsTop + tabH + pad
-        cellW = (w - pad * (COLS + 1)) / COLS; cellH = cellH0; cellGap = CELL_GAP_DP * density
+        cols = com.toasteralley.emberwatch.ui.WorkshopGridColumns.columnsFor(w / density)
+        cellW = (w - pad * (cols + 1)) / cols; cellH = cellH0; cellGap = CELL_GAP_DP * density
         gridInset = cellGap
         if (collapsed) { gridView.set(0f, 0f, 0f, 0f); resetScroll() } else gridView.set(0f, gridTop, w, gridTop + gridH)
         clampScroll()
@@ -498,7 +506,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
 
     private fun drawHud(c: Canvas) {
         val e = engine
-        fill.color = Palette.BG_PANEL; fill.alpha = 255
+        fill.color = HubTileStyle.BG; fill.alpha = 255
         c.drawRect(0f, 0f, w, hud.bottom, fill)
         text.color = Palette.TEXT; text.textSize = 18 * density; Fonts.applyRun(text, bold = true)
         c.drawText("WAVE ${e.wave}  S${e.stage}", waveLabel.left, hud.top + 24 * density, text)
@@ -537,7 +545,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
 
     private fun drawBar(c: Canvas) {
         val e = engine
-        fill.color = Palette.HUD_PANEL; c.drawRect(0f, bar.top, w, h, fill)
+        fill.color = HubTileStyle.BG; c.drawRect(0f, bar.top, w, h, fill)
         val collapsed = e.save.runPanelCollapsed
         // 1.3.50: in-run buy amounts above x1 are unlocked by Bellows Draw research; locked chips are dimmed with a lock glyph.
         val panel = RunShop.panelOf(tab)
@@ -681,11 +689,14 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             BtnStyle.DARK -> Triple(Palette.DARK_FILL, Palette.DARK_BORDER, 1.5f)
             BtnStyle.OUTLINE -> Triple(0, Palette.LINE, 2f)
         }
-        if (fillColor != 0) { fill.color = fillColor; c.drawRoundRect(r, radius, radius, fill); fill.alpha = 255 }
-        val old = stroke.strokeWidth
-        stroke.color = line; stroke.alpha = 255; stroke.strokeWidth = widthDp * density
-        c.drawRoundRect(r, radius, radius, stroke)
-        stroke.strokeWidth = old
+        // 1.3.58: in-run buttons are the shared cut-corner tiles (top-left and bottom-right corners cut).
+        val tone = when (style) {
+            BtnStyle.LIT -> TileTone.LIT
+            BtnStyle.ACTIVE -> TileTone.ACTIVE
+            BtnStyle.DARK -> TileTone.DIM
+            BtnStyle.OUTLINE -> TileTone.TILE
+        }
+        TileKit.drawTile(c, r, tone, density, fill)
     }
 
     private fun button(c: Canvas, r: RectF, label: String, style: BtnStyle) {

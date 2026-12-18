@@ -1,5 +1,7 @@
 package com.toasteralley.emberwatch.debug
 
+import com.toasteralley.emberwatch.ui.styleTileDialog
+
 import android.content.Intent
 import com.toasteralley.emberwatch.core.DiamondPerk
 import com.toasteralley.emberwatch.core.ResearchBay
@@ -105,7 +107,7 @@ class DebugMenuActivity : ListScreenActivity() {
                     DebugTools.askNumber(this, "${m.label} level (0-${m.maxLevel})") {
                         save.masteries[m.saveKey] = it.toInt().coerceIn(0, m.maxLevel); app.persist(); build()
                     }
-                }.show()
+                }.show().styleTileDialog()
         }
         addRow("Max all Mastery", "Every Research tab item to max level", "Max") {
             save.activeMastery.clear(); com.toasteralley.emberwatch.core.Mastery.entries.forEach { save.masteries[it.saveKey] = it.maxLevel }
@@ -157,7 +159,7 @@ class DebugMenuActivity : ListScreenActivity() {
                     DebugTools.askNumber(this, "${u.label} ${u.stat(i).label} (0-${u.stat(i).maxLevel})") {
                         save.uwStats["${u.name}.$i"] = it.toInt().coerceIn(0, u.stat(i).maxLevel); app.persist(); build()
                     }
-                }.show()
+                }.show().styleTileDialog()
         }
         addRow("Max all Ultimate stats", "Every stat of every UW to its cap", "Max") {
             Ultimate.active.forEach { u -> for (i in 0 until 3) save.uwStats["${u.name}.$i"] = u.stat(i).maxLevel }
@@ -170,7 +172,7 @@ class DebugMenuActivity : ListScreenActivity() {
             save.uwUnlockOrder.clear(); save.uwStats.clear(); save.uwPlus.clear()
         }
         note("Trigger any Ultimate now: in a run, open the in-run override (hold pause 2 s, tap WAVE 5x) → Trigger an Ultimate now.")
-        addRow("Set any workshop level", "Pick an ASSAULT / SHIELD / CINDERBANK upgrade and set its permanent level", "Pick") {
+        addRow("Set any workshop level", "Pick an ASSAULT / SHIELD / VAULT upgrade and set its permanent level", "Pick") {
             val ups = Upgrade.entries
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Workshop upgrade")
                 .setItems(ups.map { "${it.tab.label} · ${it.label} (Lv ${save.level(it)}/${it.maxLevel})" }.toTypedArray()) { _, i ->
@@ -178,7 +180,7 @@ class DebugMenuActivity : ListScreenActivity() {
                     DebugTools.askNumber(this, "${u.label} level (0-${u.maxLevel})") {
                         save.workshop[u.saveKey] = it.toInt().coerceIn(0, u.maxLevel); app.persist(); build()
                     }
-                }.show()
+                }.show().styleTileDialog()
         }
         for (t in WorkshopTab.entries) addRow("Max ${t.label} tab", "All ${Upgrade.ofTab(t).size} upgrades to max level", "Max") {
             Upgrade.ofTab(t).forEach { save.workshop[it.saveKey] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) }
@@ -267,7 +269,7 @@ class DebugMenuActivity : ListScreenActivity() {
             .setMessage("This wipes everything back to a brand-new account: Ember, Gems, Mithril, every workshop row, Ultimates, Emberforge, Research Bay and Mastery, research slots, Gem Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
             .setPositiveButton("Reset All") { _, _ -> confirmResetAll() }
             .setNegativeButton("Cancel", null)
-            .show()
+            .show().styleTileDialog()
     }
 
     private fun confirmResetAll() {

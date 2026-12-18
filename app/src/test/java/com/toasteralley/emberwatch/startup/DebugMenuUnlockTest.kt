@@ -125,7 +125,7 @@ class DebugMenuUnlockTest {
             Triple("Unlock all game speeds", { GameSpeeds.allUnlocked(app.save) }, { GameSpeeds.unlockedCount(app.save) == 0 }),
             Triple("Unlock all Ultimates", { Ultimate.active.all { Ultimates.isUnlocked(app.save, it) } }, { Ultimate.active.none { Ultimates.isUnlocked(app.save, it) } }),
             Triple("Unlock all Ultimate Weapon Plus", { Ultimate.active.all { Ultimates.hasPlus(app.save, it) } }, { Ultimate.active.none { Ultimates.hasPlus(app.save, it) } }),
-            Triple("Unlock all research slots", { ResearchBay(app.save).slotsUnlocked >= ResearchBay.MAX_SLOTS }, { ResearchBay(app.save).slotsUnlocked == 1 }),
+            Triple("Unlock all research slots", { ResearchBay(app.save).slotsUnlocked >= ResearchBay.MAX_SLOTS }, { ResearchBay(app.save).slotsUnlocked == ResearchBay.FREE_SLOTS }),
         ) + Ultimate.active.map { u ->
             Triple(u.label, { Ultimates.isUnlocked(app.save, u) }, { !Ultimates.isUnlocked(app.save, u) && !Ultimates.hasPlus(app.save, u) })
         }
@@ -172,16 +172,19 @@ class DebugMenuUnlockTest {
     }
 
     @Test(timeout = 60_000) fun lockingResearchSlotsCancelsPaidSlotWork() {
-        val save = SaveData().apply { ember = 1e12; researchSlotsUnlocked = 5 }
-        save.researchAutoSlots += 2
+        val save = SaveData().apply { ember = 1e12; researchSlotsUnlocked = 7 }
+        save.researchAutoSlots += 2; save.researchAutoSlots += 5
         ReflectionHelpers.setField(app, "save", save)
-        ResearchBay(save).start(ResearchProject.STARTING_CASH, bypass = true, slot = 2)
-        assertTrue(save.activeResearch.any { it.slot == 2 })
+        ResearchBay(save).start(ResearchProject.STARTING_CASH, bypass = true, slot = 5)
+        ResearchBay(save).start(ResearchProject.entries.first { it != ResearchProject.STARTING_CASH }, bypass = true, slot = 2)
+        assertTrue(save.activeResearch.any { it.slot == 5 })
         val menu = launchMenu()
         assertUnlockedButton(row(menu, "Unlock all research slots"), "slots maxed")
         row(menu, "Unlock all research slots").performClick()
-        assertEquals(1, ResearchBay(app.save).slotsUnlocked)
-        assertFalse(app.save.activeResearch.any { it.slot >= 1 })
-        assertFalse(2 in app.save.researchAutoSlots)
+        assertEquals(ResearchBay.FREE_SLOTS, ResearchBay(app.save).slotsUnlocked)
+        assertFalse(app.save.activeResearch.any { it.slot >= ResearchBay.FREE_SLOTS })
+        assertTrue("free-bay work kept", app.save.activeResearch.any { it.slot == 2 })
+        assertFalse(5 in app.save.researchAutoSlots)
+        assertTrue(2 in app.save.researchAutoSlots)
     }
 }

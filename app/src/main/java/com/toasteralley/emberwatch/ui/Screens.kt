@@ -1,5 +1,7 @@
 package com.toasteralley.emberwatch.ui
 
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.toasteralley.emberwatch.BuildConfig
@@ -112,15 +114,16 @@ class ResearchActivity : ListScreenActivity() {
     override val screenTitle = "Research Bay"
     override val refreshMs = 1000L
     private var query = ""
+    private val bayNav = ResearchRows.BayNav().also { it.onChange = { app.persist(); build() } }
     override fun onTick() { app.tickResearch() }
 
     override fun buildRows() {
-        list.addView(ResearchRows.searchBar(this, query) { query = it; build() },
+        if (bayNav.pickerBay != null) list.addView(ResearchRows.searchBar(this, query) { query = it; build() },
             android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(8) })
-        ResearchRows.build(sink, query, this, afterBuy = { app.persist(); build() })
+        ResearchRows.build(sink, query, this, afterBuy = { app.persist(); build() }, nav = bayNav)
     }
 }
 
@@ -180,6 +183,7 @@ class StoreActivity : ListScreenActivity() {
     override fun buildRows() {
         val owned = app.owned
         val now = System.currentTimeMillis()
+        PromotionsUi.add(this, list)
         section("GEMS")
         note("Gems are the pay-to-win currency: spend them on Finish Now in the Research Bay to complete any running timer instantly, and on research slots and Gem Perks. Consumable: buy as often as you like. You have ${"%,d".format(save.gems)} Gems.")
         for (p in com.toasteralley.emberwatch.core.GemPacks.ALL) {
@@ -221,5 +225,56 @@ class SettingsActivity : ListScreenActivity() {
             override fun note(text: String) { this@SettingsActivity.note(text) }
             override fun rebuild() { build() }
         })
+    }
+}
+
+/**
+ * Store > Promotions: placeholder high-tier run multiplier offers for the Store / Promotions page reached from the
+ * main-menu STORE tile. Corner-cut outlined cards in Ember Orange / Warm Cream. Placeholder price buttons only show a
+ * "Coming soon" notice; no Play Billing products are wired for these yet. Tags: "promotionsSection", "promo:<key>",
+ * "promoPrice:<key>".
+ */
+object PromotionsUi {
+    data class Promo(val key: String, val badge: String, val title: String, val desc: String, val price: String)
+
+    val OFFERS = listOf(
+        Promo("run_ember_cash_2", "x2", "Run Ember & Cash Boost", "Double the Ember and Cash earned during every run.", "$4.99"),
+        Promo("run_ember_cash_5", "x5", "Run Ember & Cash Surge", "Five times the Ember and Cash earned during every run.", "$19.99"),
+        Promo("run_ember_cash_10", "x10", "Run Ember & Cash Inferno", "Ten times the Ember and Cash earned during every run.", "$49.99"),
+    )
+
+    fun add(activity: android.app.Activity, list: LinearLayout) {
+        val d = activity::dp
+        list.addView(activity.label("PROMOTIONS", 15f, Palette.EMBER, bold = true).apply {
+            tag = "promotionsSection"; letterSpacing = 0.18f; setPadding(0, d(12), 0, d(2))
+        })
+        list.addView(activity.label("High-tier run multipliers. Promotions are coming soon.", 12f, Palette.TEXT_DIM))
+        for (o in OFFERS) {
+            val card = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                tag = "promo:${o.key}"
+                background = TileKit.drawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 10f)
+                setPadding(d(12), d(10), d(12), d(10))
+                addView(activity.label(o.badge, 20f, Palette.EMBER, bold = true).apply {
+                    tag = "promoBadge:${o.key}"; gravity = android.view.Gravity.CENTER
+                    background = TileKit.drawable(activity.resources.displayMetrics.density, TileTone.ACTIVE, cutDp = 8f)
+                }, LinearLayout.LayoutParams(d(58), d(50)))
+                addView(LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(activity.label(o.title, 15f, Palette.TEXT, bold = true))
+                    addView(activity.label(o.desc, 12f, Palette.TEXT_DIM))
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = d(10); marginEnd = d(8) })
+                addView(activity.label(o.price, 14f, HubTileStyle.INK, bold = true).apply {
+                    tag = "promoPrice:${o.key}"; contentDescription = "${o.title}, ${o.price}, coming soon"
+                    gravity = android.view.Gravity.CENTER
+                    minWidth = d(64); minHeight = d(44)
+                    setPadding(d(10), d(6), d(10), d(6))
+                    background = TileKit.drawable(activity.resources.displayMetrics.density, TileTone.BATTLE, cutDp = 8f)
+                    isClickable = true; isFocusable = true
+                    setOnClickListener { android.widget.Toast.makeText(activity, "${o.title}: coming soon", android.widget.Toast.LENGTH_SHORT).show() }
+                })
+            }
+            list.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) })
+        }
     }
 }

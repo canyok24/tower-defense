@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
 
-/** 1.3.64: research time curve for Assault, Shield and Cinderbank workshop research lines. */
+/** 1.3.64: research time curve for Assault, Shield and Vault workshop research lines. */
 class WorkshopResearchDurationCurveTest {
     private val MIN = 60_000L
     private val HOUR = 60 * MIN

@@ -39,7 +39,7 @@ object SettingsRows {
                 s.rebuild()
                 // Host (main menu hub) refreshes right away, while the settings pop-up is still open.
                 onProgressReset() }
-                .setNegativeButton("Cancel", null).show()
+                .setNegativeButton("Cancel", null).show().styleTileDialog()
         }
         s.row("Live stats: ${if (save.liveStats) "ON" else "OFF"}",
             if (save.liveStats) "The run keeps going while the Stats panel is open (updates 2×/s) and while the app is in the background."
@@ -69,7 +69,7 @@ object SettingsRows {
                     save.lifetime = LifetimeStats(); save.pendingLifetime = null
                     save.lifetime.markPlayed(); app.persist(); s.rebuild()
                 }
-                .setNegativeButton("Cancel", null).show()
+                .setNegativeButton("Cancel", null).show().styleTileDialog()
         }
         s.note("Emberwatch ${BuildConfig.VERSION_NAME}")
     }

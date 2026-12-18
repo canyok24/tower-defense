@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 1.3.64: stage-gated unlocks across Assault, Shield, Cinderbank and the Research Bay. */
+/** 1.3.64: stage-gated unlocks across Assault, Shield, Vault and the Research Bay. */
 class StageGatedUnlocksTest {
     private fun fresh() = SaveData().apply { ember = 1e30; bestWave = 100_000 }
     private fun atStage(n: Int) = fresh().apply { legacyUnlockedStage = n }

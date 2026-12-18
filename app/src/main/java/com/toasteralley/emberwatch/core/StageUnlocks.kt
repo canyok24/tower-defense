@@ -6,7 +6,7 @@ package com.toasteralley.emberwatch.core
  * A fresh save (only Stage 1 unlocked) starts with exactly:
  *  - ASSAULT: Strike, Fire Rate, Distance
  *  - SHIELD: Hull Integrity, Core Repair, Emberplate
- *  - CINDERBANK: Tribute
+ *  - VAULT: Tribute
  * Everything else opens when the player's highest unlocked stage reaches its [gateStage].
  *
  * Only StageDefinitions.STAGE_COUNT (5) stages are released, so every gate is 1..5.
@@ -29,7 +29,7 @@ object StageUnlocks {
         Upgrade.RECONSTRUCTION to 4, Upgrade.SATELLITES to 4, Upgrade.SATELLITE_SPIN to 4,
         Upgrade.PULSE to 5, Upgrade.PULSE_REACH to 5, Upgrade.CHARGES to 5,
         Upgrade.CHARGE_DROP to 5, Upgrade.CHARGE_YIELD to 5, Upgrade.CHARGE_BLAST to 5, Upgrade.LAST_STAND to 5,
-        // CINDERBANK
+        // VAULT
         Upgrade.TRIBUTE to 1,
         Upgrade.BOUNTY_GAIN to 2, Upgrade.WAVE_STIPEND to 2, Upgrade.WAVE_BOUNTY to 2, Upgrade.RECOVERY_AMOUNT to 2,
         Upgrade.MAX_RECOVERY to 3, Upgrade.PARCEL_CHANCE to 3, Upgrade.INTEREST to 3, Upgrade.INTEREST_CAP to 3,

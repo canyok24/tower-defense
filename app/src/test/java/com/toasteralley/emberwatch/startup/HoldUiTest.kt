@@ -135,7 +135,7 @@ class HoldUiTest {
 
     @Test fun holdOnAResearchRowKeepsAddingLevelsToOneTimer() {
         save.ember = 1e30; save.researchSlotsUnlocked = 1
-        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         val p = ResearchProject.OD_DAMAGE
         a.v(p.label).performClick(); looper.idle()          // 1.3.63: the start applies on tap, no pop-up
         assertEquals(1, save.activeResearch.single().targetLevel)
@@ -150,7 +150,7 @@ class HoldUiTest {
 
     @Test fun holdOnAResearchRowStopsAtMaxedLine() {
         save.ember = 1e30; save.research[ResearchProject.OD_DAMAGE.saveKey] = 990
-        val a = menu(); a.v("nav:RESEARCH").performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         a.v(ResearchProject.OD_DAMAGE.label).performClick(); looper.idle()
         val row = a.v(ResearchProject.OD_DAMAGE.label)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)

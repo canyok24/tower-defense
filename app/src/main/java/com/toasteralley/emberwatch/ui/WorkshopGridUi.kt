@@ -81,6 +81,25 @@ class EmberGlyph(private val color: Int, private val core: Int = Palette.TEXT) :
  * gold with "MAXED" and no cost. A tap buys the selected buy amount at once, with no pop-up (1.3.59); press and hold
  * repeats. Tags: "wsGrid", "ws:DAMAGE" etc.
  */
+
+/**
+ * Responsive column count for the Assault / Shield / Vault (Ledger) upgrade grids, shared by the permanent
+ * Workshop grid and the in-run upgrade panel. [PHONE_COLUMNS] is the count on a standard ~360 dp phone; change it to 3
+ * to switch phones to three columns. Wider windows (emulator / desktop resizing) add columns:
+ * 2 on < 540 dp, 3 on 540 dp+, 4 on 720 dp+.
+ */
+object WorkshopGridColumns {
+    const val PHONE_COLUMNS = 2
+    const val MEDIUM_MIN_DP = 540f
+    const val WIDE_MIN_DP = 720f
+
+    fun columnsFor(widthDp: Float): Int = when {
+        widthDp >= WIDE_MIN_DP -> PHONE_COLUMNS + 2
+        widthDp >= MEDIUM_MIN_DP -> PHONE_COLUMNS + 1
+        else -> PHONE_COLUMNS
+    }.coerceAtLeast(1)
+}
+
 object WorkshopGridUi {
     /** 1.3.55 tight spacing: gap between tiles and between rows, in dp (was 7 dp). */
     const val GRID_GAP_DP = 4
@@ -94,21 +113,8 @@ object WorkshopGridUi {
         val panel = WorkshopRows.panelOf(tab)
         val tier = save.bulkTier(panel)
         val ups = Upgrade.ofTab(tab)
-        return LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL; tag = "wsGrid"
-            setPadding(0, activity.dp(2), 0, 0)
-            for (i in ups.indices step 2) {
-                addView(LinearLayout(activity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    for (j in 0 until 2) {
-                        val u = ups.getOrNull(i + j)
-                        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (j == 0) marginEnd = activity.dp(GRID_GAP_DP) }
-                        if (u == null) addView(View(activity), lp)
-                        else addView(tile(activity, u, tier).also { bindWorkshopTileBuy(it, u, panel, onHoldStep, afterBuy) }, lp)
-                    }
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(GRID_GAP_DP) })
-            }
-        }
+        return ResponsiveTileGrid(activity, ups.map { u -> tile(activity, u, tier).also { bindWorkshopTileBuy(it, u, panel, onHoldStep, afterBuy) } })
+            .apply { tag = "wsGrid"; setPadding(0, activity.dp(2), 0, 0) }
     }
 
     private fun Context.autoText(sizeSp: Int, minSp: Int, color: Int, bold: Boolean, lines: Int, gravity: Int): TextView =
@@ -284,6 +290,59 @@ class FitWordsTextView(ctx: Context, private val maxSp: Float, private val minSp
             }
             super.setTextSize(TypedValue.COMPLEX_UNIT_SP, chosen)
         }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+}
+
+/**
+ * Vertical stack of rows of equal-width tiles. The column count follows the grid's own measured width through
+ * [WorkshopGridColumns], so resizing an emulator / desktop window reflows the grid (2 columns on a ~360 dp phone,
+ * 3 on 540 dp+, 4 on 720 dp+). Tiles are moved between rows only when the column count changes.
+ */
+class ResponsiveTileGrid(context: android.content.Context, private val tiles: List<View>) : LinearLayout(context) {
+    var columns: Int = 0
+        private set
+
+    init { orientation = VERTICAL; build(WorkshopGridColumns.PHONE_COLUMNS); reflow(0) }
+
+    private fun build(cols: Int) {
+        columns = cols
+        removeAllViews()
+        tiles.forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        val gap = context.dp(WorkshopGridUi.GRID_GAP_DP)
+        var i = 0
+        while (i < tiles.size) {
+            val row = LinearLayout(context).apply { orientation = HORIZONTAL; tag = "wsGridRow" }
+            for (j in 0 until cols) {
+                val lp = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (j > 0) marginStart = gap }
+                if (i < tiles.size) row.addView(tiles[i], lp) else row.addView(View(context), lp)
+                i++
+            }
+            addView(row, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
+        }
+    }
+
+    private fun reflow(widthPx: Int) {
+        // Before the first layout pass the grid has no width yet: estimate from the window width.
+        val wPx = if (widthPx > 0) widthPx else (resources.configuration.screenWidthDp * resources.displayMetrics.density).toInt()
+        if (wPx <= 0) return
+        val cols = WorkshopGridColumns.columnsFor(wPx / resources.displayMetrics.density)
+        if (cols != columns) build(cols)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        val before = columns
+        reflow(r - l - paddingLeft - paddingRight)
+        if (columns != before) post { requestLayout() }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val wPx = View.MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+        if (wPx > 0) {
+            val cols = WorkshopGridColumns.columnsFor(wPx / resources.displayMetrics.density)
+            if (cols != columns) build(cols)
+        } else if (columns == 0) build(WorkshopGridColumns.PHONE_COLUMNS)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }

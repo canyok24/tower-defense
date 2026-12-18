@@ -15,15 +15,15 @@ class WorkshopTest {
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse", "Last Stand", "Fortification", "Phoenixwall", "Charges",
             "Impact", "Wisp Whirl", "Pulse Reach", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
-        assertEquals(listOf("Ember Gain", "Tribute", "Interest Per Wave", "Free Assault", "Free Shield", "Free Cinderbank",
+        assertEquals(listOf("Ember Gain", "Tribute", "Interest Per Wave", "Free Assault", "Free Shield", "Free Vault",
             "D-Wave", "Rekindle", "Rekindle Cap",
             "Tribute Per Wave", "Wave Ember", "Extra Heal Chance", "Interest Cap", "Boss Heal Chance",
             "Smokescreen", "Firebreak"), names(WorkshopTab.LEDGER))
         assertEquals(14, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
         assertEquals(19, Upgrade.ofTab(WorkshopTab.SHIELD).size)
         assertEquals(16, Upgrade.ofTab(WorkshopTab.LEDGER).size)
-        assertEquals("CINDERBANK", WorkshopTab.LEDGER.label)
-        assertEquals(listOf("ASSAULT", "SHIELD", "CINDERBANK"), WorkshopTab.entries.map { it.label })
+        assertEquals("VAULT", WorkshopTab.LEDGER.label)
+        assertEquals(listOf("ASSAULT", "SHIELD", "VAULT"), WorkshopTab.entries.map { it.label })
         val banned = listOf("Utility", "Defense tab", "Coins Per Kill", "Cash Bonus", "Enemy Level Skip",
             // retired Shield labels
             "Health Regen", "Defense %", "Defense Absolute", "Thorns", "Lifesteal", "Knockback", "Orbs", "Shockwave",
