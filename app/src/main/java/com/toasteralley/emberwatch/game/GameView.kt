@@ -1,6 +1,8 @@
 package com.toasteralley.emberwatch.game
 
 import android.annotation.SuppressLint
+import com.toasteralley.emberwatch.BuildConfig
+import com.toasteralley.emberwatch.core.DebugGate
 import android.view.VelocityTracker
 import android.view.ViewConfiguration
 import android.widget.OverScroller
@@ -67,11 +69,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fun onMessage(msg: String) {}
         /** A Chrono Leap rift just jumped [waves] waves. */
         fun onRiftLeap(waves: Int) {}
+        /** Debug builds only: a 3-second hold on the speed button just unlocked all game speeds; the host persists and confirms. */
+        fun onDebugSpeedsUnlocked() {}
     }
 
     companion object {
         /** Fallback column count before the first layout; the live count comes from WorkshopGridColumns. */
         const val COLS = 2
+        /** Debug builds only: holding the in-run speed button this long unlocks all game speeds. */
+        const val SPEED_HOLD_UNLOCK_MS = 3_000L
         /** Mob outline core stroke (1.3.44: 1.6 dp, was 1.9 dp, so the smaller compact mobs keep crisp hollow outlines). */
         const val MOB_STROKE_DP = 1.6f
         /** 1.3.55: the expanded in-run upgrade panel (ASSAULT / SHIELD / LEDGER) takes this share of the screen height. */
@@ -764,6 +770,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 downAt = System.currentTimeMillis(); downX = ev.x; downY = ev.y
                 dragging = false; dragLastY = ev.y
                 velocity?.recycle(); velocity = VelocityTracker.obtain().also { it.addMovement(ev) }
+                startSpeedHold(ev.x, ev.y)
                 synchronized(engine) {
                     downInGrid = gridView.width() > 0f && gridView.contains(ev.x, ev.y)
                     // Touching a list that is still flinging just catches it: no buy or hold from this touch.
@@ -778,16 +785,20 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                     dragging = true; dragLastY = ev.y; endHold()
                     parent?.requestDisallowInterceptTouchEvent(true)
                 }
+                if (speedHoldArmed && !speedBtn.contains(ev.x, ev.y)) cancelSpeedHold()
                 if (dragging) {
                     val dy = dragLastY - ev.y; dragLastY = ev.y
                     synchronized(engine) { scrollY += dy; clampScroll() }
                 } else heldBtn?.let { if (!it.contains(ev.x, ev.y)) endHold() }
             }
             MotionEvent.ACTION_CANCEL -> {
+                cancelSpeedHold()
                 endHold(); dragging = false
                 velocity?.recycle(); velocity = null
             }
             MotionEvent.ACTION_UP -> {
+                // A hold that already unlocked all speeds must not also count as a tap (no extra cycle).
+                val speedUnlockedByHold = endSpeedHold()
                 velocity?.addMovement(ev)
                 if (dragging) {
                     val vt = velocity
@@ -801,12 +812,52 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 } else if (!stoppedFling) {
                     val held = System.currentTimeMillis() - downAt
                     val swallow = endHold()          // a hold that auto-repeated must not also count as a tap
-                    if (!swallow) synchronized(engine) { tap(ev.x, ev.y, held) }
+                    if (!swallow && !speedUnlockedByHold) synchronized(engine) { tap(ev.x, ev.y, held) }
                 } else endHold()
                 velocity?.recycle(); velocity = null
             }
         }
         return true
+    }
+
+    // ---- debug builds only: hold the in-run speed button for 3 s to unlock all game speeds ----
+    private var speedHoldArmed = false
+    private var speedHoldFired = false
+    private val speedHoldTick = Runnable {
+        if (!speedHoldArmed) return@Runnable
+        speedHoldArmed = false
+        val e = engine
+        if (e.gameOver || e.paused) return@Runnable
+        val allowed = DebugGate.speedHoldUnlock(BuildConfig.DEBUG, listener?.debugAvailable() == true)
+        val unlocked = synchronized(e) {
+            com.toasteralley.emberwatch.core.GameSpeeds.debugHoldUnlockAll(allowed, e.save).also {
+                if (it) e.speedIndex = com.toasteralley.emberwatch.core.GameSpeeds.clampIndex(e.save, e.speedIndex)
+            }
+        }
+        if (unlocked) {
+            speedHoldFired = true
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            post { listener?.onDebugSpeedsUnlocked() }
+        }
+    }
+
+    private fun startSpeedHold(x: Float, y: Float) {
+        cancelSpeedHold(); speedHoldFired = false
+        if (!speedBtn.contains(x, y)) return
+        if (!DebugGate.speedHoldUnlock(BuildConfig.DEBUG, listener?.debugAvailable() == true)) return
+        if (engine.gameOver || engine.paused) return
+        speedHoldArmed = true
+        postDelayed(speedHoldTick, SPEED_HOLD_UNLOCK_MS)
+    }
+
+    private fun cancelSpeedHold() { speedHoldArmed = false; removeCallbacks(speedHoldTick) }
+
+    /** Ends the speed-button hold; true when it already unlocked all speeds (the release is then not a tap). */
+    private fun endSpeedHold(): Boolean {
+        cancelSpeedHold()
+        val fired = speedHoldFired
+        speedHoldFired = false
+        return fired
     }
 
     // ---- press-and-hold auto-repeat on the in-run upgrade bar (250 ms delay, then 60 buys/s) ----

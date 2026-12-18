@@ -12,6 +12,8 @@ object DebugGate {
     fun bypassGates(isDebugBuild: Boolean, save: SaveData) = isDebugBuild && save.debugBypassGates
     fun researchTabUnlocked(isDebugBuild: Boolean, save: SaveData) = isDebugBuild && save.debugResearchTabUnlocked
     fun startWave(isDebugBuild: Boolean, save: SaveData) = if (isDebugBuild) save.debugStartWave.coerceAtLeast(1) else 1
+    /** 3-second hold on the in-run speed button that unlocks all game speeds: debug builds only, never in release. */
+    fun speedHoldUnlock(isDebugBuild: Boolean, debugToolsAvailable: Boolean) = isDebugBuild && debugToolsAvailable
 }
 
 /**

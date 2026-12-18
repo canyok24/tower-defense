@@ -573,6 +573,17 @@ object GameSpeeds {
         val speed = SPEEDS.getOrNull(index)
         return if (speed != null && isUnlocked(save, speed)) index else 0
     }
+    /**
+     * Debug shortcut on the in-run speed button (3-second hold): when [debugAllowed] (see [DebugGate.speedHoldUnlock]) and not every
+     * speed is unlocked yet, unlock all 15 speed levels and return true (the caller persists and shows a toast).
+     * Otherwise nothing changes and it returns false, so release builds behave exactly as before.
+     */
+    fun debugHoldUnlockAll(debugAllowed: Boolean, save: SaveData): Boolean {
+        if (!debugAllowed || allUnlocked(save)) return false
+        unlockAll(save)
+        return true
+    }
+
     /** Next researched speed, wrapping back to 1x. Stays on 1x when nothing else is unlocked. */
     fun cycleIndex(save: SaveData, index: Int): Int {
         val avail = unlocked(save)

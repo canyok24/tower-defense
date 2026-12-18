@@ -478,6 +478,12 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
 
     override fun debugAvailable() = BuildConfig.DEBUG && DebugTools.AVAILABLE
 
+    override fun onDebugSpeedsUnlocked() {
+        if (!DebugGate.speedHoldUnlock(BuildConfig.DEBUG, debugAvailable())) return
+        persist()
+        onMessage("All game speeds unlocked (debug)")
+    }
+
     override fun onDebugGesture() {
         if (!DebugGate.canOpen(debugAvailable(), true)) return
         DebugTools.openInGame(this, object : InGameDebug {
