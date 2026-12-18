@@ -14,7 +14,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - **Firestrike tile shows a multiplier.** The Assault **Firestrike** tile now reads `x1.00` at L0, `x1.01` at L1 and `x1.80` at L100 instead of `+X.X% at range 1`; the Firestrike bonus formula and combat math, and Distance, are unchanged. Built on 1.3.63.
 - **Pop-ups only for Gems.** Assault, Shield and Cinderbank upgrades (Workshop tiles on the home screen and the in-run Cash upgrade panel) buy on tap with no details or confirmation pop-up; press and hold still repeats the buy. Starting a Research Bay research also starts on tap again, with no **Start research?** Okay pop-up (the Okay pop-up added by the earlier unreleased pop-up change is removed), and hold-to-repeat works on a line that is not running yet. The **Finish Now** Gem-cost card in the Research Bay is unchanged and stays the Gem confirmation. Menus the player opens on purpose (Settings, side menu, Milestones, Stats, Store, Research search, Settings reset confirmations, game over) are unchanged. Code: `ui/WorkshopGridUi.kt`, `ui/PanelRows.kt`.
 
-- **Plain-English upgrade names for Cinderbank and the Research Bay Buy Multiplier line. Display only: save keys and enum identifiers are unchanged, so saved games keep their levels. Assault and Shield names are unchanged.
+- **Plain-English upgrade names** for Cinderbank and the Research Bay Multi-Buy line. Display only: save keys and enum identifiers are unchanged, so saved games keep their levels. Assault and Shield names are unchanged.
 
 | Before (1.3.63) | After (1.3.64) |
 |---|---|
@@ -28,7 +28,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 | Boss Ashdrop | **Boss Heal Chance** |
 | Yield Ceiling | **Interest Cap** |
 | Tribute | Tribute (already plain) |
-| Bellows Draw (Research Bay, Core) | **Buy Multiplier** (short tile caption "Buy Mult") |
+| Bellows Draw (Research Bay, Core) | **Multi-Buy** (short tile caption "Multi-Buy") |
 
 - Their Research Bay Extension lines, the Interest Per Wave Mastery line, and the Interest Overdrive description follow the new names.
 - The stats screens now say "Healed: bonus heals" instead of "Healed: ashdrops".
@@ -725,7 +725,7 @@ Timers run on the real wall clock (they keep going while the app is closed). Cos
 
 Research time is geometric from 2 h to 10 days (ratio 120 over nine steps, rounded to the minute, last level exactly 10 days; Mind of the Flame shortens it). Ember cost doubles each level (before Research Discount), between Boss Frequency's first level and Game Speed's last. Source: `core/AutoRestart.kt`.
 
-### Buy Multiplier (formerly Bellows Draw, 1.3.56)
+### Multi-Buy (formerly Bellows Draw, 1.3.56)
 Core group, gate wave 0, 4 levels. Level 0 (every new and old save) leaves only x1 usable in a run. Each level unlocks the next in-run buy-amount tier. Only the in-run bar is gated; the Workshop buy amount is unchanged. Source: `core/BellowsDraw.kt`.
 
 | Level | Unlocks in runs | Research time (this level) | Ember cost (this level) |

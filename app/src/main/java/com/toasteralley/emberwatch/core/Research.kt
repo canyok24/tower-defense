@@ -193,7 +193,7 @@ enum class ResearchProject(
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
     OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
     /** 4 levels (L0 = x1 only): unlocks the in-run bulk-buy multipliers one tier per level. See [BellowsDraw]. */
-    BELLOWS_DRAW("Buy Multiplier",
+    BELLOWS_DRAW("Multi-Buy",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
     EMBERFORGE_EXT("Emberforge Extension",
         "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30);
@@ -260,7 +260,7 @@ enum class ResearchProject(
         GHOST_GARRISON -> "Garrison"
         WATCHFIRE_CONVERGENCE -> "Watchfire"
         WAVE_TEMPO -> "Tempo"
-        BELLOWS_DRAW -> "Buy Mult"
+        BELLOWS_DRAW -> "Multi-Buy"
         OD_DAMAGE -> "Strike OD"
         OD_FIRE_RATE -> "Rate OD"
         OD_RANGE -> "Distance OD"
