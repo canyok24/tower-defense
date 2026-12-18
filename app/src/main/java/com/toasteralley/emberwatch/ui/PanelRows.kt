@@ -132,7 +132,7 @@ object UltimatesRows {
                 val cost = next ?: 0
                 val can = next != null && save.mithril >= cost
                 // Locked unlock tile: the button shows the Mithril unlock price (by slot order) instead of "Lv 0 / 1".
-                out.row(u.label, "", if (next != null) "${c(cost.toDouble())} Mithril" else levelLabel(0, 1), true, dim = !can) {
+                out.row(u.label, "", if (next != null) "${"%,d".format(cost)} Mithril" else levelLabel(0, 1), true, dim = !can) {
                     if (!can) notEnough("Mithril") else Ultimates.unlock(save, u)
                 }
                 continue
@@ -165,7 +165,7 @@ object UltimatesRows {
             val has = Ultimates.hasPlus(save, u)
             val can = !has && pc != null && save.mithril >= pc
             // Not-yet-owned Plus: the button shows the Mithril Plus price instead of "Lv 0 / 1"; owned Plus stays MAX.
-            val plusAction = if (has) levelLabel(1, 1) else if (pc != null) "${c(pc.toDouble())} Mithril" else levelLabel(0, 1)
+            val plusAction = if (has) levelLabel(1, 1) else if (pc != null) "${"%,d".format(pc)} Mithril" else levelLabel(0, 1)
             out.row(u.plusLabel, if (has) "On" else "Off", plusAction, !has, dim = !can) {
                 if (!can) notEnough("Mithril") else Ultimates.buyPlus(save, u)
             }

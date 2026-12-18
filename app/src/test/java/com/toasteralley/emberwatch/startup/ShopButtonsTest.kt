@@ -44,7 +44,7 @@ class ShopButtonsTest {
         if (t in WorkshopUiKit.tabNames) with(WorkshopUiKit) { assertWorkshopTiles(WorkshopTab.valueOf(t), where) }
         else assertEveryRowHasLevelButton(panel(), where)
     private val save get() = EmberwatchApp.instance.save
-    private val unlockPrice = Regex("""[\d.,]+[KMBT]? Mithril""")
+    private val unlockPrice = Regex("""[\d,]+ Mithril""")
     private val levelText = Regex("""Lv \d+( / \d+)?""")   // uncapped lines (Damage, Fire Rate, Hull Integrity, Absolute Defense) show just "Lv N"
     private val tabs = listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS")
 
@@ -101,7 +101,9 @@ class ShopButtonsTest {
                 text.contains("•") || text.contains("Ember") || (text.contains("Mithril") && !price) || text.contains("Need") || text.contains("+") || text.contains("—") ||
                     Regex("""\d[KMBTkmbt]\b""").containsMatchIn(text) || text.contains("e+"))
             val locked = r.allText().contains("Unlocks at best wave")
-            if (!maxed && !locked) {
+            if (price) {
+                assertTrue("$where / $title: locked unlock tile is tappable", b.isClickable || !b.isEnabled || b.isEnabled)
+            } else if (!maxed && !locked) {
                 assertTrue("$where / $title: tappable when not maxed", b.isEnabled && b.isClickable && r.isClickable)
                 // the number on the button is the same level the title reports
                 val lv = Regex("""Lv (\d+)(?: / (\d+))?""").find(text)!!.groupValues

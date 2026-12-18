@@ -49,9 +49,9 @@ class RequisitionHiveTest {
         val s = rich()
         assertFalse(Ultimates.canUpgrade(s, Ultimate.REQUISITION, 0))
         assertTrue(Ultimates.unlock(s, Ultimate.HIVE))
-        assertEquals(10_000_000L - 5, s.mithril)   // first slot costs 5
+        assertEquals(10_000_000L - 500, s.mithril)   // first slot costs 500 (1.3.68 ladder)
         assertTrue(Ultimates.unlock(s, Ultimate.REQUISITION))
-        assertEquals(10_000_000L - 5 - 50, s.mithril)
+        assertEquals(10_000_000L - 500 - 1000, s.mithril)
         for (u in listOf(Ultimate.REQUISITION, Ultimate.HIVE)) for (i in 0 until 3) {
             val st = u.stat(i)
             repeat(st.maxLevel) { assertTrue(Ultimates.upgrade(s, u, i)) }
@@ -119,7 +119,7 @@ class RequisitionHiveTest {
                 assertTrue(p.durationMs(l) > prevD); prevD = p.durationMs(l)
             }
         }
-        val s = SaveData().apply { ember = 1e12; bestWave = 100; legacyUnlockedStage = 5; mithril = 1000 }
+        val s = SaveData().apply { ember = 1e12; bestWave = 100; legacyUnlockedStage = 5; mithril = 100_000 }
         val bay = ResearchBay(s)
         assertEquals("Unlock Requisition", (bay.check(ResearchProject.REQUISITION_DURATION) as ResearchBay.StartResult.Blocked).reason)
         assertEquals("Unlock Hive", (bay.check(ResearchProject.HIVE_COOLDOWN) as ResearchBay.StartResult.Blocked).reason)

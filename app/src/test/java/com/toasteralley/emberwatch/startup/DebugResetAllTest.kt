@@ -160,7 +160,7 @@ class DebugResetAllTest {
                 val text = r.buttons().single().text.toString()
                 if (t == NavTab.ULTIMATES) {
                     assertTrue("$title: locked or level 0 (was '$text')",
-                        (text.startsWith("Lv 0 / ") || text == "Lv 0") || title.contains("locked", ignoreCase = true) || text.contains("Unlock") || text == "Unlock")
+                        (text.startsWith("Lv 0 / ") || text == "Lv 0") || title.contains("locked", ignoreCase = true) || text.contains("Unlock") || text == "Unlock" || Regex("""[\d,]+ Mithril""").matches(text))   // 1.3.68: locked unlock tiles show the Mithril price
                 } else {
                     assertTrue("${t.label} / $title: level 0 (was '$text')", text.startsWith("Lv 0 / ") || text == "Lv 0")
                 }

@@ -66,7 +66,7 @@ class UltimatesLockedTilesTest {
         for (u in Ultimate.active.drop(1)) assertFalse("no heading above locked ${u.label}", texts.any { it == u.label.uppercase() })
         assertFalse(texts.any { it.contains("(locked)", ignoreCase = true) })
         // after the first unlock, every remaining locked tile is priced as the 2nd slot
-        assertEquals("${Ultimate.UNLOCK_COSTS[1]} Mithril", a.v(second.label).buttons().single().text.toString())
+        assertEquals("${"%,d".format(Ultimate.UNLOCK_COSTS[1])} Mithril", a.v(second.label).buttons().single().text.toString())
     }
 
     @Test(timeout = 120_000) fun unownedPlusRowsShowMithrilPriceWithoutLockedText() {

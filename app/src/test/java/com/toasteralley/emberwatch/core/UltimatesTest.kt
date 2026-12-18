@@ -48,7 +48,7 @@ class UltimatesTest {
 
     @Test fun cannotUnlockWithoutStones() {
         val s = SaveData().apply { mithril = 499 }
-        assertFalse(Ultimates.unlock(s, Ultimate.GOLDEN_TOWER)); assertEquals(4L, s.mithril)
+        assertFalse(Ultimates.unlock(s, Ultimate.GOLDEN_TOWER)); assertEquals(499L, s.mithril)
     }
 
     @Test fun cannotUpgradeBeforeUnlock() {
