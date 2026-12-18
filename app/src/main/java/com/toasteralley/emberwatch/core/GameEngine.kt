@@ -150,8 +150,16 @@ class GameEngine(
             return hypot(0.5 + SPAWN_MARGIN, (towerY + SPAWN_MARGIN).toDouble()).toDouble()
                 .coerceAtLeast(RANGE_MAX_FRAC * worldH)
         }
-        /** Ranged mobs stop this far from the tower centre and shoot. */
-        const val RANGED_STANDOFF = 0.5f
+        /**
+         * Ranged mobs stop at this fraction of the Distance L0 attack range ([rangeRadius] at level 0) and shoot.
+         * Scaling with the L0 range keeps them strictly inside the base range circle on every field aspect ratio
+         * (the old fixed 0.5 standoff sat outside the L0 range on short fields, e.g. the half-height panel).
+         */
+        const val RANGED_STANDOFF_FRAC = 0.82f
+        /** Smallest gap kept between a ranged mob's edge and the Wall ring (or tower) when the field is tall enough. */
+        const val RANGED_STANDOFF_MARGIN = 0.02f
+        /** Largest fraction of the L0 range a ranged mob may stop at (strictly inside the L0 circle). */
+        const val RANGED_STANDOFF_MAX_FRAC = 0.95f
         /** Seconds between contact hits while a melee mob touches the tower (bosses: [BOSS_CONTACT_COOLDOWN]). */
         const val CONTACT_COOLDOWN = 1f
         const val BOSS_CONTACT_COOLDOWN = 1.5f
@@ -186,6 +194,18 @@ class GameEngine(
     val towerY get() = worldH - TOWER_Y_OFFSET
     /** Combat range in this field's world units (L0 = a quarter of the field height). */
     val attackRange get() = stats.range
+    /**
+     * Distance from the tower centre at which a ranged mob with [mobRadius] stops and shoots:
+     * [RANGED_STANDOFF_FRAC] of the Distance L0 range, raised to just outside the Wall ring when that is farther,
+     * and capped at [RANGED_STANDOFF_MAX_FRAC] of the L0 range so it is always strictly inside base tower range.
+     */
+    fun rangedStopDistance(mobRadius: Float): Float {
+        val l0 = rangeRadius(0, worldH).toFloat()
+        val cap = RANGED_STANDOFF_MAX_FRAC * l0
+        val clearOfWall = wallRadius + mobRadius + RANGED_STANDOFF_MARGIN
+        return maxOf(RANGED_STANDOFF_FRAC * l0, clearOfWall).coerceAtMost(cap)
+    }
+
     /** Radius of the Wall (Shield tab): a ring around the tower; mobs press on it while it stands. */
     val wallRadius get() = TOWER_RADIUS + 0.02f + WALL_OFFSET
     /** True while [m] is inside the visible field (off-field spawns cannot be targeted or hit by UWs). */
@@ -584,9 +604,10 @@ class GameEngine(
             // tower (or the Wall ring while the Wall stands); ranged mobs stop at a standoff distance and shoot.
             val dx = towerX - m.x; val dy = towerY - m.y
             val dist = hypot(dx, dy)
-            val stopDist = if (m.profile.ranged) RANGED_STANDOFF else (if (wallUp) wallRadius else TOWER_RADIUS) + m.radius
-            // Knocked back (or the Wall fell): a melee mob that is no longer touching resumes its charge.
-            if (m.engaged && !m.profile.ranged && dist > stopDist + 0.005f) m.engaged = false
+            val stopDist = if (m.profile.ranged) rangedStopDistance(m.radius) else (if (wallUp) wallRadius else TOWER_RADIUS) + m.radius
+            // Knocked back (or the Wall fell): a mob that is no longer at its stop distance resumes its charge.
+            // Ranged mobs included, so a knockback can never leave a shooter parked outside tower range.
+            if (m.engaged && dist > stopDist + 0.005f) m.engaged = false
             if (!m.engaged) {
                 var v = m.speed * slowFactor(m)
                 if (m.profile.movement == Movement.DASH_PAUSE) v *= if ((m.age % 1.2f) < 0.6f) 2.2f else 0.05f
@@ -943,7 +964,7 @@ class GameEngine(
         val dx = m.x - towerX; val dy = m.y - towerY; val d = hypot(dx, dy)
         val push = if (m.isBoss) force * 0.2f else force
         if (d > 1e-4f) { m.x += dx / d * push; m.y += dy / d * push } else m.y -= push
-        if (!m.profile.ranged) m.engaged = false
+        m.engaged = false
     }
 
     private fun bounce(from: Mob, dmg: Double) {
