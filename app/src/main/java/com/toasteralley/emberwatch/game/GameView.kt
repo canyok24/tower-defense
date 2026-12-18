@@ -82,6 +82,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         const val MOB_STROKE_DP = 1.6f
         /** 1.3.55: the expanded in-run upgrade panel (ASSAULT / SHIELD / LEDGER) takes this share of the screen height. */
         const val PANEL_HEIGHT_FRACTION = 0.5f
+        /**
+         * Tower lock: the expanded upgrade panel overlays the battlefield instead of shrinking it, so the playfield,
+         * worldH and the tower keep their collapsed-state position. Backdrop #D9 black (85%), cards ~88%.
+         */
+        const val PANEL_BACKDROP_ALPHA = 0xD9
+        const val PANEL_CARD_ALPHA = 0xE0
         /** Tight spacing (1.3.55): outer padding and the gap between upgrade cells, in dp (was 6 dp). */
         const val PANEL_PAD_DP = 3f
         const val CELL_GAP_DP = 3f
@@ -118,6 +124,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** Outlined chart icon next to pause: opens the full-screen Stats panel. */
     private val statsBtn = RectF()
     private val bar = RectF()
+    /** Permanent bottom strip (bulk chips + UPGRADES / HIDE). Its top edge is the playfield bottom in every panel state. */
+    private val strip = RectF()
+    /** Expanded tabs + upgrade grid, drawn as a translucent overlay on the battlefield directly above [strip]. Empty while collapsed. */
+    private val overlay = RectF()
     private val collapseBtn = RectF()
     private val bulkBtns = Array(BulkTier.entries.size) { RectF() }
     // in-run upgrade panel: 3 tabs + a vertically scrollable 3-column grid (collapsible; state on the save)
@@ -172,6 +182,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     internal fun visibleTabUpgrades(): List<Upgrade> = synchronized(engine) { tabUpgrades() }
     internal fun gridViewRect(): RectF = RectF(gridView)
     internal fun panelRect(): RectF = RectF(bar)
+    /** Test hook: the permanent bottom strip (bulk chips + UPGRADES / HIDE); the playfield always ends at its top. */
+    internal fun stripRect(): RectF = RectF(strip)
+    /** Test hook: the translucent expanded overlay (tabs + grid) above the strip; empty while collapsed. */
+    internal fun overlayRect(): RectF = RectF(overlay)
+    /** Test hooks: laid-out GameView size, playfield bounds and the tower centre in screen pixels. */
+    internal fun viewSizePx(): Pair<Float, Float> = synchronized(engine) { w to h }
+    internal fun fieldBoundsPx(): Pair<Float, Float> = synchronized(engine) { fieldTop to fieldBottom }
+    internal fun towerScreenY(): Float = synchronized(engine) { sy(engine.towerY) }
+    internal fun towerScreenX(): Float = synchronized(engine) { sx(engine.towerX) }
     internal fun currentTab() = tab
     private val overlayBtn = RectF(); private val overlayBtn2 = RectF()
 
@@ -269,24 +288,30 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val tabH = TAB_H_DP * density; val cellH0 = CELL_H_DP * density
         val toggleH = TOGGLE_H_DP * density
         val collapsed = engine.save.runPanelCollapsed
-        // 1.3.55: expanded, the panel is half the screen height; the grid window takes whatever is left under the
-        // bulk / HIDE row and the tabs, so more rows show and the rest scrolls. Never shorter than one full row.
-        val chrome = pad + toggleH + pad + tabH + pad + pad
+        // Tower lock: the bulk / UPGRADES strip is always the same short strip pinned to the bottom edge, and the
+        // playfield always ends at its top, so opening, switching tabs in, or closing the upgrade panel never moves
+        // the battlefield, worldH or the tower.
+        val stripH = pad + toggleH + pad
+        strip.set(0f, h - insetBottom - stripH, w, h - insetBottom.toFloat())
+        // 1.3.55: expanded, the whole panel (overlay + strip) is half the screen height; the grid window takes whatever
+        // is left between the tabs and the strip, so more rows show and the rest scrolls. Never shorter than one full row.
+        val chrome = stripH + pad + tabH + pad + pad
         val gridH = (h * PANEL_HEIGHT_FRACTION - chrome).coerceAtLeast(cellH0 + 2 * CELL_GAP_DP * density)
-        val barH = if (collapsed) pad + toggleH + pad else chrome + gridH
-        bar.set(0f, h - insetBottom - barH, w, h - insetBottom.toFloat())
+        val overlayH = if (collapsed) 0f else chrome - stripH + gridH
+        overlay.set(0f, strip.top - overlayH, w, strip.top)
+        bar.set(0f, overlay.top, w, strip.bottom)
         val collapseW = 72f * density
-        collapseBtn.set(w - pad - collapseW, bar.top + pad, w - pad, bar.top + pad + toggleH)
+        collapseBtn.set(w - pad - collapseW, strip.top + pad, w - pad, strip.top + pad + toggleH)
         val gap = 3f * density
         val avail = (collapseBtn.left - pad - pad).coerceAtLeast(0f)
         val bw = if (BulkTier.entries.isEmpty()) 0f else (avail - gap * (BulkTier.entries.size - 1)) / BulkTier.entries.size
         bulkBtns.forEachIndexed { i, r ->
             val x = pad + i * (bw + gap)
-            r.set(x, bar.top + pad, x + bw, bar.top + pad + toggleH)
+            r.set(x, strip.top + pad, x + bw, strip.top + pad + toggleH)
         }
         val tabsW = w - pad * 2
         val tw = (tabsW - pad * (tabBtns.size - 1)) / tabBtns.size
-        val tabsTop = bar.top + pad + toggleH + pad
+        val tabsTop = overlay.top + pad
         tabBtns.forEachIndexed { i, r ->
             val x = pad + i * (tw + pad)
             if (collapsed) r.set(0f, 0f, 0f, 0f) else r.set(x, tabsTop, x + tw, tabsTop + tabH)
@@ -297,7 +322,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         gridInset = cellGap
         if (collapsed) { gridView.set(0f, 0f, 0f, 0f); resetScroll() } else gridView.set(0f, gridTop, w, gridTop + gridH)
         clampScroll()
-        fieldTop = hud.bottom; fieldBottom = bar.top
+        fieldTop = hud.bottom; fieldBottom = strip.top
         scale = w
         engine.worldH = (fieldBottom - fieldTop) / scale
         val ow = w * 0.6f; val oh = 56 * density
@@ -557,8 +582,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
 
     private fun drawBar(c: Canvas) {
         val e = engine
-        fill.color = HubTileStyle.BG; c.drawRect(0f, bar.top, w, h, fill)
         val collapsed = e.save.runPanelCollapsed
+        if (!collapsed) {
+            // Tower lock: slightly transparent backdrop so the battlefield and the tower show through at their fixed spot.
+            fill.color = 0x00000000; fill.alpha = PANEL_BACKDROP_ALPHA
+            c.drawRect(overlay, fill)
+            fill.alpha = 255
+        }
+        // The quantity / UPGRADES strip stays opaque and anchored at the bottom.
+        fill.color = HubTileStyle.BG; fill.alpha = 255; c.drawRect(0f, strip.top, w, h, fill)
         // 1.3.50: in-run buy amounts above x1 are unlocked by Bellows Draw research; locked chips are dimmed with a lock glyph.
         val panel = RunShop.panelOf(tab)
         val selected = BellowsDraw.runTier(e.save, panel)
@@ -567,12 +599,12 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         }
         button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", BtnStyle.LIT)
         if (!collapsed) {
-        tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, if (WorkshopTab.entries[i] == tab) BtnStyle.ACTIVE else BtnStyle.LIT) }
+        tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, if (WorkshopTab.entries[i] == tab) BtnStyle.ACTIVE else BtnStyle.LIT, PANEL_CARD_ALPHA) }
         drawUpgradeList(c)
         } // end if (!collapsed)
         // ultimate cooldown pips just above the bar (cooldown-based UWs; Watchfire / Firechain are always on)
         var x = 8 * density
-        val cy = bar.top - 14 * density
+        val cy = strip.top - 14 * density
         for (uw in Ultimate.active) {
             if (!e.has(uw)) continue
             val full = e.cooldownOf(uw)
@@ -602,7 +634,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             // Unaffordable-but-open cells are faded, not disabled; locked and maxed ones are drawn inert.
             // lit = affordable: translucent ember fill, crisp ember border, cream text. Dark = cannot afford / locked / maxed.
             val lit = cell.tappable && !cell.dim
-            button(c, r, "", if (lit) BtnStyle.LIT else BtnStyle.DARK)
+            button(c, r, "", if (lit) BtnStyle.LIT else BtnStyle.DARK, PANEL_CARD_ALPHA)
             val fade = 255
             text.textAlign = Paint.Align.CENTER; text.color = if (lit) Palette.TEXT else Palette.DARK_TEXT; text.alpha = fade; text.textSize = 11.5f * density; Fonts.applyRun(text, bold = true)
             c.drawText(cell.title, r.centerX(), r.top + r.height() * 0.32f, text)
@@ -694,7 +726,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** How a canvas button is drawn: LIT (pressable), ACTIVE (selected tab / chip), DARK (cannot afford), OUTLINE (HUD controls). */
     private enum class BtnStyle { LIT, ACTIVE, DARK, OUTLINE }
 
-    private fun styled(c: Canvas, r: RectF, radius: Float, style: BtnStyle) {
+    private fun styled(c: Canvas, r: RectF, radius: Float, style: BtnStyle, alpha: Int = 255) {
         val (fillColor, line, widthDp) = when (style) {
             BtnStyle.LIT -> Triple(Palette.LIT_FILL, Palette.EMBER, 2f)
             BtnStyle.ACTIVE -> Triple(Palette.ACTIVE_FILL, Palette.EMBER, 3.5f)
@@ -708,11 +740,11 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             BtnStyle.DARK -> TileTone.DIM
             BtnStyle.OUTLINE -> TileTone.TILE
         }
-        TileKit.drawTile(c, r, tone, density, fill)
+        TileKit.drawTile(c, r, tone, density, fill, alpha = alpha)
     }
 
-    private fun button(c: Canvas, r: RectF, label: String, style: BtnStyle) {
-        styled(c, r, 10 * density, style)
+    private fun button(c: Canvas, r: RectF, label: String, style: BtnStyle, alpha: Int = 255) {
+        styled(c, r, 10 * density, style, alpha)
         if (label.isNotEmpty()) {
             text.textAlign = Paint.Align.CENTER; text.color = if (style == BtnStyle.DARK) Palette.DARK_TEXT else Palette.TEXT
             text.textSize = 15 * density; Fonts.applyRun(text, bold = true)

@@ -437,7 +437,7 @@ object TileKit {
     private val path = Path()
 
     /** Draws a cut-corner tile (top-left and bottom-right corners cut) on a canvas, for the in-run GameView UI. */
-    fun drawTile(c: Canvas, r: RectF, tone: TileTone, density: Float, paint: Paint, strokeDp: Float = strokeDp(tone)) {
+    fun drawTile(c: Canvas, r: RectF, tone: TileTone, density: Float, paint: Paint, strokeDp: Float = strokeDp(tone), alpha: Int = 255) {
         if (r.width() <= 0f || r.height() <= 0f) return
         val cut = cutFor(r.width(), r.height(), density)
         val rim = rimFor(tone)
@@ -449,7 +449,7 @@ object TileKit {
         }
         val oldStyle = paint.style; val oldWidth = paint.strokeWidth; val oldAlpha = paint.alpha
         paint.style = Paint.Style.FILL
-        paint.alpha = 255
+        paint.alpha = alpha
         fun shape(inset: Float) {
             path.reset()
             path.addPath(HubTileStyle.cutPath(r.width(), r.height(), cut, inset))
