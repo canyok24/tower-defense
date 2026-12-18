@@ -10,7 +10,7 @@ class WorkshopTest {
 
     @Test fun tabsHaveExactlyTheListedUpgrades() {
         assertEquals(listOf("Strike", "Fire Rate", "Distance",
-            "Firestrike", "Firestorm Chance", "Firestorm", "Chain Barrage", "Ricochet",
+            "Firestrike", "Chain Barrage", "Firestorm", "Firestorm Chance", "Ricochet",
             "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse", "Last Stand", "Fortification", "Phoenixwall", "Charges",
@@ -59,7 +59,7 @@ class WorkshopTest {
 
     @Test fun assaultMaxLevelsAndCaps() {
         val expect = mapOf(Upgrade.DAMAGE to 10_000, Upgrade.ATTACK_SPEED to 1000, Upgrade.CRIT_CHANCE to 90, Upgrade.CRIT_FACTOR to 175,
-            Upgrade.RANGE to 90, Upgrade.MULTISHOT to 110, Upgrade.RAPID_FIRE to 60, Upgrade.BOUNCE_SHOT to 60,
+            Upgrade.RANGE to 90, Upgrade.MULTISHOT to 110, Upgrade.RAPID_FIRE to 85, Upgrade.BOUNCE_SHOT to 60,
             Upgrade.SUPER_CRIT to 95, Upgrade.REND_ARMOR to 60)
         for ((u, m) in expect) assertEquals(u.name, m, u.maxLevel)
         assertEquals(Upgrade.fireRateAt(1000), Upgrade.ATTACK_SPEED.value(1000), 1e-9)
@@ -73,7 +73,7 @@ class WorkshopTest {
 
         assertEquals(0.5, Upgrade.MULTISHOT.value(110), 1e-9); assertEquals(3.0, Upgrade.MULTISHOT.secondary(110), 0.0)
         assertTrue(Upgrade.MULTISHOT.value(109) < 0.5)
-        assertEquals(0.30, Upgrade.RAPID_FIRE.value(60), 1e-9);   // 1.3.59 Firestorm Chance: +0.5%/level assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
+        assertEquals(0.50, Upgrade.RAPID_FIRE.value(85), 1e-9); assertEquals(0.05, Upgrade.RAPID_FIRE.value(1), 1e-9);   // 1.3.63 Firestorm Chance: 5% at L1, 50% at L85 assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
         assertEquals(0.5, Upgrade.BOUNCE_SHOT.value(60), 1e-9); assertEquals(3.0, Upgrade.BOUNCE_SHOT.secondary(60), 0.0)
         assertEquals(0.4, Upgrade.SUPER_CRIT.value(95), 1e-9); assertTrue(Upgrade.SUPER_CRIT.value(94) < 0.4)
         assertEquals(0.2, Upgrade.REND_ARMOR.value(60), 1e-9); assertEquals(2.0, Upgrade.REND_ARMOR.secondary(60), 1e-9)
@@ -361,7 +361,9 @@ class WorkshopTest {
         val stats = TowerStats.resolve(save)
         assertEquals(0.40, stats.critChance, 1e-9)
         assertEquals(1.5 + 0.08 * 10, stats.critFactor, 1e-9)
-        assertEquals(Upgrade.MULTISHOT.value(20), stats.multishotChance, 1e-9)
+        // 1.3.64: the retired legacy extra-target line no longer grants a Chain Barrage chance.
+        assertEquals(20, save.level(Upgrade.MULTISHOT))
+        assertEquals(0.0, stats.multishotChance, 0.0)
         assertEquals(Upgrade.RAPID_FIRE.value(15), stats.rapidChance, 1e-9)
         assertEquals(Upgrade.REND_ARMOR.value(30), stats.rendPerHit, 1e-9)
         assertEquals(0, BulkBuy.buyWorkshop(Upgrade.CRIT_CHANCE, save, true, BulkTier.MAX))
@@ -429,30 +431,30 @@ class WorkshopTest {
     @Test fun chainBarrageCapsAt49AndFiftyTargets() {
         val u = Upgrade.CHAIN_BARRAGE
         assertEquals(49, u.maxLevel)
-        assertEquals(1.0, u.value(0), 0.0)
-        assertEquals(9.0, u.value(8), 0.0)
-        assertEquals(50.0, u.value(49), 0.0)
+        assertEquals(0.0, u.value(0), 0.0)   // 1.3.64: guaranteed extra shots = level
+        assertEquals(8.0, u.value(8), 0.0)
+        assertEquals(49.0, u.value(49), 0.0)
         assertEquals(49, WorkshopLabs.effectiveMax(u, SaveData()))
         val stats = TowerStats.resolve(SaveData().apply { workshop[u.saveKey] = 49 })
-        assertEquals(50, stats.multishotTargets)
-        // In-run levels use the same cap and 1+L value
+        assertEquals(49, stats.multishotTargets)
+        // In-run levels use the same cap and extra shots = level
         val run = TowerStats.resolve(SaveData(), runLevels = IntArray(Upgrade.entries.size).also { it[u.ordinal] = 49 })
-        assertEquals(50, run.multishotTargets)
+        assertEquals(49, run.multishotTargets)
         // Cash curve is unchanged (still 70 × 1.24^L, including past L30)
         for (l in listOf(0, 29, 30, 31, 48)) {
             assertEquals("cash L$l", kotlin.math.floor(70 * Math.pow(1.24, l.toDouble())), u.cashCost(l), 0.0)
         }
     }
 
-    @Test fun chainBarrageWorkshopCostWallStartsAtLevel10() {
+    @Test fun chainBarrageWorkshopEmberPricesUseTheNewTable() {
         val u = Upgrade.CHAIN_BARRAGE
-        // L1-L9 (emberCost(0)...emberCost(8)) stay on 150 x 1.22^L
-        for (l in 0..8) {
-            assertEquals("ember L$l", kotlin.math.floor(150 * Math.pow(1.22, l.toDouble())), u.emberCost(l), 0.0)
-        }
-        assertEquals(3.0, u.emberCost(9) / u.emberCost(8), 1e-12)
-        for (l in 9..98) assertEquals("x3 at L${l + 1}", 3.0, u.emberCost(l) / u.emberCost(l - 1), 1e-12)
-        for (l in 0..98) assertTrue("finite L${l + 1}", u.emberCost(l).isFinite())
+        val table = doubleArrayOf(
+            2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
+            500_000.0, 1_000_000.0, 10_000_000.0, 1e9, 1e11, 1e13,
+        )
+        for (p in table.indices) assertEquals("ember price of L\${p + 1}", table[p], u.emberCost(p), 0.0)
+        for (p in 12..98) assertEquals("x100 at L\${p + 1}", 100.0, u.emberCost(p) / u.emberCost(p - 1), 1e-12)
+        for (p in 0..98) assertTrue("finite L\${p + 1}", u.emberCost(p).isFinite())
         // Bulk-buy quotes the same emberCost function
         val save = SaveData().apply { ember = 1e18; workshop[u.saveKey] = 8 }
         val quote = BulkBuy.quote(8, u.maxLevel, save.ember, BulkTier.X10) { u.emberCost(it) }

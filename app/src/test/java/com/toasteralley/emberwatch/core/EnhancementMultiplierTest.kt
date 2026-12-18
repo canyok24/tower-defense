@@ -124,7 +124,8 @@ class EnhancementMultiplierTest {
         assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.LEDGER), 0.0)
         assertEquals(EnhancementCaps.RECOVERY_AMOUNT, t.recoveryAmount, 0.0)
         assertEquals(EnhancementCaps.MAX_RECOVERY, t.maxRecovery, 0.0)
-        assertEquals(EnhancementCaps.MULTISHOT_CHANCE, t.multishotChance, 0.0)
+        // 1.3.64: Chain Barrage extra shots are guaranteed; with Chain Barrage L0 there are none.
+        assertEquals(0.0, t.multishotChance, 0.0)
         assertEquals(EnhancementCaps.RAPID_CHANCE, t.rapidChance, 0.0)
         assertEquals(EnhancementCaps.BOUNCE_CHANCE, t.bounceChance, 0.0)
     }

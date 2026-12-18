@@ -688,7 +688,8 @@ class GameEngine(
             fired++
             if (stats.rapidChance > 0 && !rapidActive && rng.nextDouble() < stats.rapidChance) rapidTimer = stats.rapidDuration
             val targets = arrayListOf(target)
-            if (stats.multishotChance > 0 && rng.nextDouble() < stats.multishotChance) {
+            // 1.3.64: guaranteed extra shots (chance 1.0) skip the dice roll entirely.
+            if (stats.multishotChance >= 1.0 || (stats.multishotChance > 0 && rng.nextDouble() < stats.multishotChance)) {
                 repeat(stats.multishotTargets) { pickTarget(targets)?.let { targets += it } }
             }
             for ((ti, t) in targets.withIndex()) {
@@ -757,7 +758,7 @@ class GameEngine(
             k -= n
             hitBatch(target, perShot, n, DamageKind.TOWER)
             // Multishot: extra targets get the same number of shots, scaled by the multishot chance.
-            val extra = procEventsLong(stats.multishotChance, n)
+            val extra = if (stats.multishotChance >= 1.0) n else procEventsLong(stats.multishotChance, n)
             if (extra > 0L) {
                 batchExclude.clear(); batchExclude += target
                 repeat(stats.multishotTargets) {

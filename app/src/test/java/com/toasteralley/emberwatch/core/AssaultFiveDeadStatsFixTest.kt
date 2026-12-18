@@ -32,9 +32,9 @@ class AssaultFiveDeadStatsFixTest {
     @Test fun researchExtendedMaxLevelsAreAsExpected() {
         assertEquals(99, researchMax(Upgrade.CHAIN_BARRAGE))
         assertEquals(85, researchMax(Upgrade.FIRESTORM))
-        // 1.3.59: Firestorm Chance Extension adds chance, not Workshop levels, so the cap stays 60.
-        assertEquals(60, researchMax(Upgrade.RAPID_FIRE))
-        assertEquals(60, Upgrade.RAPID_FIRE.maxLevel)
+        // 1.3.59: Firestorm Chance Extension adds chance, not Workshop levels, so the cap stays the base cap (85 since 1.3.63).
+        assertEquals(85, researchMax(Upgrade.RAPID_FIRE))
+        assertEquals(85, Upgrade.RAPID_FIRE.maxLevel)
         assertEquals(58, researchMax(Upgrade.RICOCHET))
         assertEquals(110, researchMax(Upgrade.ECHO_REACH))
         assertEquals(120, researchMax(Upgrade.SHRED_ARMOR))
@@ -51,6 +51,12 @@ class AssaultFiveDeadStatsFixTest {
     @Test fun levelOneOnFreshSaveTurnsEachTriggerOn() {
         for (u in five) {
             val t = TowerStats.resolve(fresh(u, 1))
+            if (u == Upgrade.CHAIN_BARRAGE) {
+                // 1.3.64: Chain Barrage extra shots are guaranteed: L1 gives +1 extra shot.
+                assertEquals("Chain Barrage L1 extra shots", 1, t.multishotTargets)
+                assertEquals(1.0, t.multishotChance, 0.0)
+                continue
+            }
             if (u == Upgrade.FIRESTORM) {
                 // Firestorm L1 raises burst duration and speed; the trigger comes from Firestorm Chance.
                 val t0 = TowerStats.resolve(fresh(u, 0))
@@ -70,7 +76,7 @@ class AssaultFiveDeadStatsFixTest {
 
     /** Every resolved combat substat of [u], as read by the engine. */
     private fun substats(u: Upgrade, t: TowerStats): List<Double> = when (u) {
-        Upgrade.CHAIN_BARRAGE -> listOf(t.multishotChance, t.multishotTargets.toDouble())
+        Upgrade.CHAIN_BARRAGE -> listOf(t.multishotTargets.toDouble())   // 1.3.64: guaranteed extra shots
         Upgrade.FIRESTORM -> listOf(t.rapidDuration.toDouble(), t.rapidMult)
         Upgrade.RICOCHET -> listOf(t.bounceChance, t.bounces.toDouble())
         Upgrade.ECHO_REACH -> listOf(t.bounceChance, t.bounceRange.toDouble())
@@ -122,6 +128,7 @@ class AssaultFiveDeadStatsFixTest {
                 prev = cur
             }
             if (u == Upgrade.FIRESTORM) assertTrue("Firestorm tile shows duration and speed, no chance", !u.format(1).contains("%") && u.format(1).contains("s x"))
+            else if (u == Upgrade.CHAIN_BARRAGE) assertTrue("Chain Barrage tile shows guaranteed extra shots, no chance", u.format(1) == "+1 extra" && !u.format(2).contains("%"))
             else assertTrue(u.format(1).contains("%"))
         }
     }
@@ -201,17 +208,19 @@ class AssaultFiveDeadStatsFixTest {
         assertTrue("shred L1=\${l1.maxRend} L60=\${l60.maxRend}", l60.maxRend > l1.maxRend)
     }
 
-    // ------------------------------------------------------------------ Chain Barrage Ember cost wall
+    // ------------------------------------------------------------------ Chain Barrage Ember prices (1.3.64)
 
-    @Test fun chainBarrageCostStaysCheapThroughLevel9ThenHitsExponentialWall() {
+    @Test fun chainBarrageEmberPricesFollowTheNewTableThenGrowByHundred() {
         val u = Upgrade.CHAIN_BARRAGE
-        for (p in 0..8) assertEquals("price of L\${p + 1}", floor(150 * 1.22.pow(p)), u.emberCost(p), 0.0)
-        assertEquals(150.0, u.emberCost(0), 0.0)
-        assertEquals(736.0, u.emberCost(8), 0.0)
-        assertEquals(3.0 * u.emberCost(8), u.emberCost(9), 1e-9)           // level 10
-        for (p in 9..98) assertEquals("x3 at price index $p", 3.0, u.emberCost(p) / u.emberCost(p - 1), 1e-9)
-        for (p in 0..98) assertTrue("finite at L\${p + 1}", u.emberCost(p).isFinite() && u.emberCost(p) > 0)
-        assertTrue(u.emberCost(9) > u.emberCost(8) * 1.22 * 2)
-        for (l in 1..99) assertEquals((1 + l).toDouble(), u.value(l), 0.0)
+        val table = doubleArrayOf(
+            2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
+            500_000.0, 1_000_000.0, 10_000_000.0, 1e9, 1e11, 1e13,
+        )
+        for (p in table.indices) assertEquals("price of L\${p + 1}", table[p], u.emberCost(p), 0.0)
+        for (p in 12..98) {
+            assertEquals("x100 at price index $p", 100.0, u.emberCost(p) / u.emberCost(p - 1), 1e-9)
+            assertTrue("finite at L\${p + 1}", u.emberCost(p).isFinite() && u.emberCost(p) > 0)
+        }
+        for (l in 0..99) assertEquals(l.toDouble(), u.value(l), 0.0)
     }
 }

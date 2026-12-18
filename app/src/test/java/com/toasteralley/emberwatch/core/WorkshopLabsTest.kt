@@ -86,7 +86,7 @@ class WorkshopLabsTest {
     @Test fun newAssaultSplitStatsMatchOldBehaviourAtLevelZero() {
         val fresh = TowerStats.resolve(SaveData())
         val old = baselineStats()
-        assertEquals(old.multishotTargets, fresh.multishotTargets)
+        assertEquals(0, fresh.multishotTargets)   // 1.3.64: no extra shots at Chain Barrage L0
         assertEquals(old.rapidDuration, fresh.rapidDuration, 1e-6f)
         assertEquals(old.bounces, fresh.bounces)
         assertEquals(old.bounceRange, fresh.bounceRange, 1e-6f)
@@ -98,15 +98,17 @@ class WorkshopLabsTest {
         assertEquals(0.0, fresh.burnDps, 0.0)
         assertEquals(2.0, Upgrade.FIRESTORM.value(0), 0.0)
         assertEquals(0.35, Upgrade.ECHO_REACH.value(0), 1e-9)
-        assertEquals(1.0, Upgrade.CHAIN_BARRAGE.value(0), 0.0)
+        assertEquals(0.0, Upgrade.CHAIN_BARRAGE.value(0), 0.0)
         assertEquals(1.0, Upgrade.RICOCHET.value(0), 0.0)
         assertEquals(1.0, Upgrade.CRIT_SURGE.value(0), 0.0)
         assertEquals(0.0, Upgrade.SHRED_ARMOR.value(0), 0.0)
-        // Existing high Multishot still grants its legacy extra targets.
+        // 1.3.64: retired legacy extra-target levels no longer add extra shots or chance; Chain Barrage alone decides.
         val stacked = SaveData().apply { workshop[Upgrade.MULTISHOT.saveKey] = 110 }
-        assertEquals(3, TowerStats.resolve(stacked).multishotTargets)
+        assertEquals(0, TowerStats.resolve(stacked).multishotTargets)
+        assertEquals(0.0, TowerStats.resolve(stacked).multishotChance, 0.0)
         stacked.workshop[Upgrade.CHAIN_BARRAGE.saveKey] = 8
-        assertEquals(11, TowerStats.resolve(stacked).multishotTargets)   // 1.3.58: legacy extra targets add to Chain Barrage levels
+        assertEquals(8, TowerStats.resolve(stacked).multishotTargets)
+        assertEquals(1.0, TowerStats.resolve(stacked).multishotChance, 0.0)
     }
 
     @Test fun newShieldAndLedgerStatsMatchOldBehaviourAtLevelZero() {
@@ -152,7 +154,7 @@ class WorkshopLabsTest {
         }
         val t = TowerStats.resolve(s)
         assertTrue(t.damagePerMeter > 0)
-        assertEquals(5, t.multishotTargets)
+        assertEquals(4, t.multishotTargets)   // 1.3.64: extra shots = Chain Barrage level
         assertEquals(3.0f, t.rapidDuration, 1e-5f)
         assertEquals(4, t.bounces)
         assertTrue(t.bounceRange > 0.35f)

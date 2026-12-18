@@ -7,11 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 1.3.59: Firestorm Chance is its own Assault upgrade (the former retired burst-chance line, same save key),
- * sitting directly left of Firestorm. It sets the per-shot chance to start a Firestorm burst: +0.5% per
- * Workshop level, exactly 30% at the base cap L60. Firestorm Chance Extension research has 200 levels of
- * +0.1% (+20% at L200), so the combined max is exactly 50%. Firestorm itself sets burst duration
- * (2.0 + 0.1 L s) and burst speed (x2 + 0.02 L) and grants no trigger chance.
+ * 1.3.59: Firestorm Chance is its own Assault upgrade (the former retired burst-chance line, same save key).
+ * 1.3.63: it sits directly right of Firestorm. It sets the per-shot chance to start a Firestorm burst: 0% at L0,
+ * 5% at L1, rising evenly every level to exactly 50% at the base cap L85. Firestorm Chance Extension research
+ * has 200 levels of +0.1% (+20% at L200), added on top but capped at 50% combined. Firestorm itself sets burst
+ * duration (2.0 + 0.1 L s) and burst speed (x2 + 0.02 L) and grants no trigger chance.
  */
 class FirestormChanceTest {
 
@@ -30,15 +30,16 @@ class FirestormChanceTest {
 
     // ------------------------------------------------------------------ shop placement
 
-    @Test fun firestormChanceIsVisibleInAssaultDirectlyLeftOfFirestorm() {
+    @Test fun firestormChanceIsVisibleInAssaultDirectlyRightOfFirestorm() {
         assertFalse(fc.retired)
         assertEquals("Firestorm Chance", fc.label)
         assertEquals("RAPID_FIRE", fc.saveKey)
         val assault = Upgrade.ofTab(WorkshopTab.ASSAULT)
         val i = assault.indexOf(fc)
         assertTrue("Firestorm Chance in Assault tab", i >= 0)
-        assertEquals(Upgrade.FIRESTORM, assault[i + 1])
-        assertEquals("same grid row", 0, i % 2)
+        assertEquals(Upgrade.FIRESTORM, assault[i - 1])
+        // 1.3.64: Chain Barrage moved ahead of Firestorm, so Firestorm Chance opens the next grid row.
+        assertEquals("left column, row under Firestorm", 0, i % 2)
         assertEquals(14, assault.size)
         assertEquals(10, fc.gateWave)
         assertEquals(Upgrade.FIRESTORM.gateWave, fc.gateWave)
@@ -47,41 +48,46 @@ class FirestormChanceTest {
     @Test fun oldSavesKeepTheirLevelsAsFirestormChance() {
         val s = SaveData().apply { workshop["RAPID_FIRE"] = 15 }
         assertEquals(15, s.level(fc))
-        assertEquals(0.075, TowerStats.resolve(s).rapidChance, 1e-12)
+        assertEquals(Upgrade.firestormChance(15), TowerStats.resolve(s).rapidChance, 1e-12)
     }
 
     // ------------------------------------------------------------------ Firestorm Chance curve
 
-    @Test fun chanceRisesEveryLevelFromHalfPercentToExactThirtyAtBaseCap() {
-        assertEquals(60, fc.maxLevel)
+    private fun curve(l: Int) = if (l <= 0) 0.0 else 0.05 + 0.45 * (l - 1) / 84.0
+
+    @Test fun chanceRisesEveryLevelFromFivePercentAtOneToExactFiftyAtBaseCap() {
+        assertEquals(85, fc.maxLevel)
         assertEquals(0.0, fc.value(0), 0.0)
-        assertEquals(0.005, fc.value(1), 1e-12)
-        assertEquals(0.30, fc.value(60), 1e-12)
-        for (l in 1..60) assertTrue("L$l", fc.value(l) > fc.value(l - 1))
+        assertEquals(0.05, fc.value(1), 1e-12)
+        assertEquals(0.50, fc.value(85), 1e-12)
+        for (l in 1..85) {
+            assertTrue("L$l", fc.value(l) > fc.value(l - 1))
+            assertEquals("curve L$l", curve(l), fc.value(l), 1e-12)
+        }
         var prev = TowerStats.resolve(save()).rapidChance
         assertEquals(0.0, prev, 0.0)
-        for (l in 1..60) {
+        for (l in 1..85) {
             val cur = TowerStats.resolve(save(chance = l)).rapidChance
             assertTrue("resolved L${l - 1}=$prev -> L$l=$cur", cur > prev)
-            assertEquals(0.005 * l, cur, 1e-12)
+            assertEquals(curve(l), cur, 1e-12)
             prev = cur
         }
-        assertEquals(0.30, TowerStats.resolve(save(chance = 60)).rapidChance, 1e-12)
+        assertEquals(0.50, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
     }
 
     @Test fun chanceTileShowsPercentAndChangesEveryLevel() {
         var prev = fc.format(0)
-        for (l in 1..60) {
+        for (l in 1..85) {
             val cur = fc.format(l)
             assertTrue("tile L$l '$cur' vs '$prev'", cur != prev && cur.contains("%"))
             prev = cur
         }
-        assertEquals("0.5%", fc.format(1))
-        assertEquals("30.0%", fc.format(60))
+        assertEquals("5.0%", fc.format(1))
+        assertEquals("50.0%", fc.format(85))
     }
 
     @Test fun emberAndCashCostsAreFiniteAndMatchFirestorm() {
-        for (l in 0 until 60) {
+        for (l in 0 until 85) {
             assertTrue(fc.emberCost(l).isFinite() && fc.emberCost(l) > 0)
             assertTrue(fc.cashCost(l).isFinite() && fc.cashCost(l) > 0)
             assertEquals(Upgrade.FIRESTORM.emberCost(l), fc.emberCost(l), 0.0)
@@ -95,13 +101,13 @@ class FirestormChanceTest {
         assertEquals(70.0, fc.cashCost(0), 0.0)
     }
 
-    @Test fun permanentWorkshopBuysWorkUpToSixty() {
+    @Test fun permanentWorkshopBuysWorkUpToEightyFive() {
         val s = SaveData().apply { ember = 1e30 }
         var bought = 0
         while (Workshop.buy(fc, s, true)) bought++
-        assertEquals(60, bought)
-        assertEquals(60, s.level(fc))
-        assertEquals(0.30, TowerStats.resolve(s).rapidChance, 1e-12)
+        assertEquals(85, bought)
+        assertEquals(85, s.level(fc))
+        assertEquals(0.50, TowerStats.resolve(s).rapidChance, 1e-12)
     }
 
     // ------------------------------------------------------------------ research
@@ -116,10 +122,10 @@ class FirestormChanceTest {
         assertTrue(ext.description.contains("+0.1%"))
         // Research adds chance, not Workshop levels.
         val s = save(research = 200)
-        assertEquals(60, WorkshopLabs.effectiveMax(fc, s))
+        assertEquals(85, WorkshopLabs.effectiveMax(fc, s))
     }
 
-    @Test fun extensionAddsOneTenthPercentPerLevelStrictlyUpToTwentyPercent() {
+    @Test fun extensionAddsOneTenthPercentPerLevelStrictlyUntilTheFiftyPercentCap() {
         assertEquals(0.0, TowerStats.resolve(save(research = 0)).rapidChance, 0.0)
         var prev = 0.0
         for (r in 1..200) {
@@ -129,13 +135,17 @@ class FirestormChanceTest {
             prev = cur
         }
         assertEquals(0.20, prev, 1e-12)
-        // Research works on top of Workshop levels too.
-        assertEquals(0.10 + 0.05, TowerStats.resolve(save(chance = 20, research = 50)).rapidChance, 1e-12)
+        // Research works on top of Workshop levels while below the 50% cap.
+        val w20 = curve(20)
+        assertEquals(w20 + 0.05, TowerStats.resolve(save(chance = 20, research = 50)).rapidChance, 1e-12)
+        // At the base cap the Workshop already gives 50%, so research cannot push past 50%.
+        assertEquals(0.50, TowerStats.resolve(save(chance = 85, research = 200)).rapidChance, 1e-12)
+        assertEquals(0.50, TowerStats.resolve(save(chance = 60, research = 200)).rapidChance, 1e-12)
     }
 
     @Test fun combinedMaxIsExactlyFiftyPercentAndNotClampedBelow() {
         assertTrue(EnhancementCaps.RAPID_CHANCE >= 0.50)
-        val s = save(chance = 60, firestorm = 85, research = 200)
+        val s = save(chance = 85, firestorm = 85, research = 200)
         assertEquals(0.50, TowerStats.resolve(s).rapidChance, 1e-12)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
         assertEquals(0.50, e.stats.rapidChance, 1e-12)
@@ -166,8 +176,8 @@ class FirestormChanceTest {
     }
 
     @Test fun burstSpeedComesOnlyFromFirestorm() {
-        assertEquals(2.0, TowerStats.resolve(save(chance = 60)).rapidMult, 1e-12)
-        assertEquals(2.2, TowerStats.resolve(save(chance = 60, firestorm = 10)).rapidMult, 1e-12)
+        assertEquals(2.0, TowerStats.resolve(save(chance = 85)).rapidMult, 1e-12)
+        assertEquals(2.2, TowerStats.resolve(save(chance = 85, firestorm = 10)).rapidMult, 1e-12)
     }
 
     // ------------------------------------------------------------------ real combat
@@ -239,13 +249,13 @@ class FirestormChanceTest {
         assertTrue(e.isRunUpgradeOpen(fc))
         assertEquals(0.0, e.stats.rapidChance, 0.0)
         var prev = 0.0
-        for (l in 1..60) {
+        for (l in 1..85) {
             assertEquals("buy L$l", BuyResult.BOUGHT, e.buyRunUpgrade(fc))
             val cur = e.stats.rapidChance
             assertTrue("run L$l $prev -> $cur", cur > prev)
             prev = cur
         }
-        assertEquals(0.30, e.stats.rapidChance, 1e-12)
+        assertEquals(0.50, e.stats.rapidChance, 1e-12)
         assertEquals(BuyResult.MAXED, e.buyRunUpgrade(fc))
     }
 }

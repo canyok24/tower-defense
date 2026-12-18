@@ -111,7 +111,7 @@ object WorkshopLabs {
             Upgrade.CRIT_CHANCE -> 0.01 * l
             Upgrade.RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
             Upgrade.MULTISHOT -> 0.5 * l / 110.0
-            Upgrade.RAPID_FIRE -> (Upgrade.FIRESTORM_CHANCE_PER_LEVEL * l).coerceAtMost(Upgrade.FIRESTORM_CHANCE_BASE_MAX)
+            Upgrade.RAPID_FIRE -> Upgrade.firestormChance(l)
             Upgrade.BOUNCE_SHOT -> 0.5 * l / 60.0
             Upgrade.SUPER_CRIT -> 0.4 * l / 95.0
             Upgrade.REND_ARMOR -> 0.2 * l / 60.0

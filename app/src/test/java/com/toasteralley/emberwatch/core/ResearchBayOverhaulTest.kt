@@ -210,7 +210,7 @@ class ResearchBayOverhaulTest {
                 } else if (u == Upgrade.TRUE_DAMAGE) {
                     assertEquals("True Damage stays hard-capped at 50", 50, WorkshopLabs.effectiveMax(u, s))
                 } else if (u == Upgrade.RAPID_FIRE) {
-                    assertEquals("Firestorm Chance cap stays 60; its research adds chance", 60, WorkshopLabs.effectiveMax(u, s))
+                    assertEquals("Firestorm Chance cap stays 85; its research adds chance", 85, WorkshopLabs.effectiveMax(u, s))
                 } else {
                     assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
                 }

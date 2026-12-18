@@ -49,13 +49,13 @@ enum class Upgrade(
     RANGE(WorkshopTab.ASSAULT, "Distance", "Targeting distance from the tower (a quarter of the field at L0, covers the field at L90)", 90, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
-    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: +0.5% per level, 30% at the base cap of 60; Firestorm Chance Extension research adds up to +20% (50% combined)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, 5% at L1, rising evenly every level to exactly 50% at the base cap of 85; Firestorm Chance Extension research adds up to +20%, capped at 50% combined", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Legacy Jump Shot", "Chance a hit jumps to nearby enemies (cap 50%, up to 3 jumps)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
     SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25, retired = true),
     REND_ARMOR(WorkshopTab.ASSAULT, "Legacy Armor Shred", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
-    CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Chance each shot also hits extra targets, and how many extra targets", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
+    CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Guaranteed extra shots on every shot, with no chance roll: +1 extra shot per level (L0 none, L1 +1 extra, L2 +2 extra, ...)", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
     FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a Firestorm burst lasts and how fast it fires; Firestorm Chance sets how often a burst starts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "Chance a hit jumps to another enemy, and how many times it can jump", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "Chance a hit jumps to another enemy, and how far each jump can reach", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
@@ -118,23 +118,27 @@ enum class Upgrade(
 
     /**
      * Workshop Ember cost at the current permanent level (price of the next level).
-     * Chain Barrage keeps `150 × 1.22^L` for levels 1-9 (`emberCost(0)`..`emberCost(8)`);
-     * from level 10 on (`permanentLevel >= 9`) each level costs the previous Ember cost × 3,
-     * starting from the level-9 price (1.3.58). Finite at every level up to the research max L99.
+     * Chain Barrage (1.3.64) uses its own Ember price table: L1 2,000; L2 10,000; L3 40,000; L4 100,000;
+     * L5 250,000; L6 250,000; L7 500,000; L8 1,000,000; L9 10,000,000; L10 1B; L11 100B; L12 10T;
+     * from L13 on ×100 per level. Finite at every level up to the research max L99.
      * In-run Cash cost is unchanged ([cashCost]).
      */
     fun emberCost(permanentLevel: Int): Double {
         if (this == ATTACK_SPEED && permanentLevel > FIRE_RATE_LATE_COST_FROM) return fireRateLateCost(emberCost(FIRE_RATE_LATE_COST_FROM), permanentLevel)
-        if (this == CHAIN_BARRAGE && permanentLevel >= 9) {
-            return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, 8) *
-                CHAIN_BARRAGE_WALL_GROWTH.pow(permanentLevel - 8)
-        }
+        if (this == CHAIN_BARRAGE) return chainBarrageEmberCost(permanentLevel)
         if (this == DAMAGE && permanentLevel > DAMAGE_COST_ANCHOR) {
             return damageCostPastAnchor(curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, DAMAGE_COST_ANCHOR), permanentLevel)
         }
         if (this == PLATING) return uncappedCost(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
         return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
     }
+    /** 1.3.64 Chain Barrage Ember price of the next level ([permanentLevel] 0 buys L1). */
+    private fun chainBarrageEmberCost(permanentLevel: Int): Double {
+        val p = permanentLevel.coerceAtLeast(0)
+        if (p < CHAIN_BARRAGE_EMBER_PRICES.size) return CHAIN_BARRAGE_EMBER_PRICES[p]
+        return CHAIN_BARRAGE_EMBER_PRICES.last() * CHAIN_BARRAGE_LATE_GROWTH.pow(p - (CHAIN_BARRAGE_EMBER_PRICES.size - 1))
+    }
+
     fun cashCost(runLevel: Int): Double {
         if (this == DAMAGE && runLevel > DAMAGE_COST_ANCHOR) {
             return damageCostPastAnchor(curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, DAMAGE_COST_ANCHOR), runLevel)
@@ -167,12 +171,12 @@ enum class Upgrade(
         CRIT_FACTOR -> 1.5 + 0.08 * l
         RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
         MULTISHOT -> (0.5 * l / 110.0).coerceAtMost(0.5)
-        RAPID_FIRE -> (FIRESTORM_CHANCE_PER_LEVEL * l.coerceAtLeast(0)).coerceAtMost(FIRESTORM_CHANCE_BASE_MAX)   // 1.3.59: +0.5%/level, 30% at L60
+        RAPID_FIRE -> firestormChance(l)   // 1.3.63: 0% at L0, 5% at L1, 50% at L85
         BOUNCE_SHOT -> (0.5 * l / 60.0).coerceAtMost(0.5)
         SUPER_CRIT -> (0.4 * l / 95.0).coerceAtMost(0.4)
         REND_ARMOR -> (0.2 * l / 60.0).coerceAtMost(0.2)
         FIRESTRIKE -> 0.80 * l / 100.0                                 // bonus multiplier at distance 1, 0 at L0
-        CHAIN_BARRAGE -> (1 + l).toDouble()                            // extra targets; L0 = 1 (legacy Multishot L0)
+        CHAIN_BARRAGE -> l.coerceAtLeast(0).toDouble()                 // 1.3.64: guaranteed extra shots = level; L0 = 0, +1 per level
         FIRESTORM -> 2.0 + 0.1 * l                                     // burst seconds; L0 = 2
         RICOCHET -> (1 + l).toDouble()                                 // bounces; L0 = 1
         ECHO_REACH -> 0.35 + 0.01 * l                                  // bounce range; L0 = current BOUNCE_RANGE
@@ -222,7 +226,7 @@ enum class Upgrade(
         SPLASH -> 0.25 * l / 60.0                                      // portion of shot damage
         BURN -> if (l <= 0) 0.0 else 2.0 + 0.05 * l                    // burn duration seconds
         // 1.3.58: own trigger chances, so these work on a fresh save without the retired chance lines.
-        CHAIN_BARRAGE -> assaultRamp(l, CHAIN_BARRAGE_TOP, 0.10, 0.80)   // chance a shot hits extra targets
+        CHAIN_BARRAGE -> 0.0                                            // 1.3.64: no trigger chance; extra shots are guaranteed
         // 1.3.59: Firestorm no longer carries a trigger chance; Firestorm Chance (RAPID_FIRE) does.
         FIRESTORM -> 0.0
         RICOCHET -> assaultRamp(l, RICOCHET_TOP, 0.10, 0.75)            // chance a hit jumps
@@ -331,7 +335,7 @@ enum class Upgrade(
             SUPER_CRIT -> pct(primary)
             REND_ARMOR -> "${pct(primary)}/hit"
             FIRESTRIKE -> "x%.2f".format(1.0 + primary)   // 1.3.64: multiplier, x1.00 at L0, x1.80 at L100
-            CHAIN_BARRAGE -> "${pct(secondary)} +${primary.toInt()}"
+            CHAIN_BARRAGE -> "+${primary.toInt()} extra"
             RICOCHET -> "${pct(secondary)} +${primary.toInt()} jumps"
             FIRESTORM -> "%.2fs x%.2f".format(primary, firestormSpeed(l))
             ECHO_REACH -> pct(secondary) + " " + "%.2f".format(primary)
@@ -359,11 +363,24 @@ enum class Upgrade(
         /** Research-extended max levels (base max + full Extension line) used to spread the 1.3.58 curves. */
         const val CHAIN_BARRAGE_TOP = 99
         /** Chain Barrage Ember cost multiplier per level from level 10 on. */
-        const val CHAIN_BARRAGE_WALL_GROWTH = 3.0
+        /** 1.3.64 Chain Barrage Ember prices for L1..L12 (index = permanent level). */
+        val CHAIN_BARRAGE_EMBER_PRICES = doubleArrayOf(
+            2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
+            500_000.0, 1_000_000.0, 10_000_000.0, 1_000_000_000.0, 100_000_000_000.0, 10_000_000_000_000.0,
+        )
+        /** From L13 on, each Chain Barrage level costs ×100 the previous price. */
+        const val CHAIN_BARRAGE_LATE_GROWTH = 100.0
         const val FIRESTORM_TOP = 85
         /** 1.3.59 Firestorm Chance: +0.5% per Workshop level, exactly 30% at the base cap L60. */
-        const val FIRESTORM_CHANCE_PER_LEVEL = 0.005
-        const val FIRESTORM_CHANCE_BASE_MAX = 0.30
+        /** 1.3.63 Firestorm Chance: 0% at L0, 5% at L1, linear to exactly 50% at the base cap L85. */
+        const val FIRESTORM_CHANCE_AT_ONE = 0.05
+        const val FIRESTORM_CHANCE_BASE_MAX = 0.50
+        const val FIRESTORM_CHANCE_BASE_CAP = 85
+        fun firestormChance(l: Int): Double = when {
+            l <= 0 -> 0.0
+            l >= FIRESTORM_CHANCE_BASE_CAP -> FIRESTORM_CHANCE_BASE_MAX
+            else -> FIRESTORM_CHANCE_AT_ONE + (FIRESTORM_CHANCE_BASE_MAX - FIRESTORM_CHANCE_AT_ONE) * (l - 1) / (FIRESTORM_CHANCE_BASE_CAP - 1).toDouble()
+        }
         /** Firestorm Chance Extension research: 200 levels, +0.1% each (+20% at L200), 50% combined. */
         const val FIRESTORM_CHANCE_RESEARCH_LEVELS = 200
         const val FIRESTORM_CHANCE_RESEARCH_PER_LEVEL = 0.001
@@ -515,11 +532,10 @@ enum class Upgrade(
         fun ofTab(t: WorkshopTab): List<Upgrade> {
             val list = entries.filter { it.tab == t && !it.retired }
             if (t != WorkshopTab.ASSAULT) return list
-            // 1.3.59: Firestorm Chance sits directly left of Firestorm on the same grid row.
-            val out = list.filter { it != RAPID_FIRE && it != FIRESTORM }.toMutableList()
-            val at = out.indexOf(CHAIN_BARRAGE)
-            out.addAll(at, listOf(RAPID_FIRE, FIRESTORM))
-            return out
+            // 1.3.64: Strike, Fire Rate, Distance, Firestrike, Chain Barrage, Firestorm, Firestorm Chance,
+            // then the remaining Assault upgrades in table order.
+            val head = listOf(DAMAGE, ATTACK_SPEED, RANGE, FIRESTRIKE, CHAIN_BARRAGE, FIRESTORM, RAPID_FIRE)
+            return head.filter { it in list } + list.filter { it !in head }
         }
         fun orbCount(l: Int) = ((l + 9) / 10).coerceAtMost(4)
         fun freeUpgradeFor(t: WorkshopTab) = when (t) {

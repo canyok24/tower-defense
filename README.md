@@ -8,6 +8,13 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.65** (versionCode 69)
+
+- **Chain Barrage extra shots are now guaranteed.** Every Chain Barrage level adds **+1 guaranteed extra shot** on every shot, with no chance roll: L0 none, L1 +1 extra, L2 +2 extra, and so on (+1 per level up to the research max L99). The tile shows `+N extra` and no longer shows a percent chance. The percent-chance mechanic is removed completely. The retired legacy extra-target line stays retired and keeps its save key, but its saved levels no longer add chance or extra shots, so old saves that relied on it lose those extra shots.
+- **New Chain Barrage Ember prices.** L1 2,000; L2 10,000; L3 40,000; L4 100,000; L5 250,000; L6 250,000; L7 500,000; L8 1,000,000; L9 10,000,000; L10 1B; L11 100B; L12 10T; from L13 on each level costs x100 the previous price (finite up to L99). This replaces the old `150 x 1.22^L` curve and the x3 wall from level 10. In-run Cash prices are unchanged.
+- **New Assault order:** Strike, Fire Rate, Distance, Firestrike, Chain Barrage, Firestorm, Firestorm Chance, Ricochet, Echo Reach, Flashpoint, Slagmelt, Splash, True Damage, Burn.
+- **Firestorm Chance curve rewritten.** 0% at L0, **5% at L1**, rising evenly every level to **exactly 50% at the base cap L85** (base cap raised from 60 to 85). Firestorm Chance Extension research still adds +0.1% per level (up to +20%), but the combined chance is capped at 50%, so research only helps while the Workshop chance is below 50%. Built on 1.3.64.
+
 **1.3.64** (versionCode 68)
 
 - **Workshop research times for the first 10 levels are faster and follow a new curve.** Research Bay lines for the Assault, Shield and Cinderbank Workshop upgrades (Strike, Fire Rate, Distance, Hull Integrity, Core Repair, Barrier, Emberplate and the rest) now take: L1 3 min, L2 15 min, L3 45 min, L4 1 h, L5 1.5 h, L6 2.5 h, L7 4 h, L8 5.5 h, L9 7.5 h, L10 10 h. From L11 on, the time grows smoothly (geometrically) from 10 h at L10 up to 7 days at the last level, always increasing. Ember costs and every other research line (Game Speed, Mind, Discount, Overdrives, Emberforge, unique labs) are unchanged.

@@ -158,13 +158,16 @@ data class TowerStats(
                 // 1.3.58: Chain Barrage / Firestorm / Ricochet / Echo Reach / Slagmelt carry their own trigger
                 // (chance or per-hit) so they work on a fresh save. Retired legacy lines stay compatible and are
                 // combined so that every new level still adds: chances combine independently, amounts add.
-                multishotChance = Upgrade.combineChances(chance(v(Upgrade.MULTISHOT), EnhancementCaps.MULTISHOT_CHANCE), chance(s2(Upgrade.CHAIN_BARRAGE), 1.0)),
-                multishotTargets = (s2(Upgrade.MULTISHOT) + lv(Upgrade.CHAIN_BARRAGE)).toInt(),
+                // 1.3.64: Chain Barrage extra shots are guaranteed: extra shots = level (L0 none, +1 per level).
+                // No chance roll, and the retired legacy extra-target line no longer adds chance or targets.
+                multishotChance = if (v(Upgrade.CHAIN_BARRAGE) > 0.0) 1.0 else 0.0,
+                multishotTargets = v(Upgrade.CHAIN_BARRAGE).toInt().coerceAtLeast(0),
                 // 1.3.59: Firestorm Chance (the former retired burst-chance line) alone sets the trigger chance:
-                // +0.5% per level up to 30% at L60, plus +0.1% per Firestorm Chance Extension research level (up to +20%).
+                // 0% at L0, 5% at L1 up to 50% at L85 (1.3.63), plus +0.1% per Firestorm Chance Extension research level (up to +20%), capped at 50%.
                 rapidChance = (chance(v(Upgrade.RAPID_FIRE), EnhancementCaps.RAPID_CHANCE) +
                     Upgrade.FIRESTORM_CHANCE_RESEARCH_PER_LEVEL *
-                    r(ResearchProject.RAPID_FIRE_EXT).coerceIn(0, Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS)).coerceAtMost(1.0),
+                    r(ResearchProject.RAPID_FIRE_EXT).coerceIn(0, Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS))
+                    .let { combined -> if (combined > Upgrade.FIRESTORM_CHANCE_BASE_MAX) maxOf(Upgrade.FIRESTORM_CHANCE_BASE_MAX, chance(v(Upgrade.RAPID_FIRE), EnhancementCaps.RAPID_CHANCE)) else combined },
                 rapidMult = Upgrade.firestormSpeed(lv(Upgrade.FIRESTORM)),
                 rapidDuration = v(Upgrade.FIRESTORM).toFloat(),
                 bounceChance = Upgrade.combineChances(
