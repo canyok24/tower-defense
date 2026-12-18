@@ -43,6 +43,7 @@ import com.toasteralley.emberwatch.core.Ultimate
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
+import kotlin.math.cos
 
 /**
  * Portrait SurfaceView: HUD on top (below the status bar / cutout), playfield,
@@ -388,10 +389,20 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fill.color = Palette.EMBER_FILL
         for (s in e.enemyShots) c.drawCircle(sx(s.x), sy(s.y), 4f * density, fill)
         drawUltimatesOver(c)
+        drawHive(c)
         drawFx(c)
         drawTower(c)
         drawStream(c)
         drawBossBar(c)
+        if (e.requisitionTimer > 0f) {
+            // Requisition active: burnished-gold siphon ring + ember outer ring around the tower, pulsing.
+            val pulse = 0.5f + 0.5f * sin(e.time * 4f)
+            stroke.color = Palette.GOLD; stroke.alpha = (170 + 80 * pulse).toInt(); stroke.strokeWidth = 3.5f * density
+            c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * (1.9f + 0.15f * pulse), stroke)
+            stroke.color = Palette.EMBER; stroke.alpha = (110 + 90 * (1f - pulse)).toInt(); stroke.strokeWidth = 2f * density
+            c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * (2.35f + 0.2f * pulse), stroke)
+            stroke.strokeWidth = 2f * density; stroke.alpha = 255
+        }
         if (e.goldenTimer > 0f) {   // Ember Boost: gold ring around the tower
             stroke.color = Palette.GOLD; stroke.alpha = 220; stroke.strokeWidth = 3f * density
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * 1.5f, stroke)
@@ -484,7 +495,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         var x0 = margin
         // The cooldown pips sit at the left of the same strip; start the bar to their right.
         val pips = Ultimate.active.count { e.has(it) }
-        if (pips > 0) x0 = margin + 46f * density * pips + 4f * density
+        if (pips > 0) x0 = margin + pipStep(pips) * pips + 4f * density
         val x1 = w - margin
         val cy = top + bh / 2f
         text.textSize = bh * 0.72f; Fonts.applyRun(text, bold = true); text.textAlign = Paint.Align.LEFT
@@ -523,6 +534,30 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 FxKind.CHAIN -> { stroke.color = Palette.LINE; stroke.alpha = (255 * a).toInt(); c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke) }
                 FxKind.NOVA -> { stroke.color = Palette.EMBER; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1 - a * 0.7f), stroke) }
                 FxKind.POP -> { stroke.color = f.color; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (2 - a), stroke) }
+                FxKind.SIPHON -> {
+                    // Requisition: burnished-gold siphon beam from the dying mob to the tower, with ember pulses travelling along it.
+                    val burst = f.color == 1
+                    stroke.color = Palette.GOLD; stroke.alpha = ((if (burst) 255 else 200) * a).toInt().coerceIn(0, 255)
+                    stroke.strokeWidth = (if (burst) 4f else 2.5f) * density
+                    c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke)
+                    stroke.strokeWidth = 2f * density
+                    val prog = 1f - a
+                    for (k in 0 until 3) {
+                        val t = ((prog + k / 3f) % 1f)
+                        val px = f.x + (f.x2 - f.x) * t; val py = f.y + (f.y2 - f.y) * t
+                        fill.color = if (k == 1) Palette.EMBER else Palette.GOLD; fill.alpha = (255 * a).toInt()
+                        c.drawCircle(sx(px), sy(py), (if (burst) 6f else 4.5f) * density * (1f - 0.5f * t), fill)
+                    }
+                    stroke.color = Palette.GOLD; stroke.alpha = (230 * a).toInt()
+                    c.drawCircle(sx(f.x), sy(f.y), (10f + 26f * prog) * density * (if (burst) 1.5f else 1f), stroke)
+                    fill.alpha = 255; stroke.alpha = 255
+                }
+                FxKind.CONVERT -> {
+                    // Hive conversion flash: warm cream ring blooming out of the converted mob.
+                    stroke.color = Palette.TEXT; stroke.alpha = (240 * a).toInt(); stroke.strokeWidth = 3f * density
+                    c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1f + 1.6f * (1f - a)), stroke)
+                    stroke.strokeWidth = 2f * density; stroke.alpha = 255
+                }
                 FxKind.GOLDEN -> { stroke.color = Palette.GOLD; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), GameEngine.TOWER_RADIUS * scale * (3 - 1.5f * a), stroke) }
                 FxKind.SHOCK -> { stroke.color = Palette.LINE; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1.1f - a * 0.6f), stroke) }
                 FxKind.FREE, FxKind.LAST_STAND -> {
@@ -605,17 +640,28 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         // ultimate cooldown pips just above the bar (cooldown-based UWs; Watchfire / Firechain are always on)
         var x = 8 * density
         val cy = strip.top - 14 * density
+        val pipCount = Ultimate.active.count { e.has(it) }
+        val step = pipStep(pipCount)
+        val k = (step / (46f * density)).coerceAtMost(1f)
         for (uw in Ultimate.active) {
             if (!e.has(uw)) continue
             val full = e.cooldownOf(uw)
             val cd = if (full == null || full <= 0f) 0f else ((e.uwCooldown[uw] ?: 0f).coerceAtLeast(0f) / full).coerceIn(0f, 1f)
-            stroke.color = Palette.LINE_SOFT; c.drawCircle(x + 7 * density, cy, 7 * density, stroke)
-            fill.color = if (uw == Ultimate.GOLDEN_TOWER) Palette.GOLD else Palette.EMBER; fill.alpha = if (cd <= 0f) 255 else 90
-            tmp.set(x, cy - 7 * density, x + 14 * density, cy + 7 * density)
+            val pr = 7 * density * k
+            stroke.color = Palette.LINE_SOFT; c.drawCircle(x + pr, cy, pr, stroke)
+            val activeNow = (uw == Ultimate.REQUISITION && e.requisitionTimer > 0f) || (uw == Ultimate.HIVE && e.hiveTimer > 0f)
+            fill.color = if (uw == Ultimate.GOLDEN_TOWER || uw == Ultimate.REQUISITION) Palette.GOLD else Palette.EMBER
+            fill.alpha = if (cd <= 0f || activeNow) 255 else 90
+            tmp.set(x, cy - pr, x + 2 * pr, cy + pr)
             c.drawArc(tmp, -90f, 360f * (1 - cd), true, fill); fill.alpha = 255
-            text.textSize = 9 * density; text.color = Palette.TEXT_DIM; Fonts.applyRun(text)
-            c.drawText(uwShort(uw), x + 16 * density, cy + 3 * density, text)
-            x += 46 * density
+            if (activeNow) {   // uptime left: warm cream ring while Requisition / Hive is active
+                stroke.color = Palette.TEXT; stroke.strokeWidth = 2f * density
+                c.drawCircle(x + pr, cy, pr + 1.5f * density, stroke)
+                stroke.strokeWidth = 2f * density
+            }
+            text.textSize = 9 * density * max(k, 0.8f); text.color = if (activeNow) Palette.GOLD else Palette.TEXT_DIM; Fonts.applyRun(text)
+            c.drawText(uwShort(uw), x + 2 * pr + 2 * density, cy + 3 * density, text)
+            x += step
         }
     }
 
@@ -659,10 +705,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.restore()
     }
 
+    /** Horizontal pitch of the Ultimate cooldown pips: 46 dp, squeezed so up to nine pips fit the screen width. */
+    private fun pipStep(pips: Int): Float =
+        if (pips <= 0) 46f * density else minOf(46f * density, (w - 16f * density) / pips)
+
     private fun uwShort(u: Ultimate) = when (u) {
         Ultimate.GOLDEN_TOWER -> "Boost"; Ultimate.BLACK_HOLE -> "Vortex"; Ultimate.DEATH_WAVE -> "Ring"
         Ultimate.LIGHTHOUSE -> "Watch"; Ultimate.CHRONO_FIELD -> "Ash"; Ultimate.CHAIN_LIGHTNING -> "Fchain"
         Ultimate.SMART_MISSILES -> "Seek"; Ultimate.INNER_LAND_MINES -> "Traps"; Ultimate.POISON_SWAMP -> "Pool"
+        Ultimate.REQUISITION -> "Req"; Ultimate.HIVE -> "Hive"
     }
 
     /** Field-level UW effects drawn under the mobs: Ashfall, Magma Pool, Ember Vortex, Watchfire cones. */
@@ -713,6 +764,51 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             fill.alpha = 255; stroke.alpha = 255
         }
     }
+
+    /** Hive: amber/cream stationary drones, their conversion bolts, and warm-gold friendly units. */
+    private fun drawHive(c: Canvas) {
+        val e = engine
+        for (d in e.hiveDrones) {
+            val x = sx(d.x); val y = sy(d.y)
+            val pulse = 0.5f + 0.5f * sin(e.time * 3f + d.phase)
+            val r = 11f * density
+            fill.color = Palette.EMBER; fill.alpha = (40 + 40 * pulse).toInt()
+            c.drawCircle(x, y, r * (1.6f + 0.2f * pulse), fill)
+            // hex body
+            hiveHex.reset()
+            for (k in 0 until 6) {
+                val ang = (Math.PI / 3 * k - Math.PI / 6).toFloat()
+                val hx = x + r * cos(ang); val hy = y + r * sin(ang)
+                if (k == 0) hiveHex.moveTo(hx, hy) else hiveHex.lineTo(hx, hy)
+            }
+            hiveHex.close()
+            fill.color = Palette.GOLD; fill.alpha = 90; c.drawPath(hiveHex, fill)
+            stroke.color = Palette.GOLD; stroke.alpha = 255; stroke.strokeWidth = 2.5f * density; c.drawPath(hiveHex, stroke)
+            fill.color = Palette.TEXT; fill.alpha = 255; c.drawCircle(x, y, r * 0.38f, fill)
+            stroke.strokeWidth = 2f * density
+        }
+        for (b in e.hiveBolts) {
+            if (!b.alive) continue
+            fill.color = Palette.TEXT; fill.alpha = 255
+            c.drawCircle(sx(b.x), sy(b.y), 4f * density, fill)
+            stroke.color = Palette.GOLD; stroke.alpha = 150
+            c.drawCircle(sx(b.x), sy(b.y), 6.5f * density, stroke)
+            stroke.alpha = 255
+        }
+        for (a in e.hiveAllies) {
+            if (!a.alive) continue
+            val t = a.target?.takeIf { it.alive }
+            val heading = if (t != null) ShapeRenderer.headingTo(a.x, a.y, t.x, t.y) else 0f
+            shapes.draw(c, a.look, sx(a.x), sy(a.y), a.radius * scale, heading, false)
+            // warm-gold friendly ring marks a converted unit
+            stroke.color = Palette.GOLD; stroke.alpha = 255; stroke.strokeWidth = 3f * density
+            c.drawCircle(sx(a.x), sy(a.y), a.radius * scale * 1.55f, stroke)
+            fill.color = Palette.GOLD; fill.alpha = 60
+            c.drawCircle(sx(a.x), sy(a.y), a.radius * scale * 1.55f, fill)
+            fill.alpha = 255; stroke.strokeWidth = 2f * density
+        }
+    }
+    private val hiveHex = android.graphics.Path()
 
     /** Projectile-like UW effects drawn over the mobs: Inferno Ring. */
     private fun drawUltimatesOver(c: Canvas) {

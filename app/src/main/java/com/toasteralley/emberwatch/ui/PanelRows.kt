@@ -116,7 +116,7 @@ object WorkshopRows {
     }
 }
 
-/** ULTIMATES: seven Mithril Ultimate Weapons, three stats each (bulk-buyable), then Ultimate Weapon Plus. */
+/** ULTIMATES: nine Mithril Ultimate Weapons, three stats each (bulk-buyable), then Ultimate Weapon Plus. */
 object UltimatesRows {
     fun build(out: RowSink) {
         val app = EmberwatchApp.instance
@@ -154,7 +154,7 @@ object UltimatesRows {
             }
         }
         out.section("ULTIMATE WEAPON PLUS")
-        if (!Ultimates.plusAvailable(save)) { out.note("Unlock all seven Ultimate Weapons to unlock Plus abilities."); return }
+        if (!Ultimates.plusAvailable(save)) { out.note("Unlock all nine Ultimate Weapons to unlock Plus abilities."); return }
         val pc = Ultimates.nextPlusCost(save)
         for (u in Ultimate.active) {
             val has = Ultimates.hasPlus(save, u)

@@ -91,7 +91,17 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
         listOf(UwStat("Damage", 40, 8.0, 8_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Duration", 15, 5.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
             UwStat("Cooldown", 20, 120.0, 40.0, unit = "s", costBase = 10.0, costGrowth = 1.2)),
-        "Magma Pool+", "Enemies in the lava are also slowed by 30%");
+        "Magma Pool+", "Enemies in the lava are also slowed by 30%"),
+    REQUISITION("Requisition", "While active, siphons bonus cash from every mob death (cash x Cash Siphon)",
+        listOf(UwStat("Cash Siphon", 30, 1.5, 12.0, unit = "x", costBase = 10.0),
+            UwStat("Duration", 30, 30.0, 60.0, unit = "s", costBase = 8.0, costGrowth = 1.2),
+            UwStat("Cooldown", 24, 300.0, 60.0, unit = "s", costBase = 12.0)),
+        "Requisition+", "Every 10th mob death while active pays a burst of bonus cash equal to its siphoned cash"),
+    HIVE("Hive", "While active, drones on the field shoot random non-boss mobs and turn them into friendly units that hunt and attack enemy mobs",
+        listOf(UwStat("Drones", 18, 2.0, 20.0, costBase = 30.0, costGrowth = 1.35),
+            UwStat("Duration", 30, 30.0, 60.0, unit = "s", costBase = 8.0, costGrowth = 1.2),
+            UwStat("Cooldown", 24, 300.0, 60.0, unit = "s", costBase = 12.0)),
+        "Hive+", "Each friendly unit explodes on its final hit for area splash damage");
 
     fun stat(i: Int) = stats[i]
 
@@ -101,10 +111,10 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
     companion object {
         /** Playable Ultimate Weapons, in enum order. Retired keys are omitted. */
         val active: List<Ultimate> = entries.filter { !it.isRetired }
-        /** Unlock cost by SLOT ORDER (the nth UW you unlock costs UNLOCK_COSTS[n-1]); sums to 3,805. */
-        val UNLOCK_COSTS = longArrayOf(5, 50, 150, 300, 600, 1000, 1700)
+        /** Unlock cost by SLOT ORDER (the nth UW you unlock costs UNLOCK_COSTS[n-1]); sums to 10,305 for all nine. */
+        val UNLOCK_COSTS = longArrayOf(5, 50, 150, 300, 600, 1000, 1700, 2500, 4000)
         /** Ultimate Weapon Plus cost by how many Plus abilities you already own (any order). */
-        val PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000)
+        val PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 4000)
         const val TICK_SECONDS = 0.5f
         const val MAX_LIGHTS = 4
         /** Watchfire+ widens each cone by this many degrees (capped at 360). */
@@ -182,6 +192,43 @@ object Ultimates {
         return if (r.isNaN() || r.isInfinite()) MAX_MULT else r.coerceIn(1.0, MAX_MULT)
     }
     const val MAX_MULT = 1e300
+
+    // ------------------------------------------------ Requisition / Hive timing (Mithril levels + Research Bay)
+    /** Research Bay Requisition / Hive Duration Research: +5 s per level, +60 s at level 12. */
+    const val RESEARCH_DURATION_PER_LEVEL = 5.0
+    /** Research Bay Requisition / Hive Cooldown Research: -2 s per level, -20 s at level 10. */
+    const val RESEARCH_COOLDOWN_PER_LEVEL = 2.0
+    /** Hard ceilings after Research Bay bonuses: uptime up to 120 s, cooldown never below 40 s. */
+    const val MAX_EFFECTIVE_DURATION = 120.0
+    const val MIN_EFFECTIVE_COOLDOWN = 40.0
+    /** Requisition+: every this many mob deaths while active pays a bonus burst. */
+    const val REQUISITION_BURST_EVERY = 10
+    const val HIVE_MIN_DRONES = 2
+    const val HIVE_MAX_DRONES = 20
+
+    fun isLongHaul(u: Ultimate) = u == Ultimate.REQUISITION || u == Ultimate.HIVE
+
+    private fun durationResearch(u: Ultimate) = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_DURATION else ResearchProject.HIVE_DURATION
+    private fun cooldownResearch(u: Ultimate) = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_COOLDOWN else ResearchProject.HIVE_COOLDOWN
+
+    /** Seconds a Requisition / Hive activation lasts: the Duration stat plus Research Bay Duration Research, capped at 120 s. */
+    fun effectiveDuration(save: SaveData, u: Ultimate): Double {
+        if (!isLongHaul(u)) return value(save, u, if (u == Ultimate.CHRONO_FIELD || u == Ultimate.POISON_SWAMP) 0 else 1)
+        val p = durationResearch(u)
+        val bonus = RESEARCH_DURATION_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
+        return (value(save, u, 1) + bonus).coerceIn(0.0, MAX_EFFECTIVE_DURATION)
+    }
+
+    /** Seconds between Requisition / Hive activations: the Cooldown stat minus Research Bay Cooldown Research, never below 40 s. */
+    fun effectiveCooldown(save: SaveData, u: Ultimate): Double {
+        if (!isLongHaul(u)) return value(save, u, 2)
+        val p = cooldownResearch(u)
+        val cut = RESEARCH_COOLDOWN_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
+        return (value(save, u, 2) - cut).coerceAtLeast(MIN_EFFECTIVE_COOLDOWN)
+    }
+
+    /** Hive drones on the field at Drones stat level [level]: 2 at L0, +1 per level, 20 at L18. */
+    fun hiveDrones(level: Int): Int = Math.round(Ultimate.HIVE.stat(0).value(level)).toInt().coerceIn(HIVE_MIN_DRONES, HIVE_MAX_DRONES)
 }
 
 /** Per-run Ultimate Weapon setup, read from the save once at run start. */

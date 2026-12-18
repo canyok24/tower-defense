@@ -56,12 +56,20 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     fun inSlot(slot: Int): ActiveResearch? = save.activeResearch.firstOrNull { it.slot == slot }
     fun freeSlot(): Int? = (0 until slotsUnlocked).firstOrNull { inSlot(it) == null }
 
+    /** The Ultimate Weapon a Requisition / Hive Research Bay line belongs to (null for other lines). */
+    fun ultimateLineOwner(p: ResearchProject): Ultimate? = when (p) {
+        ResearchProject.REQUISITION_DURATION, ResearchProject.REQUISITION_COOLDOWN -> Ultimate.REQUISITION
+        ResearchProject.HIVE_DURATION, ResearchProject.HIVE_COOLDOWN -> Ultimate.HIVE
+        else -> null
+    }
+
     fun isActive(p: ResearchProject) = save.activeResearch.any { it.project == p }
     fun gateOpen(p: ResearchProject, bypass: Boolean): Boolean {
         if (bypass) return true
         if (!StageUnlocks.isOpen(p, save)) return false
         if (save.bestWave < p.gateWave) return false
         if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ultimates.lights(save) < Ultimate.MAX_LIGHTS) return false
+        ultimateLineOwner(p)?.let { if (!Ultimates.isUnlocked(save, it)) return false }
         return true
     }
 
@@ -70,6 +78,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         if (save.bestWave < p.gateWave) return "Reach wave ${p.gateWave}"
         if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ultimates.lights(save) < Ultimate.MAX_LIGHTS)
             return "Buy all 4 Watchfires"
+        ultimateLineOwner(p)?.let { if (!Ultimates.isUnlocked(save, it)) return "Unlock " + it.label }
         return null
     }
 

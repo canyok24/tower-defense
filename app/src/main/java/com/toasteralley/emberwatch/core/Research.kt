@@ -11,6 +11,7 @@ private const val MIN = 60_000L
 private const val HOUR = 60 * MIN
 private const val MAX_LINE_MS = 7 * 24 * HOUR
 private const val WORKSHOP_LINE_BASE_EMBER = 1_000.0
+private const val ULTIMATE_LINE_BASE_EMBER = 250_000.0
 
 /** 1.3.64: research time of L1..L10 (index = 0-based level) for Assault / Shield / Vault workshop lines. */
 private val WORKSHOP_EARLY_MS = longArrayOf(
@@ -194,7 +195,21 @@ enum class ResearchProject(
     BELLOWS_DRAW("Multi-Buy",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
     EMBERFORGE_EXT("Emberforge Research",
-        "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30);
+        "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30),
+
+    // Ultimate Weapon Research Bay lines (Requisition / Hive): added after the Mithril Duration / Cooldown stats.
+    /** 12 levels: +5 s Requisition uptime per level (+60 s at 12), taking the maxed 60 s Mithril Duration to 120 s. */
+    REQUISITION_DURATION("Requisition Duration Research",
+        "Adds +5 s to Requisition's Duration per level: +60 s at level 12. With the Mithril Duration maxed at 60 s, Requisition stays active for 120 s (2 minutes).", 12, 20),
+    /** 10 levels: -2 s Requisition cooldown per level (-20 s at 10), taking the maxed 60 s Mithril Cooldown to 40 s. */
+    REQUISITION_COOLDOWN("Requisition Cooldown Research",
+        "Cuts 2 s off Requisition's Cooldown per level: -20 s at level 10. With the Mithril Cooldown maxed at 60 s, Requisition fires every 40 s.", 10, 20),
+    /** 12 levels: +5 s Hive uptime per level (+60 s at 12), taking the maxed 60 s Mithril Duration to 120 s. */
+    HIVE_DURATION("Hive Duration Research",
+        "Adds +5 s to Hive's Duration per level: +60 s at level 12. With the Mithril Duration maxed at 60 s, Hive stays active for 120 s (2 minutes).", 12, 20),
+    /** 10 levels: -2 s Hive cooldown per level (-20 s at 10), taking the maxed 60 s Mithril Cooldown to 40 s. */
+    HIVE_COOLDOWN("Hive Cooldown Research",
+        "Cuts 2 s off Hive's Cooldown per level: -20 s at level 10. With the Mithril Cooldown maxed at 60 s, Hive fires every 40 s.", 10, 20);
 
     /**
      * Key this project is stored under in saves. Normally the enum name; D-Wave Research keeps its legacy key
@@ -209,6 +224,8 @@ enum class ResearchProject(
     /** One of the nine Overdrive lines. */
     val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT
+    /** One of the four Requisition / Hive Duration / Cooldown Research Bay lines. */
+    val isUltimateLine: Boolean get() = this == REQUISITION_DURATION || this == REQUISITION_COOLDOWN || this == HIVE_DURATION || this == HIVE_COOLDOWN
 
     val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) }
         ?: EmberforgeLabs.upgradeOf(this)?.let { EmberforgeLabs.lineLevels(it) }
@@ -269,6 +286,10 @@ enum class ResearchProject(
         OD_TRIBUTE -> "Tribute OD"
         OD_INTEREST -> "Interest OD"
         EMBERFORGE_EXT -> "Forge"
+        REQUISITION_DURATION -> "Req Uptime"
+        REQUISITION_COOLDOWN -> "Req Cool"
+        HIVE_DURATION -> "Hive Uptime"
+        HIVE_COOLDOWN -> "Hive Cool"
         else -> WorkshopLabs.upgradeOf(this)?.let { shortUpgradeLabel(it.label) } ?: label
     }
 
@@ -290,6 +311,7 @@ enum class ResearchProject(
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
         this == WAVE_TEMPO -> WaveTempo.emberCost(level)
         this == BELLOWS_DRAW -> BellowsDraw.emberCost(level)
+        isUltimateLine -> floor(ULTIMATE_LINE_BASE_EMBER * 1.6.pow(level))
         isOverdrive -> Overdrive.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
@@ -313,6 +335,7 @@ enum class ResearchProject(
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
         this == WAVE_TEMPO -> WaveTempo.durationMs(level)
         this == BELLOWS_DRAW -> BellowsDraw.durationMs(level)
+        isUltimateLine -> (2.0 * HOUR * 1.35.pow(level)).toLong().coerceAtMost(MAX_LINE_MS)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine && tab != ResearchTab.EMBERFORGE -> workshopTabLineDurationMs(level)

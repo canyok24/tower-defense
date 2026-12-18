@@ -66,7 +66,29 @@ class DeathWave(var r: Float, var stored: Double) { var alive = true; val hit = 
 class Missile(var x: Float, var y: Float, var target: Mob?, val damage: Double) { var vx = 0f; var vy = -1f; var alive = true }
 class UwMine(val x: Float, val y: Float, var charges: Int) { var alive = true }
 
-enum class FxKind { BEAM, NOVA, CHAIN, POP, BOSS_WARN, SHOCK, FREE, LAST_STAND, GOLDEN }
+/** Hive drone: stationary while Hive is active; shoots conversion bolts at random non-boss mobs. */
+class HiveDrone(val x: Float, val y: Float) {
+    var shotTimer = 0f
+    /** Visual phase offset so the drones pulse out of sync. */
+    var phase = 0f
+}
+/** Hive conversion bolt flying from a drone to [target]; converts it on arrival. */
+class HiveBolt(var x: Float, var y: Float, val target: Mob) { var alive = true }
+/** A mob converted by Hive: hunts the nearest enemy mob and damages it on contact. */
+class HiveAlly(
+    val look: MobLook,
+    var x: Float, var y: Float,
+    val radius: Float,
+    val speed: Float,
+    val damage: Double,
+    var hitsLeft: Int,
+) {
+    var alive = true
+    var hitCooldown = 0f
+    var target: Mob? = null
+}
+
+enum class FxKind { BEAM, NOVA, CHAIN, POP, BOSS_WARN, SHOCK, FREE, LAST_STAND, GOLDEN, SIPHON, CONVERT }
 class Fx(val kind: FxKind, val x: Float, val y: Float, val x2: Float, val y2: Float, val maxLife: Float, val color: Int = 0) {
     var life = maxLife
 }
@@ -183,6 +205,48 @@ class GameEngine(
         const val UW_MINE_RING = 0.25f
         const val UW_MINE_RADIUS = 0.03f
         const val UW_MINE_SPLASH = 0.12f
+        // Requisition / Hive
+        /** Seconds between conversion shots of each Hive drone. */
+        const val HIVE_SHOT_INTERVAL = 1.5f
+        const val HIVE_BOLT_SPEED = 1.1f
+        /** Friendly-unit contact damage, x tower damage. */
+        const val HIVE_ALLY_DAMAGE = 3.0
+        const val HIVE_ALLY_HIT_COOLDOWN = 0.5f
+        /** World-unit tolerance for friendly-unit contact with its target. */
+        const val HIVE_ALLY_CONTACT_EPS = 0.002f
+        /** Contact hits a friendly unit lands before it burns out. */
+        const val HIVE_ALLY_HITS = 4
+        /** Hive+: splash radius of a friendly unit's final-hit explosion (world units). */
+        const val HIVE_PLUS_SPLASH = 0.14f
+        /** Hive+: final-hit explosion damage, x the friendly unit's contact damage. */
+        const val HIVE_PLUS_SPLASH_MULT = 2.0
+    }
+
+    /** Drone positions for [n] Hive drones, spread on a honeycomb lattice over the upper-middle field. */
+    fun hiveDroneLayout(n: Int, worldH: Float): List<Pair<Float, Float>> {
+        val count = n.coerceIn(1, Ultimates.HIVE_MAX_DRONES)
+        val out = ArrayList<Pair<Float, Float>>(count)
+        // Candidate lattice: rows top -> bottom, columns staggered; pick evenly spread candidates.
+        val cand = ArrayList<Pair<Float, Float>>()
+        val rows = 5
+        val top = worldH * 0.10f
+        val bottom = worldH * 0.62f
+        for (r in 0 until rows) {
+            val y = top + (bottom - top) * r / (rows - 1)
+            val cols = if (r % 2 == 0) 4 else 5
+            for (c in 0 until cols) {
+                val x = if (cols == 4) 0.14f + 0.72f * c / 3 else 0.08f + 0.84f * c / 4
+                cand += x to y
+            }
+        }
+        if (count >= cand.size) return cand
+        // Evenly spaced picks along a serpentine ordering keep 2..20 drones spread across the field.
+        val order = cand.sortedWith(compareBy({ Math.round(it.second * 1000f) }, { if (Math.round(it.second * 1000f) % 2 == 0) it.first else -it.first }))
+        for (i in 0 until count) {
+            val idx = if (count == 1) order.size / 2 else Math.round(i * (order.size - 1).toFloat() / (count - 1))
+            out += order[idx]
+        }
+        return out
     }
 
     private val rng = Random(seed)
@@ -298,6 +362,17 @@ class GameEngine(
     val deathWaves = ArrayList<DeathWave>()
     val missiles = ArrayList<Missile>()
     val uwMines = ArrayList<UwMine>()
+    var requisitionTimer = 0f; private set
+    /** Mob deaths while Requisition is active (Requisition+ burst counter). */
+    var requisitionDeaths = 0; private set
+    /** Cash paid out by Requisition this run (siphon bonus + Plus bursts), for tests / stats. */
+    var requisitionCash = 0.0; private set
+    var hiveTimer = 0f; private set
+    val hiveDrones = ArrayList<HiveDrone>()
+    val hiveBolts = ArrayList<HiveBolt>()
+    val hiveAllies = ArrayList<HiveAlly>()
+    /** Mobs converted by Hive this run. */
+    var hiveConversions = 0; private set
     /** Mithril events raised during the run (wave-clear awards); the host drains and applies them. */
     val stoneEvents = ArrayList<GameEvent>()
     var bossKills = 0; private set
@@ -1031,7 +1106,20 @@ class GameEngine(
         }
         val src = if (m.isBoss) EmberSource.BOSSES else EmberSource.KILLS
         var lootEmber = earnEmber(m.bounty, src)
-        val lootCash = earnCash(m.cash)
+        var lootCash = earnCash(m.cash)
+        // Requisition: while active, every mob death pays extra cash so the death pays x Cash Siphon in total.
+        if (requisitionTimer > 0f) {
+            val siphon = uv(Ultimate.REQUISITION, 0).coerceAtLeast(1.0)
+            val bonus = lootCash * (siphon - 1.0)
+            if (bonus > 0.0 && bonus.isFinite()) { cash += bonus; runStats.cashEarned += bonus; requisitionCash += bonus }
+            requisitionDeaths++
+            if (ultimates.plus(Ultimate.REQUISITION) && requisitionDeaths % Ultimates.REQUISITION_BURST_EVERY == 0) {
+                val burst = lootCash * siphon
+                if (burst > 0.0 && burst.isFinite()) { cash += burst; runStats.cashEarned += burst; requisitionCash += burst }
+                addFx(Fx(FxKind.SIPHON, m.x, m.y, towerX, towerY, 0.6f, 1))
+            }
+            addFx(Fx(FxKind.SIPHON, m.x, m.y, towerX, towerY, 0.45f))
+        }
         // Ember Boost+: every kill during the effect pays +100% of its base Ember
         if (goldenTimer > 0f && ultimates.plus(Ultimate.GOLDEN_TOWER)) lootEmber += earnEmber(m.bounty, src)
         if (stats.chargeDropChance > 0 && rng.nextDouble() < stats.chargeDropChance && mines.size < MAX_MINES) {
@@ -1137,8 +1225,22 @@ class GameEngine(
     fun cooldownOf(u: Ultimate): Float? = when (u) {
         Ultimate.GOLDEN_TOWER, Ultimate.BLACK_HOLE, Ultimate.DEATH_WAVE, Ultimate.CHRONO_FIELD,
         Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES, Ultimate.POISON_SWAMP -> uv(u, 2).toFloat()
+        Ultimate.REQUISITION, Ultimate.HIVE -> Ultimates.effectiveCooldown(save, u).toFloat()
         Ultimate.LIGHTHOUSE, Ultimate.CHAIN_LIGHTNING -> null
     }
+
+    /** Uptime of one activation of Requisition / Hive (Mithril Duration + Research Bay Duration Research). */
+    fun longHaulDuration(u: Ultimate) = Ultimates.effectiveDuration(save, u).toFloat()
+
+    /** Seconds of Requisition / Hive uptime left. */
+    fun activeLeft(u: Ultimate) = when (u) {
+        Ultimate.REQUISITION -> requisitionTimer
+        Ultimate.HIVE -> hiveTimer
+        else -> 0f
+    }
+
+    /** Hive drones per activation at the current Drones level (2 at L0 .. 20 at L18). */
+    val hiveDroneCount: Int get() = Math.round(uv(Ultimate.HIVE, 0)).toInt().coerceIn(Ultimates.HIVE_MIN_DRONES, Ultimates.HIVE_MAX_DRONES)
 
     /** Ultimate uptime, O(1) per Ultimate per step (mines check stops at the first live one). */
     private fun noteUwUptime(dt: Float) {
@@ -1155,6 +1257,8 @@ class GameEngine(
                 Ultimate.SMART_MISSILES -> missiles.isNotEmpty()
                 Ultimate.INNER_LAND_MINES -> uwMines.any { it.alive }
                 Ultimate.POISON_SWAMP -> swampTimer > 0f
+                Ultimate.REQUISITION -> requisitionTimer > 0f
+                Ultimate.HIVE -> hiveTimer > 0f
             }
             if (on) a[u.ordinal] += dt
         }
@@ -1232,6 +1336,8 @@ class GameEngine(
     private fun updateUltimates(dt: Float) {
         if (goldenTimer > 0) goldenTimer -= dt
         if (chronoTimer > 0) chronoTimer -= dt
+        if (requisitionTimer > 0) requisitionTimer = (requisitionTimer - dt).coerceAtLeast(0f)
+        updateHive(dt)
         val anyMob = mobs.any { it.alive && onField(it) }
         for (uw in ultimates.unlocked) {
             if (uw.isRetired) continue
@@ -1315,6 +1421,82 @@ class GameEngine(
         }
     }
 
+    // ------------------------------------------------------------------ Requisition / Hive
+    private fun hiveTargetable(m: Mob) = m.alive && !m.isBoss && onField(m)
+
+    private fun updateHive(dt: Float) {
+        if (hiveTimer > 0f) {
+            hiveTimer -= dt
+            if (hiveTimer <= 0f) { hiveTimer = 0f; hiveDrones.clear(); hiveBolts.clear() }
+        }
+        if (hiveTimer > 0f) {
+            for (d in hiveDrones) {
+                d.shotTimer -= dt
+                if (d.shotTimer > 0f) continue
+                d.shotTimer += HIVE_SHOT_INTERVAL
+                // Random non-boss enemy not already targeted by a bolt in flight.
+                val pool = mobs.filter { hiveTargetable(it) && hiveBolts.none { b -> b.alive && b.target === it } }
+                if (pool.isEmpty()) continue
+                hiveBolts += HiveBolt(d.x, d.y, pool[rng.nextInt(pool.size)])
+            }
+        }
+        for (b in hiveBolts) {
+            if (!b.alive) continue
+            val t = b.target
+            if (!hiveTargetable(t)) { b.alive = false; continue }
+            val dx = t.x - b.x; val dy = t.y - b.y; val dist = hypot(dx, dy)
+            val step = HIVE_BOLT_SPEED * dt
+            if (dist <= step + t.radius) { b.alive = false; convertToAlly(t) }
+            else { b.x += dx / dist * step; b.y += dy / dist * step }
+        }
+        hiveBolts.removeAll { !it.alive }
+        updateHiveAllies(dt)
+    }
+
+    /** Turns non-boss enemy [m] into a friendly unit (no kill rewards: it left the enemy side alive). */
+    private fun convertToAlly(m: Mob) {
+        if (!m.alive || m.isBoss) return
+        m.alive = false
+        hiveConversions++
+        hiveAllies += HiveAlly(m.look, m.x, m.y, m.radius, maxOf(m.speed, 0.12f * worldH) * 1.3f,
+            effectiveDamage * HIVE_ALLY_DAMAGE, HIVE_ALLY_HITS)
+        addFx(Fx(FxKind.CONVERT, m.x, m.y, m.radius, 0f, 0.4f))
+    }
+
+    private fun updateHiveAllies(dt: Float) {
+        if (hiveAllies.isEmpty()) return
+        val plus = ultimates.plus(Ultimate.HIVE)
+        for (a in hiveAllies) {
+            if (!a.alive) continue
+            a.hitCooldown -= dt
+            var t = a.target?.takeIf { it.alive }
+            if (t == null) { t = mobs.filter { it.alive }.minByOrNull { hypot(it.x - a.x, it.y - a.y) }; a.target = t }
+            if (t == null) continue
+            val dx = t.x - a.x; val dy = t.y - a.y; val dist = hypot(dx, dy)
+            val touch = t.radius + a.radius
+            // Contact tolerance: chasing a moving mob settles at dist == touch, where float rounding can leave
+            // dist a hair above touch forever; treat that as contact so the friendly unit actually strikes.
+            if (dist > touch + HIVE_ALLY_CONTACT_EPS) {
+                val step = minOf(a.speed * dt, dist - touch)
+                if (dist > 1e-5f) { a.x += dx / dist * step; a.y += dy / dist * step }
+            } else if (a.hitCooldown <= 0f) {
+                a.hitCooldown = HIVE_ALLY_HIT_COOLDOWN
+                a.hitsLeft--
+                hit(t, a.damage, HitSource.OTHER, DamageKind.HIVE)
+                if (a.hitsLeft <= 0) {
+                    a.alive = false
+                    if (plus) {
+                        addFx(Fx(FxKind.NOVA, a.x, a.y, HIVE_PLUS_SPLASH, 0f, 0.3f))
+                        for (o in mobs.toList()) if (o.alive && hypot(o.x - a.x, o.y - a.y) < HIVE_PLUS_SPLASH + o.radius) {
+                            hit(o, a.damage * HIVE_PLUS_SPLASH_MULT, HitSource.OTHER, DamageKind.HIVE)
+                        }
+                    }
+                }
+            }
+        }
+        hiveAllies.removeAll { !it.alive }
+    }
+
     /** Fires a cooldown-based ultimate weapon now. Returns false if it had nothing to do. */
     fun trigger(uw: Ultimate): Boolean {
         if (uw.isRetired || !has(uw)) return false
@@ -1333,6 +1515,16 @@ class GameEngine(
                 swampX = front.x; swampY = front.y; swampTimer = uv(uw, 1).toFloat(); swampTick = 0f
             }
             Ultimate.LIGHTHOUSE, Ultimate.CHAIN_LIGHTNING -> return false
+            Ultimate.REQUISITION -> {
+                requisitionTimer = longHaulDuration(uw); requisitionDeaths = 0
+                addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f))
+            }
+            Ultimate.HIVE -> {
+                hiveTimer = longHaulDuration(uw)
+                hiveDrones.clear(); hiveBolts.clear()
+                val layout = hiveDroneLayout(hiveDroneCount, worldH)
+                layout.forEachIndexed { i, (x, y) -> hiveDrones += HiveDrone(x, y).also { it.phase = i * 0.7f; it.shotTimer = 0.3f + 0.1f * (i % 5) } }
+            }
         }
         if (Stats.enabled) runStats.uwActivations[uw.ordinal]++
         return true

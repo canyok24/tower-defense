@@ -150,8 +150,8 @@ class ShopButtonsTest {
         save.ember = 0.0; unlockAllUltimates(); save.mithril = 0
         val a = menu(); a.v("nav:ULTIMATES").performClick()
         val rows = a.panel().rowCards()
-        // 7 weapons x 3 stats + 7 Plus rows, none of them locked rows
-        assertEquals(21 + 7, rows.size)
+        // 9 weapons x 3 stats + 9 Plus rows, none of them locked rows
+        assertEquals(27 + 9, rows.size)
         assertFalse(rows.any { (it.tag as String).endsWith("(locked)") })
         for (u in Ultimate.active) for (i in 0 until 3) {
             if (u == Ultimate.LIGHTHOUSE && i == 2) {

@@ -147,7 +147,7 @@ class DebugMenuActivity : ListScreenActivity() {
                 unlock = { if (u.name !in save.uwUnlockOrder) save.uwUnlockOrder += u.name },
                 lock = { save.uwUnlockOrder.remove(u.name); save.uwPlus.remove(u.name) })
         }
-        unlockRow("Unlock all Ultimates", "All seven, free. Lock also clears Plus (stats are kept).",
+        unlockRow("Unlock all Ultimates", "All nine, free. Lock also clears Plus (stats are kept).",
             "all Ultimates", unlocked = Ultimate.active.all { Ultimates.isUnlocked(save, it) },
             unlock = { Ultimate.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } },
             lock = { save.uwUnlockOrder.clear(); save.uwPlus.clear() })
@@ -164,7 +164,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Max all Ultimate stats", "Every stat of every UW to its cap", "Max") {
             Ultimate.active.forEach { u -> for (i in 0 until 3) save.uwStats["${u.name}.$i"] = u.stat(i).maxLevel }
         }
-        unlockRow("Unlock all Ultimate Weapon Plus", "All seven Plus abilities, free (also unlocks all seven UWs). Lock clears Plus only; the weapons stay unlocked.",
+        unlockRow("Unlock all Ultimate Weapon Plus", "All nine Plus abilities, free (also unlocks all nine UWs). Lock clears Plus only; the weapons stay unlocked.",
             "all Plus", unlocked = Ultimate.active.all { Ultimates.hasPlus(save, it) },
             unlock = { Ultimate.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name } },
             lock = { save.uwPlus.clear() })

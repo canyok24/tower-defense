@@ -8,16 +8,16 @@ import org.junit.Test
 class UltimatesTest {
     private fun rich() = SaveData().apply { mithril = 10_000_000 }
 
-    @Test fun sevenPlayableUltimatesAndTwoRetiredKeys() {
-        assertEquals(9, Ultimate.entries.size)
-        assertEquals(7, Ultimate.active.size)
+    @Test fun ninePlayableUltimatesAndTwoRetiredKeys() {
+        assertEquals(11, Ultimate.entries.size)
+        assertEquals(9, Ultimate.active.size)
         assertTrue(Ultimate.SMART_MISSILES.isRetired && Ultimate.INNER_LAND_MINES.isRetired)
         assertFalse(Ultimate.active.any { it.isRetired })
         assertEquals("Watchfire", UltimateNames.LIGHTHOUSE)
         assertEquals(UltimateNames.LIGHTHOUSE, Ultimate.LIGHTHOUSE.label)
         assertEquals("Ultimates", UltimateNames.TAB)
         assertEquals(
-            listOf("Ember Boost", "Ember Vortex", "Inferno Ring", "Watchfire", "Ashfall", "Firechain", "Magma Pool"),
+            listOf("Ember Boost", "Ember Vortex", "Inferno Ring", "Watchfire", "Ashfall", "Firechain", "Magma Pool", "Requisition", "Hive"),
             Ultimate.active.map { it.label },
         )
         for (u in Ultimate.active) assertEquals(u.name, 3, u.stats.size)
@@ -26,16 +26,16 @@ class UltimatesTest {
         assertEquals("", Ultimate.INNER_LAND_MINES.label)
     }
 
-    @Test fun unlockCostsSum3805AndEscalateBySlotOrder() {
+    @Test fun unlockCostsSum10305AndEscalateBySlotOrder() {
         val c = Ultimate.UNLOCK_COSTS
-        assertEquals(listOf(5L, 50, 150, 300, 600, 1000, 1700), c.toList())
-        assertEquals(3805L, c.sum())
+        assertEquals(listOf(5L, 50, 150, 300, 600, 1000, 1700, 2500, 4000), c.toList())
+        assertEquals(10305L, c.sum())
         for (i in 1 until c.size) assertTrue(c[i] > c[i - 1])
         for (first in Ultimate.active) {
             val s = SaveData().apply { mithril = 5 }
             assertTrue(Ultimates.unlock(s, first)); assertEquals(0L, s.mithril)
         }
-        val s = SaveData().apply { mithril = 3805 }
+        val s = SaveData().apply { mithril = 10305 }
         for ((i, u) in Ultimate.active.reversed().withIndex()) {
             assertEquals(c[i], Ultimates.nextUnlockCost(s))
             assertTrue(Ultimates.unlock(s, u))
@@ -95,14 +95,14 @@ class UltimatesTest {
         }
     }
 
-    @Test fun plusLockedUntilAllSevenThenAnyOrderEscalating() {
+    @Test fun plusLockedUntilAllNineThenAnyOrderEscalating() {
         val s = rich()
-        for (u in Ultimate.active.take(6)) { Ultimates.unlock(s, u); assertFalse(Ultimates.plusAvailable(s)) }
+        for (u in Ultimate.active.take(8)) { Ultimates.unlock(s, u); assertFalse(Ultimates.plusAvailable(s)) }
         assertFalse(Ultimates.buyPlus(s, Ultimate.GOLDEN_TOWER))
         Ultimates.unlock(s, Ultimate.active.last())
         assertTrue(Ultimates.plusAvailable(s))
         val order = listOf(Ultimate.POISON_SWAMP, Ultimate.GOLDEN_TOWER, Ultimate.LIGHTHOUSE, Ultimate.BLACK_HOLE,
-            Ultimate.CHRONO_FIELD, Ultimate.DEATH_WAVE, Ultimate.CHAIN_LIGHTNING)
+            Ultimate.CHRONO_FIELD, Ultimate.DEATH_WAVE, Ultimate.CHAIN_LIGHTNING, Ultimate.REQUISITION, Ultimate.HIVE)
         var last = 0L
         for ((i, u) in order.withIndex()) {
             val c = Ultimates.nextPlusCost(s)!!
@@ -111,7 +111,7 @@ class UltimatesTest {
             assertTrue(Ultimates.buyPlus(s, u)); assertEquals(before - c, s.mithril)
             assertFalse(Ultimates.buyPlus(s, u))
         }
-        assertEquals(7, s.uwPlus.size); assertEquals(null, Ultimates.nextPlusCost(s))
+        assertEquals(9, s.uwPlus.size); assertEquals(null, Ultimates.nextPlusCost(s))
         assertFalse(Ultimates.buyPlus(s, Ultimate.SMART_MISSILES))
     }
 

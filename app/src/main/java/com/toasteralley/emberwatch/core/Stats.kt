@@ -108,7 +108,9 @@ enum class DamageKind(val label: String) {
     INNER_LAND_MINES("Cinder Traps"),
     POISON_SWAMP("Magma Pool"),
     CHRONO_FIELD("Ashfall"),
-    OTHER("Other");
+    OTHER("Other"),
+    HIVE("Hive"),
+    REQUISITION("Requisition");
 
     companion object {
         fun ofUltimate(u: Ultimate) = when (u) {
@@ -121,6 +123,8 @@ enum class DamageKind(val label: String) {
             Ultimate.INNER_LAND_MINES -> INNER_LAND_MINES
             Ultimate.POISON_SWAMP -> POISON_SWAMP
             Ultimate.CHRONO_FIELD -> CHRONO_FIELD
+            Ultimate.REQUISITION -> REQUISITION
+            Ultimate.HIVE -> HIVE
         }
     }
 }

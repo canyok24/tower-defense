@@ -637,7 +637,7 @@ A hidden developer/admin menu for testing progression without grinding.
 
 **Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Emberforge level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Instant Ember; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril (BALANCES rows: whole row tappable, any non-negative value, toast confirmation) and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase). Research Bay debug rows: finish all research slots, unlock all research slots, grant 1,000 Gems.
 
-**Ultimates override (main menu):** set Mithril; unlock / lock each of the seven playable UWs (free, no Mithril spent); unlock all seven; set any UW stat level; max all UW stats; unlock all seven Plus abilities; reset Ultimates.
+**Ultimates override (main menu):** set Mithril; unlock / lock each of the nine playable UWs (free, no Mithril spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
 
 **Workshop override (main menu):** set any upgrade in any tab to any level (0..max), max one tab, max all three tabs, or reset the workshop.
 
@@ -981,7 +981,7 @@ Mithril, unlocked UWs, UW levels and awarded events survive Settings → Reset p
 ### Ultimate Weapons
 All tuning lives in **`core/Ultimates.kt`**. The Ultimates tab opens at best wave 20.
 
-**Unlock cost by slot order** (whichever UW you unlock first costs 5, the second 50, …): 5, 50, 150, 300, 600, 1,000, 1,700 = **3,805 Mithril** for all seven playable UWs. A UW must be unlocked before any of its stats can be upgraded. Each stat costs `round(base × growth^level)` Mithril per level and stops at its cap. Extra Watchfires (the Lights row) also cost Mithril. Damage values are multiples of the tower's current damage, and the Emberforge multiplier applies to UW damage because it scales tower damage. Smart Missiles and Inner Land Mines are retired (hidden; Mithril spent on them is refunded on load).
+**Unlock cost by slot order** (whichever UW you unlock first costs 5, the second 50, …): 5, 50, 150, 300, 600, 1,000, 1,700, 2,500, 4,000 = **10,305 Mithril** for all nine playable UWs (Requisition and Hive added as the 8th and 9th). A UW must be unlocked before any of its stats can be upgraded. Each stat costs `round(base × growth^level)` Mithril per level and stops at its cap. Extra Watchfires (the Lights row) also cost Mithril. Damage values are multiples of the tower's current damage, and the Emberforge multiplier applies to UW damage because it scales tower damage. Smart Missiles and Inner Land Mines are retired (hidden; Mithril spent on them is refunded on load).
 
 | Ultimate | What it does | Stat 1 (L0 → cap; per-level cost; total) | Stat 2 | Stat 3 | Plus |
 |---|---|---|---|---|---|
@@ -992,14 +992,21 @@ All tuning lives in **`core/Ultimates.kt`**. The Ultimates tab opens at best wav
 | **Ashfall** | Slow field around the tower (radius 0.6) | Duration: 5.0s → 20.0s (15 lv; 8 → 103 Mithril/lv, 578 total) | Slow: 20% → 70% (25 lv; 10 → 352 Mithril/lv, 2493 total) | Cooldown: 180.0s → 60.0s (24 lv; 10 → 304 Mithril/lv, 2141 total) | Ashfall+: Enemies inside the field take +50% damage |
 | **Firechain** | Tower hits have a chance to arc lightning through nearby enemies | Damage: x4 → x6.00K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Quantity: 2 → 8 (6 lv; 40 → 419 Mithril/lv, 1051 total) | Chance: 5% → 30% (25 lv; 12 → 423 Mithril/lv, 2992 total) | Firechain+: +10% chance and chain damage x2 |
 | **Magma Pool** | A pool of lava on the front line that burns enemies (ticks every 0.5 s, radius 0.18) | Damage: x8 → x8.00K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Duration: 5.0s → 20.0s (15 lv; 10 → 128 Mithril/lv, 720 total) | Cooldown: 120.0s → 40.0s (20 lv; 10 → 319 Mithril/lv, 1866 total) | Magma Pool+: Enemies in the lava are also slowed by 30% |
+| **Requisition** | While active, siphons bonus cash from every mob death (the death pays x Cash Siphon in total) | Cash Siphon: x1.5 → x12 (30 lv; 10 → 740 Mithril/lv, 5304 total) | Duration: 30.0s → 60.0s (30 lv; 8 → 1583 Mithril/lv, 9458 total) | Cooldown: 300.0s → 60.0s (24 lv; 12 → 365 Mithril/lv, 2569 total) | Requisition+: Every 10th mob death while active pays a burst of bonus cash equal to its siphoned cash |
+| **Hive** | While active, stationary drones on the field shoot random non-boss mobs and turn them into friendly units that hunt and attack enemy mobs (3x tower damage per contact hit, 4 hits each) | Drones: 2 → 20 (18 lv; 30 → 4929 Mithril/lv, 18928 total) | Duration: 30.0s → 60.0s (30 lv; 8 → 1583 Mithril/lv, 9458 total) | Cooldown: 300.0s → 60.0s (24 lv; 12 → 365 Mithril/lv, 2569 total) | Hive+: Each friendly unit explodes on its final hit for area splash damage |
 
-Damage stats of Inferno Ring, Firechain and Magma Pool grow geometrically (each level ×constant), so they span 3x → 12,000x, 4x → 6,000x and 8x → 8,000x (Magma Pool per 0.5 s tick). Watchfire's Damage stat is also geometric (×1.5 → ×5) but is a multiplier on other damage, not its own hits. Five UWs fire on their Cooldown stat (shown as pips above the in-run bar); Firechain has no cooldown and triggers on tower hits (Chance stat), and Watchfire is always on.
+Damage stats of Inferno Ring, Firechain and Magma Pool grow geometrically (each level ×constant), so they span 3x → 12,000x, 4x → 6,000x and 8x → 8,000x (Magma Pool per 0.5 s tick). Watchfire's Damage stat is also geometric (×1.5 → ×5) but is a multiplier on other damage, not its own hits. Seven UWs fire on their Cooldown stat (shown as pips above the in-run bar; Requisition shows as "Req"); Firechain has no cooldown and triggers on tower hits (Chance stat), and Watchfire is always on.
 
 **Watchfire** (display name lives in one constant, `UltimateNames.LIGHTHOUSE`, so the save key stays `LIGHTHOUSE`). The unlock itself grants 1 light; the Lights stat buys up to 3 more with Mithril (100, then 250, then 625) for a cap of 4, shown as `Lights 1 / 4`. Each light is a cone of Angle 30° → 120° that slowly sweeps from the tower (the four lights are evenly spaced and use different sweep speeds). Enemies inside a cone take the shared Damage multiplier (×1.5 → ×5, geometric) on **all** incoming damage (tower shots and other UWs), stacked with Ashfall+ ×1.5 when both apply. Overlapping cones stack **multiplicatively**: an enemy in *k* cones takes mult^k (at max, two overlapping lights are ×25, three ×125). The result is clamped to a finite range (never NaN or infinite). Watchfire+ adds 30° to each cone (capped at 360°).
 
 **Watchfire Convergence** (Research Bay, MAIN, 1 level, 8 million Ember, 48 hours). Gated on best wave 80 and owning all 4 Watchfires. When complete, every light covers the entire field, so 4 lights at max Damage multiply every enemy by 5⁴ = **625**.
 
-**Ultimate Weapon Plus.** After **all seven** playable UWs are unlocked, each one gets a Plus ability (listed in the Plus column above), purchasable in **any order**. The price depends only on how many Plus abilities you already own:
+**Requisition and Hive (long-haul Ultimates).** Both start at 30 s uptime and a 300 s cooldown. Mithril raises Duration to 60 s (30 levels, +1 s each) and cuts Cooldown to 60 s (24 levels, -10 s each). Four Research Bay lines (Core group, best wave 20, each needs its Ultimate unlocked) go further:
+- **Requisition Duration Research** and **Hive Duration Research**: 12 levels, +5 s uptime each (+60 s at 12), so a maxed 60 s Duration becomes **120 s (2 minutes)**.
+- **Requisition Cooldown Research** and **Hive Cooldown Research**: 10 levels, -2 s cooldown each (-20 s at 10), so a maxed 60 s Cooldown becomes **40 s**.
+Uptime is capped at 120 s and cooldown never drops below 40 s. Hive's Drones stat puts 2 drones on the field at L0 and adds one per level up to 20 at L18; drones stay in place, spread over the upper and middle field. Converted friendly units keep the look of the mob they came from with a warm-gold ring, chase the nearest enemy and hit it on contact; bosses are never converted. Saves made with the earlier seven Ultimates load unchanged: unlocked weapons, stat levels, Plus abilities and Mithril are kept, the next unlock is priced as the 8th slot, and Plus abilities wait until all nine are unlocked (already owned Plus abilities stay on).
+
+**Ultimate Weapon Plus.** After **all nine** playable UWs are unlocked, each one gets a Plus ability (listed in the Plus column above), purchasable in **any order**. The price depends only on how many Plus abilities you already own:
 
 | Plus # (any UW) | Mithril |
 |---|---|
@@ -1010,8 +1017,10 @@ Damage stats of Inferno Ring, Firechain and Magma Pool grow geometrically (each 
 | 5 | 2,000 |
 | 6 | 2,500 |
 | 7 | 3,000 |
+| 8 | 3,500 |
+| 9 | 4,000 |
 
-All seven cost 11,250 Mithril.
+All nine cost 18,750 Mithril.
 
 **Save migration (v5 → v6).** The old Diamond UWs (Ember Nova, Frost Lattice, Chain Arc, Gravity Well) are removed. Every Diamond spent on them is refunded: unlock 20, then 8 + 6k for each level k → k+1 (e.g. level 3 = 20 + 14 + 20 = 54 Diamonds).
 
