@@ -226,6 +226,50 @@ class HubRedesignTest {
         assertEquals(View.INVISIBLE, panel.visibility)
     }
 
+    @Test fun menuButtonSitsLevelWithTheEmberBonusCardAndTheCompactTilesStackSnuglyBelowIt() {
+        val a = menu()
+        val sb = a.sidebar()
+        sb.open(animated = false)
+        idle()
+        val d = a.resources.displayMetrics.density
+        fun rect(v: View) = android.graphics.Rect().also { r -> val l = IntArray(2); v.getLocationOnScreen(l); r.set(l[0], l[1], l[0] + v.width, l[1] + v.height) }
+        val tab = a.v("hubSidebarTab")
+        val bonus = rect(a.v("hubBonus"))
+        val gear = rect(a.v("gear"))
+        val t = rect(tab)
+        // Same level as the EMBER BONUS card: the button's top edge meets the card's top edge.
+        assertTrue("button top " + t.top + " level with EMBER BONUS top " + bonus.top, kotlin.math.abs(t.top - bonus.top) <= 1)
+        assertTrue("button stays inside the EMBER BONUS card's vertical span", t.bottom <= bonus.bottom)
+        assertTrue("button clears the top gear button", t.top >= gear.bottom + (8 * d).toInt() - 1)
+        assertTrue("button never overlaps the EMBER BONUS card", t.left > bonus.right)
+        // Compact button: about 25% smaller than the 48 dp stage selector arrows, and twice as wide as the old 18 dp strip.
+        val arrow = a.v("stageUp")
+        assertEquals("stage arrow is 48 dp", (48 * d).toInt(), arrow.height)
+        assertTrue("button height ~36 dp (" + tab.height + ")", kotlin.math.abs(tab.height - 36 * d) <= 1.5f)
+        assertTrue("button width ~36 dp (" + tab.width + ")", kotlin.math.abs(tab.width - 36 * d) <= 1.5f)
+        val screenW = a.resources.displayMetrics.widthPixels
+        assertTrue("button flush against the right wall", t.right >= screenW - 1)
+        // Tiles: directly under the button with a tight 3-4 dp gap, 2-3 dp apart, shorter, flush right.
+        val tiles = listOf("research", "guild", "mail", "leaderboards", "settings").map { rect(a.v("sidebar:" + it)) }
+        val under = tiles[0].top - t.bottom
+        assertTrue("Research sits 3-4 dp under the button (" + under + "px)", under >= (3 * d).toInt() - 1 && under <= (4 * d).toInt() + 1)
+        for (i in 1 until tiles.size) {
+            val gap = tiles[i].top - tiles[i - 1].bottom
+            assertTrue("gap before tile " + i + " is 2-3 dp (" + gap + "px)", gap >= (2 * d).toInt() - 1 && gap <= (3 * d).toInt() + 1)
+        }
+        for ((i, r) in tiles.withIndex()) {
+            assertTrue("tile " + i + " flush right", r.right >= screenW - 1)
+            assertTrue("tile " + i + " is shorter, ~44-46 dp (" + r.height() + "px)", r.height() <= (47 * d).toInt())
+            for (h in listOf("hubBonus", "title", "stageCard", "battle")) {
+                val hr = rect(a.v(h))
+                val sep = r.left >= hr.right || r.top >= hr.bottom || r.bottom <= hr.top
+                if (h != "title") assertTrue("tile " + i + " does not overlap " + h, sep)
+            }
+        }
+        val battle = rect(a.v("battle"))
+        assertTrue("tile column ends above Battle (last bottom " + tiles.last().bottom + ", battle top " + battle.top + ")", tiles.last().bottom < battle.top)
+    }
+
     @Test fun pullOutMenuIsCompactAndDoesNotCoverTheWholeScreen() {
         val a = menu()
         val sb = a.sidebar()
@@ -242,8 +286,8 @@ class HubRedesignTest {
         val sb = a.sidebar()
         val tab = a.v("hubSidebarTab")
         val d = a.resources.displayMetrics.density
-        assertTrue("tab touch width >= 48dp", tab.width >= 48 * d)
-        assertTrue("tab touch height >= 48dp", tab.height >= 48 * d)
+        assertTrue("tab touch width >= 36dp", tab.width >= 36 * d)
+        assertTrue("tab touch height >= 36dp", tab.height >= 36 * d)
         assertTrue(tab.hasOnClickListeners())
         fun touch(action: Int, x: Float, y: Float) {
             val now = android.os.SystemClock.uptimeMillis()

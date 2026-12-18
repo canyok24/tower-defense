@@ -245,28 +245,72 @@ class HubSidebar(
             isClickable = true; isFocusable = true
             background = TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 9f)
             elevation = activity.dp(6).toFloat()
-            setPadding(0, activity.dp(8), 0, activity.dp(6))
-            addView(HubGlyphView(activity, glyph, Palette.TEXT), LinearLayout.LayoutParams(activity.dp(30), activity.dp(30)))
+            // Shorter tiles (~45 dp) so the five-tile column stays compact and ends well above Battle.
+            setPadding(0, activity.dp(4), 0, activity.dp(3))
+            addView(HubGlyphView(activity, glyph, Palette.TEXT), LinearLayout.LayoutParams(activity.dp(23), activity.dp(23)))
             addView(activity.label(label, 9f, Palette.TEXT, bold = true).apply {
                 gravity = Gravity.CENTER; maxLines = 1
                 // Slim right-wall tiles: keep 3 dp clear of the gold border on each side, shrinking long names to fit.
                 setPadding(activity.dp(3), 0, activity.dp(3), 0)
                 androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(4) })
+                includeFontPadding = false
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(2) })
             setOnClickListener { onClick() }
         }
         icons += cell
         panel.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = 0; rightMargin = 0; bottomMargin = activity.dp(8)
+            // Compressed stack: the tiles sit snugly together (3 dp between tiles) so they do not stretch down the screen.
+            leftMargin = 0; rightMargin = 0; bottomMargin = activity.dp(TILE_GAP_DP)
         })
     }
 
     private var topInset = 0
+    /** Top of the arrow tab measured from the top of this overlay; -1 until the EMBER BONUS card has been laid out. */
+    private var alignedTop = -1
 
     /** The pop-out tiles sit directly underneath the right-edge arrow tab. */
     private fun panelTop() = topOffset() + tabHeight + activity.dp(PANEL_BELOW_TAB_DP)
-    /** Just below the top currency / gear row (status bar + 8 dp pad + 48 dp row + 8 dp gap). */
-    private fun topOffset() = topInset + activity.dp(TOP_GAP_DP)
+    /** Level with the top edge of the EMBER BONUS card; before that card is laid out, just below the currency / gear row. */
+    private fun topOffset() = if (alignedTop >= 0) alignedTop else topInset + activity.dp(TOP_GAP_DP)
+
+    /**
+     * Put the arrow tab on the same level as the EMBER BONUS card: the tab's top edge meets the card's top edge.
+     * The position is taken from the card's laid-out place plus any scroll, so scrolling never moves the tab.
+     */
+    private fun alignTabToBonus() {
+        val bonus = activity.window?.decorView?.findViewWithTag<View>("hubBonus") ?: return
+        if (bonus.height <= 0 || !bonus.isAttachedToWindow || !isAttachedToWindow) return
+        val b = IntArray(2); val s = IntArray(2)
+        bonus.getLocationOnScreen(b); getLocationOnScreen(s)
+        var scrolled = 0
+        var p = bonus.parent
+        while (p is View) { scrolled += (p as View).scrollY; p = (p as View).parent }
+        val gear = activity.window?.decorView?.findViewWithTag<View>("gear")
+        var minTop = topInset
+        if (gear != null && gear.height > 0) {
+            val g = IntArray(2); gear.getLocationOnScreen(g)
+            minTop = maxOf(minTop, g[1] - s[1] + gear.height + activity.dp(8))
+        }
+        val target = maxOf(b[1] - s[1] + scrolled, minTop)
+        if (target == alignedTop) return
+        alignedTop = target
+        (panel.layoutParams as LayoutParams).topMargin = panelTop()
+        (tab.layoutParams as LayoutParams).topMargin = topOffset()
+        panel.requestLayout(); tab.requestLayout()
+    }
+
+    private val alignListener = android.view.ViewTreeObserver.OnGlobalLayoutListener { alignTabToBonus() }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        viewTreeObserver.addOnGlobalLayoutListener(alignListener)
+        post { alignTabToBonus() }
+    }
+
+    override fun onDetachedFromWindow() {
+        viewTreeObserver.removeOnGlobalLayoutListener(alignListener)
+        super.onDetachedFromWindow()
+    }
     /** Top inset so the Menu tab and the pop-out icons clear the status bar and sit below the currency / gear row. */
     fun applyTopInset(top: Int) {
         topInset = top
@@ -439,53 +483,34 @@ class HubSidebar(
 
     private val panelIntercept = object : DragBase() {}
 
-    /** Narrow vertical gauge on the right edge: ember outline, tick marks and a chevron that flips when open. */
+    /**
+     * Compact right-edge Menu button, styled like the stage selector arrows (Burnished Gold chamfered tile) but about
+     * 25% smaller (36 x 36 dp), flush against the right wall, with a sideways chevron: points left (<) when closed to
+     * pull the menu out, right (>) when open to tuck it back in.
+     */
     private inner class SidebarTab(context: Context) : View(context) {
         var openAmount = 0f
             set(value) { field = value; invalidate() }
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        private var path = Path()
-        override fun onDraw(c: Canvas) {
-            val h = height.toFloat()
-            // The view is a generous >= 48 dp touch target; the visible strip keeps its slim 18 dp look on the right edge.
-            val vis = activity.dp(TAB_VISUAL_W_DP).toFloat()
-            c.save(); c.translate(width - vis, 0f)
-            drawStrip(c, vis, h)
-            c.restore()
+        private val bg = TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 6f)
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
-        private fun drawStrip(c: Canvas, w: Float, h: Float) {
-            // Cut-corner tile drawn past the right screen edge so only the left side and the cuts show.
-            val edge = activity.dp(1).toFloat()
-            val cut = w * 0.45f
-            val right = 2 * w
-            fun body(inset: Float): Path = Path().apply {
-                moveTo(right, inset)
-                lineTo(edge + inset, inset)
-                lineTo(edge + inset, h - inset - cut)
-                lineTo(edge + inset + cut, h - inset)
-                lineTo(right, h - inset)
-                close()
-            }
-            val st = activity.dp(1.5f).toFloat()
-            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, intArrayOf(TileKit.GOLD_MENU_RIM_LIGHT, TileKit.GOLD_MENU_RIM_MID, TileKit.GOLD_MENU_BRONZE), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
-            p.style = Paint.Style.FILL; path = body(0f); c.drawPath(path, p)
-            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, TileKit.GOLD_MENU_FILL, 0xFF0A0806.toInt(), android.graphics.Shader.TileMode.CLAMP)
-            path = body(st); c.drawPath(path, p)
-            p.shader = null
-            // gauge ticks
-            p.strokeWidth = activity.dp(1.2f).toFloat(); p.color = Palette.LINE
-            val ticks = 7
-            for (i in 0 until ticks) {
-                val y = h * (0.12f + 0.76f * i / (ticks - 1))
-                val len = if (i % 3 == 0) w * 0.34f else w * 0.2f
-                if (y < h * 0.38f || y > h * 0.62f) c.drawLine(w * 0.88f - len, y, w * 0.88f, y, p)
-            }
-            // chevron: points left when closed, right when open
-            p.strokeWidth = activity.dp(2f).toFloat(); p.color = Palette.TEXT
-            val cx = w * 0.5f; val cy = h * 0.5f; val a = w * 0.2f
-            val dir = 2f * openAmount - 1f
+        private val path = Path()
+        override fun onDraw(c: Canvas) {
+            val w = width; val h = height
+            if (w <= 0 || h <= 0) return
+            bg.setBounds(0, 0, w, h)
+            bg.draw(c)
+            val cx = w / 2f; val cy = h / 2f
+            val arm = min(w, h) * 0.22f
+            p.strokeWidth = activity.dp(3f).toFloat().coerceAtLeast(3f)
+            p.color = Palette.TEXT
+            // Blend from pointing left (closed) to pointing right (open).
+            val dir = 1f - 2f * openAmount.coerceIn(0f, 1f)
             path.reset()
-            path.moveTo(cx - a * dir, cy - a * 1.3f); path.lineTo(cx + a * dir, cy); path.lineTo(cx - a * dir, cy + a * 1.3f)
+            path.moveTo(cx + arm * 0.55f * dir, cy - arm)
+            path.lineTo(cx - arm * 0.7f * dir, cy)
+            path.lineTo(cx + arm * 0.55f * dir, cy + arm)
             c.drawPath(path, p)
         }
     }
@@ -495,12 +520,12 @@ class HubSidebar(
         /** Gap between the open pop-out tiles and the right screen edge: none, the tiles hug the right wall. */
         const val OPEN_EDGE_DP = 0
         /** Gap between the bottom of the arrow tab and the first pop-out tile. */
-        const val PANEL_BELOW_TAB_DP = 6
-        /** Touch target width of the right-edge Menu button (>= 48 dp). */
-        const val TAB_W_DP = 48
-        /** Visible width of the slim outlined Menu strip on the right edge. */
-        const val TAB_VISUAL_W_DP = 18
-        const val TAB_H_DP = 96
+        const val PANEL_BELOW_TAB_DP = 4
+        /** Gap between neighbouring pop-out tiles. */
+        const val TILE_GAP_DP = 3
+        /** Compact right-edge Menu button, about 25% smaller than the 48 dp stage selector arrows. */
+        const val TAB_W_DP = 36
+        const val TAB_H_DP = 36
         const val TOP_GAP_DP = 150
     }
 }
