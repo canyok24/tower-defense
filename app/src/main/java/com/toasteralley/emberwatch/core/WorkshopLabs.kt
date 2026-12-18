@@ -124,8 +124,8 @@ object WorkshopLabs {
             // 1.3.63: Barrier keeps gaining +0.05% per level past the 90% point (L375) up to its research max.
             Upgrade.BARRIER -> if (l <= BARRIER_RESEARCH_CAP_LEVEL) 0.75 + 0.002 * (l - u.maxLevel)
                 else BARRIER_RESEARCH_CAP + 0.0005 * (l - BARRIER_RESEARCH_CAP_LEVEL)
-            // 1.3.63: Counterfire keeps gaining +1% per level past 200% (L100) up to its research max.
-            Upgrade.COUNTERFIRE -> if (l <= 100) 0.02 * l else 2.0 + 0.01 * (l - 100)
+            // Dec 18 spec: Counterfire keeps gaining +1.98% per Research Bay level past 99% (L50) up to its research max.
+            Upgrade.COUNTERFIRE -> Counterfire.curve(l, u.maxLevel)
             Upgrade.DRAIN -> 0.001 * l
             // 1.3.63: no 80% ceiling here; TowerStats caps the chance at 100% and the push keeps growing.
             Upgrade.REPULSE -> 0.01 * l

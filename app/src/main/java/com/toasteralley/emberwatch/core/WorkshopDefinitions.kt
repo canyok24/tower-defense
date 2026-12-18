@@ -73,7 +73,7 @@ enum class Upgrade(
     BARRIER(WorkshopTab.SHIELD, "Barrier", "Damage reduction (cap 75%)", 300, 40.0, 1.16, 30.0, 1.19),
     PLATING(WorkshopTab.SHIELD, "Emberplate", "Blocks up to this much total incoming damage per second across all enemies (after Barrier). No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03, uncapped = true),
-    COUNTERFIRE(WorkshopTab.SHIELD, "Counterfire", "Reflects % of damage taken back at the attacker (cap 100%)", 50, 80.0, 1.18, 40.0, 1.20, gateWave = 6),
+    COUNTERFIRE(WorkshopTab.SHIELD, "Counterfire", "Enemies that hit the tower lose % of their max health (99% at max level, so regular enemies fall in two hits). Bosses lose up to 30% of max health every 2 s (31% at 100%, capped at 40% from 200%)", 50, 80.0, 1.18, 40.0, 1.20, gateWave = 6),
     DRAIN(WorkshopTab.SHIELD, "Drain", "% of damage dealt heals the tower (cap 5%)", 50, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     REPULSE(WorkshopTab.SHIELD, "Repulse", "Chance a hit pushes the enemy back up (cap 50%; bosses resist 80%)", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
     SATELLITES(WorkshopTab.SHIELD, "Satellites", "Orbiting projectiles that damage enemies they touch (up to 4)", 60, 300.0, 1.22, 120.0, 1.24, gateWave = 15),
@@ -203,7 +203,8 @@ enum class Upgrade(
         CORE_REPAIR -> if (l <= 0) 0.0 else CORE_REPAIR_FRACTION * hullIntegrity(l)   // HP/s before research/perk/enhancement
         BARRIER -> 0.75 * (1 - 0.985.pow(l))
         PLATING -> plating(l)
-        COUNTERFIRE -> (0.02 * l).coerceAtMost(1.0)
+        // Dec 18 spec: 0% at L0, +1.98% per level, exactly 99% at the final Workshop level (L50).
+        COUNTERFIRE -> Counterfire.curve(l, maxLevel)
         DRAIN -> (0.001 * l).coerceAtMost(0.05)
         REPULSE -> (0.01 * l).coerceAtMost(0.5)
         SATELLITES -> orbCount(l).toDouble()

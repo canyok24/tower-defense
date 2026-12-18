@@ -42,6 +42,10 @@ class Mob(
     var burnLeft = 0f
     var burnDps = 0.0
     var reachedCounted = false
+    /** Seconds of boss contact left until the next Counterfire tick (Dec 18 spec: one tick every 2.0 s). */
+    var counterfireTimer = 0f
+    /** True while this boss is in contact and its Counterfire tick clock is running. */
+    var counterfireContact = false
     var slowedCounted = false
     /** Set on bosses: per-boss stats for this run. */
     var bossRec: BossRecord? = null
@@ -105,7 +109,8 @@ class GameEngine(
         /**
          * Hull Integrity starts at 12 (was 100), so all enemy damage is scaled by 0.12 to keep the early
          * game identical. Counterfire reflects in pre-scale units and Drain heals in post-scale units, so
-         * both keep their old balance relative to enemy HP and tower HP.
+         * both keep their old balance relative to enemy HP and tower HP. (Counterfire no longer uses the raw hit;
+         * see [Counterfire].)
          */
         const val ENEMY_DAMAGE_SCALE = 0.12
         val SPEEDS = GameSpeeds.SPEEDS
@@ -631,12 +636,42 @@ class GameEngine(
                     }
                 }
             }
+            // Boss Counterfire: a separate 2.0 s clock while the boss touches the tower / fortification,
+            // independent of the boss contact-attack cooldown (1.5 s). Leaving contact resets the clock.
+            if (m.isBoss) updateBossCounterfire(m, dt)
+        }
+    }
+
+    /**
+     * Counterfire damage to [m]: exactly [amount], not scaled by armor shred, Chrono Field or Watchfire,
+     * routed through [hit] so shields, kills, rewards and stats behave as for any other hit.
+     */
+    private fun counterfireHit(m: Mob, amount: Double) {
+        if (!m.alive || !(amount > 0.0)) return
+        val mult = (1 + m.rend) * chronoVulnerability(m) * watchfireMultiplierOn(m)
+        hit(m, if (mult > 0.0) amount / mult else amount, HitSource.OTHER, DamageKind.THORNS)
+    }
+
+    private fun updateBossCounterfire(m: Mob, dt: Float) {
+        if (!m.alive || !m.engaged || !(stats.thorns > 0.0)) {
+            m.counterfireContact = false
+            m.counterfireTimer = 0f
+            return
+        }
+        if (!m.counterfireContact) {
+            m.counterfireContact = true
+            m.counterfireTimer = Counterfire.BOSS_TICK_SECONDS
+        }
+        m.counterfireTimer -= dt
+        while (m.alive && m.counterfireTimer <= 1e-4f) {
+            m.counterfireTimer += Counterfire.BOSS_TICK_SECONDS
+            counterfireHit(m, m.maxHp * Counterfire.bossTickFraction(stats.thorns))
         }
     }
 
     /**
      * Damage to the tower. Order: Barrier % (halved vs piercing) -> Emberplate (shared total-damage block pool
-     * that refills at defenseAbs per second across all enemies; never below 0) -> Counterfire reflect (of the raw hit)
+     * that refills at defenseAbs per second across all enemies; never below 0) -> Counterfire (non-boss attacker loses Counterfire% of its max health)
      * -> Wall absorbs first -> Death Defy roll on a lethal hit -> health.
      * Every source of tower damage (melee contact, boss contact, ranged enemy shots) comes through here.
      */
@@ -647,7 +682,9 @@ class GameEngine(
         val blocked = minOf(afterPct, platingBudget).coerceAtLeast(0.0)
         platingBudget = (platingBudget - blocked).coerceAtLeast(0.0)
         var d = (afterPct - blocked).coerceAtLeast(0.0)
-        if (attacker != null && attacker.alive && stats.thorns > 0) hit(attacker, raw / ENEMY_DAMAGE_SCALE * stats.thorns, HitSource.OTHER, DamageKind.THORNS)
+        // Dec 18 spec: non-boss attackers lose Counterfire% of their own max health per hit.
+        // Bosses are handled by the 2.0 s Counterfire tick in [updateBossCounterfire].
+        if (attacker != null && attacker.alive && !attacker.isBoss && stats.thorns > 0) counterfireHit(attacker, attacker.maxHp * stats.thorns)
         if (wallUp) {
             val a = minOf(wallHp, d)
             wallHp -= a; d -= a
