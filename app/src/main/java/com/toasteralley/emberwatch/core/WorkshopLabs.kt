@@ -30,6 +30,8 @@ object WorkshopLabs {
     fun freeChanceResearchBonus(u: Upgrade, save: SaveData): Double = freeChanceResearchBonus(u, save.level(project(u)))
 
     fun lineLevels(u: Upgrade): Int = when {
+        // Dec 18, 2026: Distance Workshop cap is L200; its Research Bay line keeps the 40 levels it had at cap L90.
+        u == Upgrade.RANGE -> 40
         // 1.3.59: Firestorm Chance Research is a 200-level direct chance bonus, not a cap raise.
         u == Upgrade.RAPID_FIRE -> Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS
         u.maxLevel >= 10_000 -> 100
@@ -49,6 +51,8 @@ object WorkshopLabs {
 
     /** Pre-v11 extras per Research Bay level. */
     fun legacyExtrasPerLevel(u: Upgrade): Int = when {
+        // Distance keeps the pre-v11 migration mapping it had with the L90 cap.
+        u == Upgrade.RANGE -> 8
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 50
         u.maxLevel >= 200 -> 15

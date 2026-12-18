@@ -59,7 +59,7 @@ class WorkshopTest {
 
     @Test fun assaultMaxLevelsAndCaps() {
         val expect = mapOf(Upgrade.DAMAGE to 10_000, Upgrade.ATTACK_SPEED to 1000, Upgrade.CRIT_CHANCE to 90, Upgrade.CRIT_FACTOR to 175,
-            Upgrade.RANGE to 90, Upgrade.MULTISHOT to 110, Upgrade.RAPID_FIRE to 85, Upgrade.BOUNCE_SHOT to 60,
+            Upgrade.RANGE to 200, Upgrade.MULTISHOT to 110, Upgrade.RAPID_FIRE to 85, Upgrade.BOUNCE_SHOT to 60,
             Upgrade.SUPER_CRIT to 95, Upgrade.REND_ARMOR to 60)
         for ((u, m) in expect) assertEquals(u.name, m, u.maxLevel)
         assertEquals(Upgrade.fireRateAt(1000), Upgrade.ATTACK_SPEED.value(1000), 1e-9)
@@ -67,8 +67,8 @@ class WorkshopTest {
         assertEquals(0.90, Upgrade.CRIT_CHANCE.value(90), 1e-9); assertEquals(0.89, Upgrade.CRIT_CHANCE.value(89), 1e-9)
         assertEquals(1.5 + 0.08 * 175, Upgrade.CRIT_FACTOR.value(175), 1e-9)
         assertEquals(GameEngine.RANGE_BASE_FRAC * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), Upgrade.RANGE.value(0), 1e-12)
-        assertEquals(GameEngine.RANGE_MAX_FRAC * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), Upgrade.RANGE.value(90), 1e-12)
-        assertTrue(Upgrade.RANGE.value(89) < Upgrade.RANGE.value(90))
+        assertEquals(GameEngine.RANGE_MAX_FRAC * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), Upgrade.RANGE.value(200), 1e-12)
+        assertTrue(Upgrade.RANGE.value(199) < Upgrade.RANGE.value(200))
         assertTrue(Upgrade.RANGE.value(45) > Upgrade.RANGE.value(0))
 
         assertEquals(0.5, Upgrade.MULTISHOT.value(110), 1e-9); assertEquals(3.0, Upgrade.MULTISHOT.secondary(110), 0.0)

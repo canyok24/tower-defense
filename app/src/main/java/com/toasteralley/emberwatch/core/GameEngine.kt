@@ -138,7 +138,8 @@ class GameEngine(
         const val DEFAULT_WORLD_H = 2.1f
         /** L0 attack range is this fraction of the tower-to-top-edge distance (towerY = worldH - TOWER_Y_OFFSET). */
         const val RANGE_BASE_FRAC = 0.25
-        /** Workshop Range L90 reaches the top edge of the field (100% of towerY). */
+        /** Workshop Range L200 reaches the top edge of the field (100% of towerY). */
+        const val RANGE_WORKSHOP_CAP = 200
         const val RANGE_MAX_FRAC = 1.0
         /** Mobs spawn this far above the top edge of the field and charge straight at the tower. */
         const val SPAWN_MARGIN = 0.06f
@@ -146,8 +147,9 @@ class GameEngine(
         const val SPAWN_X_MARGIN = 0.12f
         /** Every top-edge spawn point is at least this far from the tower (nothing appears on top of it). */
         const val MIN_SPAWN_DIST = 0.45f
-        /** Range as a fraction of towerY (tower centre = 0%, top edge = 100%): a quarter at L0, the top edge at workshop L90. */
-        fun rangeFrac(l: Int): Double = RANGE_BASE_FRAC + (RANGE_MAX_FRAC - RANGE_BASE_FRAC) * (l / 90.0)
+        /** Range as a fraction of towerY (tower centre = 0%, top edge = 100%): a quarter at L0, the top edge at workshop L200 (+0.375% of towerY per level). Research Bay levels past L200
+         * keep the same slope, so the reach keeps growing smoothly (past the top edge). */
+        fun rangeFrac(l: Int): Double = RANGE_BASE_FRAC + (RANGE_MAX_FRAC - RANGE_BASE_FRAC) * (l.coerceAtLeast(0) / RANGE_WORKSHOP_CAP.toDouble())
         fun rangeRadius(l: Int, worldH: Float): Double = rangeFrac(l) * (worldH - TOWER_Y_OFFSET)
         /** Farthest reach needed to cover the top spawn edge and upper side corners. */
         fun fieldCoverRange(worldH: Float): Double {
@@ -159,7 +161,7 @@ class GameEngine(
          * Ranged mobs stop and shoot with their front edge at this fraction of the distance from the tower centre
          * to the top edge ([towerY]): 26% on the scale where 0% is the tower centre and 100% is the top edge.
          * That is just outside the Distance L0 ring (25% of towerY), so the tower cannot hit them at L0 and
-         * Distance L2 reaches them. Their centre stops at 0.26 x towerY + mobRadius.
+         * Distance L3 (26.125% of towerY) reaches them. Their centre stops at 0.26 x towerY + mobRadius.
          */
         const val RANGED_STANDOFF_TOWER_Y_FRAC = 0.26f
         /** Smallest gap kept between a ranged mob's edge and the tower circle. */

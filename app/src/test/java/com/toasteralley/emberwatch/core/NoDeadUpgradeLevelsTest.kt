@@ -36,7 +36,7 @@ class NoDeadUpgradeLevelsTest {
     private fun outputs(u: Upgrade, t: TowerStats): List<Double> = when (u) {
         Upgrade.DAMAGE -> listOf(t.damage)
         Upgrade.ATTACK_SPEED -> listOf(t.fireRate)
-        Upgrade.RANGE -> listOf(t.range, t.damage)            // past L90 the radius no longer matters; damage does
+        Upgrade.RANGE -> listOf(t.range, t.damage)            // past the L200 Workshop cap the radius keeps growing, and damage does too
         Upgrade.RAPID_FIRE -> listOf(t.rapidChance)
         Upgrade.FIRESTRIKE -> listOf(t.damagePerMeter)
         Upgrade.CHAIN_BARRAGE -> listOf(t.multishotChance, t.multishotTargets.toDouble())

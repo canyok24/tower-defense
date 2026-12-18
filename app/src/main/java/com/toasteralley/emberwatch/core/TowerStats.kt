@@ -139,7 +139,8 @@ data class TowerStats(
             fun od(rp: ResearchProject) = Overdrive.of(save, rp)
             val health = mastered(Upgrade.HULL_INTEGRITY, lv(Upgrade.HULL_INTEGRITY), Mastery.HULL_INTEGRITY_MASTERY) * healthMult *
                 od(ResearchProject.OD_HULL)
-            // 1.3.63: Distance past L90 (the whole field is already covered) adds +0.25% tower damage per level.
+            // 1.3.63: Distance past its Workshop cap (L200 since Dec 18, 2026; was L90), where the whole field is already
+            // covered, adds +0.25% tower damage per level.
             val rangePastCover = (lv(Upgrade.RANGE) - Upgrade.RANGE.maxLevel).coerceAtLeast(0)
             val dmg = mastered(Upgrade.DAMAGE, lv(Upgrade.DAMAGE), Mastery.DAMAGE_MASTERY) *
                 (1.0 + RANGE_PAST_COVER_DAMAGE_PER_LEVEL * rangePastCover) *

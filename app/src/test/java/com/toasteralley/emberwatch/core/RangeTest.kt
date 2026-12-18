@@ -27,10 +27,10 @@ class RangeTest {
     @Test fun rangeGrowsWithWorkshopInRunAndOverdrive() {
         val base = engine(0).attackRange
         val mid = engine(45).attackRange
-        val cap = engine(90).attackRange
+        val cap = engine(200).attackRange
         assertTrue("L45 $mid > L0 $base", mid > base + 1e-9)
-        assertTrue("L90 $cap > L45 $mid", cap > mid + 1e-9)
-        assertEquals(GameEngine.rangeRadius(90, GameEngine.DEFAULT_WORLD_H), cap, 1e-12)
+        assertTrue("L200 $cap > L45 $mid", cap > mid + 1e-9)
+        assertEquals(GameEngine.rangeRadius(200, GameEngine.DEFAULT_WORLD_H), cap, 1e-12)
         val run = engine(0)
         run.debugAddCash(1e12)
         repeat(10) { assertEquals(BuyResult.BOUGHT, run.buyRunUpgrade(Upgrade.RANGE)) }
