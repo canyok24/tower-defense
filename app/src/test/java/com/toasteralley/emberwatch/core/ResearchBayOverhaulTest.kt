@@ -19,9 +19,11 @@ class ResearchBayOverhaulTest {
             val p = WorkshopLabs.project(u)
             assertTrue(p.isWorkshopLine)
             assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
-            assertTrue("${u.name} depth", p.maxLevel in 25..100)
+            if (u == Upgrade.RAPID_FIRE) assertEquals("Firestorm Chance Extension depth", 200, p.maxLevel)
+            else assertTrue("${u.name} depth", p.maxLevel in 25..100)
             // Total extra workshop levels are the same as the old 10-level extensions.
-            assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
+            // 1.3.59: Firestorm Chance Extension adds chance (+0.1%/level), not Workshop levels.
+            if (u != Upgrade.RAPID_FIRE) assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
             var prev = 0.0
             for (l in 0 until p.maxLevel) {
                 val c = p.emberCost(l)
@@ -31,8 +33,8 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1, total)   // +1: Game Speed L15 (16x)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
-        assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200, total)   // +1: Game Speed L15 (16x); +200: Firestorm Chance Extension (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
+        assertEquals(2_310 - 30 + 200, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // Firestorm Chance Extension 200
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
         assertFalse(ResearchProject.BOUNTY_GAIN_EXT in listed)
@@ -201,11 +203,17 @@ class ResearchBayOverhaulTest {
                     assertEquals("Ember Gain stays hard-capped at 1000", 1000, WorkshopLabs.effectiveMax(u, s))
                 } else if (u == Upgrade.TRUE_DAMAGE) {
                     assertEquals("True Damage stays hard-capped at 50", 50, WorkshopLabs.effectiveMax(u, s))
+                } else if (u == Upgrade.RAPID_FIRE) {
+                    assertEquals("Firestorm Chance cap stays 60; its research adds chance", 60, WorkshopLabs.effectiveMax(u, s))
                 } else {
                     assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
                 }
             }
-            if (old == 10) for (u in Upgrade.entries) assertEquals(WorkshopLabs.lineLevels(u), s.level(WorkshopLabs.project(u)))
+            if (old == 10) for (u in Upgrade.entries) {
+                // 1.3.59: the old full Firestorm Chance extension (30 deep levels) carries over as 30 of 200 bonus levels.
+                if (u == Upgrade.RAPID_FIRE) assertEquals(WorkshopLabs.migrateLegacyLevel(u, 10), s.level(WorkshopLabs.project(u)))
+                else assertEquals(WorkshopLabs.lineLevels(u), s.level(WorkshopLabs.project(u)))
+            }
         }
         val dmg = WorkshopLabs.project(Upgrade.DAMAGE)
         val s = SaveData().apply {

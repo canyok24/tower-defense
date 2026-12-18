@@ -8,6 +8,13 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.61** (versionCode 65)
+
+- **New Assault upgrade: Firestorm Chance**, directly left of **Firestorm** on the same row. It sets the chance per shot to start a Firestorm burst: **+0.5% per level**, from 0.5% at L1 to **exactly 30% at the base cap L60**. Ember cost `150 x 1.20^L` and in-run Cash cost `70 x 1.22^L`, the same as Firestorm; gate wave 10. It reuses the save key of the old retired burst-chance line, so existing saves keep those levels (now worth +0.5% each).
+- **Firestorm Chance Extension** (Research Bay, Assault group): **200 levels**, **+0.1% per level**, **+20% at L200**. With the base Workshop cap of 30% the combined maximum trigger chance is **exactly 50%**. The research adds chance directly and does not raise the Workshop cap of 60. Old levels of this research line carry over.
+- **Firestorm** now controls only the burst: length `2.0 + 0.1 l` s and speed `x2 + 0.02 l`, and its tile shows length and speed (for example `3.50s x2.30`). Firestorm no longer grants trigger chance, so with Firestorm Chance at L0 no bursts start. Burst speed now comes only from Firestorm; old burst-chance levels no longer add burst speed.
+- The Assault tab now has 14 upgrades.
+
 **1.3.60** (versionCode 64)
 
 - **Game Speed research uses the new duration schedule, and a 15th level unlocks 16x.** Research Bay **Game Speed** now has 15 levels (L1 unlocks 2x ... L15 unlocks 16x; 1x is always free) and takes:
@@ -566,7 +573,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 - **Emberplate** (formerly Plating, flat block) is shaped like The Tower's Defense Absolute: `0.6 × l × (1 + l/40)^1.5 × exp(K × max(0, (l − 5000)/1000)^2)`, K ≈ 0.2415 (1.3.24). Values: L1 0.62 · L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · L6000 ~8.5e6 · L8000 ~1.2e8 · **L10000 = 1e10** (10 billion); the Extension doubles it to 2e10, and Plating Mastery ×2 with the Emberforge ×150 bring a fully researched tower to ~6e12 (6 trillion). At least 10% of every hit still gets through.
 - **Early balance:** Hull Integrity starts at 12 instead of 100, so all enemy damage is scaled by 0.12 (`GameEngine.ENEMY_DAMAGE_SCALE`). Counterfire reflects in the old units and Drain heals in the new ones, so both keep their old strength. A fresh tower still reaches wave 11 in the simulation test.
 
-### ASSAULT (13)
+### ASSAULT (14)
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
 |---|---|---|---|---|---|---|
@@ -577,6 +584,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Super Crit** (retired 1.3.17; hidden from the shop, save levels still apply) | Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk | `(0.4 * l / 95.0).coerceAtMost(0.4)` · secondary `1.5 + 0.05 * l` | 95 | 400 × 1.22^L | 150 × 1.24^L | wave 25 |
 | **Firestrike** | Bonus damage per distance from the tower (L0 = 0, no change) | `0.80 * l / 100.0` (capped by distance 1) | 100 | 80 × 1.18^L | 40 × 1.20^L | wave 5 |
 | **Chain Barrage** | Extra Chain Barrage targets (L0 = 1; existing saved levels still apply) | `1 + l` | 49 (50 targets) | 150 × 1.22^L through L30, then ×1.5 per level | 70 × 1.24^L | wave 8 |
+| **Firestorm Chance** (1.3.61) | Chance per shot to start a Firestorm burst | `0.005 * l` (+0.5% per level; 30% at L60), plus `0.001` per Firestorm Chance Extension research level (200 levels, +20%) = 50% combined | 60 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
 | **Firestorm** | Firestorm burst duration (L0 = 2 s, the old fixed duration) | `2.0 + 0.1 * l` | 35 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
 | **Ricochet** | Ricochet jumps (L0 = 1; existing saved levels still apply) | `1 + l` | 8 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |
 | **Echo Reach** | Ricochet range (L0 = 0.35, the old hardcoded range) | `0.35 + 0.01 * l` | 50 | 180 × 1.20^L | 80 × 1.22^L | wave 12 |

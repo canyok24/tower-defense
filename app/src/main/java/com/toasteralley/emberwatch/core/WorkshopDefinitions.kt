@@ -48,14 +48,15 @@ enum class Upgrade(
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
     RANGE(WorkshopTab.ASSAULT, "Distance", "Targeting distance from the tower (a quarter of the field at L0, covers the field at L90)", 90, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
-    RAPID_FIRE(WorkshopTab.ASSAULT, "Legacy Fire-rate Burst", "Chance per shot to start a 2 s burst of boosted fire rate (cap 25%, x3)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10, retired = true),
+    /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
+    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: +0.5% per level, 30% at the base cap of 60; Firestorm Chance Extension research adds up to +20% (50% combined)", 60, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Legacy Jump Shot", "Chance a hit jumps to nearby enemies (cap 50%, up to 3 jumps)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
     SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25, retired = true),
     REND_ARMOR(WorkshopTab.ASSAULT, "Legacy Armor Shred", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
     CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Chance each shot also hits extra targets, and how many extra targets", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
-    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "Chance per shot to start a fire-rate burst, plus how long the burst lasts and how fast it fires", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a Firestorm burst lasts and how fast it fires; Firestorm Chance sets how often a burst starts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "Chance a hit jumps to another enemy, and how many times it can jump", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "Chance a hit jumps to another enemy, and how far each jump can reach", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     CRIT_SURGE(WorkshopTab.ASSAULT, "Flashpoint", "Super-crit damage multiplier", 80, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
@@ -166,7 +167,7 @@ enum class Upgrade(
         CRIT_FACTOR -> 1.5 + 0.08 * l
         RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
         MULTISHOT -> (0.5 * l / 110.0).coerceAtMost(0.5)
-        RAPID_FIRE -> (0.25 * l / 60.0).coerceAtMost(0.25)
+        RAPID_FIRE -> (FIRESTORM_CHANCE_PER_LEVEL * l.coerceAtLeast(0)).coerceAtMost(FIRESTORM_CHANCE_BASE_MAX)   // 1.3.59: +0.5%/level, 30% at L60
         BOUNCE_SHOT -> (0.5 * l / 60.0).coerceAtMost(0.5)
         SUPER_CRIT -> (0.4 * l / 95.0).coerceAtMost(0.4)
         REND_ARMOR -> (0.2 * l / 60.0).coerceAtMost(0.2)
@@ -222,7 +223,8 @@ enum class Upgrade(
         BURN -> if (l <= 0) 0.0 else 2.0 + 0.05 * l                    // burn duration seconds
         // 1.3.58: own trigger chances, so these work on a fresh save without the retired chance lines.
         CHAIN_BARRAGE -> assaultRamp(l, CHAIN_BARRAGE_TOP, 0.10, 0.80)   // chance a shot hits extra targets
-        FIRESTORM -> assaultRamp(l, FIRESTORM_TOP, 0.05, 0.50)          // chance per shot to start a burst
+        // 1.3.59: Firestorm no longer carries a trigger chance; Firestorm Chance (RAPID_FIRE) does.
+        FIRESTORM -> 0.0
         RICOCHET -> assaultRamp(l, RICOCHET_TOP, 0.10, 0.75)            // chance a hit jumps
         ECHO_REACH -> assaultRamp(l, ECHO_REACH_TOP, 0.05, 0.40)        // chance a hit jumps
         SHRED_ARMOR -> assaultRamp(l, SHRED_ARMOR_TOP, 0.02, 0.20)      // armor shred per hit
@@ -324,14 +326,14 @@ enum class Upgrade(
             CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
             RANGE -> "%.2f".format(primary)
             MULTISHOT -> pct(primary)
-            RAPID_FIRE -> pct(primary) + " x" + "%.2f".format(secondary)
+            RAPID_FIRE -> pct(primary)
             BOUNCE_SHOT -> pct(primary)
             SUPER_CRIT -> pct(primary)
             REND_ARMOR -> "${pct(primary)}/hit"
             FIRESTRIKE -> "+${pct(primary)} at range 1"
             CHAIN_BARRAGE -> "${pct(secondary)} +${primary.toInt()}"
             RICOCHET -> "${pct(secondary)} +${primary.toInt()} jumps"
-            FIRESTORM -> pct(secondary) + " " + "%.2fs x%.2f".format(primary, firestormSpeed(l))
+            FIRESTORM -> "%.2fs x%.2f".format(primary, firestormSpeed(l))
             ECHO_REACH -> pct(secondary) + " " + "%.2f".format(primary)
             PULSE_REACH, CHARGE_BLAST -> "%.2f".format(primary)
             CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(primary)
@@ -359,6 +361,13 @@ enum class Upgrade(
         /** Chain Barrage Ember cost multiplier per level from level 10 on. */
         const val CHAIN_BARRAGE_WALL_GROWTH = 3.0
         const val FIRESTORM_TOP = 85
+        /** 1.3.59 Firestorm Chance: +0.5% per Workshop level, exactly 30% at the base cap L60. */
+        const val FIRESTORM_CHANCE_PER_LEVEL = 0.005
+        const val FIRESTORM_CHANCE_BASE_MAX = 0.30
+        /** Firestorm Chance Extension research: 200 levels, +0.1% each (+20% at L200), 50% combined. */
+        const val FIRESTORM_CHANCE_RESEARCH_LEVELS = 200
+        const val FIRESTORM_CHANCE_RESEARCH_PER_LEVEL = 0.001
+        const val FIRESTORM_CHANCE_COMBINED_MAX = 0.50
         const val RICOCHET_TOP = 58
         const val ECHO_REACH_TOP = 110
         const val SHRED_ARMOR_TOP = 120
@@ -503,7 +512,15 @@ enum class Upgrade(
         /** Level past which Fire Rate costs switch to the near-flat late growth (keeps costs finite forever). */
         const val FIRE_RATE_LATE_COST_FROM = 11_000
         const val FIRE_RATE_LATE_COST_GROWTH = 1.00000001
-        fun ofTab(t: WorkshopTab) = entries.filter { it.tab == t && !it.retired }
+        fun ofTab(t: WorkshopTab): List<Upgrade> {
+            val list = entries.filter { it.tab == t && !it.retired }
+            if (t != WorkshopTab.ASSAULT) return list
+            // 1.3.59: Firestorm Chance sits directly left of Firestorm on the same grid row.
+            val out = list.filter { it != RAPID_FIRE && it != FIRESTORM }.toMutableList()
+            val at = out.indexOf(CHAIN_BARRAGE)
+            out.addAll(at, listOf(RAPID_FIRE, FIRESTORM))
+            return out
+        }
         fun orbCount(l: Int) = ((l + 9) / 10).coerceAtMost(4)
         fun freeUpgradeFor(t: WorkshopTab) = when (t) {
             WorkshopTab.ASSAULT -> FREE_ASSAULT; WorkshopTab.SHIELD -> FREE_SHIELD; WorkshopTab.LEDGER -> FREE_LEDGER

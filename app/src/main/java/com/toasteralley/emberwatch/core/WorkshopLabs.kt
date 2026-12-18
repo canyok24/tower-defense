@@ -30,6 +30,8 @@ object WorkshopLabs {
     fun freeChanceResearchBonus(u: Upgrade, save: SaveData): Double = freeChanceResearchBonus(u, save.level(project(u)))
 
     fun lineLevels(u: Upgrade): Int = when {
+        // 1.3.59: Firestorm Chance Extension is a 200-level direct chance bonus, not a cap extension.
+        u == Upgrade.RAPID_FIRE -> Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 100
         u.maxLevel >= 200 -> 75
@@ -64,7 +66,7 @@ object WorkshopLabs {
     }
 
     fun extraLevels(u: Upgrade, researchLevel: Int): Int =
-        if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE) 0
+        if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE) 0
         else researchLevel.coerceIn(0, lineLevels(u)) * extrasPerLevel(u)
 
     fun extraLevels(u: Upgrade, save: SaveData): Int = extraLevels(u, save.level(project(u)))
@@ -109,7 +111,7 @@ object WorkshopLabs {
             Upgrade.CRIT_CHANCE -> 0.01 * l
             Upgrade.RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
             Upgrade.MULTISHOT -> 0.5 * l / 110.0
-            Upgrade.RAPID_FIRE -> 0.25 * l / 60.0
+            Upgrade.RAPID_FIRE -> (Upgrade.FIRESTORM_CHANCE_PER_LEVEL * l).coerceAtMost(Upgrade.FIRESTORM_CHANCE_BASE_MAX)
             Upgrade.BOUNCE_SHOT -> 0.5 * l / 60.0
             Upgrade.SUPER_CRIT -> 0.4 * l / 95.0
             Upgrade.REND_ARMOR -> 0.2 * l / 60.0

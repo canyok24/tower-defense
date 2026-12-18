@@ -13,6 +13,7 @@ import kotlin.math.pow
  */
 class AssaultFiveDeadStatsFixTest {
 
+    /** 1.3.59: Firestorm no longer carries a trigger chance; Firestorm Chance does (see FirestormChanceTest). */
     private val five = listOf(Upgrade.CHAIN_BARRAGE, Upgrade.FIRESTORM, Upgrade.RICOCHET, Upgrade.ECHO_REACH, Upgrade.SHRED_ARMOR)
 
     private fun researchMax(u: Upgrade): Int {
@@ -31,6 +32,9 @@ class AssaultFiveDeadStatsFixTest {
     @Test fun researchExtendedMaxLevelsAreAsExpected() {
         assertEquals(99, researchMax(Upgrade.CHAIN_BARRAGE))
         assertEquals(85, researchMax(Upgrade.FIRESTORM))
+        // 1.3.59: Firestorm Chance Extension adds chance, not Workshop levels, so the cap stays 60.
+        assertEquals(60, researchMax(Upgrade.RAPID_FIRE))
+        assertEquals(60, Upgrade.RAPID_FIRE.maxLevel)
         assertEquals(58, researchMax(Upgrade.RICOCHET))
         assertEquals(110, researchMax(Upgrade.ECHO_REACH))
         assertEquals(120, researchMax(Upgrade.SHRED_ARMOR))
@@ -47,9 +51,16 @@ class AssaultFiveDeadStatsFixTest {
     @Test fun levelOneOnFreshSaveTurnsEachTriggerOn() {
         for (u in five) {
             val t = TowerStats.resolve(fresh(u, 1))
+            if (u == Upgrade.FIRESTORM) {
+                // Firestorm L1 raises burst duration and speed; the trigger comes from Firestorm Chance.
+                val t0 = TowerStats.resolve(fresh(u, 0))
+                assertTrue("Firestorm L1 duration", t.rapidDuration > t0.rapidDuration)
+                assertTrue("Firestorm L1 speed", t.rapidMult > t0.rapidMult)
+                assertEquals("Firestorm alone grants no trigger chance", 0.0, t.rapidChance, 0.0)
+                continue
+            }
             val on = when (u) {
                 Upgrade.CHAIN_BARRAGE -> t.multishotChance
-                Upgrade.FIRESTORM -> t.rapidChance
                 Upgrade.SHRED_ARMOR -> t.rendPerHit
                 else -> t.bounceChance
             }
@@ -60,7 +71,7 @@ class AssaultFiveDeadStatsFixTest {
     /** Every resolved combat substat of [u], as read by the engine. */
     private fun substats(u: Upgrade, t: TowerStats): List<Double> = when (u) {
         Upgrade.CHAIN_BARRAGE -> listOf(t.multishotChance, t.multishotTargets.toDouble())
-        Upgrade.FIRESTORM -> listOf(t.rapidChance, t.rapidDuration.toDouble(), t.rapidMult)
+        Upgrade.FIRESTORM -> listOf(t.rapidDuration.toDouble(), t.rapidMult)
         Upgrade.RICOCHET -> listOf(t.bounceChance, t.bounces.toDouble())
         Upgrade.ECHO_REACH -> listOf(t.bounceChance, t.bounceRange.toDouble())
         else -> listOf(t.rendPerHit, t.rendMax)
@@ -110,7 +121,8 @@ class AssaultFiveDeadStatsFixTest {
                 assertTrue("\${u.label} tile L$l '$cur' vs '$prev'", cur != prev)
                 prev = cur
             }
-            assertTrue(u.format(1).contains("%"))
+            if (u == Upgrade.FIRESTORM) assertTrue("Firestorm tile shows duration and speed, no chance", !u.format(1).contains("%") && u.format(1).contains("s x"))
+            else assertTrue(u.format(1).contains("%"))
         }
     }
 
@@ -158,9 +170,11 @@ class AssaultFiveDeadStatsFixTest {
     @Test fun firestormStartsBurstsInCombatOnFreshSave() {
         assertTrue(!fight(fresh()).rapidSeen)
         // L1 is a 5% chance per shot at 1 shot/s, so give it a long fight (about 300 shots) to be reliable.
-        assertTrue("Firestorm L1 never burst", fight(fresh(Upgrade.FIRESTORM, 1), seconds = 300.0).rapidSeen)
+        // 1.3.59: bursts trigger from Firestorm Chance levels; Firestorm alone never bursts.
+        assertTrue(!fight(fresh(Upgrade.FIRESTORM, 20), seconds = 300.0).rapidSeen)
+        assertTrue("Firestorm Chance L1 never burst", fight(fresh(Upgrade.RAPID_FIRE, 1), seconds = 300.0).rapidSeen)
         val base = fight(fresh()).shots
-        val fs = fight(fresh(Upgrade.FIRESTORM, 20)).shots
+        val fs = fight(fresh(Upgrade.RAPID_FIRE, 20).apply { workshop[Upgrade.FIRESTORM.saveKey] = 20 }).shots
         assertTrue("shots base=$base firestorm=$fs", fs > base)
     }
 

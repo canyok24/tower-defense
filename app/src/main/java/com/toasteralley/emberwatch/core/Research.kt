@@ -78,8 +78,8 @@ enum class ResearchProject(
         "Raises the Distance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     MULTISHOT_EXT("Legacy Extra Targets Extension",
         "Retired workshop research line.", 10, 8),
-    RAPID_FIRE_EXT("Legacy Fire-rate Burst Extension",
-        "Retired workshop research line.", 10, 10),
+    RAPID_FIRE_EXT("Firestorm Chance Extension",
+        "Adds +0.1% Firestorm trigger chance per level: +20% at level 200, for 50% combined with the 30% base Workshop cap.", 200, 10),
     BOUNCE_SHOT_EXT("Legacy Jump Shot Extension",
         "Retired workshop research line.", 10, 12),
     SUPER_CRIT_EXT("Super Crit Extension",
@@ -211,7 +211,7 @@ enum class ResearchProject(
         ?: EmberforgeLabs.upgradeOf(this)?.let { EmberforgeLabs.lineLevels(it) }
         ?: baseMaxLevel
 
-    val description: String get() = WorkshopLabs.upgradeOf(this)?.let { u ->
+    val description: String get() = if (this == RAPID_FIRE_EXT) baseDescription else WorkshopLabs.upgradeOf(this)?.let { u ->
         "Deep research: each of ${WorkshopLabs.lineLevels(u)} levels adds +${WorkshopLabs.extrasPerLevel(u)} " +
             "${u.label} Workshop levels past the base cap of ${u.maxLevel}."
     } ?: baseDescription

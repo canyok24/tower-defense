@@ -10,7 +10,7 @@ class WorkshopTest {
 
     @Test fun tabsHaveExactlyTheListedUpgrades() {
         assertEquals(listOf("Strike", "Fire Rate", "Distance",
-            "Firestrike", "Chain Barrage", "Firestorm", "Ricochet",
+            "Firestrike", "Firestorm Chance", "Firestorm", "Chain Barrage", "Ricochet",
             "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse", "Last Stand", "Fortification", "Phoenixwall", "Charges",
@@ -19,7 +19,7 @@ class WorkshopTest {
             "D-Wave", "Rekindle", "Rekindle Cap",
             "Stoker's Pay", "Afterglow", "Ashdrop Chance", "Yield Ceiling", "Boss Ashdrop",
             "Smokescreen", "Firebreak"), names(WorkshopTab.LEDGER))
-        assertEquals(13, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
+        assertEquals(14, Upgrade.ofTab(WorkshopTab.ASSAULT).size)
         assertEquals(19, Upgrade.ofTab(WorkshopTab.SHIELD).size)
         assertEquals(16, Upgrade.ofTab(WorkshopTab.LEDGER).size)
         assertEquals("CINDERBANK", WorkshopTab.LEDGER.label)
@@ -73,7 +73,7 @@ class WorkshopTest {
 
         assertEquals(0.5, Upgrade.MULTISHOT.value(110), 1e-9); assertEquals(3.0, Upgrade.MULTISHOT.secondary(110), 0.0)
         assertTrue(Upgrade.MULTISHOT.value(109) < 0.5)
-        assertEquals(0.25, Upgrade.RAPID_FIRE.value(60), 1e-9); assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
+        assertEquals(0.30, Upgrade.RAPID_FIRE.value(60), 1e-9);   // 1.3.59 Firestorm Chance: +0.5%/level assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
         assertEquals(0.5, Upgrade.BOUNCE_SHOT.value(60), 1e-9); assertEquals(3.0, Upgrade.BOUNCE_SHOT.secondary(60), 0.0)
         assertEquals(0.4, Upgrade.SUPER_CRIT.value(95), 1e-9); assertTrue(Upgrade.SUPER_CRIT.value(94) < 0.4)
         assertEquals(0.2, Upgrade.REND_ARMOR.value(60), 1e-9); assertEquals(2.0, Upgrade.REND_ARMOR.secondary(60), 1e-9)
@@ -338,7 +338,9 @@ class WorkshopTest {
         assertTrue(e.health - hp <= e.maxHealth * 0.10 + 1e-6 + e.maxHealth * 0.0)
     }
     @Test fun retiredAssaultUpgradesStayInTheSaveButLeaveTheShop() {
-        val retired = listOf(Upgrade.CRIT_CHANCE, Upgrade.CRIT_FACTOR, Upgrade.MULTISHOT, Upgrade.RAPID_FIRE, Upgrade.REND_ARMOR, Upgrade.BOUNCE_SHOT, Upgrade.SUPER_CRIT)
+        val retired = listOf(Upgrade.CRIT_CHANCE, Upgrade.CRIT_FACTOR, Upgrade.MULTISHOT, Upgrade.REND_ARMOR, Upgrade.BOUNCE_SHOT, Upgrade.SUPER_CRIT)
+        assertFalse("1.3.59: back in the shop as Firestorm Chance", Upgrade.RAPID_FIRE.retired)
+        assertTrue(Upgrade.RAPID_FIRE in Upgrade.ofTab(WorkshopTab.ASSAULT))
         for (u in retired) {
             assertTrue(u.retired)
             assertFalse(Upgrade.ofTab(WorkshopTab.ASSAULT).contains(u))

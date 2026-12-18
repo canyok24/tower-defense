@@ -51,7 +51,7 @@ class WorkshopLabsTest {
             assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
             s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
-            if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE) {
+            if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE) {
                 assertEquals("${u.label} is hard-capped; Extension is ignored", u.maxLevel, cap)
                 s.research.remove(WorkshopLabs.project(u).name)
                 continue
