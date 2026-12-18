@@ -35,9 +35,9 @@ enum class ResearchProject(
     CORE_YIELD("Ember Siphon", "+10% Ember per level", 20, 12),
     /** Retired in v11 (slots are bought with Gems). Kept so old saves parse; v11 turns its levels into slots. */
     BAY_EXPANSION("Bay Expansion", "Retired: research slots are now unlocked with Gems", 2, 20),
-    /** 14 levels: L1 = 2x … L14 = 15x. 1x is always free (L0). Only one level runs at a time. */
+    /** 15 levels: L1 = 2x … L15 = 16x. 1x is always free (L0). Only one level runs at a time. */
     GAME_SPEED("Game Speed",
-        "Each level unlocks the next game-speed button (level 1 = 2x, …, level 14 = 15x). 1x is always free.", 14, 0),
+        "Each level unlocks the next game-speed button (level 1 = 2x, …, level 15 = 16x). 1x is always free.", 15, 0),
     /** Meta lab: +0.02x research speed per level (x2.98 at 99). Does not speed up its own levels. */
     RESEARCH_SPEED("Mind of the Flame",
         "+0.02x research speed per level (x2.98 at max). Does not speed up its own levels.", 99, 0),
@@ -380,10 +380,9 @@ enum class ResearchProject(
 
 /**
  * Game-speed button: 1x is always free (research level 0). A single Research Bay
- * project, [ResearchProject.GAME_SPEED], has 14 levels: level k unlocks speed (k+1)x
- * (L1 = 2x … L14 = 15x). Durations for the original seven (2, 3, 5, 7, 10, 13, 15)
- * are exact; in-between entries were raised just enough to keep the chain
- * non-decreasing (4x 2→5d, 6x 5→8d, 8x 8→10.5d, 9x 10→11d).
+ * project, [ResearchProject.GAME_SPEED], has 15 levels: level k unlocks speed (k+1)x
+ * (L1 = 2x … L15 = 16x; level 15 = 16x added in 1.3.60). Durations follow the owner's schedule:
+ * 1 min, 5 min, 30 min, 1 h, 10 h, 30 h, 90 h, then x1.1 per level (see [GameSpeeds.durationMs]).
  *
  * Pre-v8 saves had one project per speed (`GAME_SPEED_2X` … `GAME_SPEED_15X`);
  * [SaveMigrations] folds those into this single level.
@@ -428,9 +427,9 @@ object BossFrequency {
 
 object GameSpeeds {
     const val DAY_MS = 24L * 60 * 60 * 1000
-    const val MAX_LEVEL = 14
-    /** Every speed the button can cycle, in ascending order. */
-    val SPEEDS = IntArray(15) { it + 1 }
+    const val MAX_LEVEL = 15
+    /** Every speed the button can cycle, in ascending order (1x..16x). */
+    val SPEEDS = IntArray(16) { it + 1 }
     val PROJECT: ResearchProject get() = ResearchProject.GAME_SPEED
     /** Old v7 per-speed research keys, used only by the v8 migration. */
     val OLD_KEYS = (2..15).map { "GAME_SPEED_${it}X" }
@@ -439,14 +438,29 @@ object GameSpeeds {
         return name.removePrefix("GAME_SPEED_").removeSuffix("X").toIntOrNull()?.takeIf { it in 2..15 }
     }
 
-    /** Wall-clock duration in days to unlock [speed] (10.5 for 8x). */
-    fun durationDays(speed: Int): Double = when (speed) {
-        2 -> 1.0; 3 -> 3.0; 4 -> 5.0; 5 -> 7.0; 6 -> 8.0; 7 -> 9.0
-        8 -> 10.5; 9 -> 11.0; 10 -> 12.0; 11 -> 14.0; 12 -> 16.0
-        13 -> 20.0; 14 -> 30.0; 15 -> 50.0
-        else -> 0.0
+    /**
+     * 1.3.59 duration curve for the research level that unlocks [speed] (research level = speed - 1):
+     * L1 (2x) 1 min, L2 (3x) 5 min, L3 (4x) 30 min, L4 (5x) 1 h, L5 (6x) 10 h, L6 (7x) 30 h,
+     * L7 (8x) 90 h; L8 (9x) onward is the previous level x1.1 (L8 99 h ... L14 175.38 h, L15 192.92 h).
+     */
+    private val MINUTE_MS = 60_000L
+    private val HOUR_MS = 60 * MINUTE_MS
+    fun durationMs(speed: Int): Long {
+        val level = speed - 1   // research level that unlocks this speed
+        return when {
+            level == 1 -> 1 * MINUTE_MS
+            level == 2 -> 5 * MINUTE_MS
+            level == 3 -> 30 * MINUTE_MS
+            level == 4 -> 1 * HOUR_MS
+            level == 5 -> 10 * HOUR_MS
+            level == 6 -> 30 * HOUR_MS
+            level == 7 -> 90 * HOUR_MS
+            level in 8..MAX_LEVEL -> Math.round(90.0 * 1.1.pow(level - 7) * HOUR_MS)
+            else -> 0L
+        }
     }
-    fun durationMs(speed: Int): Long = (durationDays(speed) * DAY_MS).toLong()
+    /** Wall-clock duration in days to unlock [speed] (derived from [durationMs]). */
+    fun durationDays(speed: Int): Double = durationMs(speed).toDouble() / DAY_MS
 
     /** Ember cost of unlocking [speed]. Escalates along the chain; 5x matches Instant Ember (3M). */
     fun emberCost(speed: Int): Double = when (speed) {
@@ -454,6 +468,7 @@ object GameSpeeds {
         6 -> 6_000_000.0; 7 -> 12_000_000.0; 8 -> 25_000_000.0; 9 -> 50_000_000.0
         10 -> 100_000_000.0; 11 -> 200_000_000.0; 12 -> 400_000_000.0
         13 -> 800_000_000.0; 14 -> 1_500_000_000.0; 15 -> 3_000_000_000.0
+        16 -> 6_000_000_000.0   // 1.3.60: continues the x2 step
         else -> 0.0
     }
     /** Pre-v10 second-currency (Cores) cost, used only when refunding gapped v7 game-speed timers. */
@@ -464,11 +479,6 @@ object GameSpeeds {
         else -> 0
     }
 
-    fun formatDays(days: Double): String = when {
-        days == 1.0 -> "1 day"
-        days == days.toLong().toDouble() -> "${days.toLong()} days"
-        else -> "$days days"
-    }
     fun formatEmber(v: Double): String {
         val n = v.toLong()
         val s = n.toString()
@@ -480,15 +490,15 @@ object GameSpeeds {
         val current = 1 + lvl
         if (lvl >= MAX_LEVEL) return "Game Speed — up to ${current}x (complete). 1x is always free."
         val next = current + 1
-        return "Game Speed — up to ${current}x; next: ${next}x, ${formatDays(durationDays(next))}"
+        return "Game Speed — up to ${current}x; next: ${next}x, ${NumberFormat.duration(durationMs(next))}"
     }
 
     fun level(save: SaveData) = save.level(PROJECT).coerceIn(0, MAX_LEVEL)
-    /** Highest researched speed (1 at L0, 15 at L14). */
+    /** Highest researched speed (1 at L0, 16 at L15). */
     fun maxUnlockedSpeed(save: SaveData) = 1 + level(save)
     fun isUnlocked(save: SaveData, speed: Int) = speed in 1..maxUnlockedSpeed(save)
     fun unlocked(save: SaveData): List<Int> = (1..maxUnlockedSpeed(save)).toList()
-    /** Debug / tests: set Game Speed to level 14 and drop a running timer. */
+    /** Debug / tests: set Game Speed to level 15 and drop a running timer. */
     fun unlockAll(save: SaveData) {
         save.research[PROJECT.saveKey] = MAX_LEVEL
         save.activeResearch.removeAll { it.project == PROJECT }
@@ -500,7 +510,7 @@ object GameSpeeds {
         save.speedIndex = 0
     }
     fun allUnlocked(save: SaveData) = level(save) >= MAX_LEVEL
-    /** How many speeds above 1x are researched (0..14). */
+    /** How many speeds above 1x are researched (0..15). */
     fun unlockedCount(save: SaveData) = level(save)
 
     /** Index into [SPEEDS] of a researched speed; 0 (1x) if [index] is missing or locked. */

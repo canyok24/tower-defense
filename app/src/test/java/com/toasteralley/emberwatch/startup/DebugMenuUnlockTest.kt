@@ -51,19 +51,19 @@ class DebugMenuUnlockTest {
         return v!!
     }
     private fun assertAllSpeeds(save: com.toasteralley.emberwatch.core.SaveData, where: String) {
-        assertTrue("$where: expected all 14 speed projects", GameSpeeds.allUnlocked(save))
-        assertEquals(14, GameSpeeds.unlockedCount(save))
-        assertEquals((1..15).toList(), GameSpeeds.unlocked(save))
+        assertTrue("$where: expected all 15 speed levels", GameSpeeds.allUnlocked(save))
+        assertEquals(15, GameSpeeds.unlockedCount(save))
+        assertEquals((1..16).toList(), GameSpeeds.unlocked(save))
     }
-    private fun assertCycle1to15(engine: GameEngine, where: String) {
+    private fun assertCycle1to16(engine: GameEngine, where: String) {
         val seen = ArrayList<Int>()
         seen += engine.speed
-        repeat(15) { engine.cycleSpeed(); seen += engine.speed }
-        assertEquals("$where: cycle", (1..15).toList() + 1, seen)
+        repeat(16) { engine.cycleSpeed(); seen += engine.speed }
+        assertEquals("$where: cycle", (1..16).toList() + 1, seen)
     }
     private fun reloadFromDisk() = SaveStore(ctx).load()
 
-    @Test(timeout = 60_000) fun unlockAllGameSpeedsRowUnlocksAll14AndPersists() {
+    @Test(timeout = 60_000) fun unlockAllGameSpeedsRowUnlocksAll15AndPersists() {
         // a fresh install has no speeds
         assertEquals(0, GameSpeeds.unlockedCount(app.save))
         val menu = launchMenu()
@@ -75,10 +75,10 @@ class DebugMenuUnlockTest {
         assertAllSpeeds(reloadFromDisk(), "after SaveStore reload")
         // a NEW run must read the CURRENT save (not a snapshot from app start)
         val e = GameEngine(app.save, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
-        assertCycle1to15(e, "engine on live save")
+        assertCycle1to16(e, "engine on live save")
         val game = Robolectric.buildActivity(GameActivity::class.java).setup().get()
         val engine = ReflectionHelpers.getField<GameEngine>(game, "engine")
-        assertCycle1to15(engine, "GameActivity engine after unlock")
+        assertCycle1to16(engine, "GameActivity engine after unlock")
     }
 
     @Test(timeout = 60_000) fun maxAllResearchUnlocksAllSpeedsAndPersists() {
@@ -91,7 +91,7 @@ class DebugMenuUnlockTest {
         assertAllSpeeds(reloadFromDisk(), "after SaveStore reload")
         for (p in ResearchProject.entries) assertEquals(p.name, p.maxLevel, app.save.level(p))
         val game = Robolectric.buildActivity(GameActivity::class.java).setup().get()
-        assertCycle1to15(ReflectionHelpers.getField(game, "engine"), "GameActivity after Max all research")
+        assertCycle1to16(ReflectionHelpers.getField(game, "engine"), "GameActivity after Max all research")
     }
 
     private fun View.button(): Button {

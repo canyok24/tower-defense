@@ -31,7 +31,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4, total)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1, total)   // +1: Game Speed L15 (16x)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
         assertEquals(2_310, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
@@ -40,9 +40,9 @@ class ResearchBayOverhaulTest {
 
     @Test fun gameSpeedFoldedInUnchanged() {
         val p = ResearchProject.GAME_SPEED
-        assertEquals(14, p.maxLevel)
+        assertEquals(15, p.maxLevel)   // 1.3.60: L15 unlocks 16x
         assertEquals(ResearchTab.CORE, p.tab)
-        for (l in 0 until 14) {
+        for (l in 0 until 15) {
             assertEquals(GameSpeeds.emberCost(l + 2), p.emberCost(l), 0.0)
             assertEquals(GameSpeeds.durationMs(l + 2), p.durationMs(l))
         }

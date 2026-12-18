@@ -8,6 +8,30 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.60** (versionCode 64)
+
+- **Game Speed research uses the new duration schedule, and a 15th level unlocks 16x.** Research Bay **Game Speed** now has 15 levels (L1 unlocks 2x ... L15 unlocks 16x; 1x is always free) and takes:
+
+  | Level | Unlocks | Research time |
+  |---:|---:|---|
+  | 1 | 2x | 1 min |
+  | 2 | 3x | 5 min |
+  | 3 | 4x | 30 min |
+  | 4 | 5x | 1 h |
+  | 5 | 6x | 10 h |
+  | 6 | 7x | 30 h |
+  | 7 | 8x | 90 h (3d 18h) |
+  | 8 | 9x | 99 h (4d 3h) |
+  | 9 | 10x | 108.9 h (4d 12h 54m) |
+  | 10 | 11x | 119.79 h (4d 23h 47m) |
+  | 11 | 12x | 131.769 h (5d 11h 46m) |
+  | 12 | 13x | 144.9459 h (6d 0h 57m) |
+  | 13 | 14x | 159.44049 h (6d 15h 26m) |
+  | 14 | 15x | 175.384539 h (7d 7h 23m) |
+  | 15 | 16x | 192.922993 h (8d 0h 55m) |
+
+  Level 6 is 3x level 5, level 7 is 3x level 6, and from level 8 each level is the previous level x1.1 (rounded to the millisecond). The Game Speed row now shows the next level's time in minutes / hours / days instead of days only. Ember costs for levels 1-14 are unchanged; the new level 15 (16x) costs 6,000,000,000 Ember, continuing the x2 step from 3,000,000,000. The `GAME_SPEED` save key is unchanged, so existing saves keep their Game Speed level.
+
 **1.3.59** (versionCode 63)
 
 - **Debug Reset All is now a true full wipe.** The Management Override **Reset All** returns the save to a brand-new account: Ember, Gems and Mithril to 0, every Workshop row, Ultimate, Emberforge, Research Bay and Mastery level, paid research slots, Gem Perks, stages (selected stage and legacy unlock back to 1), best waves, claimed milestones, stats history, bulk-buy tiers, settings and debug flags. Stored pack entitlements (debug grants and the cached Play list) are cleared too, so the Ember Bonus drops back to a brand-new account's **x1.60** (Stage 1 has a built-in x1.6 reward multiplier; every other source is x1.00). A run playing in the background is stopped without banking. Stored packs actually bought on Google Play come back on the next Play restore.

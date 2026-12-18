@@ -4,57 +4,117 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.toasteralley.emberwatch.data.SaveStore
 
 class GameSpeedTest {
     private class FakeClock(var t: Long = 1_000L) : Clock { override fun now() = t }
 
-    @Test fun oneProjectFourteenLevelsMapsToSpeeds() {
+    @Test fun oneProjectFifteenLevelsMapsToSpeeds() {
         val p = ResearchProject.GAME_SPEED
         assertEquals("Game Speed", p.label)
-        assertEquals(14, p.maxLevel)
+        assertEquals(15, p.maxLevel)
+        assertEquals(15, GameSpeeds.MAX_LEVEL)
+        assertEquals(16, GameSpeeds.SPEEDS.size)
         assertEquals(0, p.gateWave)
         assertEquals(1, ResearchProject.entries.count { it == p || it.name.startsWith("GAME_SPEED") })
         assertTrue(GameSpeeds.isUnlocked(SaveData(), 1))
         assertEquals(listOf(1), GameSpeeds.unlocked(SaveData()))
-        for (k in 0..14) {
+        for (k in 0..15) {
             val s = SaveData().apply { research[p.saveKey] = k }
             assertEquals(1 + k, GameSpeeds.maxUnlockedSpeed(s))
             assertEquals((1..(1 + k)).toList(), GameSpeeds.unlocked(s))
             for (n in 1..(1 + k)) assertTrue(GameSpeeds.isUnlocked(s, n))
-            if (k < 14) assertFalse(GameSpeeds.isUnlocked(s, k + 2))
+            if (k < 15) assertFalse(GameSpeeds.isUnlocked(s, k + 2))
         }
-        assertEquals("Game Speed — up to 5x; next: 6x, 8 days",
+        assertFalse(GameSpeeds.isUnlocked(SaveData().apply { research[p.saveKey] = 15 }, 17))
+        assertEquals("Game Speed — up to 5x; next: 6x, 10h 0m",
             GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 4 }))
-        assertTrue(GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 14 }).contains("up to 15x"))
+        assertTrue(GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 15 }).contains("up to 16x"))
     }
 
-    @Test fun perLevelDurationsExactAndNonDecreasing() {
-        val days = mapOf(
-            2 to 1.0, 3 to 3.0, 4 to 5.0, 5 to 7.0, 6 to 8.0, 7 to 9.0,
-            8 to 10.5, 9 to 11.0, 10 to 12.0, 11 to 14.0, 12 to 16.0,
-            13 to 20.0, 14 to 30.0, 15 to 50.0,
+    /** 1.3.59: exact Game Speed research durations, research level 1..15 (unlocks 2x..16x). */
+    @Test fun ownerDurationCurveExactForEveryLevel() {
+        val min = 60_000L; val hour = 3_600_000L
+        val expected = linkedMapOf(
+            1 to 1 * min, 2 to 5 * min, 3 to 30 * min, 4 to 1 * hour,
+            5 to 10 * hour, 6 to 30 * hour, 7 to 90 * hour,
+            8 to 356_400_000L,    // 99.0 h
+            9 to 392_040_000L,    // 108.9 h
+            10 to 431_244_000L,   // 119.79 h
+            11 to 474_368_400L,   // 131.769 h
+            12 to 521_805_240L,   // 144.9459 h
+            13 to 573_985_764L,   // 159.44049 h
+            14 to 631_384_340L,   // 175.384539 h
+            15 to 694_522_774L,   // 192.9229929 h
         )
-        for ((n, d) in mapOf(2 to 1.0, 3 to 3.0, 5 to 7.0, 7 to 9.0, 10 to 12.0, 13 to 20.0, 15 to 50.0)) {
-            assertEquals("original ${n}x", d, days[n]!!, 0.0)
-        }
-        var prev = -1.0
         val p = ResearchProject.GAME_SPEED
-        for (n in 2..15) {
-            val d = days[n]!!
-            val level = n - 2   // researching this level unlocks speed n
-            assertEquals(d, GameSpeeds.durationDays(n), 0.0)
-            assertEquals(p.durationMs(level), GameSpeeds.durationMs(n))
-            assertEquals("${n}x ms", (d * GameSpeeds.DAY_MS).toLong(), p.durationMs(level))
-            assertTrue("${n}x $d after $prev", d >= prev)
-            prev = d
+        assertEquals(15, expected.size)
+        var prev = 0L
+        for ((level, ms) in expected) {
+            val speed = level + 1
+            assertEquals("L$level (${speed}x) GameSpeeds", ms, GameSpeeds.durationMs(speed))
+            assertEquals("L$level (${speed}x) project", ms, p.durationMs(level - 1))
+            assertEquals("L$level days", ms.toDouble() / GameSpeeds.DAY_MS, GameSpeeds.durationDays(speed), 1e-12)
+            assertTrue("L$level $ms after $prev", ms > prev)
+            prev = ms
         }
-        assertEquals((21 * GameSpeeds.DAY_MS) / 2, p.durationMs(6))   // 8x is level index 6
+        // Fixed ratios from the schedule.
+        assertEquals(3 * 10 * hour, p.durationMs(5))          // L6 = 3x L5
+        assertEquals(3 * 30 * hour, p.durationMs(6))          // L7 = 3x L6
+        for (level in 8..15) {
+            val ratio = p.durationMs(level - 1).toDouble() / p.durationMs(level - 2)
+            assertEquals("L$level / L${level - 1}", 1.1, ratio, 1e-6)
+        }
+        // No generic cap clips the long levels (largest is well under 14 days).
+        assertTrue(p.durationMs(14) < 14 * GameSpeeds.DAY_MS)
+        // Level 15 (16x) is 192.92 h = 8d 0h 55m, NOT rounded down to 192 h.
+        assertEquals(694_522_774L, p.durationMs(14))
+        assertTrue(p.durationMs(14) > 192 * hour)
+        // Outside the chain there is nothing to research.
+        assertEquals(0L, GameSpeeds.durationMs(1))
+        assertEquals(0L, GameSpeeds.durationMs(17))
+    }
+
+    @Test fun rowDescriptionShowsMinutesAndHours() {
+        val p = ResearchProject.GAME_SPEED
+        assertEquals("Game Speed — up to 1x; next: 2x, 1m 0s", GameSpeeds.rowDescription(SaveData()))
+        assertEquals("Game Speed — up to 5x; next: 6x, 10h 0m",
+            GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 4 }))
+        assertEquals("Game Speed — up to 8x; next: 9x, 4d 3h",
+            GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 7 }))
+        assertEquals("Game Speed — up to 14x; next: 15x, 7d 7h",
+            GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 13 }))
+        assertEquals("Game Speed — up to 15x; next: 16x, 8d",
+            GameSpeeds.rowDescription(SaveData().apply { research[p.saveKey] = 14 }))
+    }
+
+    @Test fun debugUnlockAllAndLockAll() {
+        val p = ResearchProject.GAME_SPEED
+        val s = SaveData()
+        GameSpeeds.unlockAll(s)
+        assertEquals(15, s.level(p))
+        assertTrue(GameSpeeds.allUnlocked(s))
+        assertEquals((1..16).toList(), GameSpeeds.unlocked(s))
+        s.speedIndex = 15
+        GameSpeeds.lockAll(s)
+        assertEquals(0, s.level(p))
+        assertFalse(GameSpeeds.allUnlocked(s))
+        assertEquals(listOf(1), GameSpeeds.unlocked(s))
+        assertEquals(0, s.speedIndex)
+        assertTrue(s.activeResearch.none { it.project == p })
+    }
+
+    @Test fun existingSaveKeepsGameSpeedLevel() {
+        val s = SaveStore.fromJson(SaveStore.toJson(SaveData().apply { research["GAME_SPEED"] = 6 }))
+        assertEquals(6, s.level(ResearchProject.GAME_SPEED))
+        assertEquals(7, GameSpeeds.maxUnlockedSpeed(s))
+        assertEquals(90 * 3_600_000L, ResearchProject.GAME_SPEED.durationMs(6))   // next level L7 = 8x
     }
 
     @Test fun costsEscalateAlongTheChain() {
         val p = ResearchProject.GAME_SPEED
         var prev = -1.0
-        for (lvl in 0 until 14) {
+        for (lvl in 0 until 15) {
             val c = p.emberCost(lvl)
             assertTrue("L$lvl ember $c after $prev", c > prev)
             assertEquals(GameSpeeds.emberCost(lvl + 2), c, 0.0)
@@ -63,6 +123,7 @@ class GameSpeedTest {
         assertEquals(3_000_000.0, p.emberCost(3), 0.0)   // researching L3→L4 unlocks 5x
         assertEquals(250_000.0, p.emberCost(0), 0.0)
         assertEquals(3_000_000_000.0, p.emberCost(13), 0.0)
+        assertEquals(6_000_000_000.0, p.emberCost(14), 0.0)   // L15 unlocks 16x
     }
 
     @Test fun onlyOneLevelAtATimeAndNextAfterComplete() {
@@ -179,18 +240,47 @@ class GameSpeedTest {
 }
 
 class GameSpeedCycleTest {
-    @Test fun allFourteenResearchedCycleIsExactly1To15AndWraps() {
+    @Test fun allFifteenResearchedCycleIsExactly1To16AndWraps() {
         val s = SaveData().apply { GameSpeeds.unlockAll(this) }
-        assertEquals((1..15).toList(), GameSpeeds.unlocked(s))
+        assertEquals((1..16).toList(), GameSpeeds.unlocked(s))
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
         val seen = ArrayList<Int>()
         seen += e.speed
-        repeat(15) { e.cycleSpeed(); seen += e.speed }
-        assertEquals((1..15).toList() + 1, seen)
+        repeat(16) { e.cycleSpeed(); seen += e.speed }
+        assertEquals((1..16).toList() + 1, seen)
+    }
+
+    @Test fun sixteenXRunsCorrectStepsPerFrame() {
+        val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
+        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        assertEquals(16, e.speed)
+        val t0 = e.time
+        e.advance(GameEngine.STEP)
+        assertEquals(16 * GameEngine.STEP, e.time - t0, 1e-5f)
+        val t1 = e.time
+        e.advance(0.1f)
+        assertEquals(96 * GameEngine.STEP, e.time - t1, 1e-4f)
+    }
+
+    @Test fun levelFourteenSaveGainsTheNewSixteenthSpeedAsNextLevel() {
+        // Old maxed saves (L14 = up to 15x) stay at L14 and can now research L15 = 16x.
+        val s = SaveStore.fromJson(SaveStore.toJson(SaveData().apply { research["GAME_SPEED"] = 14; ember = 1e12 }))
+        val p = ResearchProject.GAME_SPEED
+        assertEquals(14, s.level(p))
+        assertEquals(15, GameSpeeds.maxUnlockedSpeed(s))
+        assertFalse(GameSpeeds.allUnlocked(s))
+        assertFalse(GameSpeeds.isUnlocked(s, 16))
+        val bay = ResearchBay(s)
+        assertEquals(ResearchBay.StartResult.Ok, bay.start(p))
+        assertEquals(694_522_774L, s.activeResearch.single { it.project == p }.let { it.endMs - it.startMs })
+        bay.completeAllNow()
+        assertEquals(15, s.level(p))
+        assertTrue(GameSpeeds.isUnlocked(s, 16))
+        assertTrue(bay.check(p) is ResearchBay.StartResult.Blocked)
     }
 
     @Test fun everyLevelCyclesExactlyOneThroughKPlusOne() {
-        for (k in 0..14) {
+        for (k in 0..15) {
             val s = SaveData().apply { research[ResearchProject.GAME_SPEED.saveKey] = k }
             var idx = 0; val seen = ArrayList<Int>()
             val top = k + 1
