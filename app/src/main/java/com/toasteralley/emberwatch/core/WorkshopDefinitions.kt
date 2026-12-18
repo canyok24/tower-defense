@@ -330,7 +330,7 @@ enum class Upgrade(
             BOUNCE_SHOT -> pct(primary)
             SUPER_CRIT -> pct(primary)
             REND_ARMOR -> "${pct(primary)}/hit"
-            FIRESTRIKE -> "+${pct(primary)} at range 1"
+            FIRESTRIKE -> "x%.2f".format(1.0 + primary)   // 1.3.64: multiplier, x1.00 at L0, x1.80 at L100
             CHAIN_BARRAGE -> "${pct(secondary)} +${primary.toInt()}"
             RICOCHET -> "${pct(secondary)} +${primary.toInt()} jumps"
             FIRESTORM -> "%.2fs x%.2f".format(primary, firestormSpeed(l))

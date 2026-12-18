@@ -8,6 +8,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**1.3.64** (versionCode 68)
+
+- **Firestrike tile shows a multiplier.** The Assault **Firestrike** tile now reads `x1.00` at L0, `x1.01` at L1 and `x1.80` at L100 instead of `+X.X% at range 1`; the Firestrike bonus formula and combat math, and Distance, are unchanged. Built on 1.3.63.
+
 **1.3.63** (versionCode 67)
 
 - **Game Speed is capped at 15x, and level 1 now unlocks 1.5x.** Research Bay **Game Speed** still has exactly 15 levels (`Lv 0 / 15` ... `Lv 15 / 15`), but the speeds are now: L0 1x (always free), L1 **1.5x**, L2 2x, L3 3x, ... L14 14x, L15 **15x**. The old 16x top speed is gone. The in-run speed button cycles 1x, 1.5x, 2x, ... up to the researched top speed and wraps back to 1x; the button shows `1.5x` and whole speeds without `.0`.
