@@ -47,11 +47,11 @@ data class UwStat(
  * Damage multipliers are x tower damage (Enhancement already multiplies tower damage, so it multiplies UW damage too).
  */
 enum class Ultimate(val label: String, val description: String, val stats: List<UwStat>, val plusLabel: String, val plusDescription: String) {
-    GOLDEN_TOWER("Gilded Flame", "Temporary Ember and cash multiplier",
-        listOf(UwStat("Multiplier", 30, 2.0, 15.0, unit = "x", costBase = 10.0),
+    GOLDEN_TOWER("Ember Boost", "Temporary Ember and cash multiplier",
+        listOf(UwStat("Ember Multiplier", 30, 2.0, 15.0, unit = "x", costBase = 10.0),
             UwStat("Duration", 35, 10.0, 45.0, unit = "s", costBase = 8.0),
             UwStat("Cooldown", 20, 300.0, 100.0, unit = "s", costBase = 12.0, costGrowth = 1.2)),
-        "Gilded Flame+", "Every kill during the effect also pays +100% of its base Ember"),
+        "Ember Boost+", "Every kill during the effect also pays +100% of its base Ember"),
     BLACK_HOLE("Ember Vortex", "Pulls enemies into a point and crushes them (x5 tower damage per second)",
         listOf(UwStat("Size", 23, 0.12, 0.35, unit = "r", costBase = 10.0),
             UwStat("Duration", 14, 6.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),

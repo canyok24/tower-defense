@@ -1032,7 +1032,7 @@ class GameEngine(
         val src = if (m.isBoss) EmberSource.BOSSES else EmberSource.KILLS
         var lootEmber = earnEmber(m.bounty, src)
         val lootCash = earnCash(m.cash)
-        // Gilded Flame+: every kill during the effect pays +100% of its base Ember
+        // Ember Boost+: every kill during the effect pays +100% of its base Ember
         if (goldenTimer > 0f && ultimates.plus(Ultimate.GOLDEN_TOWER)) lootEmber += earnEmber(m.bounty, src)
         if (stats.chargeDropChance > 0 && rng.nextDouble() < stats.chargeDropChance && mines.size < MAX_MINES) {
             mines += Mine(m.x, m.y)

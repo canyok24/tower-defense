@@ -99,7 +99,7 @@ enum class DamageKind(val label: String) {
     SATELLITE("Satellites"),
     PULSE("Pulse"),
     CHARGE("Charges"),
-    GOLDEN_TOWER("Gilded Flame"),
+    GOLDEN_TOWER("Ember Boost"),
     BLACK_HOLE("Ember Vortex"),
     DEATH_WAVE("Inferno Ring"),
     LIGHTHOUSE("Watchfire"),

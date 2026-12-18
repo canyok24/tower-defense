@@ -392,7 +392,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawTower(c)
         drawStream(c)
         drawBossBar(c)
-        if (e.goldenTimer > 0f) {   // Gilded Flame: gold ring around the tower
+        if (e.goldenTimer > 0f) {   // Ember Boost: gold ring around the tower
             stroke.color = Palette.GOLD; stroke.alpha = 220; stroke.strokeWidth = 3f * density
             c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * 1.5f, stroke)
             stroke.strokeWidth = 2f * density; stroke.alpha = 255
@@ -660,7 +660,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     private fun uwShort(u: Ultimate) = when (u) {
-        Ultimate.GOLDEN_TOWER -> "Flame"; Ultimate.BLACK_HOLE -> "Vortex"; Ultimate.DEATH_WAVE -> "Ring"
+        Ultimate.GOLDEN_TOWER -> "Boost"; Ultimate.BLACK_HOLE -> "Vortex"; Ultimate.DEATH_WAVE -> "Ring"
         Ultimate.LIGHTHOUSE -> "Watch"; Ultimate.CHRONO_FIELD -> "Ash"; Ultimate.CHAIN_LIGHTNING -> "Fchain"
         Ultimate.SMART_MISSILES -> "Seek"; Ultimate.INNER_LAND_MINES -> "Traps"; Ultimate.POISON_SWAMP -> "Pool"
     }
