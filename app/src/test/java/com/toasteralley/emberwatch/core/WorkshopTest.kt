@@ -66,8 +66,8 @@ class WorkshopTest {
         assertEquals(20.0 * Math.pow(500 / 125.0, Math.log(12.5) / Math.log(8.0)), Upgrade.ATTACK_SPEED.value(500), 1e-9)   // Blaze (default) power tail
         assertEquals(0.90, Upgrade.CRIT_CHANCE.value(90), 1e-9); assertEquals(0.89, Upgrade.CRIT_CHANCE.value(89), 1e-9)
         assertEquals(1.5 + 0.08 * 175, Upgrade.CRIT_FACTOR.value(175), 1e-9)
-        assertEquals(GameEngine.RANGE_BASE_FRAC * GameEngine.DEFAULT_WORLD_H, Upgrade.RANGE.value(0), 1e-12)
-        assertEquals(GameEngine.RANGE_MAX_FRAC * GameEngine.DEFAULT_WORLD_H, Upgrade.RANGE.value(90), 1e-12)
+        assertEquals(GameEngine.RANGE_BASE_FRAC * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), Upgrade.RANGE.value(0), 1e-12)
+        assertEquals(GameEngine.RANGE_MAX_FRAC * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), Upgrade.RANGE.value(90), 1e-12)
         assertTrue(Upgrade.RANGE.value(89) < Upgrade.RANGE.value(90))
         assertTrue(Upgrade.RANGE.value(45) > Upgrade.RANGE.value(0))
 

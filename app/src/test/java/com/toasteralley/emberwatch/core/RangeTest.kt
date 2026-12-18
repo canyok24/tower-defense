@@ -12,16 +12,16 @@ class RangeTest {
         return GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 9, godMode = false).also { it.worldH = worldH }
     }
 
-    @Test fun baseRangeIsAQuarterOfTheFieldHeight() {
+    @Test fun baseRangeIsAQuarterOfTheTowerToTopEdgeDistance() {
         val e = engine()
-        val expected = 0.25 * e.worldH
+        val expected = 0.25 * e.towerY   // 25% on the scale tower centre = 0%, top edge = 100%
         assertEquals(expected, e.attackRange, 1e-12)
         assertEquals(expected, Upgrade.RANGE.value(0), 1e-12)
         assertEquals(expected, TowerStats.resolve(SaveData()).range, 1e-12)
         val short = engine(worldH = 1.2f)
-        assertEquals(0.25 * short.worldH, short.attackRange, 1e-9)
+        assertEquals(0.25 * short.towerY, short.attackRange, 1e-9)
         val tall = engine(worldH = 3f)
-        assertEquals(0.25 * tall.worldH, tall.attackRange, 1e-9)
+        assertEquals(0.25 * tall.towerY, tall.attackRange, 1e-9)
     }
 
     @Test fun rangeGrowsWithWorkshopInRunAndOverdrive() {

@@ -131,9 +131,9 @@ class GameEngine(
         const val WALL_OFFSET = 0.14f
         /** Default field height (width = 1). Range and menus use this until the view sets the aspect. */
         const val DEFAULT_WORLD_H = 2.1f
-        /** L0 attack range is this fraction of field height (halfway from a centered tower to the top edge). */
+        /** L0 attack range is this fraction of the tower-to-top-edge distance (towerY = worldH - TOWER_Y_OFFSET). */
         const val RANGE_BASE_FRAC = 0.25
-        /** Workshop Range L90 covers the full field height, reaching the top spawn edge. */
+        /** Workshop Range L90 reaches the top edge of the field (100% of towerY). */
         const val RANGE_MAX_FRAC = 1.0
         /** Mobs spawn this far above the top edge of the field and charge straight at the tower. */
         const val SPAWN_MARGIN = 0.06f
@@ -141,9 +141,9 @@ class GameEngine(
         const val SPAWN_X_MARGIN = 0.12f
         /** Every top-edge spawn point is at least this far from the tower (nothing appears on top of it). */
         const val MIN_SPAWN_DIST = 0.45f
-        /** Range as a fraction of field height: a quarter at L0, full height at workshop L90. */
+        /** Range as a fraction of towerY (tower centre = 0%, top edge = 100%): a quarter at L0, the top edge at workshop L90. */
         fun rangeFrac(l: Int): Double = RANGE_BASE_FRAC + (RANGE_MAX_FRAC - RANGE_BASE_FRAC) * (l / 90.0)
-        fun rangeRadius(l: Int, worldH: Float): Double = rangeFrac(l) * worldH
+        fun rangeRadius(l: Int, worldH: Float): Double = rangeFrac(l) * (worldH - TOWER_Y_OFFSET)
         /** Farthest reach needed to cover the top spawn edge and upper side corners. */
         fun fieldCoverRange(worldH: Float): Double {
             val towerY = worldH - TOWER_Y_OFFSET
@@ -151,15 +151,14 @@ class GameEngine(
                 .coerceAtLeast(RANGE_MAX_FRAC * worldH)
         }
         /**
-         * Ranged mobs stop at this fraction of the Distance L0 attack range ([rangeRadius] at level 0) and shoot.
-         * Scaling with the L0 range keeps them strictly inside the base range circle on every field aspect ratio
-         * (the old fixed 0.5 standoff sat outside the L0 range on short fields, e.g. the half-height panel).
+         * Ranged mobs stop and shoot with their front edge at this fraction of the distance from the tower centre
+         * to the top edge ([towerY]): 26% on the scale where 0% is the tower centre and 100% is the top edge.
+         * That is just outside the Distance L0 ring (25% of towerY), so the tower cannot hit them at L0 and
+         * Distance L2 reaches them. Their centre stops at 0.26 x towerY + mobRadius.
          */
-        const val RANGED_STANDOFF_FRAC = 0.82f
-        /** Smallest gap kept between a ranged mob's edge and the Wall ring (or tower) when the field is tall enough. */
-        const val RANGED_STANDOFF_MARGIN = 0.02f
-        /** Largest fraction of the L0 range a ranged mob may stop at (strictly inside the L0 circle). */
-        const val RANGED_STANDOFF_MAX_FRAC = 0.95f
+        const val RANGED_STANDOFF_TOWER_Y_FRAC = 0.26f
+        /** Smallest gap kept between a ranged mob's edge and the tower circle. */
+        const val RANGED_STANDOFF_MARGIN = 0.01f
         /** Seconds between contact hits while a melee mob touches the tower (bosses: [BOSS_CONTACT_COOLDOWN]). */
         const val CONTACT_COOLDOWN = 1f
         const val BOSS_CONTACT_COOLDOWN = 1.5f
@@ -192,18 +191,18 @@ class GameEngine(
         }
     val towerX = 0.5f
     val towerY get() = worldH - TOWER_Y_OFFSET
-    /** Combat range in this field's world units (L0 = a quarter of the field height). */
+    /** Combat range in this field's world units (L0 = a quarter of the tower-to-top-edge distance). */
     val attackRange get() = stats.range
     /**
-     * Distance from the tower centre at which a ranged mob with [mobRadius] stops and shoots:
-     * [RANGED_STANDOFF_FRAC] of the Distance L0 range, raised to just outside the Wall ring when that is farther,
-     * and capped at [RANGED_STANDOFF_MAX_FRAC] of the L0 range so it is always strictly inside base tower range.
+     * Distance from the tower centre at which a ranged mob with [mobRadius] stops and shoots: its front edge sits at
+     * [RANGED_STANDOFF_TOWER_Y_FRAC] x [towerY] (26%), just outside the Distance L0 ring (25% of towerY). Targeting
+     * counts a mob in range when its centre is within attackRange + mobRadius, i.e. when its front edge is within
+     * attackRange, so the front-edge placement keeps it out of reach at L0 on every field size. Kept outside melee
+     * tower contact (TOWER_RADIUS + mobRadius + [RANGED_STANDOFF_MARGIN]).
      */
     fun rangedStopDistance(mobRadius: Float): Float {
-        val l0 = rangeRadius(0, worldH).toFloat()
-        val cap = RANGED_STANDOFF_MAX_FRAC * l0
-        val clearOfWall = wallRadius + mobRadius + RANGED_STANDOFF_MARGIN
-        return maxOf(RANGED_STANDOFF_FRAC * l0, clearOfWall).coerceAtMost(cap)
+        val clearOfTower = TOWER_RADIUS + mobRadius + RANGED_STANDOFF_MARGIN
+        return maxOf(RANGED_STANDOFF_TOWER_Y_FRAC * towerY + mobRadius, clearOfTower)
     }
 
     /** Radius of the Wall (Shield tab): a ring around the tower; mobs press on it while it stands. */
