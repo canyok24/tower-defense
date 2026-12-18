@@ -5,10 +5,14 @@ import kotlin.math.pow
 
 /**
  * The two Fire Rate curves. Since 1.3.57 the game uses [BLAZE]; [STEADY] stays available behind the
- * debug-menu curve switch. Both share the early climb 1 + 0.152 L up to L125,
- * where both reach exactly 20 shots/s, and both are uncapped and strictly increasing forever.
- *  - [STEADY]: past L125 a slow logarithmic tail, 20 + 4 ln(1 + (L - 125) / 50): L1000 ~31.7/s.
- *  - [BLAZE]:  past L125 a power curve, 20 (L / 125)^p with p = ln(12.5) / ln(8): L1000 = 250/s.
+ * debug-menu curve switch. Both share the early climb 0.75 + 0.09 L up to L125,
+ * where both reach exactly 12 shots/s, and both are uncapped and strictly increasing forever.
+ *  - [STEADY]: past L125 a slow logarithmic tail, 12 + 4 ln(1 + (L - 125) / 50): L1000 ~23.7/s.
+ *  - [BLAZE]:  past L125 a power curve, 12 (L / 125)^p with p = ln(12.5) / ln(8): L1000 = 150/s.
+ *
+ * Dialed back from the 1.3.52 climb 1 + 0.152 L (20/s at L125, Blaze 250/s at L1000): the base rate
+ * drops from 1/s to 0.75/s and each early level adds 0.09/s instead of 0.152/s, so Blaze sits at about
+ * 60-66% of its old value from L10 on and at exactly 60% past L125.
  */
 enum class FireRateCurve(val label: String) {
     STEADY("Steady"),
@@ -17,7 +21,7 @@ enum class FireRateCurve(val label: String) {
     /** Workshop Fire Rate (shots/s) at total level [l] on this curve. */
     fun at(l: Int): Double {
         val level = l.coerceAtLeast(0)
-        if (level <= KNEE) return 1.0 + PER_LEVEL * level
+        if (level <= KNEE) return BASE + PER_LEVEL * level
         return when (this) {
             STEADY -> AT_KNEE + STEADY_TAIL_A * ln(1.0 + (level - KNEE) / STEADY_TAIL_B)
             BLAZE -> AT_KNEE * (level.toDouble() / KNEE).pow(BLAZE_EXPONENT)
@@ -34,18 +38,20 @@ enum class FireRateCurve(val label: String) {
 
     /** Player-facing one-line description of the Fire Rate upgrade on this curve (never names the curve). */
     val upgradeDescription: String get() = when (this) {
-        STEADY -> "Shots per second (about 1/s at L1, 20/s at L125, about 31.7/s at L1000, then keeps growing slowly with no max level)"
-        BLAZE -> "Shots per second (about 1/s at L1, 20/s at L125, 250/s at L1000, then keeps growing with no max level)"
+        STEADY -> "Shots per second (0.75/s at L0, 12/s at L125, about 23.7/s at L1000, then keeps growing slowly with no max level)"
+        BLAZE -> "Shots per second (0.75/s at L0, 12/s at L125, 150/s at L1000, then keeps growing with no max level)"
     }
 
     companion object {
-        /** Level where the shared early climb reaches 20/s: 1 + 0.152 x 125 = 20. */
+        /** Level where the shared early climb reaches 12/s: 0.75 + 0.09 x 125 = 12. */
         const val KNEE = 125
-        const val PER_LEVEL = 0.152
-        const val AT_KNEE = 20.0
+        /** Shots/s at L0 (was 1.0 before the dial-back). */
+        const val BASE = 0.75
+        const val PER_LEVEL = 0.09
+        const val AT_KNEE = 12.0
         const val STEADY_TAIL_A = 4.0
         const val STEADY_TAIL_B = 50.0
-        /** p = ln(12.5) / ln(8), so 20 x (1000 / 125)^p = 250 exactly. */
+        /** p = ln(12.5) / ln(8), so 12 x (1000 / 125)^p = 150 exactly. */
         val BLAZE_EXPONENT = ln(12.5) / ln(8.0)
     }
 }

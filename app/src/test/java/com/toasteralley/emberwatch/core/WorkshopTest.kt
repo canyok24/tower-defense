@@ -63,7 +63,7 @@ class WorkshopTest {
             Upgrade.SUPER_CRIT to 95, Upgrade.REND_ARMOR to 60)
         for ((u, m) in expect) assertEquals(u.name, m, u.maxLevel)
         assertEquals(Upgrade.fireRateAt(1000), Upgrade.ATTACK_SPEED.value(1000), 1e-9)
-        assertEquals(20.0 * Math.pow(500 / 125.0, Math.log(12.5) / Math.log(8.0)), Upgrade.ATTACK_SPEED.value(500), 1e-9)   // Blaze (default) power tail
+        assertEquals(12.0 * Math.pow(500 / 125.0, Math.log(12.5) / Math.log(8.0)), Upgrade.ATTACK_SPEED.value(500), 1e-9)   // Blaze (default) power tail
         assertEquals(0.90, Upgrade.CRIT_CHANCE.value(90), 1e-9); assertEquals(0.89, Upgrade.CRIT_CHANCE.value(89), 1e-9)
         assertEquals(1.5 + 0.08 * 175, Upgrade.CRIT_FACTOR.value(175), 1e-9)
         assertEquals(GameEngine.RANGE_BASE_FRAC * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), Upgrade.RANGE.value(0), 1e-12)
@@ -138,7 +138,7 @@ class WorkshopTest {
     }
 
     @Test fun highFireRateFiresSeveralShotsPerStep() {
-        // 1.3.57: L1000 on Blaze (default) is 250/s; full Fire Rate Overdrive (x100) takes it to 25,000/s, batched per tick
+        // L1000 on Blaze (default) is 150/s after the dial-back; full Fire Rate Overdrive (x100) takes it to 25,000/s, batched per tick
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; workshop[Upgrade.DAMAGE.saveKey] = 0; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
         val rate = TowerStats.resolve(s).fireRate
         assertEquals(Upgrade.fireRateAt(1000) * 100.0, rate, 1e-6)

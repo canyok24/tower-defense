@@ -186,12 +186,13 @@ class AssaultFiveDeadStatsFixTest {
     }
 
     @Test fun ricochetJumpsInCombatOnFreshSave() {
-        assertEquals(0L, fight(fresh()).hops)
-        assertTrue("Ricochet L1 hops", fight(fresh(Upgrade.RICOCHET, 1)).hops > 0)
+        // Fire Rate dial-back (0.75/s base): a 30 s fight fires only ~23 shots, too few for a hop at L1, so watch 60 s.
+        assertEquals(0L, fight(fresh(), seconds = 60.0).hops)
+        assertTrue("Ricochet L1 hops", fight(fresh(Upgrade.RICOCHET, 1), seconds = 60.0).hops > 0)
     }
 
     @Test fun echoReachJumpsInCombatWithoutRicochetOnFreshSave() {
-        assertTrue("Echo Reach L1 hops with Ricochet L0", fight(fresh(Upgrade.ECHO_REACH, 1)).hops > 0)
+        assertTrue("Echo Reach L1 hops with Ricochet L0", fight(fresh(Upgrade.ECHO_REACH, 1), seconds = 60.0).hops > 0)
     }
 
     @Test fun echoReachFartherJumpsLandMoreHops() {

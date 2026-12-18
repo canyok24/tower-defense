@@ -9,16 +9,17 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 /**
- * 1.3.52 Fire Rate, two selectable curves sharing 1 + 0.152 L up to L125 (exactly 20/s at L125):
- *  - Steady (kept behind the debug switch): 20 + 4 ln(1 + (L - 125) / 50), L1000 ~31.67/s
- *  - Blaze (default since 1.3.57): 20 (L / 125)^p, p = ln(12.5)/ln(8), L1000 = 250/s
+ * Dialed-back Fire Rate, two selectable curves sharing 0.75 + 0.09 L up to L125 (exactly 12/s at L125):
+ *  - Steady (kept behind the debug switch): 12 + 4 ln(1 + (L - 125) / 50), L1000 ~23.67/s
+ *  - Blaze (default since 1.3.57): 12 (L / 125)^p, p = ln(12.5)/ln(8), L1000 = 150/s
+ * Before the dial-back the shared climb was 1 + 0.152 L (1/s at L0, 20/s at L125, Blaze 250/s at L1000).
  * Both uncapped and strictly increasing forever.
  */
 class FireRateUnboundedTest {
     private val u = Upgrade.ATTACK_SPEED
     private val curves = FireRateCurve.entries
-    private fun steady(l: Int) = if (l <= 125) 1.0 + 0.152 * l else 20.0 + 4.0 * ln(1.0 + (l - 125) / 50.0)
-    private fun blaze(l: Int) = if (l <= 125) 1.0 + 0.152 * l else 20.0 * (l / 125.0).pow(ln(12.5) / ln(8.0))
+    private fun steady(l: Int) = if (l <= 125) 0.75 + 0.09 * l else 12.0 + 4.0 * ln(1.0 + (l - 125) / 50.0)
+    private fun blaze(l: Int) = if (l <= 125) 0.75 + 0.09 * l else 12.0 * (l / 125.0).pow(ln(12.5) / ln(8.0))
     private fun ref(c: FireRateCurve, l: Int) = if (c == FireRateCurve.STEADY) steady(l) else blaze(l)
     private fun <T> on(c: FireRateCurve, block: () -> T): T {
         val old = FireRateCurves.selected
@@ -44,32 +45,32 @@ class FireRateUnboundedTest {
 
     @Test fun l1AndSharedEarlyClimb() {
         for (c in curves) {
-            assertEquals(c.name + " L0", 1.0, c.at(0), 1e-12)
-            assertEquals(c.name + " L1", 1.152, c.at(1), 1e-12)
-            for (l in 0..125) assertEquals(c.name + " L" + l, 1.0 + 0.152 * l, c.at(l), 1e-12)
+            assertEquals(c.name + " L0", 0.75, c.at(0), 1e-12)
+            assertEquals(c.name + " L1", 0.84, c.at(1), 1e-12)
+            for (l in 0..125) assertEquals(c.name + " L" + l, 0.75 + 0.09 * l, c.at(l), 1e-12)
         }
         assertEquals(steady(50), blaze(50), 0.0)
     }
 
-    @Test fun twentyPerSecondIsFirstReachedAtL125() {
+    @Test fun twelvePerSecondIsFirstReachedAtL125() {
         for (c in curves) {
-            assertEquals(c.name + " L125", 20.0, c.at(125), 1e-12)
-            assertTrue(c.name + " L124 below 20", c.at(124) < 20.0)
-            val first = (0..1000).first { c.at(it) >= 20.0 }
-            assertEquals(c.name + " first level >= 20/s", 125, first)
+            assertEquals(c.name + " L125", 12.0, c.at(125), 1e-12)
+            assertTrue(c.name + " L124 below 12", c.at(124) < 12.0)
+            val first = (0..1000).first { c.at(it) >= 12.0 }
+            assertEquals(c.name + " first level >= 12/s", 125, first)
         }
     }
 
     @Test fun l1000Values() {
-        assertEquals(31.6711, FireRateCurve.STEADY.at(1000), 0.0001)
-        assertEquals(250.0, FireRateCurve.BLAZE.at(1000), 1e-9)
-        assertTrue(FireRateCurve.BLAZE.at(1000) > 7 * FireRateCurve.STEADY.at(1000))
+        assertEquals(23.6711, FireRateCurve.STEADY.at(1000), 0.0001)
+        assertEquals(150.0, FireRateCurve.BLAZE.at(1000), 1e-9)
+        assertTrue(FireRateCurve.BLAZE.at(1000) > 6 * FireRateCurve.STEADY.at(1000))   // 150 vs ~23.67 (dial-back)
     }
 
     @Test fun readmeTableValues() {
         val levels = listOf(1, 10, 25, 50, 100, 125, 150, 200, 300, 500, 750, 1000, 2000, 5000)
-        val st = listOf(1.152, 2.52, 4.8, 8.6, 16.2, 20.0, 21.6219, 23.6652, 26.0163, 28.5603, 30.4108, 31.6711, 34.6026, 38.3602)
-        val bl = listOf(1.152, 2.52, 4.8, 8.6, 16.2, 20.0, 24.9577, 35.3963, 57.9218, 107.7217, 176.2735, 250.0, 580.1986, 1765.7209)
+        val st = listOf(0.84, 1.65, 3.00, 5.25, 9.75, 12.0, 13.6219, 15.6652, 18.0163, 20.5603, 22.4108, 23.6711, 26.6026, 30.3602)
+        val bl = listOf(0.84, 1.65, 3.00, 5.25, 9.75, 12.0, 14.9746, 21.2378, 34.7531, 64.633, 105.7641, 150.0, 348.1192, 1059.4326)
         for (i in levels.indices) {
             assertEquals("Steady L" + levels[i], st[i], FireRateCurve.STEADY.at(levels[i]), 0.0001)
             assertEquals("Blaze L" + levels[i], bl[i], FireRateCurve.BLAZE.at(levels[i]), 0.0001)
@@ -133,14 +134,14 @@ class FireRateUnboundedTest {
 
     @Test fun displayDecimalsOnBothCurves() {
         on(FireRateCurve.STEADY) {
-            assertEquals("1.15/s", u.format(1))
-            assertEquals("20.00/s", u.format(125))
-            assertEquals("31.671/s", u.format(1000))
+            assertEquals("0.84/s", u.format(1))
+            assertEquals("12.00/s", u.format(125))
+            assertEquals("23.671/s", u.format(1000))
             for (l in 0 until 40_000) assertFalse("Steady L" + l + " and L" + (l + 1) + " look the same", u.format(l) == u.format(l + 1))
         }
         on(FireRateCurve.BLAZE) {
-            assertEquals("1.15/s", u.format(1))
-            assertEquals("250.00/s", u.format(1000))
+            assertEquals("0.84/s", u.format(1))
+            assertEquals("150.00/s", u.format(1000))
             for (l in 0 until 5_000) assertFalse("Blaze L" + l + " and L" + (l + 1) + " look the same", u.format(l) == u.format(l + 1))
         }
         for (c in curves) on(c) {
@@ -196,6 +197,30 @@ class FireRateUnboundedTest {
             println(c.name + " high-rate perf ms=" + ms + " rate=" + e.stats.fireRate)
             assertTrue("took " + ms + " ms", ms < 30_000)
             assertEquals(e.stats.fireRate * 10_000 / 60, e.shotsFired.toDouble(), e.stats.fireRate * 10_000 / 60 * 0.002 + 2)
+        }
+    }
+
+    /** Dial-back: base L0 1.0 -> 0.75/s, early climb +0.152 -> +0.09 per level; Blaze tail scaled to 60%. */
+    @Test fun dialedBackBlazeValuesAndMonotonicity() {
+        val oldBlaze = { l: Int -> if (l <= 125) 1.0 + 0.152 * l else 20.0 * (l / 125.0).pow(ln(12.5) / ln(8.0)) }
+        on(FireRateCurve.BLAZE) {
+            assertEquals("L0 base", 0.75, u.value(0), 1e-12)
+            assertTrue("L0 within the deliberate 0.65-0.85/s range", u.value(0) in 0.65..0.85)
+            assertEquals("L10", 1.65, u.value(10), 1e-12)
+            assertEquals("L25", 3.00, u.value(25), 1e-12)
+            assertEquals("L50", 5.25, u.value(50), 1e-12)
+            assertEquals("L99", 9.66, u.value(99), 1e-12)
+            assertEquals("L1000", 150.0, u.value(1000), 1e-9)
+            // early/mid levels are 34-40% lower than before; from L125 on exactly 40% lower (60% of old)
+            for (l in 10..124) {
+                val ratio = u.value(l) / oldBlaze(l)
+                assertTrue("L$l ratio $ratio", ratio in 0.50..0.66)
+            }
+            for (l in listOf(125, 200, 500, 1000, 5000, 100_000)) assertEquals("L$l is 60% of old", 0.6 * oldBlaze(l), u.value(l), 1e-9)
+            var prev = u.value(0)
+            for (l in 1..200_000) { val v = u.value(l); assertTrue("strictly increasing at L$l", v > prev); prev = v }
+            assertEquals("0.75/s", u.format(0))
+            assertEquals("9.66/s", u.format(99))
         }
     }
 }

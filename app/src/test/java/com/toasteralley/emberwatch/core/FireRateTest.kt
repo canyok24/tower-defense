@@ -4,20 +4,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 1.3.57: Fire Rate, Blaze (default) and Steady curves, 20/s at L125; resolved in batches above 60 shots/s. */
+/** Fire Rate, Blaze (default) and Steady curves, dialed back to 12/s at L125; resolved in batches above 60 shots/s. */
 class FireRateTest {
-    @Test fun bothCurvesShareTheEarlyClimbAndReach20AtL125() {
+    @Test fun bothCurvesShareTheEarlyClimbAndReach12AtL125() {
         try {
             for (c in FireRateCurve.entries) {
                 FireRateCurves.selected = c
-                assertEquals(1.0, Upgrade.ATTACK_SPEED.value(0), 1e-12)
+                assertEquals(0.75, Upgrade.ATTACK_SPEED.value(0), 1e-12)
                 var prev = 0.0
                 for (l in 0..5000) {
                     val v = Upgrade.ATTACK_SPEED.value(l)
                     assertTrue(c.name + " monotonic at $l", v > prev || l == 0); prev = v
-                    if (l <= 125) assertEquals(1.0 + 0.152 * l, v, 1e-9)
+                    if (l <= 125) assertEquals(0.75 + 0.09 * l, v, 1e-9)
                 }
-                assertEquals(c.name, 20.0, Upgrade.ATTACK_SPEED.value(125), 1e-12)
+                assertEquals(c.name, 12.0, Upgrade.ATTACK_SPEED.value(125), 1e-12)
                 assertEquals(c.name, c.at(1000), Upgrade.ATTACK_SPEED.value(1000), 0.0)
             }
         } finally { FireRateCurves.selected = FireRateCurves.DEFAULT }
@@ -45,7 +45,7 @@ class FireRateTest {
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e12
         repeat(30) { e.step() }
         assertTrue(e.effectiveFireRate <= GameEngine.BATCH_FIRE_RATE)
-        assertTrue("1 shot/s base rate", e.shotsFired in 1..2)
+        assertTrue("0.75 shots/s base rate", e.shotsFired in 0..2)
     }
 
     @Test(timeout = 120_000) fun tenThousandTicksAtHighFireRateWith200EnemiesIsFast() {
