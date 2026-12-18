@@ -116,6 +116,8 @@ class MainMenuActivity : AppCompatActivity() {
         settingsPanel = SettingsPanel(this, onProgressReset = { build() }) { build() }
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onClosed = { build() })
+        // Hub pop-ups end at the top of the bottom bar so Workshop, Ultimates, Emberforge and Store stay visible.
+        progressionPanel.bottomBarClearance = { progressionBar.height }
         frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Hidden-until-unlocked: after a milestone claim, rebuild the Workshop / Research panel if it is open so a
         // newly unlocked tile shows right away; closing the milestones ledger rebuilds the hub as before.

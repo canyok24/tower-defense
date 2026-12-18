@@ -180,6 +180,8 @@ class ProgressionPanel(
     /** Switch row between Assault / Shield / Vault while inside the Workshop (main menu only). */
     private val workshopSwitch = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; tag = "workshopSwitch"; visibility = View.GONE }
     private val showWorkshopSwitch = activity is MainMenuActivity
+    /** Hub pop-ups sit above the bottom bar; the in-run pause pop-ups keep their original full-screen frame. */
+    private val hubOverlay = activity is MainMenuActivity
     private val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, activity.dp(8)) }
     private val scroll = ScrollView(activity).apply { addView(list); tag = "progressionScroll" }
     private val handler = Handler(Looper.getMainLooper())
@@ -222,11 +224,32 @@ class ProgressionPanel(
         addView(card, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
             val m = activity.dp(12); setMargins(m, activity.dp(28), m, activity.dp(28))
         })
+        if (hubOverlay) {
+            // Hub: the pop-up host stops at the top of the bottom bar (Workshop, Ultimates, Emberforge, Store),
+            // so the bar stays fully visible and tappable under every hub pop-up.
+            clipChildren = true
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitAboveBottomBar() }
+        }
+    }
+
+    /** Hub only: height (px) of the bottom bar the pop-up must sit above; supplied by the hub. */
+    var bottomBarClearance: () -> Int = { 0 }
+
+    private fun fitAboveBottomBar() {
+        if (!hubOverlay) return
+        val lp = layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val want = bottomBarClearance().coerceAtLeast(0)
+        if (lp.bottomMargin != want) {
+            lp.bottomMargin = want
+            layoutParams = lp
+        }
     }
 
     companion object {
-        /** Extra top offset of the Workshop header + tile grid (about 1 inch / 2 tab heights). */
-        const val WORKSHOP_TOP_DROP_DP = 160
+        /** Hub Workshop: the card's top edge sits about 1 inch (160 dp) lower than the other hub pop-ups. */
+        const val WORKSHOP_TOP_TRIM_DP = 160
+        /** Hub pop-ups: small gap between the card's bottom edge and the top of the bottom bar. */
+        const val HUB_CARD_BOTTOM_GAP_DP = 8
         /** Active Workshop switcher tab text: bright radiant gold. */
         const val WORKSHOP_SWITCH_ACTIVE = 0xFFFFD859.toInt()
     }
@@ -302,9 +325,20 @@ class ProgressionPanel(
         selectorHost.removeAllViews(); cycleHost.removeAllViews()
         bindWorkshopSwitch(p)
         val workshop = workshopTab(p)
-        // Workshop tabs (Assault / Shield / Vault): card stays full-screen, content sits ~160 dp lower for thumb reach.
-        val topDrop = if (workshop != null) activity.dp(WORKSHOP_TOP_DROP_DP) else 0
+        // Hub Workshop tabs (Assault / Shield / Vault): the card is trimmed ~160 dp from the top and ends just above
+        // the bottom bar. The header + tile grid keep their screen position (no inner top offset any more).
+        val hubWorkshop = hubOverlay && workshop != null
+        // In-run Workshop keeps its original inner top offset; the hub no longer needs it (the card top moved instead).
+        val topDrop = if (workshop != null && !hubOverlay) activity.dp(WORKSHOP_TOP_TRIM_DP) else 0
         card.setPadding(activity.dp(14), activity.dp(10) + topDrop, activity.dp(14), activity.dp(12))
+        (card.layoutParams as LayoutParams).apply {
+            val m = activity.dp(12)
+            val top = activity.dp(28) + if (hubWorkshop) activity.dp(WORKSHOP_TOP_TRIM_DP) else 0
+            val bottom = if (hubOverlay) activity.dp(HUB_CARD_BOTTOM_GAP_DP) else activity.dp(28)
+            setMargins(m, top, m, bottom)
+            card.layoutParams = this
+        }
+        if (hubOverlay) fitAboveBottomBar()
         // Workshop tabs: black base card with an ember outline; the other panels keep the ember-brown card.
         card.background = if (workshop != null) roundedBg(Palette.BG, Palette.EMBER, activity.dp(14).toFloat(), activity.dp(2))
             else roundedBg(Palette.WS_CARD, Palette.ROW_BORDER, activity.dp(14).toFloat())
