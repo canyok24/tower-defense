@@ -10,6 +10,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 **1.3.64** (versionCode 68)
 
+- **Workshop research times for the first 10 levels are faster and follow a new curve.** Research Bay lines for the Assault, Shield and Cinderbank Workshop upgrades (Strike, Fire Rate, Distance, Hull Integrity, Core Repair, Barrier, Emberplate and the rest) now take: L1 3 min, L2 15 min, L3 45 min, L4 1 h, L5 1.5 h, L6 2.5 h, L7 4 h, L8 5.5 h, L9 7.5 h, L10 10 h. From L11 on, the time grows smoothly (geometrically) from 10 h at L10 up to 7 days at the last level, always increasing. Ember costs and every other research line (Game Speed, Mind, Discount, Overdrives, Emberforge, unique labs) are unchanged.
 - **Firestrike tile shows a multiplier.** The Assault **Firestrike** tile now reads `x1.00` at L0, `x1.01` at L1 and `x1.80` at L100 instead of `+X.X% at range 1`; the Firestrike bonus formula and combat math, and Distance, are unchanged. Built on 1.3.63.
 
 **1.3.63** (versionCode 67)

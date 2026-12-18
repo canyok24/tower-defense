@@ -29,7 +29,7 @@ class ResearchBayOverhaulTest {
                 val c = p.emberCost(l)
                 assertTrue(c.isFinite() && c > prev); prev = c
                 val d = p.durationMs(l)
-                assertTrue(d in 10 * 60_000L..7 * DAY)
+                assertTrue(d in 3 * 60_000L..7 * DAY)   // 1.3.64: workshop lines start at 3 min (L1)
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()

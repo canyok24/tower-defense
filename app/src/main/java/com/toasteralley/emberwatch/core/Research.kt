@@ -12,6 +12,11 @@ private const val HOUR = 60 * MIN
 private const val MAX_LINE_MS = 7 * 24 * HOUR
 private const val WORKSHOP_LINE_BASE_EMBER = 1_000.0
 
+/** 1.3.64: research time of L1..L10 (index = 0-based level) for Assault / Shield / Cinderbank workshop lines. */
+private val WORKSHOP_EARLY_MS = longArrayOf(
+    3 * MIN, 15 * MIN, 45 * MIN, 60 * MIN, 90 * MIN, 150 * MIN, 240 * MIN, 330 * MIN, 450 * MIN, 600 * MIN,
+)
+
 /**
  * Research Bay lines. Every level costs Ember up front plus real wall-clock time.
  * [gateWave] is the best wave needed before a line appears. Workshop research
@@ -294,7 +299,9 @@ enum class ResearchProject(
 
     /**
      * Base duration of level [level] -> [level] + 1, before Mind of the Flame.
-     * Workshop lines: 10 min at L0 growing geometrically to 7 days at the last level.
+     * Assault / Shield / Cinderbank workshop lines (1.3.64): L1 3 min, L2 15 min, L3 45 min, L4 1 h,
+     * L5 1.5 h, L6 2.5 h, L7 4 h, L8 5.5 h, L9 7.5 h, L10 10 h, then geometrically from 10 h at L10
+     * to 7 days at the last level. Emberforge Extension keeps 10 min at L0 growing to 7 days.
      * Meta labs: 30 min x 1.06^L (about 6.3 days at L98).
      */
     fun durationMs(level: Int): Long = when {
@@ -310,9 +317,24 @@ enum class ResearchProject(
         this == BELLOWS_DRAW -> BellowsDraw.durationMs(level)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
+        isWorkshopLine && tab != ResearchTab.EMBERFORGE -> workshopTabLineDurationMs(level)
+        // Emberforge Extension keeps the old 10 min -> 7 day geometric curve.
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
             .toLong().coerceIn(10 * MIN, MAX_LINE_MS)
         else -> (baseMinutes() * 1.32.pow(level) * MIN).toLong().coerceAtMost(72 * HOUR)
+    }
+
+    /**
+     * 1.3.64 research time curve for Assault, Shield and Cinderbank workshop lines.
+     * [level] is 0-based: level 0 researches L1.
+     */
+    private fun workshopTabLineDurationMs(level: Int): Long {
+        val l = level.coerceAtLeast(0)
+        if (l < WORKSHOP_EARLY_MS.size) return WORKSHOP_EARLY_MS[l]
+        val last = (maxLevel - 1).coerceAtLeast(WORKSHOP_EARLY_MS.size)
+        val t = (l - (WORKSHOP_EARLY_MS.size - 1)).toDouble() / (last - (WORKSHOP_EARLY_MS.size - 1)).coerceAtLeast(1)
+        val start = 10.0 * HOUR
+        return (start * (MAX_LINE_MS / start).pow(t)).toLong().coerceIn(10 * HOUR, MAX_LINE_MS)
     }
 
     private fun baseEmber() = when (this) {
