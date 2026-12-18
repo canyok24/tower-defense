@@ -70,116 +70,116 @@ enum class ResearchProject(
     /** 150 levels (Core): shortens every wave; level 150 is a capstone that takes a further 2 s off. See [WaveTempo]. */
     WAVE_TEMPO("Wave Tempo",
         "Shortens every wave. Level 0 is 16-26 s per wave at 1x; level 149 is 10-15 s; the level 150 capstone takes a further full 2 s off, down to 8-12 s.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
-    // Workshop cap extensions (one per ASSAULT / SHIELD / LEDGER upgrade).
-    DAMAGE_EXT("Strike Extension",
+    // Workshop Research Bay lines (one per ASSAULT / SHIELD / LEDGER upgrade).
+    DAMAGE_EXT("Strike Research",
         "Raises the Strike workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    ATTACK_SPEED_EXT("Fire Rate Extension",
+    ATTACK_SPEED_EXT("Fire Rate Research",
         "Raises the Fire Rate workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    CRIT_CHANCE_EXT("Crit Chance Extension",
+    CRIT_CHANCE_EXT("Crit Chance Research",
         "Raises the Crit Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    CRIT_FACTOR_EXT("Crit Factor Extension",
+    CRIT_FACTOR_EXT("Crit Factor Research",
         "Raises the Crit Factor workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    RANGE_EXT("Distance Extension",
+    RANGE_EXT("Distance Research",
         "Raises the Distance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    MULTISHOT_EXT("Legacy Extra Targets Extension",
+    MULTISHOT_EXT("Legacy Extra Targets Research",
         "Retired workshop research line.", 10, 8),
-    RAPID_FIRE_EXT("Firestorm Chance Extension",
+    RAPID_FIRE_EXT("Firestorm Chance Research",
         "Adds +0.1% Firestorm trigger chance per level: +20% at level 200, for 50% combined with the 30% base Workshop cap.", 200, 10),
-    BOUNCE_SHOT_EXT("Legacy Jump Shot Extension",
+    BOUNCE_SHOT_EXT("Legacy Jump Shot Research",
         "Retired workshop research line.", 10, 12),
-    SUPER_CRIT_EXT("Super Crit Extension",
+    SUPER_CRIT_EXT("Super Crit Research",
         "Raises the Super Crit workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 25),
-    REND_ARMOR_EXT("Legacy Armor Shred Extension",
+    REND_ARMOR_EXT("Legacy Armor Shred Research",
         "Retired workshop research line.", 10, 20),
-    FIRESTRIKE_EXT("Firestrike Extension",
+    FIRESTRIKE_EXT("Firestrike Research",
         "Raises the Firestrike workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    CHAIN_BARRAGE_EXT("Chain Barrage Extension",
+    CHAIN_BARRAGE_EXT("Chain Barrage Research",
         "Raises the Chain Barrage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FIRESTORM_EXT("Firestorm Extension",
+    FIRESTORM_EXT("Firestorm Research",
         "Raises the Firestorm workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
-    RICOCHET_EXT("Ricochet Extension",
+    RICOCHET_EXT("Ricochet Research",
         "Raises the Ricochet workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
-    ECHO_REACH_EXT("Echo Reach Extension",
+    ECHO_REACH_EXT("Echo Reach Research",
         "Raises the Echo Reach workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
-    CRIT_SURGE_EXT("Flashpoint Extension",
+    CRIT_SURGE_EXT("Flashpoint Research",
         "Raises the Flashpoint workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 25),
-    SHRED_ARMOR_EXT("Slagmelt Extension",
+    SHRED_ARMOR_EXT("Slagmelt Research",
         "Raises the Slagmelt workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
-    SPLASH_EXT("Splash Extension",
+    SPLASH_EXT("Splash Research",
         "Raises the Splash workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    TRUE_DAMAGE_EXT("True Damage Extension",
+    TRUE_DAMAGE_EXT("True Damage Research",
         "Raises the True Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
-    BURN_EXT("Burn Extension",
+    BURN_EXT("Burn Research",
         "Raises the Burn workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 16),
-    HULL_INTEGRITY_EXT("Hull Integrity Extension",
+    HULL_INTEGRITY_EXT("Hull Integrity Research Bay",
         "Raises the Hull Integrity workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    CORE_REPAIR_EXT("Core Repair Extension",
+    CORE_REPAIR_EXT("Core Repair Research",
         "Raises the Core Repair workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    BARRIER_EXT("Barrier Extension",
+    BARRIER_EXT("Barrier Research",
         "Raises the Barrier workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    PLATING_EXT("Emberplate Extension",
+    PLATING_EXT("Emberplate Research",
         "Emberplate has no level cap, so this line no longer changes it; kept so saved research levels stay valid.", 10, 3),
-    COUNTERFIRE_EXT("Counterfire Extension",
+    COUNTERFIRE_EXT("Counterfire Research",
         "Raises the Counterfire workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 6),
-    DRAIN_EXT("Drain Extension",
+    DRAIN_EXT("Drain Research",
         "Raises the Drain workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
-    REPULSE_EXT("Repulse Extension",
+    REPULSE_EXT("Repulse Research",
         "Raises the Repulse workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 4),
-    SATELLITES_EXT("Satellites Extension",
+    SATELLITES_EXT("Satellites Research",
         "Raises the Satellites workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    PULSE_EXT("Pulse Extension",
+    PULSE_EXT("Pulse Research",
         "Raises the Pulse workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
-    LAST_STAND_EXT("Last Stand Extension",
+    LAST_STAND_EXT("Last Stand Research",
         "Raises the Last Stand workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 25),
-    FORTIFICATION_EXT("Fortification Extension",
+    FORTIFICATION_EXT("Fortification Research",
         "Raises the Fortification workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
-    RECONSTRUCTION_EXT("Phoenixwall Extension",
+    RECONSTRUCTION_EXT("Phoenixwall Research",
         "Raises the Phoenixwall workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),
-    CHARGES_EXT("Charges Extension",
+    CHARGES_EXT("Charges Research",
         "Raises the Charges workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
-    IMPACT_EXT("Impact Extension",
+    IMPACT_EXT("Impact Research",
         "Raises the Impact workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 4),
-    SATELLITE_SPIN_EXT("Wisp Whirl Extension",
+    SATELLITE_SPIN_EXT("Wisp Whirl Research",
         "Raises the Wisp Whirl workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    PULSE_REACH_EXT("Pulse Reach Extension",
+    PULSE_REACH_EXT("Pulse Reach Research",
         "Raises the Pulse Reach workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
-    CHARGE_DROP_EXT("Charge Drop Extension",
+    CHARGE_DROP_EXT("Charge Drop Research",
         "Raises the Charge Drop workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
-    CHARGE_YIELD_EXT("Charge Yield Extension",
+    CHARGE_YIELD_EXT("Charge Yield Research",
         "Raises the Charge Yield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
-    CHARGE_BLAST_EXT("Charge Blast Extension",
+    CHARGE_BLAST_EXT("Charge Blast Research",
         "Raises the Charge Blast workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
-    BOUNTY_GAIN_EXT("Ember Gain Extension",
+    BOUNTY_GAIN_EXT("Ember Gain Research",
         "Raises the Ember Gain workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    TRIBUTE_EXT("Tribute Extension",
+    TRIBUTE_EXT("Tribute Research",
         "Raises the Tribute workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    INTEREST_EXT("Interest Per Wave Extension",
+    INTEREST_EXT("Interest Per Wave Research",
         "Raises the Interest Per Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    FREE_ASSAULT_EXT("Free Assault Extension",
+    FREE_ASSAULT_EXT("Free Assault Research",
         "Raises the Free Assault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FREE_SHIELD_EXT("Free Shield Extension",
+    FREE_SHIELD_EXT("Free Shield Research",
         "Raises the Free Shield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FREE_LEDGER_EXT("Free Vault Extension",
+    FREE_LEDGER_EXT("Free Vault Research",
         "Raises the Free Vault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    D_WAVE_EXT("D-Wave Extension",
+    D_WAVE_EXT("D-Wave Research",
         "Raises the D-Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    RECOVERY_AMOUNT_EXT("Rekindle Extension",
+    RECOVERY_AMOUNT_EXT("Rekindle Research",
         "Raises the Rekindle workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    MAX_RECOVERY_EXT("Rekindle Cap Extension",
+    MAX_RECOVERY_EXT("Rekindle Cap Research",
         "Raises the Rekindle Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    WAVE_STIPEND_EXT("Tribute Per Wave Extension",
+    WAVE_STIPEND_EXT("Tribute Per Wave Research",
         "Raises the Tribute Per Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    WAVE_BOUNTY_EXT("Wave Ember Extension",
+    WAVE_BOUNTY_EXT("Wave Ember Research",
         "Raises the Wave Ember workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
-    PARCEL_CHANCE_EXT("Extra Heal Chance Extension",
+    PARCEL_CHANCE_EXT("Extra Heal Chance Research",
         "Raises the Extra Heal Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 3),
-    INTEREST_CAP_EXT("Interest Cap Extension",
+    INTEREST_CAP_EXT("Interest Cap Research",
         "Raises the Interest Cap workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
-    BOSS_PARCEL_EXT("Boss Heal Chance Extension",
+    BOSS_PARCEL_EXT("Boss Heal Chance Research",
         "Raises the Boss Heal Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
-    ENEMY_FORCE_SKIP_EXT("Smokescreen Extension",
+    ENEMY_FORCE_SKIP_EXT("Smokescreen Research",
         "Raises the Smokescreen workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    ENEMY_BULK_SKIP_EXT("Firebreak Extension",
+    ENEMY_BULK_SKIP_EXT("Firebreak Research",
         "Raises the Firebreak workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
 
     // Overdrive lines (1.3.16): nine always-open lines, 1,000 levels each, ×100 to the stat at L1000 (see [Overdrive]).
@@ -195,11 +195,11 @@ enum class ResearchProject(
     /** 4 levels (L0 = x1 only): unlocks the in-run bulk-buy multipliers one tier per level. See [BellowsDraw]. */
     BELLOWS_DRAW("Multi-Buy",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
-    EMBERFORGE_EXT("Emberforge Extension",
+    EMBERFORGE_EXT("Emberforge Research",
         "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30);
 
     /**
-     * Key this project is stored under in saves. Normally the enum name; D-Wave Extension keeps its legacy key
+     * Key this project is stored under in saves. Normally the enum name; D-Wave Research keeps its legacy key
      * "ENEMY_DEGRADE_EXT" so existing saves keep their levels after the 1.3.46 identifier rename.
      */
     val saveKey: String get() = if (this == D_WAVE_EXT) "ENEMY_DEGRADE_EXT" else name
@@ -222,7 +222,7 @@ enum class ResearchProject(
     } ?: baseDescription
 
     /**
-     * Research Bay group this line is listed under. Workshop extension lines follow
+     * Research Bay group this line is listed under. Workshop Research Bay lines follow
      * their upgrade's workshop tab automatically, so a new upgrade appears in the
      * matching Bay group as soon as it is wired in [WorkshopLabs.PROJECTS].
      * Unique labs and Overdrives have a fixed category; everything else is Core.
@@ -301,7 +301,7 @@ enum class ResearchProject(
      * Base duration of level [level] -> [level] + 1, before Mind of the Flame.
      * Assault / Shield / Vault workshop lines (1.3.64): L1 3 min, L2 15 min, L3 45 min, L4 1 h,
      * L5 1.5 h, L6 2.5 h, L7 4 h, L8 5.5 h, L9 7.5 h, L10 10 h, then geometrically from 10 h at L10
-     * to 7 days at the last level. Emberforge Extension keeps 10 min at L0 growing to 7 days.
+     * to 7 days at the last level. Emberforge Research keeps 10 min at L0 growing to 7 days.
      * Meta labs: 30 min x 1.06^L (about 6.3 days at L98).
      */
     fun durationMs(level: Int): Long = when {
@@ -318,7 +318,7 @@ enum class ResearchProject(
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine && tab != ResearchTab.EMBERFORGE -> workshopTabLineDurationMs(level)
-        // Emberforge Extension keeps the old 10 min -> 7 day geometric curve.
+        // Emberforge Research keeps the old 10 min -> 7 day geometric curve.
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
             .toLong().coerceIn(10 * MIN, MAX_LINE_MS)
         else -> (baseMinutes() * 1.32.pow(level) * MIN).toLong().coerceAtMost(72 * HOUR)
@@ -367,7 +367,7 @@ enum class ResearchProject(
         WAVE_TEMPO -> WaveTempo.spawnSeconds(level).toDouble()   // seconds of spawn window at 1x
         OD_DAMAGE, OD_FIRE_RATE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
         EMBERFORGE_EXT -> EmberforgeLabs.effect(EmberforgeUpgrade.EMBERFORGE, level)
-        else -> level.toDouble()               // workshop cap-extension level
+        else -> level.toDouble()               // Workshop Research Bay level
     }
 
     /**

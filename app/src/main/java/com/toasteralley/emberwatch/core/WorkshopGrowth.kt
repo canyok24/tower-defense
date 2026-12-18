@@ -18,7 +18,7 @@ data class WorkshopRateTier(val endLevel: Int, val ratePct: Double)
  *   so retuning [scale] changes the mid-game climb without shrinking the finale.
  * - If [floorAt] is set, the live value is max(curve, floor) at every level.
  *
- * [value] is O(1): a lazily built array through [cap], then a single pow for extensions.
+ * [value] is O(1): a lazily built array through [cap], then a single pow for Research Bay levels.
  */
 class WorkshopGrowth(
     val earlyThrough: Int,
@@ -72,8 +72,8 @@ class WorkshopGrowth(
     fun value(l: Int): Double {
         val n = l.coerceAtLeast(0)
         if (n <= cap) return table[n]
-        val ext = table[cap] * (1.0 + gain(cap + 1)).pow(n - cap)
+        val pastCap = table[cap] * (1.0 + gain(cap + 1)).pow(n - cap)
         val floor = floorAt?.invoke(n)
-        return if (floor != null) maxOf(ext, floor) else ext
+        return if (floor != null) maxOf(pastCap, floor) else pastCap
     }
 }

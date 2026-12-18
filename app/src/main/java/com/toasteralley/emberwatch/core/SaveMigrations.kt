@@ -61,9 +61,9 @@ object SaveMigrations {
 
     /**
      * v10 -> v11 Research Bay overhaul.
-     *  - Each 10-level Workshop Extension becomes a deep line; the old level maps to the smallest
+     *  - Each 10-level Workshop Research Bay line becomes a deep line; the old level maps to the smallest
      *    deep level with at least the same extra Workshop levels ([WorkshopLabs.migrateLegacyLevel]).
-     *  - A running Extension timer keeps its times; its target maps the same way.
+     *  - A running Research Bay timer keeps its times; its target maps the same way.
      *  - Old slots (2 base + Bay Expansion levels) become unlocked Gem slots, so nobody loses a slot.
      *  - A running Bay Expansion timer is refunded (Ember) and dropped.
      *  - Running timers are assigned slots 0, 1, … in order.
@@ -98,7 +98,7 @@ object SaveMigrations {
         val ok = ArrayList<ActiveResearch>()
         val needSlot = ArrayList<ActiveResearch>()
         for (a in save.activeResearch) {
-            if (a.project.isRetired) continue   // Retired extensions / Bay Expansion: drop in-flight timers, no refund
+            if (a.project.isRetired) continue   // Retired Research Bay lines / Bay Expansion: drop in-flight timers, no refund
             if (!seenLines.add(a.project)) continue
             if (a.slot in 0 until save.researchSlotsUnlocked && used.add(a.slot)) ok += a else needSlot += a
         }

@@ -105,7 +105,7 @@ class WorkshopTest {
             assertEquals("L$l", maxOf(legacy, power), v, 1e-12)
             if (l > 0) assertTrue("not monotonic at L$l", v + 1e-15 >= u.value(l - 1))
         }
-        // Costs through L200 (old shop cap + full Extension) stay on the 1.3.17 curve.
+        // Costs through L200 (old shop cap + full Research Bay line) stay on the 1.3.17 curve.
         for (l in listOf(0, 1, 99, 100, 199, 200)) {
             assertEquals("ember L$l", kotlin.math.floor(100 * Math.pow(1.16, l.toDouble())), u.emberCost(l), 0.0)
             assertEquals("cash L$l", kotlin.math.floor(50 * Math.pow(1.20, l.toDouble())), u.cashCost(l), 0.0)
@@ -120,17 +120,17 @@ class WorkshopTest {
         assertEquals(100, s.level(u))
         assertEquals(1000, WorkshopLabs.effectiveMax(u, s))
         assertTrue(Workshop.canBuy(u, s, bypass = true))
-        // Already-researched Ember Gain Extension is ignored (no cap raise, no Ember refund).
-        val extended = SaveData().apply {
+        // Already-researched Ember Gain Research is ignored (no cap raise, no Ember refund).
+        val researched = SaveData().apply {
             workshop[u.saveKey] = 1000
             research[ResearchProject.BOUNTY_GAIN_EXT.saveKey] = WorkshopLabs.lineLevels(u)
             ember = 1e300
         }
-        assertEquals(1000, WorkshopLabs.effectiveMax(u, extended))
-        assertEquals(0, WorkshopLabs.extraLevels(u, extended))
-        assertFalse(Workshop.canBuy(u, extended, bypass = true))
-        assertEquals(100.0, u.value(WorkshopLabs.effectiveMax(u, extended)), 0.0)
-        // Tribute Extension is untouched and still raises its cap.
+        assertEquals(1000, WorkshopLabs.effectiveMax(u, researched))
+        assertEquals(0, WorkshopLabs.extraLevels(u, researched))
+        assertFalse(Workshop.canBuy(u, researched, bypass = true))
+        assertEquals(100.0, u.value(WorkshopLabs.effectiveMax(u, researched)), 0.0)
+        // Tribute Research is untouched and still raises its cap.
         val tribute = SaveData().apply { research[ResearchProject.TRIBUTE_EXT.saveKey] = WorkshopLabs.lineLevels(Upgrade.TRIBUTE) }
         assertTrue(WorkshopLabs.effectiveMax(Upgrade.TRIBUTE, tribute) > Upgrade.TRIBUTE.maxLevel)
         assertEquals(100, Upgrade.TRIBUTE.maxLevel)
@@ -479,9 +479,9 @@ class WorkshopTest {
             assertEquals(u.name, 0.80 / 50, u.value(1), 1e-12)
             assertEquals(u.name, 0.80, u.value(u.maxLevel), 1e-12)
             assertEquals(u.name, 0.80, u.value(1_000), 1e-12)
-            // 1.3.63: extension levels past the base max now add +0.05% each (the old 80% cap made them dead levels).
-            assertEquals(u.name, 0.80, WorkshopLabs.extendedValue(u, u.maxLevel), 1e-12)
-            assertEquals(u.name, 0.83, WorkshopLabs.extendedValue(u, WorkshopLabs.effectiveMax(u, SaveData().apply {
+            // 1.3.63: Research Bay levels past the base max now add +0.05% each (the old 80% cap made them dead levels).
+            assertEquals(u.name, 0.80, WorkshopLabs.researchValue(u, u.maxLevel), 1e-12)
+            assertEquals(u.name, 0.83, WorkshopLabs.researchValue(u, WorkshopLabs.effectiveMax(u, SaveData().apply {
                 research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             })), 1e-12)
         }

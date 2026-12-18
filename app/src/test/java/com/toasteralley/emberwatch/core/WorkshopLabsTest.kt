@@ -6,20 +6,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkshopLabsTest {
-    @Test fun everyWorkshopUpgradeHasAMatchingResearchBayExtension() {
+    private fun researchLabel(u: Upgrade) =
+        if (u == Upgrade.HULL_INTEGRITY) "Hull Integrity Research Bay" else "${u.label} Research"
+
+    @Test fun everyWorkshopUpgradeHasAMatchingResearchBayLine() {
         assertEquals(setOf("ASSAULT", "SHIELD", "VAULT"), WorkshopTab.entries.map { it.label }.toSet())
         for (u in Upgrade.entries) {
             val p = WorkshopLabs.project(u)
-            assertEquals("${u.name} extension label", u.label + " Extension", p.label)
+            assertEquals("${u.name} Research label", researchLabel(u), p.label)
             assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
             assertTrue("${u.name} base cap", u.maxLevel > 0)
             assertTrue("${u.name} extras per level", WorkshopLabs.extrasPerLevel(u) > 0)
             assertEquals(u, WorkshopLabs.upgradeOf(p))
-            assertTrue(WorkshopLabs.isExtension(p))
+            assertTrue(WorkshopLabs.isWorkshopResearch(p))
         }
         assertEquals(Upgrade.entries.size, WorkshopLabs.PROJECTS.size)
-        assertFalse(WorkshopLabs.isExtension(ResearchProject.GAME_SPEED))
-        assertFalse(WorkshopLabs.isExtension(ResearchProject.LIGHT_SPEED_SHOTS))
+        assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.GAME_SPEED))
+        assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.LIGHT_SPEED_SHOTS))
         assertTrue(ResearchProject.BOUNTY_GAIN_EXT.isRetired)
         assertTrue(ResearchProject.TRUE_DAMAGE_EXT.isRetired)
         assertFalse(ResearchProject.TRIBUTE_EXT.isRetired)
@@ -43,7 +46,7 @@ class WorkshopLabsTest {
                 if (u != Upgrade.ATTACK_SPEED) {
                     s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
                     assertEquals(if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
-                    assertTrue(WorkshopLabs.extendedValue(u, 20_000) > WorkshopLabs.extendedValue(u, 11_000))
+                    assertTrue(WorkshopLabs.researchValue(u, 20_000) > WorkshopLabs.researchValue(u, 11_000))
                     s.research.remove(WorkshopLabs.project(u).name)
                 }
                 continue
@@ -52,7 +55,7 @@ class WorkshopLabsTest {
             s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
             if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE) {
-                assertEquals("${u.label} is hard-capped; Extension is ignored", u.maxLevel, cap)
+                assertEquals("${u.label} is hard-capped; Research is ignored", u.maxLevel, cap)
                 s.research.remove(WorkshopLabs.project(u).name)
                 continue
             }
@@ -60,10 +63,10 @@ class WorkshopLabsTest {
             assertTrue("${u.name} cap $cap vs ${u.maxLevel}", cap > u.maxLevel)
             if (u == Upgrade.DAMAGE) assertEquals("Damage has no max level", WorkshopLabs.DAMAGE_NO_CAP, cap)
             else assertEquals(u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u), cap)
-            val atBase = WorkshopLabs.extendedValue(u, u.maxLevel)
-            val past = WorkshopLabs.extendedValue(u, cap)
+            val atBase = WorkshopLabs.researchValue(u, u.maxLevel)
+            val past = WorkshopLabs.researchValue(u, cap)
             assertTrue("${u.name} base value finite", atBase.isFinite())
-            assertTrue("${u.name} extended value finite", past.isFinite())
+            assertTrue("${u.name} Research Bay value finite", past.isFinite())
             // At least one of: the value grows, or it is a period/interval that shrinks, or a 0-at-max utility.
             val grew = past > atBase + 1e-12
             val shrank = past + 1e-12 < atBase   // Pulse / Reconstruction intervals can drop
@@ -73,14 +76,14 @@ class WorkshopLabsTest {
             assertTrue("${u.name} cost at effective max", u.emberCost(cap).isFinite() && u.cashCost(cap).isFinite())
             s.research.remove(WorkshopLabs.project(u).name)
         }
-        // Concrete: Damage at L10000 vs research-extended, Attack Speed past 40/s, Crit Chance past 90%.
+        // Concrete: Damage at L10000 vs Research Bay max, Attack Speed past 40/s, Crit Chance past 90%.
         val dmg = SaveData().apply { research[ResearchProject.DAMAGE_EXT.saveKey] = 10 }
         val dCap = WorkshopLabs.effectiveMax(Upgrade.DAMAGE, dmg)
-        assertTrue(WorkshopLabs.extendedValue(Upgrade.DAMAGE, dCap) > Upgrade.DAMAGE.value(10_000))
+        assertTrue(WorkshopLabs.researchValue(Upgrade.DAMAGE, dCap) > Upgrade.DAMAGE.value(10_000))
         val spd = SaveData().apply { research[ResearchProject.ATTACK_SPEED_EXT.saveKey] = 1 }
         assertTrue(WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd) > 1000)
-        assertTrue(WorkshopLabs.extendedValue(Upgrade.ATTACK_SPEED, 1001) > Upgrade.fireRateAt(1000))
-        assertTrue(WorkshopLabs.extendedValue(Upgrade.CRIT_CHANCE, 91) > 0.90)
+        assertTrue(WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, 1001) > Upgrade.fireRateAt(1000))
+        assertTrue(WorkshopLabs.researchValue(Upgrade.CRIT_CHANCE, 91) > 0.90)
     }
 
     @Test fun newAssaultSplitStatsMatchOldBehaviourAtLevelZero() {
@@ -177,15 +180,15 @@ class WorkshopLabsTest {
         assertEquals(100.0, e.firestrikeDamage(100.0, e.towerX, e.towerY), 1e-9)
     }
 
-    @Test fun costsStayFiniteThroughBaseAndExtendedCaps() {
+    @Test fun costsStayFiniteThroughBaseAndResearchBayCaps() {
         for (u in Upgrade.entries) {
             for (l in 0..u.maxLevel) {
                 assertTrue("${u.name} bounty L$l", u.emberCost(l).isFinite())
                 assertTrue("${u.name} cash L$l", u.cashCost(l).isFinite())
             }
-            val ext = u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u)
-            assertTrue("${u.name} bounty ext", u.emberCost(ext).isFinite())
-            assertTrue("${u.name} cash ext", u.cashCost(ext).isFinite())
+            val researchCap = u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u)
+            assertTrue("${u.name} bounty Research Bay cap", u.emberCost(researchCap).isFinite())
+            assertTrue("${u.name} cash Research Bay cap", u.cashCost(researchCap).isFinite())
         }
     }
 

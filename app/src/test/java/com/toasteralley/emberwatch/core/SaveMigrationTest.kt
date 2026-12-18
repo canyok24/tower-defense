@@ -136,7 +136,7 @@ class WorkshopMigrationTest {
         assertEquals("Ember Gain", Upgrade.BOUNTY_GAIN.label)
     }
 
-    @Test fun emberGainHardCapClampsLevelAndIgnoresExtension() {
+    @Test fun emberGainHardCapClampsLevelAndIgnoresResearch() {
         val s = SaveData().apply {
             workshop[Upgrade.BOUNTY_GAIN.saveKey] = 1500
             research[ResearchProject.BOUNTY_GAIN_EXT.saveKey] = 50

@@ -97,7 +97,7 @@ class StageGatedUnlocksTest {
         assertTrue(BulkBuy.buyWorkshopGrid(Upgrade.CRIT_SURGE, s, BulkTier.X1) > 0)
         assertTrue(engine(s).isRunUpgradeOpen(Upgrade.D_WAVE))
         assertTrue(bay(s).gateOpen(ResearchProject.BOSS_FREQUENCY, false))
-        // Owning the upgrade keeps its Extension research usable.
+        // Owning the upgrade keeps its Research Bay line usable.
         assertTrue(bay(s).gateOpen(ResearchProject.CRIT_SURGE_EXT, false))
         // Unowned lines on the same save stay locked.
         assertFalse(StageUnlocks.isOpen(Upgrade.CHAIN_BARRAGE, s))

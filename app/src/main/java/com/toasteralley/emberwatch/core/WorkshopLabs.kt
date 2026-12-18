@@ -5,14 +5,14 @@ package com.toasteralley.emberwatch.core
  * Each line has [lineLevels] levels (25–100 depending on the stat, like The Tower's labs);
  * every level adds [extrasPerLevel] purchasable Workshop levels past the upgrade's base
  * [Upgrade.maxLevel]. A fully researched line adds exactly as many extra levels as the
- * old 10-level Extension did at L10, so the v11 migration never loses a level.
+ * old 10-level Research Bay line did at L10, so the v11 migration never loses a level.
  *
  * Existing formula caps still hold at the base max level. Buying the extra levels, or
- * reading [extendedValue], continues the formula past that cap.
+ * reading [researchValue], continues the formula past that cap.
  */
 object WorkshopLabs {
-    /** Pre-v11 Extension length (used only by the migration). */
-    const val LEGACY_EXTENSION_LEVELS = 10
+    /** Pre-v11 Research Bay line length (used only by the migration). */
+    const val LEGACY_RESEARCH_LEVELS = 10
 
     /** Workshop Free Assault / Shield / Ledger chance at the base max level (50). 1.6% per level. */
     const val FREE_CHANCE_WORKSHOP_CAP = 0.80
@@ -30,7 +30,7 @@ object WorkshopLabs {
     fun freeChanceResearchBonus(u: Upgrade, save: SaveData): Double = freeChanceResearchBonus(u, save.level(project(u)))
 
     fun lineLevels(u: Upgrade): Int = when {
-        // 1.3.59: Firestorm Chance Extension is a 200-level direct chance bonus, not a cap extension.
+        // 1.3.59: Firestorm Chance Research is a 200-level direct chance bonus, not a cap raise.
         u == Upgrade.RAPID_FIRE -> Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 100
@@ -47,7 +47,7 @@ object WorkshopLabs {
         else -> 2
     }
 
-    /** Pre-v11 extras per Extension level. */
+    /** Pre-v11 extras per Research Bay level. */
     fun legacyExtrasPerLevel(u: Upgrade): Int = when {
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 50
@@ -58,9 +58,9 @@ object WorkshopLabs {
         else -> 5
     }
 
-    /** v11: an old Extension level becomes the smallest deep level giving at least the same extra Workshop levels. */
+    /** v11: an old Research Bay level becomes the smallest deep level giving at least the same extra Workshop levels. */
     fun migrateLegacyLevel(u: Upgrade, oldLevel: Int): Int {
-        val extras = oldLevel.coerceIn(0, LEGACY_EXTENSION_LEVELS) * legacyExtrasPerLevel(u)
+        val extras = oldLevel.coerceIn(0, LEGACY_RESEARCH_LEVELS) * legacyExtrasPerLevel(u)
         val per = extrasPerLevel(u)
         return ((extras + per - 1) / per).coerceIn(0, lineLevels(u))
     }
@@ -74,7 +74,7 @@ object WorkshopLabs {
     /**
      * Highest purchasable total level. Damage, Hull Integrity and Fire Rate have no max level: they can be bought
      * forever, and their curves keep growing past their old caps. Absolute Defense (Plating) is uncapped too, up to a
-     * practical ceiling far beyond reach. Every other upgrade keeps its base max + Extension levels.
+     * practical ceiling far beyond reach. Every other upgrade keeps its base max + Research Bay levels.
      */
     fun effectiveMax(u: Upgrade, save: SaveData): Int = when {
         u.uncapped -> Upgrade.UNCAPPED_LEVEL_CEILING
@@ -84,11 +84,11 @@ object WorkshopLabs {
 
     /** Highest level an uncapped upgrade can reach (Int range; costs stay finite up to here). */
     const val DAMAGE_NO_CAP = Int.MAX_VALUE
-    /** 1.3.63: Barrier extension reaches 90% at this level (300 + 0.002 x 75). */
-    const val BARRIER_EXTENDED_CAP_LEVEL = 375
-    const val BARRIER_EXTENDED_CAP = 0.9
-    /** 1.3.63: Spark Gift workshop chance added per extension level past the base max (60 levels: +3%). */
-    const val FREE_CHANCE_EXTENSION_PER_LEVEL = 0.0005
+    /** 1.3.63: Barrier Research Bay levels reach 90% at this level (300 + 0.002 x 75). */
+    const val BARRIER_RESEARCH_CAP_LEVEL = 375
+    const val BARRIER_RESEARCH_CAP = 0.9
+    /** 1.3.63: Spark Gift workshop chance added per Research Bay level past the base max (60 levels: +3%). */
+    const val FREE_CHANCE_RESEARCH_PER_LEVEL = 0.0005
 
     /** True for upgrades that can be bought without any level limit (Damage, Hull Integrity, Fire Rate, Absolute Defense). */
     fun isUncapped(u: Upgrade): Boolean = u == Upgrade.DAMAGE || u == Upgrade.HULL_INTEGRITY || u == Upgrade.ATTACK_SPEED || u.uncapped
@@ -96,7 +96,7 @@ object WorkshopLabs {
     /** Fire Rate has no max level: it can be bought forever. */
     fun isUnbounded(u: Upgrade) = u == Upgrade.ATTACK_SPEED
 
-    fun isExtension(p: ResearchProject): Boolean = p in PROJECTS.values
+    fun isWorkshopResearch(p: ResearchProject): Boolean = p in PROJECTS.values
 
     fun project(u: Upgrade): ResearchProject = PROJECTS.getValue(u)
 
@@ -105,9 +105,9 @@ object WorkshopLabs {
     /**
      * Effect at a (possibly post-cap) total level. For [l] <= [Upgrade.maxLevel]
      * this is exactly [Upgrade.value]. Above the base cap, capped formulas
-     * continue so Research Bay extensions can raise the stat.
+     * continue so Research Bay levels can raise the stat.
      */
-    fun extendedValue(u: Upgrade, l: Int): Double {
+    fun researchValue(u: Upgrade, l: Int): Double {
         if (l <= u.maxLevel) return u.value(l)
         // Continue the pre-cap formula. Upgrades whose cap is hit exactly at
         // maxLevel just keep using the same per-level rule.
@@ -121,8 +121,8 @@ object WorkshopLabs {
             Upgrade.SUPER_CRIT -> 0.4 * l / 95.0
             Upgrade.REND_ARMOR -> 0.2 * l / 60.0
             // 1.3.63: Barrier keeps gaining +0.05% per level past the 90% point (L375) up to its research max.
-            Upgrade.BARRIER -> if (l <= BARRIER_EXTENDED_CAP_LEVEL) 0.75 + 0.002 * (l - u.maxLevel)
-                else BARRIER_EXTENDED_CAP + 0.0005 * (l - BARRIER_EXTENDED_CAP_LEVEL)
+            Upgrade.BARRIER -> if (l <= BARRIER_RESEARCH_CAP_LEVEL) 0.75 + 0.002 * (l - u.maxLevel)
+                else BARRIER_RESEARCH_CAP + 0.0005 * (l - BARRIER_RESEARCH_CAP_LEVEL)
             // 1.3.63: Counterfire keeps gaining +1% per level past 200% (L100) up to its research max.
             Upgrade.COUNTERFIRE -> if (l <= 100) 0.02 * l else 2.0 + 0.01 * (l - 100)
             Upgrade.DRAIN -> 0.001 * l
@@ -130,10 +130,10 @@ object WorkshopLabs {
             Upgrade.REPULSE -> 0.01 * l
             Upgrade.LAST_STAND -> 0.005 * l
             Upgrade.FORTIFICATION -> 0.05 * l
-            // 1.3.63: Spark Gift extension levels add +0.05% each on top of the 80% workshop cap.
+            // 1.3.63: Spark Gift Research Bay levels add +0.05% each on top of the 80% workshop cap.
             Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER ->
                 if (l <= u.maxLevel) (0.80 * l / u.maxLevel).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
-                else FREE_CHANCE_WORKSHOP_CAP + FREE_CHANCE_EXTENSION_PER_LEVEL * (l - u.maxLevel)
+                else FREE_CHANCE_WORKSHOP_CAP + FREE_CHANCE_RESEARCH_PER_LEVEL * (l - u.maxLevel)
             Upgrade.D_WAVE -> 0.01 * l
             Upgrade.RECOVERY_AMOUNT -> 0.01 * l
             Upgrade.MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(3.0)
@@ -144,7 +144,7 @@ object WorkshopLabs {
         }
     }
 
-    fun extendedSecondary(u: Upgrade, l: Int): Double {
+    fun researchSecondary(u: Upgrade, l: Int): Double {
         if (l <= u.maxLevel) return u.secondary(l)
         return when (u) {
             Upgrade.MULTISHOT -> (1 + 2 * l / 110).toDouble()
@@ -155,7 +155,7 @@ object WorkshopLabs {
             Upgrade.RECONSTRUCTION -> 0.05 + 0.0005 * (l - u.maxLevel)
             // 1.3.63: Repulse push keeps growing +0.0012 per level past its 0.08 cap, so levels past 100% chance still help.
             Upgrade.REPULSE -> 0.02 + 0.0012 * l
-            // 1.3.63: D-Wave extension levels reach one more wave back per level past the base max.
+            // 1.3.63: D-Wave Research Bay levels reach one more wave back per level past the base max.
             Upgrade.D_WAVE -> (1 + u.maxLevel / 10 + (l - u.maxLevel)).toDouble()
             else -> u.secondary(l)
         }

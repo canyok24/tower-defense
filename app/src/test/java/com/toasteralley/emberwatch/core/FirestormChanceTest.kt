@@ -9,23 +9,23 @@ import org.junit.Test
 /**
  * 1.3.59: Firestorm Chance is its own Assault upgrade (the former retired burst-chance line, same save key).
  * 1.3.63: it sits directly right of Firestorm. It sets the per-shot chance to start a Firestorm burst: 0% at L0,
- * 5% at L1, rising evenly every level to exactly 50% at the base cap L85. Firestorm Chance Extension research
+ * 5% at L1, rising evenly every level to exactly 50% at the base cap L85. Firestorm Chance Research
  * has 200 levels of +0.1% (+20% at L200), added on top but capped at 50% combined. Firestorm itself sets burst
  * duration (2.0 + 0.1 L s) and burst speed (x2 + 0.02 L) and grants no trigger chance.
  */
 class FirestormChanceTest {
 
     private val fc = Upgrade.RAPID_FIRE
-    private val ext = ResearchProject.RAPID_FIRE_EXT
+    private val fsChanceResearch = ResearchProject.RAPID_FIRE_EXT
 
     private fun save(chance: Int = 0, firestorm: Int = 0, research: Int = 0, fireRate: Int = 0) = SaveData().apply {
         bestWave = 60; legacyUnlockedStage = 5   // 1.3.64: Firestorm Chance is stage-gated
         workshop[Upgrade.ATTACK_SPEED.saveKey] = fireRate
-        // Full Firestorm Extension so Firestorm can be leveled to its research max L85.
+        // Full Firestorm Research so Firestorm can be leveled to its research max L85.
         this.research[WorkshopLabs.project(Upgrade.FIRESTORM).saveKey] = WorkshopLabs.lineLevels(Upgrade.FIRESTORM)
         workshop[fc.saveKey] = chance
         workshop[Upgrade.FIRESTORM.saveKey] = firestorm
-        this.research[ext.saveKey] = research
+        this.research[fsChanceResearch.saveKey] = research
     }
 
     // ------------------------------------------------------------------ shop placement
@@ -112,20 +112,20 @@ class FirestormChanceTest {
 
     // ------------------------------------------------------------------ research
 
-    @Test fun extensionIsListedAsFirestormChanceExtensionWithTwoHundredLevels() {
-        assertFalse(ext.isRetired)
-        assertEquals("Firestorm Chance Extension", ext.label)
-        assertEquals(200, ext.maxLevel)
+    @Test fun firestormChanceResearchIsListedWithTwoHundredLevels() {
+        assertFalse(fsChanceResearch.isRetired)
+        assertEquals("Firestorm Chance Research", fsChanceResearch.label)
+        assertEquals(200, fsChanceResearch.maxLevel)
         assertEquals(200, WorkshopLabs.lineLevels(fc))
-        assertEquals(ResearchTab.ASSAULT, ext.tab)
-        assertEquals(fc, WorkshopLabs.upgradeOf(ext))
-        assertTrue(ext.description.contains("+0.1%"))
+        assertEquals(ResearchTab.ASSAULT, fsChanceResearch.tab)
+        assertEquals(fc, WorkshopLabs.upgradeOf(fsChanceResearch))
+        assertTrue(fsChanceResearch.description.contains("+0.1%"))
         // Research adds chance, not Workshop levels.
         val s = save(research = 200)
         assertEquals(85, WorkshopLabs.effectiveMax(fc, s))
     }
 
-    @Test fun extensionAddsOneTenthPercentPerLevelStrictlyUntilTheFiftyPercentCap() {
+    @Test fun firestormChanceResearchAddsOneTenthPercentPerLevelStrictlyUntilTheFiftyPercentCap() {
         assertEquals(0.0, TowerStats.resolve(save(research = 0)).rapidChance, 0.0)
         var prev = 0.0
         for (r in 1..200) {

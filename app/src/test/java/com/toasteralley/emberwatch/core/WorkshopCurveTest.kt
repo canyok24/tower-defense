@@ -59,7 +59,7 @@ class WorkshopCurveTest {
         var prev = at10k
         var prevRel = Double.MAX_VALUE
         for (l in 10_001..200_000) {
-            val v = WorkshopLabs.extendedValue(Upgrade.DAMAGE, l)
+            val v = WorkshopLabs.researchValue(Upgrade.DAMAGE, l)
             assertTrue("L$l $v", v.isFinite() && v > prev)
             val rel = v / prev - 1.0
             assertTrue("relative growth diminishes at L$l", rel < prevRel)
@@ -113,31 +113,31 @@ class WorkshopCurveTest {
     @Test fun bothCurvesAreMonotonicAndFiniteThroughTheCap() {
         var pd = 0.0; var ph = 0.0
         for (l in 0..20_000) {
-            val d = WorkshopLabs.extendedValue(Upgrade.DAMAGE, l); val h = WorkshopLabs.extendedValue(Upgrade.HULL_INTEGRITY, l)
+            val d = WorkshopLabs.researchValue(Upgrade.DAMAGE, l); val h = WorkshopLabs.researchValue(Upgrade.HULL_INTEGRITY, l)
             assertTrue("damage L$l $d", d.isFinite() && d > pd); pd = d
             assertTrue("hull L$l $h", h.isFinite() && h > ph); ph = h
         }
         assertTrue(NumberFormat.compact(Upgrade.DAMAGE.value(10_000)).let { it.isNotEmpty() && "inf" !in it })
     }
 
-    @Test fun damageExtensionKeepsGrowingOnTheSameCurve() {
+    @Test fun damageResearchKeepsGrowingOnTheSameCurve() {
         val cap = Upgrade.DAMAGE.value(10_000)
-        assertTrue(WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000) > cap)
-        assertEquals(closedDamage(11_000), WorkshopLabs.extendedValue(Upgrade.DAMAGE, 11_000), closedDamage(11_000) * 1e-12)
+        assertTrue(WorkshopLabs.researchValue(Upgrade.DAMAGE, 11_000) > cap)
+        assertEquals(closedDamage(11_000), WorkshopLabs.researchValue(Upgrade.DAMAGE, 11_000), closedDamage(11_000) * 1e-12)
     }
 
-    @Test fun extensionResearchDoublesTheWorkshopMax() {
-        // Damage and Hull Integrity no longer use the x2 extension step: their own curves continue smoothly instead.
+    @Test fun researchBayLineDoublesTheWorkshopMax() {
+        // Damage and Hull Integrity no longer use the x2 Research Bay step: their own curves continue smoothly instead.
         for (u in listOf(Upgrade.PLATING)) {
             val cap = u.value(10_000)
             assertEquals(u.name, 10_000 + WorkshopLabs.extraLevels(u, WorkshopLabs.lineLevels(u)), 11_000)
-            assertEquals(u.name, 2.0 * cap, WorkshopLabs.extendedValue(u, 11_000), cap * 1e-9)
-            assertTrue(WorkshopLabs.extendedValue(u, 10_500) > cap && WorkshopLabs.extendedValue(u, 10_500) < 2 * cap)
+            assertEquals(u.name, 2.0 * cap, WorkshopLabs.researchValue(u, 11_000), cap * 1e-9)
+            assertTrue(WorkshopLabs.researchValue(u, 10_500) > cap && WorkshopLabs.researchValue(u, 10_500) < 2 * cap)
         }
         val h = Upgrade.HULL_INTEGRITY
         assertTrue(h.value(10_500) > h.value(10_000) && h.value(11_000) > h.value(10_500))
         assertTrue("hull L11,000 continues below x2", h.value(11_000) < 2 * h.value(10_000))
-        assertEquals(h.value(11_000), WorkshopLabs.extendedValue(h, 11_000), 0.0)
+        assertEquals(h.value(11_000), WorkshopLabs.researchValue(h, 11_000), 0.0)
     }
 
     @Test fun platingIsSmoothAndReachesTenBillionAtTheCap() {
@@ -145,8 +145,8 @@ class WorkshopCurveTest {
         assertEquals(0.0, u.value(0), 0.0)
         assertEquals(1e10, u.value(10_000), 1e10 * 1e-9)
         var prev = -1.0
-        for (l in 0..11_000) { val v = WorkshopLabs.extendedValue(u, l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
-        // Fully researched (extension x2, Plating Mastery x2, Emberforge x150) is about 6 trillion.
+        for (l in 0..11_000) { val v = WorkshopLabs.researchValue(u, l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
+        // Fully researched (Research Bay x2, Plating Mastery x2, Emberforge x150) is about 6 trillion.
         val s = SaveData().apply {
             workshop[u.saveKey] = 11_000; research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             masteries[Mastery.PLATING_MASTERY.saveKey] = Mastery.PLATING_MASTERY.maxLevel

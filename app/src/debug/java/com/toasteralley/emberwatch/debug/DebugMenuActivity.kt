@@ -185,7 +185,7 @@ class DebugMenuActivity : ListScreenActivity() {
         for (t in WorkshopTab.entries) addRow("Max ${t.label} tab", "All ${Upgrade.ofTab(t).size} upgrades to max level", "Max") {
             Upgrade.ofTab(t).forEach { save.workshop[it.saveKey] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) }
         }
-        addRow("Max all workshop tabs", "Every upgrade in all three tabs, including Research Bay extensions", "Max") { Upgrade.entries.forEach { save.workshop[it.saveKey] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) } }
+        addRow("Max all workshop tabs", "Every upgrade in all three tabs, including Research Bay levels", "Max") { Upgrade.entries.forEach { save.workshop[it.saveKey] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) } }
         addRow("Reset workshop", "All permanent workshop levels to 0", "Reset") { save.workshop.clear() }
         addRow("Max all gem perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
         addRow("Finish all research slots", "${save.activeResearch.size} running", "Finish") { ResearchBay(save).completeAllNow() }

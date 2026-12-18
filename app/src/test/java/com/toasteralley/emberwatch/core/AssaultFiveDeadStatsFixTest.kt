@@ -8,7 +8,7 @@ import kotlin.math.pow
 
 /**
  * 1.3.58: Chain Barrage, Firestorm, Ricochet, Echo Reach and Slagmelt work in real combat on a fresh save
- * (no retired legacy levels) and every substat rises at every level up to the research-extended max,
+ * (no retired legacy levels) and every substat rises at every level up to the Research Bay max,
  * including on legacy saves that still hold retired levels.
  */
 class AssaultFiveDeadStatsFixTest {
@@ -29,10 +29,10 @@ class AssaultFiveDeadStatsFixTest {
         if (legacy != null) workshop[legacy.first.saveKey] = legacy.second
     }
 
-    @Test fun researchExtendedMaxLevelsAreAsExpected() {
+    @Test fun researchBayMaxLevelsAreAsExpected() {
         assertEquals(99, researchMax(Upgrade.CHAIN_BARRAGE))
         assertEquals(85, researchMax(Upgrade.FIRESTORM))
-        // 1.3.59: Firestorm Chance Extension adds chance, not Workshop levels, so the cap stays the base cap (85 since 1.3.63).
+        // 1.3.59: Firestorm Chance Research adds chance, not Workshop levels, so the cap stays the base cap (85 since 1.3.63).
         assertEquals(85, researchMax(Upgrade.RAPID_FIRE))
         assertEquals(85, Upgrade.RAPID_FIRE.maxLevel)
         assertEquals(58, researchMax(Upgrade.RICOCHET))

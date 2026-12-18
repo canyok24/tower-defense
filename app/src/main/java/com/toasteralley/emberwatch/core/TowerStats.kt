@@ -115,19 +115,19 @@ data class TowerStats(
             val r = { rp: ResearchProject -> save.level(rp) }
             val m = { ms: Mastery -> ms.effect(save.level(ms)) }   // Research tab (Mastery)
             /** "Increases how much each level adds": base value + (value(l) - value(0)) x (1 + mastery). */
-            fun mastered(u: Upgrade, l: Int, mastery: Mastery) = u.value(0) + (WorkshopLabs.extendedValue(u, l) - u.value(0)) * (1 + m(mastery))
+            fun mastered(u: Upgrade, l: Int, mastery: Mastery) = u.value(0) + (WorkshopLabs.researchValue(u, l) - u.value(0)) * (1 + m(mastery))
             /** Flat / magnitude: full multiplier. */
             fun mag(x: Double) = x * enh
             /** 0-based percent or chance, then clamp to the existing cap. */
             fun chance(x: Double, cap: Double) = (x * enh).coerceAtMost(cap)
             /**
-             * 1.3.63: past the base max level, Research Bay extension levels keep adding their growth on top of
-             * the capped value, so no extension level is lost to the old cap.
+             * 1.3.63: past the base max level, Research Bay levels keep adding their growth on top of
+             * the capped value, so no Research Bay level is lost to the old cap.
              */
             fun pastCap(u: Upgrade, capped: Double, raw: Double): Double {
                 val l = lv(u)
                 if (l <= u.maxLevel) return capped
-                return capped + (raw - WorkshopLabs.extendedValue(u, u.maxLevel)).coerceAtLeast(0.0)
+                return capped + (raw - WorkshopLabs.researchValue(u, u.maxLevel)).coerceAtLeast(0.0)
             }
             /** Multiplier that starts at 1: scale the bonus part only. */
             fun factor(x: Double) = 1.0 + (x - 1.0) * enh
@@ -155,21 +155,21 @@ data class TowerStats(
             val perkSuperChance = chance((0.01 * sc).coerceAtMost(EnhancementCaps.SUPER_CRIT_PERK_CHANCE), EnhancementCaps.SUPER_CRIT_PERK_CHANCE)
             // 1.3.24: Emberforge no longer multiplies crit or super-crit factors.
             val perkSuperFactor = 1.0 + SUPER_CRIT_PERK_STEP * sc
-            fun v(u: Upgrade) = WorkshopLabs.extendedValue(u, lv(u))
-            fun s2(u: Upgrade) = WorkshopLabs.extendedSecondary(u, lv(u))
+            fun v(u: Upgrade) = WorkshopLabs.researchValue(u, lv(u))
+            fun s2(u: Upgrade) = WorkshopLabs.researchSecondary(u, lv(u))
             fun mx(a: Double, b: Double) = kotlin.math.max(a, b)
             val wsl = lv(Upgrade.SUPER_CRIT)
-            val wsSuperChance = chance(WorkshopLabs.extendedValue(Upgrade.SUPER_CRIT, wsl), EnhancementCaps.SUPER_CRIT_CHANCE)
+            val wsSuperChance = chance(WorkshopLabs.researchValue(Upgrade.SUPER_CRIT, wsl), EnhancementCaps.SUPER_CRIT_CHANCE)
             // 1.3.63: Flashpoint carries its own super-crit chance (+0.25%/level) so it works on a fresh save
             // without the Super Crits Gem Perk or retired Super Crit levels.
             val flashChance = Upgrade.flashpointChance(lv(Upgrade.CRIT_SURGE))
-            val legacySurge = if (wsl > 0) WorkshopLabs.extendedSecondary(Upgrade.SUPER_CRIT, wsl) else 1.0
-            val critSurge = WorkshopLabs.extendedValue(Upgrade.CRIT_SURGE, lv(Upgrade.CRIT_SURGE))
+            val legacySurge = if (wsl > 0) WorkshopLabs.researchSecondary(Upgrade.SUPER_CRIT, wsl) else 1.0
+            val critSurge = WorkshopLabs.researchValue(Upgrade.CRIT_SURGE, lv(Upgrade.CRIT_SURGE))
             val wsSuperFactor = mx(legacySurge, critSurge)
             val lightSpeed = r(ResearchProject.LIGHT_SPEED_SHOTS) > 0
             val velocityLvl = r(ResearchProject.PROJECTILE_VELOCITY)
             val velocityToRate = if (lightSpeed) 1 + 0.03 * velocityLvl else 1.0
-            val fireRate = WorkshopLabs.extendedValue(Upgrade.ATTACK_SPEED, lv(Upgrade.ATTACK_SPEED)) *
+            val fireRate = WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, lv(Upgrade.ATTACK_SPEED)) *
                 ResearchProject.LAB_ATTACK_SPEED.effect(r(ResearchProject.LAB_ATTACK_SPEED)) * velocityToRate *
                 (1 + m(Mastery.ATTACK_SPEED_MASTERY)) * od(ResearchProject.OD_FIRE_RATE)
             val odRange = od(ResearchProject.OD_RANGE)
@@ -202,7 +202,7 @@ data class TowerStats(
                 multishotChance = if (v(Upgrade.CHAIN_BARRAGE) > 0.0) 1.0 else 0.0,
                 multishotTargets = v(Upgrade.CHAIN_BARRAGE).toInt().coerceAtLeast(0),
                 // 1.3.59: Firestorm Chance (the former retired burst-chance line) alone sets the trigger chance:
-                // 0% at L0, 5% at L1 up to 50% at L85 (1.3.63), plus +0.1% per Firestorm Chance Extension research level (up to +20%), capped at 50%.
+                // 0% at L0, 5% at L1 up to 50% at L85 (1.3.63), plus +0.1% per Firestorm Chance Research level (up to +20%), capped at 50%.
                 rapidChance = (chance(v(Upgrade.RAPID_FIRE), EnhancementCaps.RAPID_CHANCE) +
                     Upgrade.FIRESTORM_CHANCE_RESEARCH_PER_LEVEL *
                     r(ResearchProject.RAPID_FIRE_EXT).coerceIn(0, Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS))
@@ -264,11 +264,11 @@ data class TowerStats(
                 freeChance = WorkshopTab.entries.associateWith {
                     val u = Upgrade.freeUpgradeFor(it)
                     val l = lv(u)
-                    val raw = WorkshopLabs.extendedValue(u, minOf(l, u.maxLevel)).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) +
+                    val raw = WorkshopLabs.researchValue(u, minOf(l, u.maxLevel)).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) +
                         WorkshopLabs.freeChanceResearchBonus(u, save)
-                    // 1.3.63: extension levels add their own chance on top, up to 99%.
-                    val ext = if (l > u.maxLevel) WorkshopLabs.FREE_CHANCE_EXTENSION_PER_LEVEL * (l - u.maxLevel) else 0.0
-                    (chance(raw, EnhancementCaps.FREE_CHANCE) + ext).coerceAtMost(Upgrade.FREE_CHANCE_WITH_EXTENSION_CAP)
+                    // 1.3.63: Research Bay levels add their own chance on top, up to 99%.
+                    val researchBonus = if (l > u.maxLevel) WorkshopLabs.FREE_CHANCE_RESEARCH_PER_LEVEL * (l - u.maxLevel) else 0.0
+                    (chance(raw, EnhancementCaps.FREE_CHANCE) + researchBonus).coerceAtMost(Upgrade.FREE_CHANCE_WITH_RESEARCH_CAP)
                 },
 
                 degradeChance = pastCap(Upgrade.D_WAVE, chance(v(Upgrade.D_WAVE), EnhancementCaps.DEGRADE_CHANCE), v(Upgrade.D_WAVE)).coerceAtMost(1.0),
@@ -284,7 +284,7 @@ data class TowerStats(
                 parcelHealFloor = Upgrade.MAX_RECOVERY.value(0),
                 bossParcelMult = 1.0 + 0.05 * (lv(Upgrade.BOSS_PARCEL) - BOSS_PARCEL_FULL_LEVEL).coerceAtLeast(0),
                 rekindleCapOverflow = REKINDLE_OVERFLOW_CASH_PER_PERCENT *
-                    (WorkshopLabs.extendedValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
+                    (WorkshopLabs.researchValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
             )
         }
     }

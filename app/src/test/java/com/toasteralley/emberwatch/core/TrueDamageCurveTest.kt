@@ -85,12 +85,12 @@ class TrueDamageCurveTest {
         assertEquals("2.0%", u.formatEnhanced(1, maxEnh, showBase = false))
     }
 
-    @Test fun trueDamageExtensionIsRetiredAndDoesNotRaiseTheCap() {
+    @Test fun trueDamageResearchIsRetiredAndDoesNotRaiseTheCap() {
         assertTrue(ResearchProject.TRUE_DAMAGE_EXT.isRetired)
         val s = SaveData().apply {
             ember = 1e12
             research[ResearchProject.TRUE_DAMAGE_EXT.saveKey] = WorkshopLabs.lineLevels(u)
-            workshop[u.saveKey] = 80 // leftover levels from when the extension still raised the cap
+            workshop[u.saveKey] = 80 // leftover levels from when the Research Bay line still raised the cap
         }
         assertEquals(0, WorkshopLabs.extraLevels(u, s))
         assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))

@@ -94,8 +94,8 @@ class WorkshopGridTest {
         val shown = Upgrade.ofTab(WorkshopTab.LEDGER).map { it.label }
         for (old in listOf("Recovery Amount", "Max Recovery", "Enemy Force Skip", "Enemy Bulk Skip")) assertFalse(old, old in shown)
         for (new in listOf("Rekindle", "Rekindle Cap", "Smokescreen", "Firebreak")) assertTrue(new, new in shown)
-        assertEquals("Rekindle Extension", ResearchProject.RECOVERY_AMOUNT_EXT.label)
-        assertEquals("Firebreak Extension", ResearchProject.ENEMY_BULK_SKIP_EXT.label)
+        assertEquals("Rekindle Research", ResearchProject.RECOVERY_AMOUNT_EXT.label)
+        assertEquals("Firebreak Research", ResearchProject.ENEMY_BULK_SKIP_EXT.label)
     }
 
     @Test fun strikeAndDistanceAreTheDisplayNamesWithUnchangedSaveKeys() {
@@ -108,8 +108,8 @@ class WorkshopGridTest {
         assertTrue("Strike" in assault); assertTrue("Distance" in assault)
         assertFalse("Damage" in assault); assertFalse("Range" in assault)
         assertTrue("compound names stay", "True Damage" in assault && "Echo Reach" in assault)
-        assertEquals("Strike Extension", ResearchProject.DAMAGE_EXT.label)
-        assertEquals("Distance Extension", ResearchProject.RANGE_EXT.label)
+        assertEquals("Strike Research", ResearchProject.DAMAGE_EXT.label)
+        assertEquals("Distance Research", ResearchProject.RANGE_EXT.label)
         assertEquals("Strike Overdrive", ResearchProject.OD_DAMAGE.label)
         assertEquals("Distance Overdrive", ResearchProject.OD_RANGE.label)
         assertEquals("Strike Multiplier", DiamondPerk.MULT_DAMAGE.label)

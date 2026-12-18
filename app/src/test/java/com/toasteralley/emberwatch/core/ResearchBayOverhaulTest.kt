@@ -19,10 +19,10 @@ class ResearchBayOverhaulTest {
             val p = WorkshopLabs.project(u)
             assertTrue(p.isWorkshopLine)
             assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
-            if (u == Upgrade.RAPID_FIRE) assertEquals("Firestorm Chance Extension depth", 200, p.maxLevel)
+            if (u == Upgrade.RAPID_FIRE) assertEquals("Firestorm Chance Research depth", 200, p.maxLevel)
             else assertTrue("${u.name} depth", p.maxLevel in 25..100)
-            // Total extra workshop levels are the same as the old 10-level extensions.
-            // 1.3.59: Firestorm Chance Extension adds chance (+0.1%/level), not Workshop levels.
+            // Total extra workshop levels are the same as the old 10-level Research Bay lines.
+            // 1.3.59: Firestorm Chance Research adds chance (+0.1%/level), not Workshop levels.
             if (u != Upgrade.RAPID_FIRE) assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
             var prev = 0.0
             for (l in 0 until p.maxLevel) {
@@ -33,8 +33,8 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200, total)   // +1: Game Speed L15 (16x); +200: Firestorm Chance Extension (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired workshop extensions (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
-        assertEquals(2_310 - 30 + 200, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // Firestorm Chance Extension 200
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200, total)   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired Workshop Research Bay lines (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
+        assertEquals(2_310 - 30 + 200, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // Firestorm Chance Research 200
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
         assertFalse(ResearchProject.BOUNTY_GAIN_EXT in listed)
@@ -201,7 +201,7 @@ class ResearchBayOverhaulTest {
         assertTrue(bay.duration(dc, 50) < dc.durationMs(50))
     }
 
-    @Test fun v10MigrationKeepsExtensionProgressAndSlots() {
+    @Test fun v10MigrationKeepsResearchProgressAndSlots() {
         for (old in 0..10) {
             val s = SaveData()
             for (u in Upgrade.entries) s.research[WorkshopLabs.project(u).saveKey] = old
@@ -220,7 +220,7 @@ class ResearchBayOverhaulTest {
                 }
             }
             if (old == 10) for (u in Upgrade.entries) {
-                // 1.3.59: the old full Firestorm Chance extension (30 deep levels) carries over as 30 of 200 bonus levels.
+                // 1.3.59: the old full Firestorm Chance Research (30 deep levels) carries over as 30 of 200 bonus levels.
                 if (u == Upgrade.RAPID_FIRE) assertEquals(WorkshopLabs.migrateLegacyLevel(u, 10), s.level(WorkshopLabs.project(u)))
                 else assertEquals(WorkshopLabs.lineLevels(u), s.level(WorkshopLabs.project(u)))
             }
@@ -264,12 +264,12 @@ class ResearchBayOverhaulTest {
             assertEquals("${p.name} belongs to exactly one group", 1, ResearchTab.entries.count { it == p.tab })
         }
         // Live workshop rows (not retired) have a live Bay tile in that group, except Ember Gain,
-        // whose extension was retired when the workshop cap became a hard 1,000.
+        // whose Research Bay line was retired when the workshop cap became a hard 1,000.
         for (u in Upgrade.entries.filter { !it.retired }) {
             val p = WorkshopLabs.project(u)
             if (p.isRetired) {
                 assertTrue(
-                    "only Ember Gain and True Damage extensions are retired from the Bay: ${u.name}",
+                    "only Ember Gain and True Damage Research lines are retired from the Bay: ${u.name}",
                     u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE,
                 )
                 continue

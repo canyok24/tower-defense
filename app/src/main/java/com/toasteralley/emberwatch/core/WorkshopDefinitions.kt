@@ -18,7 +18,7 @@ enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD")
  * Max levels keep every cost finite. Damage (max 10,000) uses 25 x 1.14^L bounty exactly up to L5000
  * (~1e286), then x1.008 per level (~1e303 at L10000); its cash curve 15 x 1.16^L softens to x1.03
  * from L2500 (1.16^L alone would overflow a double near L4760). Fire Rate costs soften after L300.
- * Ember Gain softens after L200 (the old base cap plus a full Extension).
+ * Ember Gain softens after L200 (the old base cap plus a full Research Bay line).
  */
 enum class Upgrade(
     val tab: WorkshopTab,
@@ -35,7 +35,7 @@ enum class Upgrade(
     val retired: Boolean = false,
     /**
      * No level cap: the upgrade can be bought forever (permanent + in-run). [maxLevel] is then only the
-     * "base max" the Research tab (Mastery) unlock checks and the Extension line length use.
+     * "base max" the Research tab (Mastery) unlock checks and the Research Bay line length use.
      */
     val uncapped: Boolean = false,
 ) {
@@ -49,7 +49,7 @@ enum class Upgrade(
     RANGE(WorkshopTab.ASSAULT, "Distance", "Targeting distance from the tower (a quarter of the field at L0, covers the field at L90)", 90, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
-    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, 5% at L1, rising evenly every level to exactly 50% at the base cap of 85; Firestorm Chance Extension research adds up to +20%, capped at 50% combined", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, 5% at L1, rising evenly every level to exactly 50% at the base cap of 85; Firestorm Chance Research adds up to +20%, capped at 50% combined", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Legacy Jump Shot", "Chance a hit jumps to nearby enemies (cap 50%, up to 3 jumps)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
     SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25, retired = true),
     REND_ARMOR(WorkshopTab.ASSAULT, "Legacy Armor Shred", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
@@ -360,7 +360,7 @@ enum class Upgrade(
     }
 
     companion object {
-        /** Research-extended max levels (base max + full Extension line) used to spread the 1.3.58 curves. */
+        /** Research Bay max levels (base max + full Research Bay line) used to spread the 1.3.58 curves. */
         const val CHAIN_BARRAGE_TOP = 99
         /** Chain Barrage Ember cost multiplier per level from level 10 on. */
         /** 1.3.64 Chain Barrage Ember prices for L1..L12 (index = permanent level). */
@@ -381,7 +381,7 @@ enum class Upgrade(
             l >= FIRESTORM_CHANCE_BASE_CAP -> FIRESTORM_CHANCE_BASE_MAX
             else -> FIRESTORM_CHANCE_AT_ONE + (FIRESTORM_CHANCE_BASE_MAX - FIRESTORM_CHANCE_AT_ONE) * (l - 1) / (FIRESTORM_CHANCE_BASE_CAP - 1).toDouble()
         }
-        /** Firestorm Chance Extension research: 200 levels, +0.1% each (+20% at L200), 50% combined. */
+        /** Firestorm Chance Research: 200 levels, +0.1% each (+20% at L200), 50% combined. */
         const val FIRESTORM_CHANCE_RESEARCH_LEVELS = 200
         const val FIRESTORM_CHANCE_RESEARCH_PER_LEVEL = 0.001
         const val FIRESTORM_CHANCE_COMBINED_MAX = 0.50
@@ -409,8 +409,8 @@ enum class Upgrade(
         const val REKINDLE_CAP_HEAL_PER_LEVEL = 0.001
         /** Seconds between self-laid charges when Charge Yield / Charge Blast / Charge Drop act without Charges (slower than Charges L1 = 9.9 s). */
         const val CHARGE_SIDE_INTERVAL = 12.0
-        /** Spark Gift chance ceiling once extension levels are counted. */
-        const val FREE_CHANCE_WITH_EXTENSION_CAP = 0.99
+        /** Spark Gift chance ceiling once Research Bay levels are counted. */
+        const val FREE_CHANCE_WITH_RESEARCH_CAP = 0.99
 
         /** Independent chances combine: 1 - (1 - a)(1 - b). */
         fun combineChances(a: Double, b: Double): Double =
@@ -428,8 +428,8 @@ enum class Upgrade(
         const val HULL_BASE = 200.0
         /** Hull Integrity at L10,000, exactly. */
         const val HULL_AT_CAP = 120_000_000_000.0
-        /** Extension research: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
-        const val EXTENSION_DOUBLING_LEVELS = 1_000.0
+        /** Research Bay line: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
+        const val RESEARCH_DOUBLING_LEVELS = 1_000.0
 
         /**
          * Emberforge factor for True Damage only. ×1 with no Emberforge, exactly ×2 at a fully
@@ -460,8 +460,8 @@ enum class Upgrade(
         const val DAMAGE_LATE_POWER = 4.0
         val DAMAGE_LATE_WEIGHT = DAMAGE_AT_ANCHOR - 10.0 - DAMAGE_EARLY_STEP * (DAMAGE_ANCHOR_LEVEL - 1)
 
-        /** x2 per [EXTENSION_DOUBLING_LEVELS] past [CURVE_CAP] (smooth, finite). */
-        private fun extension(l: Int): Double = 2.0.pow((l - CURVE_CAP) / EXTENSION_DOUBLING_LEVELS)
+        /** x2 per [RESEARCH_DOUBLING_LEVELS] past [CURVE_CAP] (smooth, finite). */
+        private fun researchDoubling(l: Int): Double = 2.0.pow((l - CURVE_CAP) / RESEARCH_DOUBLING_LEVELS)
 
         /** Workshop Damage at level [l]; see [DAMAGE_EARLY_STEP]. No upper limit on [l]. */
         fun workshopDamage(l: Int): Double {
@@ -493,7 +493,7 @@ enum class Upgrade(
          * through the middle, then a smooth kicker accelerates it past L5000 up to 1e10 at L10,000:
          *   0.6 x l x (1 + l/40)^1.5 x exp(K x max(0, (l - 5000)/1000)^2),  K chosen so L10,000 = 1e10
          * L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · L6000 ~8.5e6 · L8000 ~1.2e8 · L10000 1e10.
-         * Extension levels: x2 at L11,000. Fully researched (x2 Mastery, x150 Emberforge) ~6e12.
+         * Research Bay levels: x2 at L11,000. Fully researched (x2 Mastery, x150 Emberforge) ~6e12.
          */
         fun plating(l: Int): Double {
             if (l <= 0) return 0.0
@@ -502,13 +502,13 @@ enum class Upgrade(
                 return plating(ABSOLUTE_DEFENSE_TAIL_FROM) *
                     (l.toDouble() / ABSOLUTE_DEFENSE_TAIL_FROM).pow(ABSOLUTE_DEFENSE_TAIL_POWER)
             }
-            if (l > CURVE_CAP) return plating(CURVE_CAP) * extension(l)
+            if (l > CURVE_CAP) return plating(CURVE_CAP) * researchDoubling(l)
             val poly = 0.6 * l * (1 + l / 40.0).pow(1.5)
             val over = ((l - 5000) / 1000.0).coerceAtLeast(0.0)
             return poly * kotlin.math.exp(PLATING_KICKER * over * over)
         }
         const val PLATING_MAX = 1e10
-        /** Past this level (the old fully extended max) Absolute Defense follows value(11,000) x (L / 11,000)^3. */
+        /** Past this level (the old fully researched Research Bay max) Absolute Defense follows value(11,000) x (L / 11,000)^3. */
         const val ABSOLUTE_DEFENSE_TAIL_FROM = 11_000
         const val ABSOLUTE_DEFENSE_TAIL_POWER = 3.0
         /** Practical ceiling for uncapped levels (far beyond reach; keeps Int arithmetic safe). */

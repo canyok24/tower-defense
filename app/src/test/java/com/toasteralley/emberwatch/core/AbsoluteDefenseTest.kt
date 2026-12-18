@@ -32,7 +32,7 @@ class AbsoluteDefenseTest {
         assertEquals(2e10 * Math.pow(20_000.0 / 11_000.0, 3.0), u.value(20_000), u.value(20_000) * 1e-12)
         var prev = -1.0
         for (l in 0..25_000) {
-            val v = WorkshopLabs.extendedValue(u, l)
+            val v = WorkshopLabs.researchValue(u, l)
             assertTrue("L$l $v", v > prev && v.isFinite()); prev = v
         }
         for (l in listOf(50_000, 1_000_000, 100_000_000, Upgrade.UNCAPPED_LEVEL_CEILING)) {

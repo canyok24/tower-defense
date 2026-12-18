@@ -171,7 +171,7 @@ class ShopButtonsTest {
 
     @Test(timeout = 120_000) fun maxedRowsShowMaxAndAreInert() {
         save.ember = 1e30
-        // Hull Integrity and Absolute Defense have no max level, so they are never MAX; give them the old fully-extended level instead.
+        // Hull Integrity and Absolute Defense have no max level, so they are never MAX; give them the old fully researched Research Bay level instead.
         for (u in Upgrade.ofTab(WorkshopTab.SHIELD)) save.workshop[u.saveKey] = if (WorkshopLabs.isUncapped(u)) 11_000 else WorkshopLabs.effectiveMax(u, save)
         save.enhancement = Enhancement.ENHANCEMENT_CAP
         val a = menu()

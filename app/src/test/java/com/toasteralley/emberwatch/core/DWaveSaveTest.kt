@@ -11,7 +11,7 @@ import org.junit.Test
 class DWaveSaveTest {
     @Test fun displayNamesAreDWave() {
         assertEquals("D-Wave", Upgrade.D_WAVE.label)
-        assertEquals("D-Wave Extension", ResearchProject.D_WAVE_EXT.label)
+        assertEquals("D-Wave Research", ResearchProject.D_WAVE_EXT.label)
         assertEquals("D-Wave Mastery", Mastery.D_WAVE_MASTERY.label)
     }
 
