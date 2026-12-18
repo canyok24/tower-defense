@@ -9,8 +9,8 @@ import kotlin.math.hypot
 /**
  * Scale: 0% = tower centre, 100% = top edge of the field (distance towerY = worldH - TOWER_Y_OFFSET).
  * Distance L0 reaches 25% of towerY. Ranged (shooting) mobs stop with their front edge at 26% of towerY, just outside
- * the L0 ring, so they are not hit at Distance L0; Distance L3 (26.125% of towerY) reaches them. The Workshop
- * Distance cap is L200, which reaches the top edge (100% of towerY). A knocked-back shooter walks back to
+ * the L0 ring, so they are not hit at Distance L0; Distance L4 (26.2% of towerY) reaches them. The Workshop
+ * Distance cap is L200, which reaches 85% of towerY; Strike Distance Research carries it to 95% at L280. A knocked-back shooter walks back to
  * its stop distance.
  */
 class RangedStopDistanceTest {
@@ -53,11 +53,14 @@ class RangedStopDistanceTest {
         for (wh in worldHs) {
             val e = engine(wh)
             assertEquals("worldH=$wh: L0 = 25% of towerY", (0.25 * e.towerY), e.attackRange, 1e-6)
-            assertEquals("worldH=$wh: L200 reaches the top edge", e.towerY.toDouble(), GameEngine.rangeRadius(200, e.worldH), 1e-5)
+            assertEquals("worldH=$wh: L200 reaches 85% of towerY", 0.85 * e.towerY, GameEngine.rangeRadius(200, e.worldH), 1e-5)
+            assertEquals("worldH=$wh: L280 (max Strike Distance Research) reaches 95% of towerY", 0.95 * e.towerY, GameEngine.rangeRadius(280, e.worldH), 1e-5)
+            assertEquals("worldH=$wh: past L280 stays at 95% of towerY", 0.95 * e.towerY, GameEngine.rangeRadius(400, e.worldH), 1e-5)
             assertEquals("Distance Workshop cap is L200", 200, Upgrade.RANGE.maxLevel)
-            assertEquals("worldH=$wh: L3 = 26.125% of towerY", 0.26125 * e.towerY, GameEngine.rangeRadius(3, e.worldH), 1e-6)
-            assertEquals("worldH=$wh: L100 = 62.5% of towerY", 0.625 * e.towerY, GameEngine.rangeRadius(100, e.worldH), 1e-6)
-            // Research Bay levels past L200 keep the same slope (no flat dead levels).
+            assertEquals("worldH=$wh: L3 = 25.9% of towerY", 0.259 * e.towerY, GameEngine.rangeRadius(3, e.worldH), 1e-6)
+            assertEquals("worldH=$wh: L4 = 26.2% of towerY", 0.262 * e.towerY, GameEngine.rangeRadius(4, e.worldH), 1e-6)
+            assertEquals("worldH=$wh: L100 = 55% of towerY", 0.55 * e.towerY, GameEngine.rangeRadius(100, e.worldH), 1e-6)
+            // Strike Distance Research levels past L200 keep growing up to L280 (no flat dead levels).
             assertTrue("worldH=$wh: L201 keeps growing", GameEngine.rangeRadius(201, e.worldH) > GameEngine.rangeRadius(200, e.worldH))
             for (l in 1..280) assertTrue("worldH=$wh: L$l display differs from L${l - 1}", Upgrade.RANGE.format(l) != Upgrade.RANGE.format(l - 1))
         }
@@ -97,9 +100,9 @@ class RangedStopDistanceTest {
         }
     }
 
-    @Test fun upgradingDistanceByThreeLevelsLetsTheTowerKillTheShooter() {
+    @Test fun upgradingDistanceByFourLevelsLetsTheTowerKillTheShooter() {
         for (wh in listOf(0.93f, 1.0f, 1.4f, 2.2f)) {
-            for (lvl in listOf(1, 2, 3)) {
+            for (lvl in listOf(1, 2, 3, 4)) {
                 val e = engine(wh)
                 val m = e.spawnMob(MobShape.TRAPEZOID, 0.5f, -GameEngine.SPAWN_MARGIN)
                 runUntilStopped(e, m)
@@ -108,15 +111,15 @@ class RangedStopDistanceTest {
                 repeat(lvl) { assertEquals(BuyResult.BOUGHT, e.buyRunUpgrade(Upgrade.RANGE)) }
                 assertEquals("worldH=$wh: Strike Distance L" + lvl, GameEngine.rangeRadius(lvl, e.worldH), e.attackRange, 1e-6)
                 val front = dist(e, m) - m.radius
-                if (lvl < 3) {
-                    // L1 reaches 25.375% and L2 25.75% of towerY: still short of the 26% front edge.
+                if (lvl < 4) {
+                    // L1 reaches 25.3%, L2 25.6% and L3 25.9% of towerY: still short of the 26% front edge.
                     assertTrue("worldH=$wh: L$lvl reach " + e.attackRange + " still short of front edge $front", e.attackRange < front)
                 } else {
-                    assertTrue("worldH=$wh: L3 reach " + e.attackRange + " covers front edge $front", e.attackRange >= front)
-                    assertTrue("worldH=$wh: shooter damaged at Strike Distance L3", damagedWithin(e, m, 8))
+                    assertTrue("worldH=$wh: L4 reach " + e.attackRange + " covers front edge $front", e.attackRange >= front)
+                    assertTrue("worldH=$wh: shooter damaged at Strike Distance L4", damagedWithin(e, m, 8))
                     var steps = 0
                     while (steps < 60 * 120 && m.alive) { isolated(e, m); e.step(); steps++ }
-                    assertFalse("worldH=$wh: shooter killed at Strike Distance L3", m.alive)
+                    assertFalse("worldH=$wh: shooter killed at Strike Distance L4", m.alive)
                 }
             }
         }

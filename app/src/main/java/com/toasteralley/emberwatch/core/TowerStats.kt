@@ -76,8 +76,6 @@ data class TowerStats(
         /** Boss Ashdrop reaches 100% at L80; later levels raise the heal instead. */
         const val BOSS_PARCEL_FULL_LEVEL = 80
         const val BASE_PROJECTILE_SPEED = 1.1
-        /** Range Overdrive stops growing here: the field's diagonal is about 2.3, so this already covers all of it. */
-        const val MAX_RANGE = 4.0
         const val RAPID_FIRE_SECONDS = 2f
         /** Former tower fire-rate ceiling (1500/s); no longer applied, Fire Rate has no cap. Kept for reference. */
         const val MAX_FIRE_RATE = 1500.0
@@ -175,8 +173,8 @@ data class TowerStats(
                 (1 + m(Mastery.ATTACK_SPEED_MASTERY)) * od(ResearchProject.OD_FIRE_RATE)
             val odRange = od(ResearchProject.OD_RANGE)
             val baseRange = GameEngine.rangeRadius(lv(Upgrade.RANGE), worldH)
-            val cover = GameEngine.fieldCoverRange(worldH)
-            val range = if (odRange == 1.0) baseRange else (baseRange * odRange).coerceAtMost(maxOf(baseRange, cover))
+            // Total effective Strike Distance hard-caps at 95% of towerY (Strike Distance Overdrive included).
+            val range = (baseRange * odRange).coerceAtMost(GameEngine.strikeDistanceCap(worldH))
             return TowerStats(
                 maxHealth = health,
                 damage = dmg,

@@ -46,7 +46,7 @@ enum class Upgrade(
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
-    RANGE(WorkshopTab.ASSAULT, "Strike Distance", "Targeting distance from the tower (25% of the way to the top edge at L0, reaches the top edge at L200)", 200, 40.0, 1.17, 25.0, 1.20),
+    RANGE(WorkshopTab.ASSAULT, "Strike Distance", "Targeting distance from the tower (25% of the way to the top edge at L0, reaches 85% of the way to the top edge at L200; Strike Distance Research raises it to 95%)", 200, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
     RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, 5% at L1, rising evenly every level to exactly 50% at the base cap of 85; Firestorm Chance Research adds up to +20%, capped at 50% combined", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
@@ -329,7 +329,7 @@ enum class Upgrade(
             PLATING -> "-" + NumberFormat.compact(primary) + "/s total"
             ATTACK_SPEED -> if (primary < 10_000.0) "%.${fireRateDecimals(l)}f/s".format(primary) else NumberFormat.compact(primary) + "/s"
             CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
-            RANGE -> "%.3f".format(primary)   // 3 decimals: +0.375%/level needs it so no two levels read the same
+            RANGE -> "%.3f".format(primary)   // 3 decimals: +0.30%/level (and +0.125%/level past L200) needs it so no two levels read the same
             MULTISHOT -> pct(primary)
             RAPID_FIRE -> pct(primary)
             BOUNCE_SHOT -> pct(primary)

@@ -81,7 +81,7 @@ enum class ResearchProject(
     CRIT_FACTOR_EXT("Crit Factor Research",
         "Raises the Crit Factor workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     RANGE_EXT("Strike Distance Research",
-        "Raises the Strike Distance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+        "Raises the Strike Distance workshop cap past its base maximum, up to 95% of the way to the top edge. Each level adds extra purchasable levels.", 10, 0),
     MULTISHOT_EXT("Legacy Extra Targets Research",
         "Retired workshop research line.", 10, 8),
     RAPID_FIRE_EXT("Firestorm Chance Research",
@@ -184,7 +184,7 @@ enum class ResearchProject(
     // Overdrive lines (1.3.16): nine always-open lines, 1,000 levels each, ×100 to the stat at L1000 (see [Overdrive]).
     OD_DAMAGE("Strike Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
     OD_FIRE_RATE("Strike Rate Overdrive", "Multiplies shots per second (no fire-rate ceiling). ×100 at level 1000.", 1000, 0),
-    OD_RANGE("Strike Distance Overdrive", "Multiplies tower Strike Distance (stops growing once it covers the whole field). ×100 at level 1000.", 1000, 0),
+    OD_RANGE("Strike Distance Overdrive", "Multiplies tower Strike Distance (stops growing at 95% of the way to the top edge). ×100 at level 1000.", 1000, 0),
     OD_HULL("Hull Overdrive", "Multiplies Hull Integrity (max health). ×100 at level 1000.", 1000, 0),
     OD_REPAIR("Repair Overdrive", "Multiplies Core Repair (hull per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),
     OD_BARRIER("Barrier Overdrive", "Multiplies Barrier damage reduction (the Barrier cap still applies). ×100 at level 1000.", 1000, 0),

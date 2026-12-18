@@ -119,7 +119,7 @@ class OverdriveTest {
         val oCeil = Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth
         assertEquals(oCeil * (1.0 + TowerStats.CORE_REPAIR_OVER_CEILING_GAIN * Math.log(o.regenPerSec / oCeil)), o.effectiveRegen(), 1e-6)
         assertTrue(o.effectiveRegen() > oCeil)
-        assertEquals(GameEngine.fieldCoverRange(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
+        assertEquals("Strike Distance Overdrive stops at the 95% ceiling", GameEngine.strikeDistanceCap(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
         assertTrue(x.range > base.range)
         // fire rate has no tower ceiling: Overdrive x100 on the L1000 rate (~17.95/s) gives ~1795/s
         val hi = fresh().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }

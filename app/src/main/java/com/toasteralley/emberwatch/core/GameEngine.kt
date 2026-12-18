@@ -160,30 +160,47 @@ class GameEngine(
         const val DEFAULT_WORLD_H = 2.1f
         /** L0 attack range is this fraction of the tower-to-top-edge distance (towerY = worldH - TOWER_Y_OFFSET). */
         const val RANGE_BASE_FRAC = 0.25
-        /** Workshop Range L200 reaches the top edge of the field (100% of towerY). */
+        /** Workshop Strike Distance cap level. */
         const val RANGE_WORKSHOP_CAP = 200
-        const val RANGE_MAX_FRAC = 1.0
+        /** Workshop Strike Distance L200 reaches 85% of the way from the tower to the top edge (0.85 x towerY). */
+        const val RANGE_MAX_FRAC = 0.85
         /** Mobs spawn this far above the top edge of the field and charge straight at the tower. */
         const val SPAWN_MARGIN = 0.06f
         /** Side inset for top-edge spawns: wider than the boss radius (0.046 since 1.3.44, was 0.11) so even the boss is not clipped at the sides. */
         const val SPAWN_X_MARGIN = 0.12f
         /** Every top-edge spawn point is at least this far from the tower (nothing appears on top of it). */
         const val MIN_SPAWN_DIST = 0.45f
-        /** Range as a fraction of towerY (tower centre = 0%, top edge = 100%): a quarter at L0, the top edge at workshop L200 (+0.375% of towerY per level). Research Bay levels past L200
-         * keep the same slope, so the reach keeps growing smoothly (past the top edge). */
-        fun rangeFrac(l: Int): Double = RANGE_BASE_FRAC + (RANGE_MAX_FRAC - RANGE_BASE_FRAC) * (l.coerceAtLeast(0) / RANGE_WORKSHOP_CAP.toDouble())
+        /** Highest purchasable Strike Distance level: Workshop L200 + Strike Distance Research (40 Research Bay levels x 2 = 80 extra). */
+        const val RANGE_RESEARCH_MAX_LEVEL = 280
+        /** Hard ceiling for the total effective Strike Distance, including Strike Distance Research and Strike Distance Overdrive: 95% of towerY. */
+        const val RANGE_HARD_CAP_FRAC = 0.95
+        /**
+         * Strike Distance as a fraction of towerY (tower centre = 0%, top edge = 100%): 25% at L0, 85% at Workshop L200
+         * (+0.30% of towerY per level). Strike Distance Research levels L201..L280 carry it on to 95% at L280
+         * (+0.125% of towerY per level), and it never goes past 95%, so the top 5% stays clear for spotting incoming enemies.
+         */
+        fun rangeFrac(l: Int): Double {
+            val level = l.coerceAtLeast(0)
+            if (level <= RANGE_WORKSHOP_CAP) {
+                return RANGE_BASE_FRAC + (RANGE_MAX_FRAC - RANGE_BASE_FRAC) * (level / RANGE_WORKSHOP_CAP.toDouble())
+            }
+            val t = ((level - RANGE_WORKSHOP_CAP) / (RANGE_RESEARCH_MAX_LEVEL - RANGE_WORKSHOP_CAP).toDouble()).coerceAtMost(1.0)
+            return RANGE_MAX_FRAC + (RANGE_HARD_CAP_FRAC - RANGE_MAX_FRAC) * t
+        }
         fun rangeRadius(l: Int, worldH: Float): Double = rangeFrac(l) * (worldH - TOWER_Y_OFFSET)
+        /** Hard ceiling on the total effective Strike Distance for this field: 95% of towerY. */
+        fun strikeDistanceCap(worldH: Float): Double = RANGE_HARD_CAP_FRAC * (worldH - TOWER_Y_OFFSET)
         /** Farthest reach needed to cover the top spawn edge and upper side corners. */
         fun fieldCoverRange(worldH: Float): Double {
             val towerY = worldH - TOWER_Y_OFFSET
             return hypot(0.5 + SPAWN_MARGIN, (towerY + SPAWN_MARGIN).toDouble()).toDouble()
-                .coerceAtLeast(RANGE_MAX_FRAC * worldH)
+                .coerceAtLeast((worldH - TOWER_Y_OFFSET).toDouble())
         }
         /**
          * Ranged mobs stop and shoot with their front edge at this fraction of the distance from the tower centre
          * to the top edge ([towerY]): 26% on the scale where 0% is the tower centre and 100% is the top edge.
          * That is just outside the Distance L0 ring (25% of towerY), so the tower cannot hit them at L0 and
-         * Distance L3 (26.125% of towerY) reaches them. Their centre stops at 0.26 x towerY + mobRadius.
+         * Distance L4 (26.2% of towerY) reaches them. Their centre stops at 0.26 x towerY + mobRadius.
          */
         const val RANGED_STANDOFF_TOWER_Y_FRAC = 0.26f
         /** Smallest gap kept between a ranged mob's edge and the tower circle. */
