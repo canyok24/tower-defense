@@ -125,9 +125,14 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** Outlined chart icon next to pause: opens the full-screen Stats panel. */
     private val statsBtn = RectF()
     private val bar = RectF()
-    /** Permanent bottom strip (bulk chips + UPGRADES / HIDE). Its top edge is the playfield bottom in every panel state. */
+    /**
+     * Control strip (bulk chips + UPGRADES / HIDE). Collapsed, it sits at the bottom of the screen; open, it moves up
+     * to the top row of the expanded sheet, above the tabs and the upgrade list.
+     */
     private val strip = RectF()
-    /** Expanded tabs + upgrade grid, drawn as a translucent overlay on the battlefield directly above [strip]. Empty while collapsed. */
+    /** Top of the collapsed control strip: the playfield bottom in every panel state (tower lock). */
+    private var dockTop = 0f
+    /** Expanded sheet (control strip on top, then tabs + upgrade grid), a translucent overlay on the battlefield. Empty while collapsed. */
     private val overlay = RectF()
     private val collapseBtn = RectF()
     private val bulkBtns = Array(BulkTier.entries.size) { RectF() }
@@ -183,9 +188,9 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     internal fun visibleTabUpgrades(): List<Upgrade> = synchronized(engine) { tabUpgrades() }
     internal fun gridViewRect(): RectF = RectF(gridView)
     internal fun panelRect(): RectF = RectF(bar)
-    /** Test hook: the permanent bottom strip (bulk chips + UPGRADES / HIDE); the playfield always ends at its top. */
+    /** Test hook: the control strip (bulk chips + UPGRADES / HIDE): bottom of the screen when collapsed, top of the sheet when open. */
     internal fun stripRect(): RectF = RectF(strip)
-    /** Test hook: the translucent expanded overlay (tabs + grid) above the strip; empty while collapsed. */
+    /** Test hook: the translucent expanded sheet (control strip on top, then tabs + grid); empty while collapsed. */
     internal fun overlayRect(): RectF = RectF(overlay)
     /** Test hooks: laid-out GameView size, playfield bounds and the tower centre in screen pixels. */
     internal fun viewSizePx(): Pair<Float, Float> = synchronized(engine) { w to h }
@@ -289,18 +294,30 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val tabH = TAB_H_DP * density; val cellH0 = CELL_H_DP * density
         val toggleH = TOGGLE_H_DP * density
         val collapsed = engine.save.runPanelCollapsed
-        // Tower lock: the bulk / UPGRADES strip is always the same short strip pinned to the bottom edge, and the
-        // playfield always ends at its top, so opening, switching tabs in, or closing the upgrade panel never moves
-        // the battlefield, worldH or the tower.
+        // Tower lock: the playfield always ends at [dockTop], the top of the collapsed bulk / UPGRADES strip, in every
+        // panel state, so opening, switching tabs in, or closing the upgrade panel never moves the battlefield, worldH
+        // or the tower.
         val stripH = pad + toggleH + pad
-        strip.set(0f, h - insetBottom - stripH, w, h - insetBottom.toFloat())
-        // 1.3.55: expanded, the whole panel (overlay + strip) is half the screen height; the grid window takes whatever
-        // is left between the tabs and the strip, so more rows show and the rest scrolls. Never shorter than one full row.
+        val sheetBottom = h - insetBottom.toFloat()
+        dockTop = sheetBottom - stripH
+        // 1.3.55: expanded, the whole panel is half the screen height; the grid window takes whatever is left below the
+        // control strip and the tabs, so more rows show and the rest scrolls. Never shorter than one full row.
         val chrome = stripH + pad + tabH + pad + pad
         val gridH = (h * PANEL_HEIGHT_FRACTION - chrome).coerceAtLeast(cellH0 + 2 * CELL_GAP_DP * density)
-        val overlayH = if (collapsed) 0f else chrome - stripH + gridH
-        overlay.set(0f, strip.top - overlayH, w, strip.top)
-        bar.set(0f, overlay.top, w, strip.bottom)
+        val belowStripH = chrome - stripH + gridH
+        if (collapsed) {
+            // Collapsed: only the control strip (x1 ... Max + UPGRADES) sits at the bottom of the screen.
+            strip.set(0f, dockTop, w, sheetBottom)
+            overlay.set(0f, 0f, 0f, 0f)
+            bar.set(strip)
+        } else {
+            // Open: the whole menu moves up together as one bottom-anchored sheet. The control strip (x1 ... Max + HIDE)
+            // is the top row of the sheet, with the tabs and the upgrade list below it, all floating over the tower.
+            val sheetTop = dockTop - belowStripH
+            strip.set(0f, sheetTop, w, sheetTop + stripH)
+            overlay.set(0f, sheetTop, w, sheetBottom)
+            bar.set(overlay)
+        }
         val collapseW = 72f * density
         collapseBtn.set(w - pad - collapseW, strip.top + pad, w - pad, strip.top + pad + toggleH)
         val gap = 3f * density
@@ -312,7 +329,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         }
         val tabsW = w - pad * 2
         val tw = (tabsW - pad * (tabBtns.size - 1)) / tabBtns.size
-        val tabsTop = overlay.top + pad
+        val tabsTop = strip.bottom + pad
         tabBtns.forEachIndexed { i, r ->
             val x = pad + i * (tw + pad)
             if (collapsed) r.set(0f, 0f, 0f, 0f) else r.set(x, tabsTop, x + tw, tabsTop + tabH)
@@ -323,7 +340,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         gridInset = cellGap
         if (collapsed) { gridView.set(0f, 0f, 0f, 0f); resetScroll() } else gridView.set(0f, gridTop, w, gridTop + gridH)
         clampScroll()
-        fieldTop = hud.bottom; fieldBottom = strip.top
+        fieldTop = hud.bottom; fieldBottom = dockTop
         scale = w
         engine.worldH = (fieldBottom - fieldTop) / scale
         val ow = w * 0.6f; val oh = 56 * density
@@ -622,11 +639,13 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (!collapsed) {
             // Tower lock: slightly transparent backdrop so the battlefield and the tower show through at their fixed spot.
             fill.color = 0x00000000; fill.alpha = PANEL_BACKDROP_ALPHA
-            c.drawRect(overlay, fill)
+            // The sheet runs to the bottom edge so the area under the navigation inset is covered as before.
+            c.drawRect(overlay.left, overlay.top, overlay.right, h, fill)
             fill.alpha = 255
         }
-        // The quantity / UPGRADES strip stays opaque and anchored at the bottom.
-        fill.color = HubTileStyle.BG; fill.alpha = 255; c.drawRect(0f, strip.top, w, h, fill)
+        // The quantity / UPGRADES strip stays opaque: bottom of the screen when collapsed, top row of the sheet when open.
+        fill.color = HubTileStyle.BG; fill.alpha = 255
+        if (collapsed) c.drawRect(0f, strip.top, w, h, fill) else c.drawRect(strip, fill)
         // 1.3.50: in-run buy amounts above x1 are unlocked by Bellows Draw research; locked chips are dimmed with a lock glyph.
         val panel = RunShop.panelOf(tab)
         val selected = BellowsDraw.runTier(e.save, panel)
@@ -640,7 +659,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         } // end if (!collapsed)
         // ultimate cooldown pips just above the bar (cooldown-based UWs; Watchfire / Firechain are always on)
         var x = 8 * density
-        val cy = strip.top - 14 * density
+        val cy = bar.top - 14 * density
         val pipCount = Ultimate.active.count { e.has(it) }
         val step = pipStep(pipCount)
         val k = (step / (46f * density)).coerceAtMost(1f)

@@ -26,7 +26,8 @@ import org.robolectric.util.ReflectionHelpers
 /**
  * Tower lock: the in-run tower keeps the same distance from the top no matter what the player does with the
  * in-run upgrade menu. The expanded Assault / Shield / Ledger panel overlays the battlefield (slightly transparent)
- * instead of shrinking it, and the quantity / UPGRADES strip stays anchored at the bottom.
+ * instead of shrinking it. The quantity / UPGRADES / HIDE control strip sits at the bottom while the panel is closed
+ * and moves up to the top row of the open sheet (above the tabs and the upgrade list) when it opens.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -82,7 +83,6 @@ class InRunTowerLockTest {
         assertEquals("$label: worldH", a.worldH, b.worldH, 0f)
         assertEquals("$label: towerY (world)", a.towerY, b.towerY, 0f)
         assertEquals("$label: tower screen Y", a.towerPx, b.towerPx, 0f)
-        assertEquals("$label: bottom strip top", a.strip.top, b.strip.top, 0f)
     }
 
     @Before fun setUp() {
@@ -107,7 +107,8 @@ class InRunTowerLockTest {
         assertSame("open", closed, opened)
         assertEquals("panel is still half the screen", H * 0.5f, view.panelRect().height(), 1.5f)
         assertTrue("overlay starts below the HUD", view.overlayRect().top > opened.fieldTop)
-        assertEquals("overlay ends at the strip", opened.strip.top, view.overlayRect().bottom, 0f)
+        assertEquals("sheet ends at the bottom edge", H.toFloat(), view.overlayRect().bottom, 0.5f)
+        assertEquals("open: control strip is the top row of the sheet", view.overlayRect().top, opened.strip.top, 0f)
 
         for (t in WorkshopTab.entries) {
             tapTab(t)
@@ -117,6 +118,60 @@ class InRunTowerLockTest {
         tapCollapse()   // HIDE
         assertTrue("panel closed", engine.save.runPanelCollapsed)
         assertSame("closed again", closed, snap())
+    }
+
+
+    private fun tabs() = ReflectionHelpers.getField<List<RectF>>(view, "tabBtns")
+    private fun bulk() = ReflectionHelpers.getField<Array<RectF>>(view, "bulkBtns")
+    private fun collapse() = ReflectionHelpers.getField<RectF>(view, "collapseBtn")
+
+    @Test fun controlStripSitsAtTheBottomWhenClosedAndMovesUpToTheTopOfTheOpenSheet() {
+        val closed = snap()
+        val density = view.resources.displayMetrics.density
+        val closedStrip = view.stripRect()
+        // Closed: only the control strip (x1 ... Max + UPGRADES) sits at the bottom of the screen.
+        assertEquals("closed: strip bottom at the bottom edge", H.toFloat(), closedStrip.bottom, 0.5f)
+        assertEquals("closed: strip is the whole panel", closedStrip, view.panelRect())
+        assertTrue("closed: strip is short", closedStrip.height() < H * 0.1f)
+        assertTrue("closed: UPGRADES button inside the bottom strip", closedStrip.contains(collapse().centerX(), collapse().centerY()))
+        for (b in bulk()) assertTrue("closed: bulk chip inside the bottom strip", closedStrip.contains(b.centerX(), b.centerY()))
+        assertEquals("tower centre locked at 2169 px", 2169f, closed.towerPx, 0.01f)
+
+        tapCollapse()   // UPGRADES
+        val open = snap()
+        val sheet = view.overlayRect()
+        val openStrip = view.stripRect()
+        // Tower Y is completely identical open vs closed.
+        assertEquals("tower screen Y unchanged by opening", closed.towerPx, open.towerPx, 0f)
+        assertEquals("tower world Y unchanged by opening", closed.towerY, open.towerY, 0f)
+        assertEquals(2169f, open.towerPx, 0.01f)
+        assertEquals("playfield bottom unchanged", closed.fieldBottom, open.fieldBottom, 0f)
+
+        // Open: the same strip moved UP to the top of the open sheet.
+        assertTrue("open: strip moved up (closed top " + closedStrip.top + ", open top " + openStrip.top + ")", openStrip.top < closedStrip.top)
+        assertEquals("open: strip is the top row of the sheet", sheet.top, openStrip.top, 0f)
+        assertEquals("open: sheet is still half the screen", H * 0.5f, sheet.height(), 1.5f)
+        assertEquals("open: sheet ends at the bottom edge", H.toFloat(), sheet.bottom, 0.5f)
+        assertTrue("open: strip no longer at the bottom", openStrip.bottom < H - closedStrip.height())
+        assertEquals("open: strip height unchanged", closedStrip.height(), openStrip.height(), 0f)
+        assertTrue("open: HIDE button inside the strip", openStrip.contains(collapse().centerX(), collapse().centerY()))
+        for (b in bulk()) assertTrue("open: bulk chip inside the strip", openStrip.contains(b.centerX(), b.centerY()))
+        // Strictly above the tabs and the upgrade list.
+        for (r in tabs()) {
+            assertTrue("open: tab below the strip", r.top >= openStrip.bottom)
+            assertTrue("open: tab inside the sheet", r.bottom <= sheet.bottom)
+        }
+        val g = view.gridViewRect()
+        assertTrue("open: upgrade list below the tabs", g.top >= tabs()[0].bottom)
+        assertTrue("open: upgrade list inside the sheet, above the bottom edge", g.bottom <= sheet.bottom && g.bottom > openStrip.bottom)
+        assertTrue("padding kept", tabs()[0].top - openStrip.bottom >= 3f * density - 0.5f)
+
+        // The HIDE button is tapped where it now is, at the top of the sheet, and closes the panel.
+        tapCollapse()   // HIDE
+        assertTrue("panel closed", engine.save.runPanelCollapsed)
+        val again = snap()
+        assertEquals("tower screen Y unchanged by closing", closed.towerPx, again.towerPx, 0f)
+        assertEquals("closed again: strip back at the bottom", closedStrip, view.stripRect())
     }
 
     @Test fun expandedOverlayIsSlightlyTransparentAndKeepsTheTowerVisible() {
@@ -132,7 +187,9 @@ class InRunTowerLockTest {
         assertTrue(GameView.PANEL_CARD_ALPHA in 181..254)
 
         // An empty battlefield pixel inside the overlay, in the gap between the tabs and the grid edge.
-        val bx = 4; val by = (o.top + 2f).toInt()
+        // Just below the control strip, which is now the opaque top row of the open sheet.
+        val bx = 4; val by = (view.stripRect().bottom + 2f).toInt()
+        assertTrue(by < tabs()[0].top)
         val before = closedPx[by * W + bx]; val after = openPx[by * W + bx]
         assertTrue("backdrop pixel stays dark", Color.red(after) < 40 && Color.green(after) < 40 && Color.blue(after) < 40)
         assertEquals(Color.red(before) * (255 - GameView.PANEL_BACKDROP_ALPHA) / 255.0, Color.red(after).toDouble(), 3.0)

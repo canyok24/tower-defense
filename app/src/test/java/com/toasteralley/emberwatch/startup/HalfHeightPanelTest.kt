@@ -45,8 +45,8 @@ class HalfHeightPanelTest {
     }
 
     @Test fun battlefieldTowerAndBossBarGapStayAboveThePanel() {
-        // Tower lock: the expanded panel overlays the battlefield; the playfield always ends at the bottom strip.
-        val fieldBottom = view.stripRect().top
+        // Tower lock: the expanded panel overlays the battlefield; the playfield always ends at the collapsed strip top.
+        val fieldBottom = view.fieldBoundsPx().second
         val hudBottom = 64f * density
         assertTrue("battlefield keeps the upper half minus the HUD", fieldBottom - hudBottom >= H * 0.5f - hudBottom - 1f)
         val ringBottom = hudBottom + (engine.towerY + GameEngine.TOWER_RADIUS) * W
