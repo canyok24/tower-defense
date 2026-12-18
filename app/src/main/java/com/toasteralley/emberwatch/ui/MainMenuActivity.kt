@@ -170,6 +170,8 @@ class MainMenuActivity : AppCompatActivity() {
         content.addView(homeBlock, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val title = label(getString(R.string.menu_title), 40f, Palette.EMBER, bold = true).apply {
             gravity = Gravity.CENTER; letterSpacing = 0.12f; setPadding(0, 0, 0, dp(12))
+            // Fits inside the permanently centred hub column, left of the right-edge pop-out tiles.
+            textSize = HUB_TITLE_SP
             tag = "title"
             setOnClickListener {
                 if (DebugGate.canOpen(BuildConfig.DEBUG && DebugTools.AVAILABLE, gesture.onTitleTap())) DebugTools.openMenu(this@MainMenuActivity)
@@ -178,7 +180,7 @@ class MainMenuActivity : AppCompatActivity() {
         // Ember bonus readout sits above the title, away from the tier (stage) card below it.
         bonusPanel = HubBonusPanel(this)
         bonusPanel.bind(com.toasteralley.emberwatch.core.HubBonusBreakdown.sources(save, app.owned))
-        homeBlock.addView(bonusPanel, LinearLayout.LayoutParams(homeContentWidth(dp(300)), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        homeBlock.addView(bonusPanel, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(14)
         })
         homeBlock.addView(title)
@@ -190,7 +192,7 @@ class MainMenuActivity : AppCompatActivity() {
             contentDescription = if (unlocked) getString(R.string.battle) else "Battle, locked"
             setTextColor(if (unlocked) HubTileStyle.INK else Palette.DARK_TEXT)
             background = battleTileBg(unlocked)
-        }, LinearLayout.LayoutParams(homeContentWidth(dp(280)), dp(60)).apply { topMargin = dp(16) })
+        }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), dp(60)).apply { topMargin = dp(16) })
         content.post { layoutHomeBlock() }
     }
 
@@ -280,7 +282,7 @@ class MainMenuActivity : AppCompatActivity() {
     }
 
     /** Stage card is 8 dp in from each side of the Battle button, including on narrow phones. */
-    private fun homeStageCardWidth(): Int = (homeContentWidth(dp(280)) - dp(16)).coerceAtLeast(dp(160))
+    private fun homeStageCardWidth(): Int = (homeContentWidth(dp(HUB_COLUMN_DP)) - dp(16)).coerceAtLeast(dp(160))
 
     private fun makeStageCard(stage: Int): LinearLayout {
         val unlocked = Stages.isUnlocked(save, stage, app.bypassGates)
@@ -479,5 +481,9 @@ class MainMenuActivity : AppCompatActivity() {
 
     companion object {
         const val STAGE_SLIDE_MS = 250L
+        /** Permanently centred hub column (Ember Bonus, Battle): symmetric side gutters leave room for the right-edge pop-out tiles. */
+        const val HUB_COLUMN_DP = 244
+        /** EMBERWATCH title size that fits inside the centred hub column. */
+        const val HUB_TITLE_SP = 30f
     }
 }

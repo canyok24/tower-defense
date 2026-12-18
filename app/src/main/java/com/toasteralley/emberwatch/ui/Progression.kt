@@ -49,6 +49,9 @@ class ProgressionBar(
         leftMargin = activity.dp(2); rightMargin = activity.dp(2)
     }
 
+    /** Hub bottom-bar icon box (dp): the standard 26 dp used by ULTIMATES, EMBERFORGE and STORE; WORKSHOP is sized down to it. */
+    private val hubIconDp = 26
+
     init {
         tag = "navBar"
         setBackgroundColor(if (onStore != null) 0xFF000000.toInt() else HubTileStyle.BG)
@@ -76,17 +79,17 @@ class ProgressionBar(
     }
 
     /** Hub bottom bar and Workshop tray: Burnished Gold. In-run pause bar: Ember Orange. */
-    private fun barTile() = if (onStore != null) TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 7f)
+    private fun barTile() = if (onStore != null) TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 7f, allCorners = true)
         else TileKit.drawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 7f)
 
     private fun workshopCell() = LinearLayout(activity).apply {
-        orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        orientation = VERTICAL; gravity = Gravity.CENTER
         tag = "nav:WORKSHOP"; contentDescription = "Workshop"
         minimumHeight = activity.dp(48)
         isClickable = true; isFocusable = true
         background = barTile()
         setPadding(activity.dp(0), activity.dp(6), activity.dp(0), activity.dp(5))
-        addView(ImageView(activity).apply { setImageResource(R.drawable.ic_workshop_burnished_gold); scaleType = ImageView.ScaleType.FIT_CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LayoutParams(activity.dp(34), activity.dp(34)))
+        addView(ImageView(activity).apply { tag = "navIcon:WORKSHOP"; setImageResource(R.drawable.ic_workshop_burnished_gold); scaleType = ImageView.ScaleType.FIT_CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LayoutParams(activity.dp(hubIconDp), activity.dp(hubIconDp)))
         addView(navLabel("WORKSHOP", "navLabel:WORKSHOP"), LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setOnClickListener { onWorkshop() }
     }
@@ -101,20 +104,14 @@ class ProgressionBar(
 
     /** STORE tile: same corner-cut outlined tile as the six progression tabs, with an outlined storefront glyph. */
     private fun storeCell(onStore: () -> Unit) = LinearLayout(activity).apply {
-        orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        orientation = VERTICAL; gravity = Gravity.CENTER
         tag = "nav:STORE"; contentDescription = "Store and Promotions"
         minimumHeight = activity.dp(48)
         isClickable = true; isFocusable = true
         background = barTile()
         setPadding(activity.dp(0), activity.dp(6), activity.dp(0), activity.dp(5))
-        addView(HubGlyphView(activity, HubGlyph.STORE, Palette.EMBER), LayoutParams(activity.dp(26), activity.dp(26)))
-        addView(TextView(activity).apply {
-            text = "STORE"; tag = "navLabel:STORE"
-            setTextColor(0xCCF6E7CC.toInt()); typeface = Fonts.ui(bold = true)
-            gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            textSize = 9f
-            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(HubGlyphView(activity, HubGlyph.STORE, Palette.EMBER).apply { tag = "navIcon:STORE"; fillView = true }, LayoutParams(activity.dp(hubIconDp), activity.dp(hubIconDp)))
+        addView(navLabel("STORE", "navLabel:STORE"), LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setOnClickListener { onStore() }
     }
 
@@ -127,17 +124,19 @@ class ProgressionBar(
     }
 
     private fun cell(t: NavTab, onClick: () -> Unit = { onTab(t) }) = LinearLayout(activity).apply {
-        orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        orientation = VERTICAL; gravity = if (onStore != null) Gravity.CENTER else Gravity.CENTER_HORIZONTAL
         tag = "nav:${t.name}"; contentDescription = t.description
         minimumHeight = activity.dp(48)
         isClickable = true; isFocusable = true
         background = barTile()
         setPadding(activity.dp(0), activity.dp(6), activity.dp(0), activity.dp(5))
+        val iconDp = if (onStore != null) hubIconDp else 26
         addView(ImageView(activity).apply {
+            tag = "navIcon:" + t.name
             setImageResource(t.icon)
             scaleType = ImageView.ScaleType.FIT_CENTER
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LayoutParams(activity.dp(26), activity.dp(26)))
+        }, LayoutParams(activity.dp(iconDp), activity.dp(iconDp)))
         addView(TextView(activity).apply {
             text = t.label; tag = "navLabel:${t.name}"
             setTextColor(0xCCF6E7CC.toInt()); typeface = Fonts.ui(bold = true)

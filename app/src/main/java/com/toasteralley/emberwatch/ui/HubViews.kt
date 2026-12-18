@@ -39,6 +39,12 @@ enum class HubGlyph { GEAR, TROPHY, MAIL, PALETTE, MENU, GUILD, STORE, FLASK }
 
 /** Draws one crisp outlined hub icon in Ember / Cream strokes. */
 class HubGlyphView(context: Context, private val glyph: HubGlyph, private val color: Int = Palette.TEXT) : View(context) {
+    /**
+     * Bottom-bar STORE: draw the storefront enlarged and optically centred so it fills its box like the
+     * Workshop icon. The raw glyph spans only ~82% of the box height (stroke edges about -0.40 s to +0.42 s
+     * around the centre), so it is scaled up and nudged up by 0.01 s.
+     */
+    var fillView: Boolean = false
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; this.color = color
     }
@@ -52,6 +58,15 @@ class HubGlyphView(context: Context, private val glyph: HubGlyph, private val co
         p.strokeWidth = s * 0.075f
         p.color = color
         path.reset()
+        val scaled = fillView && glyph == HubGlyph.STORE
+        if (scaled) {
+            c.save()
+            c.translate(cx, cy)
+            c.scale(STORE_FILL_SCALE, STORE_FILL_SCALE)
+            c.translate(-cx, -cy - s * 0.01f)
+            // Keep the outline weight close to the other bottom-bar glyphs instead of thickening it fully.
+            p.strokeWidth = s * 0.075f / STORE_FILL_SCALE * 1.1f
+        }
         when (glyph) {
             HubGlyph.GEAR -> {
                 // Ring with eight radial teeth.
@@ -139,6 +154,12 @@ class HubGlyphView(context: Context, private val glyph: HubGlyph, private val co
                 for (i in -1..1) c.drawLine(cx - s * 0.22f, cy + i * s * 0.18f, cx + s * 0.22f, cy + i * s * 0.18f, p)
             }
         }
+        if (scaled) c.restore()
+    }
+
+    companion object {
+        /** Enlargement of the bottom-bar STORE glyph: ~0.82 of the box becomes ~0.97. */
+        const val STORE_FILL_SCALE = 1.18f
     }
 }
 
@@ -192,7 +213,7 @@ class HubSidebar(
         tag = "hubSidebar"
         clipChildren = false
         addView(scrim, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        addIcon("research", "Research Bay", HubGlyph.FLASK) { close(animated = false); onWorkshop() }
+        addIcon("research", "Research", HubGlyph.FLASK) { close(animated = false); onWorkshop() }
         // Legacy alias so existing callers/tests that look up "nav:RESEARCH" on the hub still open the Research Bay.
         panel.addView(View(activity).apply {
             tag = "nav:RESEARCH"; visibility = View.VISIBLE; alpha = 0f
@@ -209,7 +230,7 @@ class HubSidebar(
         }
         addIcon("settings", "Settings", HubGlyph.GEAR) { close(animated = false); onSettings() }
         addView(panel, LayoutParams(panelWidth, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.TOP).apply {
-            topMargin = topOffset()
+            topMargin = panelTop()
         })
         addView(tab, LayoutParams(tabWidth, tabHeight, Gravity.END or Gravity.TOP).apply { topMargin = topOffset() })
         panel.setOnTouchListener(PanelSwipe())
@@ -226,25 +247,30 @@ class HubSidebar(
             elevation = activity.dp(6).toFloat()
             setPadding(0, activity.dp(8), 0, activity.dp(6))
             addView(HubGlyphView(activity, glyph, Palette.TEXT), LinearLayout.LayoutParams(activity.dp(30), activity.dp(30)))
-            addView(activity.label(label, 10f, Palette.TEXT, bold = true).apply {
+            addView(activity.label(label, 9f, Palette.TEXT, bold = true).apply {
                 gravity = Gravity.CENTER; maxLines = 1
-                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                // Slim right-wall tiles: keep 3 dp clear of the gold border on each side, shrinking long names to fit.
+                setPadding(activity.dp(3), 0, activity.dp(3), 0)
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 6, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(4) })
             setOnClickListener { onClick() }
         }
         icons += cell
         panel.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = activity.dp(4); rightMargin = activity.dp(4); bottomMargin = activity.dp(8)
+            leftMargin = 0; rightMargin = 0; bottomMargin = activity.dp(8)
         })
     }
 
     private var topInset = 0
+
+    /** The pop-out tiles sit directly underneath the right-edge arrow tab. */
+    private fun panelTop() = topOffset() + tabHeight + activity.dp(PANEL_BELOW_TAB_DP)
     /** Just below the top currency / gear row (status bar + 8 dp pad + 48 dp row + 8 dp gap). */
     private fun topOffset() = topInset + activity.dp(TOP_GAP_DP)
     /** Top inset so the Menu tab and the pop-out icons clear the status bar and sit below the currency / gear row. */
     fun applyTopInset(top: Int) {
         topInset = top
-        (panel.layoutParams as LayoutParams).topMargin = topOffset()
+        (panel.layoutParams as LayoutParams).topMargin = panelTop()
         (tab.layoutParams as LayoutParams).topMargin = topOffset()
         panel.requestLayout(); tab.requestLayout()
     }
@@ -284,8 +310,9 @@ class HubSidebar(
         val p = state.progress
         visualProgress = p
         // Right edge. Closed: hidden off the right edge behind the tab. Open: floating just left of the Menu tab.
-        val openX = -(tabWidth + activity.dp(6)).toFloat()
-        panel.translationX = (panelWidth + tabWidth) * (1f - p) + openX * p
+        // Open: flush against the right edge (0 dp in), underneath the arrow tab, so the tiles use the right gutter only.
+        val openX = -activity.dp(OPEN_EDGE_DP).toFloat()
+        panel.translationX = (panelWidth + activity.dp(OPEN_EDGE_DP)) * (1f - p) + openX * p
         panel.visibility = if (p <= 0f) View.INVISIBLE else View.VISIBLE
         tab.translationX = 0f
         tab.openAmount = p
@@ -317,10 +344,14 @@ class HubSidebar(
         fun move(e: MotionEvent): Boolean {
             tracker?.addMovement(e)
             val dx = e.rawX - downX; val dy = e.rawY - downY
-            if (!horizontal && abs(dx) > touchSlop && abs(dx) > abs(dy)) { horizontal = true; state.beginDrag() }
+            val starting = !horizontal && abs(dx) > touchSlop && abs(dx) > abs(dy)
+            if (starting) { horizontal = true; state.beginDrag() }
             if (horizontal) {
                 // Right-edge menu: dragging left (negative dx) pulls the icons out.
-                state.dragBy(-(e.rawX - lastX), panelWidth.toFloat())
+                // Right-edge menu: dragging left (negative dx) pulls the icons out.
+                // Once the drag is recognised, count the travel since the finger went down, so the touch slop is not
+                // lost; on the slim 52 dp tiles that lost travel kept a drag past half from reaching half.
+                state.dragBy(-(e.rawX - (if (starting) downX else lastX)), panelWidth.toFloat())
                 applyProgress()
             }
             lastX = e.rawX
@@ -380,7 +411,7 @@ class HubSidebar(
         // While the panel is open, catch a horizontal swipe anywhere on the panel (even starting on an icon).
         if (state.progress > 0f && ev.actionMasked == MotionEvent.ACTION_MOVE) {
             val p = state.progress
-            val panelRight = width + (panelWidth + tabWidth) * (1f - p) - (tabWidth + activity.dp(6)) * p
+            val panelRight = width + panel.translationX
             val onPanel = ev.x >= panelRight - panelWidth - tabWidth && ev.y >= panel.top && ev.y <= panel.bottom
             if (onPanel && panelIntercept.move(ev)) return true
         }
@@ -460,7 +491,11 @@ class HubSidebar(
     }
 
     companion object {
-        const val PANEL_DP = 84
+        const val PANEL_DP = 52
+        /** Gap between the open pop-out tiles and the right screen edge: none, the tiles hug the right wall. */
+        const val OPEN_EDGE_DP = 0
+        /** Gap between the bottom of the arrow tab and the first pop-out tile. */
+        const val PANEL_BELOW_TAB_DP = 6
         /** Touch target width of the right-edge Menu button (>= 48 dp). */
         const val TAB_W_DP = 48
         /** Visible width of the slim outlined Menu strip on the right edge. */
@@ -486,7 +521,7 @@ class HubBonusPanel(private val activity: Activity) : LinearLayout(activity) {
     init {
         orientation = VERTICAL; tag = "hubBonus"
         background = TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 12f)
-        setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(10))
+        setPadding(activity.dp(9), activity.dp(8), activity.dp(9), activity.dp(10))
         val top = LinearLayout(activity).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(LinearLayout(activity).apply {
             orientation = VERTICAL
@@ -512,13 +547,17 @@ class HubBonusPanel(private val activity: Activity) : LinearLayout(activity) {
                     orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                     tag = "bonusKey:" + s.key
                     addView(View(activity).apply { background = roundedBg(SEGMENT_COLORS[idx % SEGMENT_COLORS.size], 0, activity.dp(2).toFloat(), 0) },
-                        LayoutParams(activity.dp(9), activity.dp(9)).apply { rightMargin = activity.dp(6) })
-                    addView(activity.label(s.label, 11f, Palette.TEXT_SOFT).apply { maxLines = 1 },
+                        LayoutParams(activity.dp(9), activity.dp(9)).apply { rightMargin = activity.dp(4) })
+                    addView(activity.label(s.label, 11f, Palette.TEXT_SOFT).apply {
+                        maxLines = 1
+                        // Narrow centred hub column: shrink the source name to fit instead of clipping it.
+                        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                    },
                         LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     addView(activity.label(HubBonusBreakdown.format(s.factor), 11f, if (s.factor > 1.0001) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
                         tag = "bonusSeg:" + s.key
                     })
-                }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = activity.dp(8) })
+                }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = activity.dp(6) })
             }
             if (pair.size == 1) row.addView(View(activity), LayoutParams(0, 1, 1f))
             key.addView(row, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(2) })

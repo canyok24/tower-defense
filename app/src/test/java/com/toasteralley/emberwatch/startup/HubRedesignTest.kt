@@ -77,7 +77,11 @@ class HubRedesignTest {
         drag(tab, x0, x0 - panelW * 0.7f, tab.height / 2f); idle()
         assertTrue("drag past half opens", sb.state.isOpen)
         sb.close(animated = false)
-        drag(tab, x0, x0 - panelW * 0.25f, tab.height / 2f); idle()
+        // Slim 52 dp tiles: a quarter of the panel (39 px) is under the 48 px touch slop, so it would read as a tap.
+        // Drag just past the slop but well under half the panel, which must still snap closed.
+        val shortDrag = maxOf(panelW * 0.25f, android.view.ViewConfiguration.get(a).scaledTouchSlop + panelW * 0.1f)
+        assertTrue("short drag stays under half the panel", shortDrag < panelW * 0.5f)
+        drag(tab, x0, x0 - shortDrag, tab.height / 2f); idle()
         assertTrue("short drag snaps closed", sb.state.isClosed)
     }
 
@@ -200,7 +204,11 @@ class HubRedesignTest {
         val panel = a.v("hubSidebarPanel")
         assertTrue("tab in the upper part of the screen", screenTop(tab) + tab.height < h / 2)
         assertTrue("icons start in the upper part", screenTop(panel) < h / 3)
-        assertTrue("compact icon strip stays in the upper part of the screen", screenTop(panel) + panel.height <= h * 0.7f)
+        // The tiles now sit underneath the 96 dp arrow tab, so the slim strip reaches a little past 70% of the height;
+        // it still ends well above the bottom bar.
+        val nav = a.v("navRow")
+        assertTrue("compact icon strip ends above the bottom bar", screenTop(panel) + panel.height <= screenTop(nav))
+        assertTrue("compact icon strip stays clear of the lower part of the screen", screenTop(panel) + panel.height <= h * 0.85f)
         // below the top currency / gear row
         val gear = a.v("gear")
         assertTrue("below the gear row", screenTop(tab) >= screenTop(gear) + gear.height)
@@ -208,7 +216,9 @@ class HubRedesignTest {
         val loc = IntArray(2); tab.getLocationOnScreen(loc)
         assertTrue("tab hugs the right edge", loc[0] + tab.width >= sb.width - 2)
         val pl = IntArray(2); panel.getLocationOnScreen(pl)
-        assertTrue("icons float left of the tab", pl[0] + panel.width <= loc[0])
+        // The pop-out tiles sit directly underneath the arrow tab, hugging the right wall of the screen.
+        assertTrue("tiles hug the right wall", pl[0] + panel.translationX + panel.width >= sb.width - 2)
+        assertTrue("tiles start below the arrow tab", screenTop(panel) >= screenTop(tab) + tab.height)
         // pop-out icons only: the icon column itself draws no drawer box
         assertEquals(null, panel.background)
         // closed: icons hidden

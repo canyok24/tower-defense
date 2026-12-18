@@ -78,6 +78,22 @@ object HubTileStyle {
             close()
         }
     }
+
+    /** Symmetric chamfer: all four corners cut by [cut], for the main-menu bottom-bar tiles. */
+    fun cutPathAll(w: Float, h: Float, cut: Float, inset: Float = 0f): Path {
+        val c = min(cut, min(w, h) / 2f)
+        return Path().apply {
+            moveTo(inset + c, inset)
+            lineTo(w - inset - c, inset)
+            lineTo(w - inset, inset + c)
+            lineTo(w - inset, h - inset - c)
+            lineTo(w - inset - c, h - inset)
+            lineTo(inset + c, h - inset)
+            lineTo(inset, h - inset - c)
+            lineTo(inset, inset + c)
+            close()
+        }
+    }
 }
 
 /** Cut-corner tile background: gradient rim, dark fill with a faint ember glow at the bottom-right. */
@@ -89,8 +105,13 @@ class CutCornerTileDrawable(
     private val fillBottom: Int = HubTileStyle.FILL_BOTTOM,
     private val glow: Boolean = true,
     private val gloss: Boolean = false,
+    /** True: cut all four corners (main-menu bottom bar). False: the usual top-left + bottom-right diagonal cut. */
+    val allCorners: Boolean = false,
 ) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private fun shape(w: Float, h: Float, inset: Float = 0f): Path =
+        if (allCorners) HubTileStyle.cutPathAll(w, h, cutPx, inset) else HubTileStyle.cutPath(w, h, cutPx, inset)
 
     override fun draw(canvas: Canvas) {
         val b = bounds
@@ -98,9 +119,9 @@ class CutCornerTileDrawable(
         if (w <= 0f || h <= 0f) return
         canvas.save(); canvas.translate(b.left.toFloat(), b.top.toFloat())
         paint.shader = LinearGradient(0f, 0f, 0f, h, rim, floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawPath(HubTileStyle.cutPath(w, h, cutPx), paint)
+        canvas.drawPath(shape(w, h), paint)
         val s = strokePx
-        val inner = HubTileStyle.cutPath(w, h, cutPx, s)
+        val inner = shape(w, h, s)
         paint.shader = LinearGradient(0f, 0f, 0f, h, fillTop, fillBottom, Shader.TileMode.CLAMP)
         canvas.drawPath(inner, paint)
         if (glow) {
@@ -370,7 +391,7 @@ object TileKit {
     const val GOLD_MENU_FILL = 0xFF110E0A.toInt()
 
     /** Main-menu cut-corner tile in Burnished Gold (#E8B858 / #D4A243 rim, antique bronze #8F6522 lower rim, #110E0A fill). */
-    fun menuDrawable(density: Float, tone: TileTone = TileTone.TILE, cutDp: Float = 8f): CutCornerTileDrawable {
+    fun menuDrawable(density: Float, tone: TileTone = TileTone.TILE, cutDp: Float = 8f, allCorners: Boolean = false): CutCornerTileDrawable {
         val rim = when (tone) {
             TileTone.DIM -> intArrayOf(0xFF6E5A36.toInt(), 0xFF55452A.toInt(), 0xFF3B301D.toInt())
             TileTone.ACTIVE -> intArrayOf(0xFFF6D68A.toInt(), GOLD_MENU_RIM_LIGHT, GOLD_MENU_RIM_MID)
@@ -378,7 +399,7 @@ object TileKit {
         }
         return CutCornerTileDrawable(
             cutDp * density, strokeDp(tone) * density, rim = rim,
-            fillTop = GOLD_MENU_FILL, fillBottom = 0xFF0A0806.toInt(), glow = false,
+            fillTop = GOLD_MENU_FILL, fillBottom = 0xFF0A0806.toInt(), glow = false, allCorners = allCorners,
         )
     }
 

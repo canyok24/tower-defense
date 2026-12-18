@@ -255,7 +255,7 @@ class MainMenuReworkTest {
         assertFalse("global Ember multiplier line removed\n$joined",
             texts.any { it.contains("Ember multiplier") })
         assertNotNull(a.v("sidebar:research"))
-        assertEquals("Research Bay", (a.v("sidebar:research") as android.view.ViewGroup).let { g -> (0 until g.childCount).map { g.getChildAt(it) }.filterIsInstance<android.widget.TextView>().first() }.text.toString())
+        assertEquals("Research", (a.v("sidebar:research") as android.view.ViewGroup).let { g -> (0 until g.childCount).map { g.getChildAt(it) }.filterIsInstance<android.widget.TextView>().first() }.text.toString())
         assertNotNull(a.v("battle"))
         assertNotNull(a.v("navBar"))
     }
