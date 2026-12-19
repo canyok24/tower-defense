@@ -326,7 +326,7 @@ enum class Upgrade(
         fun pct(v: Double) = "%.1f%%".format(v * 100)
         return when (this) {
             DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
-            PLATING -> "-" + NumberFormat.compact(primary) + "/s total"
+            PLATING -> NumberFormat.compact(primary)   // plain positive block amount, like the other stat values
             ATTACK_SPEED -> if (primary < 10_000.0) "%.${fireRateDecimals(l)}f/s".format(primary) else NumberFormat.compact(primary) + "/s"
             CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
             RANGE -> "%.3f".format(primary)   // 3 decimals: +0.30%/level (and +0.125%/level past L200) needs it so no two levels read the same

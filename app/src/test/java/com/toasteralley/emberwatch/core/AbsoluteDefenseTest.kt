@@ -15,7 +15,9 @@ class AbsoluteDefenseTest {
         assertFalse(Upgrade.BARRIER.uncapped)
         val shield = Upgrade.ofTab(WorkshopTab.SHIELD)
         assertEquals(shield.indexOf(Upgrade.BARRIER) + 1, shield.indexOf(u))
-        assertTrue(u.format(1), u.format(1).endsWith("/s total"))
+        assertEquals(NumberFormat.compact(u.value(1)), u.format(1))   // plain positive number, no "-" and no "/s total"
+        assertFalse(u.format(1), u.format(1).contains("-"))
+        assertFalse(u.format(1), u.format(1).contains("/s"))
     }
 
     @Test fun blockValuesAndNoCap() {

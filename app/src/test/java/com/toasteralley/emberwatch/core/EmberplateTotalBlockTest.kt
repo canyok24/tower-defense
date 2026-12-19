@@ -1,6 +1,7 @@
 package com.toasteralley.emberwatch.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -155,6 +156,8 @@ class EmberplateTotalBlockTest {
 
     @Test fun descriptionSaysTotalPerSecond() {
         assertTrue(u.description, u.description.contains("total incoming damage per second"))
-        assertTrue(u.format(1), u.format(1).endsWith("/s total"))
+        assertEquals(NumberFormat.compact(u.value(1)), u.format(1))   // plain positive number, no "-" and no "/s total"
+        assertFalse(u.format(1), u.format(1).contains("-"))
+        assertFalse(u.format(1), u.format(1).contains("/s"))
     }
 }
