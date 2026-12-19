@@ -24,7 +24,7 @@ import org.robolectric.util.ReflectionHelpers
 import android.view.View
 import android.view.ViewGroup
 
-/** 1.3.72: one-time debug startup grant of +1M Ember / Mithril / Gems, and the "+1M All" Management Override button. */
+/** 1.3.72 / 1.3.73: one-time debug startup grant of +1M Ember / Mithril / Gems, and the "+1M All" Management Override button. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class DebugMillionGrantTest {
@@ -96,6 +96,23 @@ class DebugMillionGrantTest {
         val s = SaveData().apply { ember = 5.0 }
         DebugGrants.grantAllMillion(s)
         assertEquals(Triple(1_000_005.0, 1_000_000L, 1_000_000L), balances(s))
+    }
+
+    @Test fun upgradeFrom1372DebugGetsTheGrantOnceMore() {
+        // A 1.3.72-debug install already used its grant: the old flag is set.
+        prefs.edit().putBoolean("debug_grant_1m_currencies_v1371", true).commit()
+        assertEquals("debug_grant_1m_currencies_v1373", DebugStartupGrant.FLAG)
+        val save = SaveData().apply { ember = 1_000_000.0; mithril = 1_000_000; gems = 1_000_000 }
+        assertTrue(DebugStartupGrant.applyOnce(ctx, save, { SaveStore(ctx).save(save) }, debug = true, unitTest = false))
+        assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(save))
+        // Later launches of 1.3.73: no second grant.
+        val loaded = SaveStore(ctx).load()
+        assertFalse(DebugStartupGrant.applyOnce(ctx, loaded, { SaveStore(ctx).save(loaded) }, debug = true, unitTest = false))
+        assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(loaded))
+        // Release builds still never grant, even with the new key unset.
+        prefs.edit().clear().commit()
+        assertFalse(DebugStartupGrant.applyOnce(ctx, loaded, {}, debug = false, unitTest = false))
+        assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(loaded))
     }
 
     private fun row(activity: android.app.Activity, title: String): View {
