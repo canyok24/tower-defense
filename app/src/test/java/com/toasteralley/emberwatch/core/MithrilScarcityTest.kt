@@ -73,8 +73,8 @@ class MithrilScarcityTest {
         ), GameAchievement.entries.associateWith { it.stones })
         assertEquals(315L, GameAchievement.entries.sumOf { it.stones })
         val clears = (1..StageDefinitions.STAGE_COUNT).sumOf { GameEvents.STAGE_CLEAR_STONES_PER_STAGE * it }
-        assertEquals(listOf(573L, 765L, 1_146L, 1_527L, 1_911L), (1..5).map { StageMithril.total(it) })
-        assertEquals(5_922L, (1..5).sumOf { StageMithril.total(it) })
+        assertEquals(listOf(6_022L, 9_029L, 12_044L, 15_051L, 18_066L), (1..5).map { StageMithril.total(it) })
+        assertEquals(60_212L, (1..5).sumOf { StageMithril.total(it) })
         assertEquals(1_500L, clears)
         assertEquals(listOf(50L, 300L, 1_500L), StonePacks.ALL.map { it.mithril })
     }

@@ -159,7 +159,7 @@ object StatsReport {
             sec(STAGES) {
                 val b = life.stages.getOrNull(r.stage - 1)
                 add("Stage", "${r.stage}")
-                if (ctx.milestones.isNotEmpty()) add("Milestones claimed per stage", ctx.milestones.joinToString(" · ") { "$it/11" })
+                if (ctx.milestones.isNotEmpty()) add("Milestones claimed per stage", ctx.milestones.joinToString(" · ") { "$it/${StageDefinitions.MILESTONES_PER_STAGE}" })
                 add("This run waves", n(r.wavesCleared.toLong()))
                 add("Stage best wave", "${b?.bestWave ?: 0}")
                 if (b != null && b.runs > 0) {
@@ -322,7 +322,7 @@ object StatsReport {
                     add("Stage ${i + 1}", "${n(b.runs)} runs · best ${b.bestWave} · ${n(b.kills)} kills · ${n(b.ember)} Ember · ${n(b.gems)} Gems · ${n(b.mithril)} Mithril")
                 }
                 if (rows.isEmpty()) add("No stage runs yet", "—")
-                if (ctx.milestones.isNotEmpty()) add("Milestones claimed per stage", ctx.milestones.joinToString(" · ") { "$it/11" })
+                if (ctx.milestones.isNotEmpty()) add("Milestones claimed per stage", ctx.milestones.joinToString(" · ") { "$it/${StageDefinitions.MILESTONES_PER_STAGE}" })
             },
             sec(HABITS) {
                 add("Runs played", n(l.runsPlayed))

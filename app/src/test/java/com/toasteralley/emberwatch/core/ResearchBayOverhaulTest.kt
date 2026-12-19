@@ -244,7 +244,7 @@ class ResearchBayOverhaulTest {
         assertEquals(listOf(0, 1), s.activeResearch.map { it.slot })
         assertEquals(8, s.activeResearch[0].targetLevel)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.CORE_REPAIR, 4), s.activeResearch[1].targetLevel)
-        assertEquals(13, SaveData.CURRENT_VERSION)
+        assertEquals(14, SaveData.CURRENT_VERSION)
     }
 
     /** Every Assault, Shield, Ledger, and Emberforge upgrade has exactly one research line in the matching Bay group. */

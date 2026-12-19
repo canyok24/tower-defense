@@ -55,7 +55,9 @@ object SaveMigrations {
     /** Everything that must hold for any loaded save, whatever its version. */
     fun normalize(save: SaveData): SaveData {
         clampResearch(clampSpeed(clampStages(clampWorkshop(save))))
-        StageMithril.settle(save)
+        // Saves already on the 24-milestone ladder (v14+) were settled by migrateLadderV14; the old
+        // settlement would subtract the retired flat awards again from newly reached rows.
+        if (StageMithril.LADDER_V14_KEY !in save.awardedEvents && save.version < 14) StageMithril.settle(save)
         return save
     }
 
@@ -236,6 +238,36 @@ object SaveMigrations {
     fun mithrilFromJson(j: org.json.JSONObject): Long =
         if (j.has("mithril")) j.optLong("mithril") else j.optLong("stones")
 
+    /**
+     * v13 -> v14 Gem/Ember/bonus milestones. `stageMilestonesClaimed[s]` counted milestones on the old
+     * 11-wave ladder (20 … 20,000). The new index is the number of new milestones up to the last old
+     * milestone that was paid, so already-paid rewards are never paid twice and the permanent Ember
+     * bonus (same waves and values as before) is unchanged. Old milestones that were reached but not
+     * yet paid stay unpaid and are paid normally by [Stages.recordWave]. The milestones added by the
+     * new ladder up to that last paid old milestone are paid now, since the index cannot skip them.
+     */
+    fun migrateMilestoneLadderV14(save: SaveData) {
+        val legacy = StageDefinitions.LEGACY_MILESTONE_WAVES
+        for (stage in save.stageMilestonesClaimed.keys.toList()) {
+            val old = (save.stageMilestonesClaimed[stage] ?: 0).coerceIn(0, legacy.size)
+            if (old == 0) { save.stageMilestonesClaimed[stage] = 0; continue }
+            val lastPaidWave = legacy[old - 1]
+            val paidOldWaves = legacy.take(old).toSet()
+            val ms = StageDefinitions.planned(stage).milestones
+            var gems = 0L
+            var ember = 0L
+            var idx = 0
+            while (idx < ms.size && ms[idx].wave <= lastPaidWave) {
+                val m = ms[idx]
+                if (m.wave !in paidOldWaves) { gems += m.reward.diamonds; ember += m.reward.ember }
+                idx++
+            }
+            save.gems += gems
+            save.ember += ember
+            save.stageMilestonesClaimed[stage] = idx
+        }
+    }
+
     fun migrate(save: SaveData, fromVersion: Int, legacy: LegacyFields): SaveData {
         var v = fromVersion
         if (v < 2) {
@@ -323,6 +355,14 @@ object SaveMigrations {
             // v12 -> v13: 1.3.61 inserts 1.5x at speed index 1 and caps at 15x, so old indices shift.
             save.speedIndex = GameSpeeds.migrateSpeedIndexV13(save.speedIndex)
             v = 13
+        }
+        if (v < 14) {
+            // v13 -> v14: 11 Gem/Ember milestones and 12 Mithril milestones per stage became one 24-milestone
+            // ladder. Realign claimed indices and credit milestone rewards already reached but never paid.
+            // (v1 saves have no stage milestone indices; the v1 step above pays them on the current ladder.)
+            if (fromVersion >= 2) migrateMilestoneLadderV14(save)
+            StageMithril.migrateLadderV14(save)
+            v = 14
         }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION

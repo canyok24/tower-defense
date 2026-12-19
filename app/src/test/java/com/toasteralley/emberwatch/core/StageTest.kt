@@ -83,10 +83,11 @@ class StageTest {
 
     @Test fun milestonesPaidAlongTheWay() {
         val s = SaveData()
-        assertEquals(10L, Stages.recordWave(s, 1, 20).diamonds)
+        assertEquals(50L + 100L, Stages.recordWave(s, 1, 20).diamonds)   // waves 10 and 20
+        assertEquals(125L, Stages.recordWave(s, 1, 49).diamonds)   // wave 35 milestone
         assertEquals(0L, Stages.recordWave(s, 1, 49).diamonds)
-        assertEquals(15L + 25L, Stages.recordWave(s, 1, 100).diamonds)
-        assertEquals(3, Stages.claimed(s, 1))
+        assertEquals(150L + 200L + 250L, Stages.recordWave(s, 1, 100).diamonds)
+        assertEquals(6, Stages.claimed(s, 1))
         assertEquals(100, Stages.best(s, 1))
         assertEquals(0, Stages.best(s, 2))
     }

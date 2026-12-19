@@ -67,7 +67,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 - **Plain-English upgrade names** for Vault and the Research Bay Multi-Buy line. Display only: save keys and enum identifiers are unchanged, so saved games keep their levels. Assault and Shield names are unchanged.
 
 | Before (1.3.63) | After (1.3.64) |
-|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Stoker's Pay | **Tribute Per Wave** |
 | Afterglow | **Wave Ember** |
 | Ember Yield | **Interest Per Wave** |
@@ -320,7 +320,7 @@ Where older changelog entries and sections below describe the earlier curves, ca
 
 **1.3.23** (versionCode 27)
 - **25-stage enemy scaling, with wave 20,000 as every stage's final milestone.** Enemy HP is now `6 × (1 + 0.22(w−1)) × 1.00099^(w−1)` and damage `4 × (1 + 0.12(w−1)) × 1.00087^(w−1)` (the old 1.035 / 1.025 knee at wave 1,000 and the wave⁴ / wave³ terms are gone). Each stage multiplies enemy HP by **56×** and damage by **68×** over the one before (was 4× / 3×); speed is still ×1.03 per stage. Planned stages: **25**. At wave 20,000 a Stage 25 boss has about 1e59 HP and 1e56 damage (the matching maxed player is Damage/Hull L10,000), and a Stage 5 boss about 1e24 HP (was about 1e31). Stage 1 is much easier than before (wave 1,000 now needs roughly Damage L174 instead of about L2,700).
-- **Wave 20,000 is the final milestone on every stage, not a cap.** Every stage's 11 milestones are now at waves 20, 50, 100, 200, 500, 1,000, 2,000, 5,000, 10,000, 15,000 and 20,000 (the last completes the stage's Gem/Ember/bonus rewards). Waves keep going with no limit afterwards. The formulas have no cap and are clamped to a finite double, so endless runs stay stable past wave 700,000. A single Rift Leap still lands on the milestone wave rather than jumping over it; after it, leaps work normally again.
+- **Wave 20,000 is the final milestone on every stage, not a cap.** Every stage's milestones still end at wave 20,000 (the last completes the stage's Gem/Ember/bonus rewards). Waves keep going with no limit afterwards. The formulas have no cap and are clamped to a finite double, so endless runs stay stable past wave 700,000. A single Rift Leap still lands on the milestone wave rather than jumping over it; after it, leaps work normally again.
 - Mithril milestone waves (10 … 10,000) are unchanged. Saves keep their claimed-milestone count, so players who already finished Stage 1 at wave 10,000 stay complete.
 
 **1.3.22** (versionCode 26)
@@ -431,7 +431,7 @@ Where older changelog entries and sections below describe the earlier curves, ca
 - **Research Bay overhaul (save v11).** 67 lines and 2,673 levels (68 / 2,683 with Auto Restart in 1.3.11) across MAIN, ASSAULT, SHIELD and VAULT tabs, plus search. Five slots (slot 1 free; slots 2–5 cost 50 / 200 / 700 / 1,500 Gems). Gem rush finishes a slot's remaining time; per-slot auto-research queues the next level when one finishes, including while the app is closed. Mind of the Flame and Research Discount are 99-level MAIN labs. Workshop lines use a deep cost/duration curve (10 minutes scaling to 7 days). Bay Expansion is retired; a v10 → v11 migration maps old Research Bay line levels, unlocks slots from the old Bay Expansion level, and refunds an in-flight Bay Expansion. Game Speed is unchanged as a 14-level project.
 - **Boss Frequency** (5 levels on MAIN, unlocked at best wave 10): L0 stays every 10 waves; L1–L5 are every 9, 8, 7, 6 or 5 waves. More bosses mean more Ember, Gems and cash; bosses no longer drop Mithril.
 - **Boss look and movement.** The Boss is drawn as a heavier eight-point star around a concentric octagon, in light gray (no fill, pulse, spin or hit flash; it faces the tower); its shape key stays `SPIRAL`. Every mob travels the straight line from its (perimeter) spawn to the tower (no zigzag or weave). Dash/pause is kept on Heptagon, Chevron and Clover, and only varies speed along that line.
-- **Mithril scarcity.** Farmable Mithril is 1 each time a run clears a multiple of 100 waves (50 per 5,000 waves), independent of stage and Boss Frequency. Boss kills no longer grant Mithril (the one-time First Spiral Boss achievement is unchanged). Each stage has its own 12-wave Mithril milestone table (5,922 across five stages), plus stage-clear and achievement awards. Existing saves are settled once on load; already-paid amounts are not clawed back.
+- **Mithril scarcity.** Farmable Mithril is 1 each time a run clears a multiple of 100 waves (50 per 5,000 waves), independent of stage and Boss Frequency. Boss kills no longer grant Mithril (the one-time First Spiral Boss achievement is unchanged). Each stage has its own 24-wave Mithril milestone table, on the same waves as the Gem/Ember milestones (60,212 across five stages), plus stage-clear and achievement awards. Existing saves are settled once on load; already-paid amounts are not clawed back.
 - **Stats system.** A full-screen Stats panel (about 90% opaque dark backdrop) with tabs This Run / Lifetime / History and 11 collapsible sections (Records, Combat, Enemies, Survival, Economy, Build Insight, Trends, Stage Comparison, Habits, Enemy Codex, Store & Ultimates). Round-4 subgroups sit inside those sections: Efficiency and Ember sources (Economy), Bosses (Enemies), Defense (Survival), Ultimates (Store & Ultimates), Research Bay / Sessions (Habits). Open it from the outlined chart icon next to pause, the pause menu, or the debug override / **Open Stats**. Close with X, back, or a swipe down. History keeps the last 10 runs, with a wave-by-wave damage (and health) chart. **Live stats** (Settings, default ON) keeps the run going behind the panel (refresh ~2/s) and on a background thread when the app is backgrounded; OFF pauses for a snapshot, as before. Settings also has **Reset statistics**. Counters are O(1), the save stays additive and bounded inside v11 (`lifetimeStats`, `liveStats`, `pendingLifetime`). A standalone **StatsActivity** shows lifetime and history outside a run.
 - **Debug.** The management override can set Mithril, Ember and Gems (BALANCES rows; any non-negative value). Debug menus include Open Stats; the in-run override can open the Stats panel.
 
@@ -514,7 +514,7 @@ The top pack is shown as $499.99 here and as the fallback label in the app. If y
 Consumable Mithril packs (see [Mithril](#mithril); Play product ids stay `stones_*`):
 
 | Product id | Suggested price | Effect |
-|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `stones_small`  | $0.99  | +50 Mithril |
 | `stones_medium` | $4.99  | +300 Mithril |
 | `stones_large`  | $19.99 | +1500 Mithril |
@@ -537,7 +537,7 @@ L < 100 : 25,000 × 1.09^L
 L ≥ 100 : cost(100) × 1.035^(L − 100)     (≈ 31x more per 100 levels)
 ```
 | Level | Cost of next level |
-|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | 25.0K |
 | 99 | 127M |
 | 100 | 138M |
@@ -682,7 +682,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 ### ASSAULT (14)
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **Strike** | Damage per shot | `10 + 1.5·(L − 1) + 9,999,985,011.5·((L − 1) / 9999)^4` for L ≥ 1, Lv 0 = 8.5 (L1 = 10, L10,000 = 10 billion); **no max level**, the same curve continues forever | none | 25 × 1.14^L, ×1.008/level after L5000 | 15 × 1.16^L, ×1.03/level after L2500 | — |
 | **Strike Rate** | Shots per second (20/s at L125; Steady ~31.7/s or Blaze 250/s at L1000, keeps growing) | `1 + 0.152 l` up to L125; then Steady (default) `20 + 4·ln(1 + (l − 125) / 50)` or Blaze `20·(l / 125)^1.2146`; **no max level** and no tower ceiling | none | 30 × 1.15^L, ×1.05/level after L300 | 20 × 1.18^L, ×1.06/level after L300 | — |
 | **Strike Distance** | Targeting distance from the tower (0.25 of field height at L0, full height at L90) | `0.25 + 0.75 * (l / 90)` × worldH | 90 | 40 × 1.17^L | 25 × 1.20^L | — |
@@ -703,7 +703,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 ### SHIELD (19)
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **Hull Integrity** | Tower max health | `120,000,000,000 × ((1 + 0.08101150350823116·L) / (1 + 0.08101150350823116·10,000))^3.017498264881374` (L0 = 200, L1 ≈ 253, L100 ≈ 157K, L1000 ≈ 119M, L5000 ≈ 14.9B, **L10,000 = 120 billion**); **no max level**, the same curve continues past L10,000 (L20,000 ≈ 970B) | none | 20 × 1.13^L, ×1.008/level after L5000 | 15 × 1.15^L, ×1.03/level after L2500 | — |
 | **Core Repair** | Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s) | `0.01 × hullIntegrity(l)` HP/s (0 at L0), effective `min(that, 0.028 × maxHP)` | 10,000 | 30 × 1.15^L, ×1.008/level after L4500 | 20 × 1.18^L, ×1.03/level after L2500 | — |
 | **Barrier** | Damage reduction (cap 75%) | `0.75 * (1 - 0.985.pow(l))` | 300 | 40 × 1.16^L | 30 × 1.19^L | — |
@@ -727,7 +727,7 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 ### VAULT (16)
 
 | Upgrade | Effect | Formula at total level `l` | Max | Ember cost (perm L) | Cash cost (run L) | Gate |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **Ember Gain** | Multiplies ALL Ember income: kills, wave rewards, bosses (×100 at L1000) | `max(1 + 0.03 l, 100^(l/1000))` | 1000 | 100 × 1.16^L, ×1.05/level after L200 | 50 × 1.20^L, ×1.06/level after L200 | — |
 | **Tribute** | Multiplies ALL cash income: kills and wave rewards | `1.0 + 0.03 * l` | 100 | 60 × 1.15^L | 30 × 1.18^L | — |
 | **Interest Per Wave** | Cash interest on held cash after each wave (cap 10%, max 40x wave cash) | `(0.002 * l).coerceAtMost(0.10)` | 50 | 200 × 1.20^L | 80 × 1.22^L | wave 5 |
@@ -798,7 +798,7 @@ Nine lines, open from a fresh save (gate wave 0), 1,000 levels each: **ASSAULT**
 Core group, gate wave 12, 5 levels. Source: `core/BackgroundPlay.kt` (research and gating), `core/BackgroundRunHost.kt` (the host that steps the engine and settles runs), `service/BackgroundPlayService.kt` (foreground service and notification).
 
 | Level | Max time away | Research time | Ember |
-|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 30 min | 1 h | 1,000,000 |
 | 2 | 2 h | 2 h 55 min | 3,000,000 |
 | 3 | 6 h | 8 h 29 min | 9,000,000 |
@@ -902,7 +902,7 @@ Boss waves between the cleared wave and the landing wave are skipped: no boss sp
 **Game Speed** is one Research Bay project with 14 levels. 1x is always free (level 0). Level k unlocks the next speed in order: L1 = 2x, L2 = 3x, …, L14 = 15x. Only one level can be researched at a time (normal Research Bay behaviour). The row shows the current cap and the next level, e.g. `Game Speed — up to 5x; next: 6x, 8 days, 6,000,000 Ember`. Costs escalate along the chain (the 5x level is 3,000,000 Ember, matching Instant Ember). Durations for 2x, 3x, 5x, 7x, 10x, 13x and 15x are exact; the in-between entries (4x, 6x, 8x, 9x) were raised just enough that duration never decreases as speed increases (the raw values 4x=2d, 6x=5d, 8x=8d, 9x=10d would have dipped below the previous speed).
 
 | Level | Unlocks | Duration | Ember |
-|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | 1x (always free) | — | — |
 | 1 | 2x | 1 day | 250,000 |
 | 2 | 3x | 3 days | 750,000 |
@@ -937,7 +937,7 @@ A separate **Research** screen (from the pause menu), independent of the **Resea
 - **Debug override:** unlock the Research tab, complete running Mastery research, set any Mastery level, max / reset all.
 
 | Category | Item | Effect | Max | Ember cost (level L) | Duration (level L) |
-|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Assault | **Strike Mastery** | +2% to how much each Strike level adds (per mastery level) | 50 | 1e+15 × 1.45^L | 4 h × 1.10^L (max 14 days) |
 | Assault | **Strike Rate Mastery** | +1% fire rate per level (no tower fire-rate ceiling any more) | 30 | 8e+14 × 1.45^L | 4 h × 1.12^L (max 14 days) |
 | Assault | **Crit Chance Mastery** | +0.5% crit chance per level | 20 | 8e+14 × 1.50^L | 6 h × 1.12^L (max 14 days) |
@@ -960,11 +960,11 @@ A premium currency used only for Ultimate Weapons (shown in every screen header)
 - **Game events** (`core/GameEvents.kt`, data-driven). Once-only awards are keyed and persisted in `SaveData.awardedEvents`; a toast "Mithril +N" shows when Mithril is earned.
 
 | Event | Mithril | Once? |
-|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Clearing a multiple of 100 waves in a run (reaching wave 101, 201, …) | 1 | every time (repeatable; 50 per 5,000 waves). Independent of stage and Boss Frequency. |
 | Best wave crosses each multiple of 100 (100, 200, …) | 10 each | once per multiple (`wave:N`); unbounded |
-| Stage Mithril milestones (waves 10, 25, 50, 150, 300, 500, 1,500, 2,000, 4,000, 6,000, 8,000, 10,000 on that stage) | Stage 1: 2, 5, 7, 10, 14, 20, 35, 45, 70, 95, 120, 150 (573 total) … Stage 5: 7 … 500 (1,911 total). See the table under [Stages](#stages). | once per stage+wave (`mithril:stage:S:wW`) |
-| Stage cleared (all 11 milestones) | 100 × stage | once per stage (`stageclear:S`) |
+| Stage Mithril milestones (the same 24 waves as the Gem/Ember milestones, waves 10 … 20,000 on that stage) | Stage 1: 6,022 total (1,500 by wave 10,000) … Stage 5: 18,066 total. See the table under [Stages](#stages). | once per stage+wave (`mithril:stage:S:wW`) |
+| Stage cleared (all 24 milestones) | 100 × stage | once per stage (`stageclear:S`) |
 | Achievement: First run | 5 | once |
 | Achievement: First Spiral Boss | 10 | once |
 | Achievement: Reach wave 50 | 15 | once |
@@ -975,8 +975,8 @@ A premium currency used only for Ultimate Weapons (shown in every screen header)
 **One-time play totals** (unchanged; not farmable):
 
 | Source | Mithril |
-|---|---|
-| Stage Mithril milestones (12 waves × 5 stages) | 5,922 (573 / 765 / 1,146 / 1,527 / 1,911) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Stage Mithril milestones (the same 24 waves as the Gem/Ember milestones, waves 10 … 20,000 on that stage) | Stage 1: 6,022 total (1,500 by wave 10,000) … Stage 5: 18,066 total. See the table under [Stages](#stages). | once per stage+wave (`mithril:stage:S:wW`) |
 | Stage clears (100 × stage, stages 1–5) | 1,500 |
 | Achievements (5 + 10 + 15 + 25 + 10 + 250) | 315 |
 | **Finite play total** | **7,737** |
@@ -993,7 +993,7 @@ All tuning lives in **`core/Ultimates.kt`**. The Ultimates tab opens at best wav
 **Unlock cost by slot order** (whichever UW you unlock first costs 500, the second 1,000, …): 500, 1,000, 1,950, 3,100, 4,400, 5,650, 6,850, 7,750, 8,674 = **39,874 Mithril** for all nine playable UWs (1.3.68 ladder; Requisition and Hive are the 8th and 9th slots). Ultimates already unlocked stay unlocked. A UW must be unlocked before any of its stats can be upgraded. Each stat costs `round(base × growth^level)` Mithril per level and stops at its cap. Extra Watchfires (the Lights row) also cost Mithril. Damage values are multiples of the tower's current damage, and the Emberforge multiplier applies to UW damage because it scales tower damage. Smart Missiles and Inner Land Mines are retired (hidden; Mithril spent on them is refunded on load).
 
 | Ultimate | What it does | Stat 1 (L0 → cap; per-level cost; total) | Stat 2 | Stat 3 | Plus |
-|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **Ember Boost** | Temporary Ember and cash multiplier | Ember Multiplier: x2 → x15 (30 lv; 10 → 740 Mithril/lv, 5304 total) | Duration: 10.0s → 45.0s (35 lv; 8 → 1244 Mithril/lv, 8964 total) | Cooldown: 300.0s → 100.0s (20 lv; 12 → 383 Mithril/lv, 2239 total) | Ember Boost+: Every kill during the effect also pays +100% of its base Ember |
 | **Ember Vortex** | Pulls enemies into a point and crushes them (x5 tower damage per second) | Size: 0.12 → 0.35 (23 lv; 10 → 262 Mithril/lv, 1837 total) | Duration: 6.0s → 20.0s (14 lv; 10 → 107 Mithril/lv, 592 total) | Cooldown: 200.0s → 50.0s (30 lv; 12 → 888 Mithril/lv, 6365 total) | Ember Vortex+: Crushing damage x5 and bosses are pulled in too |
 | **Inferno Ring** | An expanding ring from the tower sweeps the whole field; each kill stores 25% of the victim's max HP into the wave | Damage: x3 → x12.0K (40 lv; 10 → 1657 Mithril/lv, 13423 total) | Quantity: 1 → 5 (4 lv; 60 → 480 Mithril/lv, 900 total) | Cooldown: 300.0s → 120.0s (18 lv; 12 → 353 Mithril/lv, 1902 total) | Inferno Ring+: Stored damage per kill x3 |
@@ -1026,7 +1026,7 @@ Uptime is capped at 120 s and cooldown never drops below 40 s. Hive's Drones sta
 **Ultimate Weapon Plus.** After **all nine** playable UWs are unlocked, each one gets a Plus ability (listed in the Plus column above), purchasable in **any order**. The price depends only on how many Plus abilities you already own:
 
 | Plus # (any UW) | Mithril |
-|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 500 |
 | 2 | 750 |
 | 3 | 1,000 |
@@ -1048,7 +1048,7 @@ All stage tuning lives in **`app/src/main/java/com/toasteralley/emberwatch/core/
 The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **25 stages are planned, released over time**; the formulas below already cover them, so each release only raises the constant. Wave **20,000 is each stage's final milestone, not a limit**: waves continue endlessly after it.
 
 | | Formula | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Unlock (waves cleared in previous stage) | 100 after stages 1–10, 200 after 11–15, 300 after 16–20, 1,000 after 21–24 | — | 100 | 100 | 100 | 100 |
 | Final milestone (full rewards) at wave | 20,000 on every stage; waves continue after it | 20,000 | 20,000 | 20,000 | 20,000 | 20,000 |
 | Mob HP | product of 0.85 × hpScale(unlock wave)/6 | ×1 | ×1,629 | ×2.65M | ×4.32B | ×7.04T |
@@ -1063,34 +1063,40 @@ Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) 
 Anchor (1.3.25 enemies, unchanged): the Stage 25 wave 20,000 boss has about 4.1 quintillion HP (plus the 50% shield) and hits for about 10 trillion. Since 1.3.26 a fully researched tower has about 1.04 trillion damage per shot (the 1.3.24 curve / 200) and ~20.5 quadrillion health, so the boss takes about 6 million uncrit hits, or about **14.5 seconds** at 1,500 shots/s with average crit (×275). It takes about 1/2000 of the tower's health per boss hit before Barrier and Plating. `StageScalingCeilingTest` checks this.
 
 | Boss at wave 20,000 | Stage 1 | Stage 5 | Stage 10 | Stage 25 |
-|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Health | 693 thousand | 42 million | 7.1 billion | 4.1 quintillion |
 | Damage per hit | 162 | 5,130 | 385 thousand | 10.2 trillion |
 
 All 25 planned stages are defined by these formulas (`StageDefinitions.planned(n)`); 5 are released. The wave-1-to-unlock-wave continuity (85%) is checked for all 24 steps by `StageScalingCeilingTest`.
 
-**Milestone rewards (per stage).** There are 11 milestones per stage, at these fractions of the stage's final-milestone wave (20,000): 0.1%, 0.25%, 0.5%, 1%, 2.5%, 5%, 10%, 25%, 50%, 75% and 100%. On every stage that's waves 20, 50, 100, 200, 500, 1,000, 2,000, 5,000, 10,000, 15,000 and **20,000**. The 20,000 milestone completes that stage's rewards; the run keeps going afterwards with no wave limit.
+**Milestone rewards (per stage).** Every stage has **24 milestones**, on the same waves for Gems, Ember, the permanent Ember bonus and Mithril: 20 front-loaded milestones at waves 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1,000, 1,500, 2,000, 3,000, 4,000, 5,000, 6,500, 8,000 and 10,000, then one every 2,500 waves at 12,500, 15,000, 17,500 and **20,000**. Every Workshop unlock-gate wave (20 … 20,000) is one of these milestones. The 20,000 milestone completes that stage's rewards; the run keeps going afterwards with no wave limit.
 
-| Milestone # | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 (full) |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Gems (Stage 1) | 10 | 15 | 25 | 40 | 60 | 100 | 150 | 250 | 400 | 500 | 1000 |
-| Ember (Stage 1) | 2 | 4 | 6 | 10 | 20 | 35 | 50 | 80 | 120 | 160 | 300 |
-| Permanent Ember bonus | – | – | – | +1% | +1% | +1% | +2% | +2% | +2% | +2% | +3% |
+Stage 1 Gems: 50 at wave 10, 100 at wave 20, 250 at wave 100, 600 at wave 500 and 4,000 at wave 10,000, then 6,000 at wave 12,500, 8,000 at wave 15,000, 10,000 at wave 17,500 and 20,000 at wave 20,000. Stage 1 Ember anchors: wave 10 = 20,000, wave 20 = 40,000, wave 50 = 100,000, wave 100 = 250,000. After wave 10,000, Ember and Mithril escalate: 12,500 pays ×2 of wave 10,000, 15,000 ×2 of 12,500, 17,500 ×2 of 15,000 and 20,000 ×3 of 17,500 (×24 of wave 10,000). Stage 1 wave 20,000 pays 20,000 Gems and 2,642,448,000 Ember.
 
-- Gem and leftover Ember (former Cores) rewards scale by ×(1 + 0.5 × (n−1)) per stage, so Stage 5 pays 3x.
-- Ember bonuses are permanent, multiply together and apply on every stage. That's ×1.144 per completed stage and about ×1.96 if you complete all 5.
+| Wave | 10 | 20 | 35 | 50 | 75 | 100 | 150 | 200 | 300 | 500 | 750 | 1,000 | 1,500 | 2,000 | 3,000 | 4,000 | 5,000 | 6,500 | 8,000 | 10,000 | 12,500 | 15,000 | 17,500 | **20,000** | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Gems (Stage 1) | 50 | 100 | 125 | 150 | 200 | 250 | 325 | 400 | 500 | 600 | 800 | 1,000 | 1,250 | 1,500 | 1,800 | 2,150 | 2,500 | 3,000 | 3,500 | 4,000 | 6,000 | 8,000 | 10,000 | 20,000 | **68,200** |
+| Ember (Stage 1) | 20,000 | 40,000 | 70,000 | 100,000 | 171,000 | 250,000 | 427,000 | 625,000 | 1,068,000 | 2,099,000 | 3,587,000 | 5,246,000 | 8,967,000 | 13,116,000 | 22,418,000 | 32,791,000 | 44,041,000 | 62,299,000 | 81,976,000 | 110,102,000 | 220,204,000 | 440,408,000 | 880,816,000 | 2,642,448,000 | **4,573,289,000** |
+| Permanent Ember bonus | – | – | – | – | – | – | – | +1% | – | +1% | – | +1% | – | +2% | – | – | +2% | – | – | +2% | – | +2% | – | +3% | ×1.149 |
+
+- Gem and Ember rewards scale by ×(1 + 0.5 × (n−1)) per stage, so Stage 5 pays 3x.
+- Ember bonuses are permanent, multiply together and apply on every stage. They stay on the same waves and values as before, so the extra milestones add no bonus: ×1.149 per completed stage and about ×2.00 if you complete all 5.
 - Rewards are paid in order, once each, when a run ends: the stage records waves *cleared* (the wave you were on when the wall fell doesn't count).
-**Mithril milestones (per stage).** Separate from the Gem/Ember table above. Paid once the first time that stage's best *cleared* wave reaches each of these waves (the wave you die on does not count). The old flat award of 5 × stage Mithril on each Gem/Ember milestone is retired.
+**Mithril milestones (per stage).** Uses the same 24 waves as the Gem/Ember table above. Paid once the first time that stage's best *cleared* wave reaches each wave (the wave you die on does not count). The old flat award of 5 × stage Mithril on each Gem/Ember milestone is retired.
 
-| Wave | 10 | 25 | 50 | 150 | 300 | 500 | 1,500 | 2,000 | 4,000 | 6,000 | 8,000 | 10,000 | Total |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Stage 1 | 2 | 5 | 7 | 10 | 14 | 20 | 35 | 45 | 70 | 95 | 120 | 150 | **573** |
-| Stage 2 | 3 | 7 | 9 | 13 | 19 | 27 | 47 | 60 | 93 | 127 | 160 | 200 | **765** |
-| Stage 3 | 4 | 10 | 14 | 20 | 28 | 40 | 70 | 90 | 140 | 190 | 240 | 300 | **1,146** |
-| Stage 4 | 5 | 13 | 19 | 27 | 37 | 53 | 93 | 120 | 187 | 253 | 320 | 400 | **1,527** |
-| Stage 5 | 7 | 17 | 23 | 33 | 47 | 67 | 117 | 150 | 233 | 317 | 400 | 500 | **1,911** |
+Stage 1 pays no Mithril before wave 50 (waves 10, 20 and 35 pay 0). Wave 50 pays 50 and wave 100 pays 150 (cumulative 200), so wave 75 pays 0. From wave 150 to wave 10,000 Mithril climbs smoothly. Cumulative Stage 1 Mithril reaches exactly **500 at wave 500** (Ultimate Weapon #1) and exactly **1,500 at wave 10,000** (Ultimate Weapon #2: 500 + 1,000). After wave 10,000 Mithril follows the ×2, ×2, ×2, ×3 escalation. Other stages scale by ×(1 + 0.5 × (n−1)), for all 25 planned stages.
 
-Existing saves are settled on load: each stage is owed (new-table total already reached) minus (old 5 × stage Mithril already paid for that stage), floored at 0. Already-paid amounts are not clawed back. Keys `mithril:stage:S:wW` make this idempotent. The Milestones link under the main-menu stage selector shows both tables.
+| Wave | 10 | 20 | 35 | 50 | 75 | 100 | 150 | 200 | 300 | 500 | 750 | 1,000 | 1,500 | 2,000 | 3,000 | 4,000 | 5,000 | 6,500 | 8,000 | 10,000 | 12,500 | 15,000 | 17,500 | **20,000** | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Stage 1 | 0 | 0 | 0 | 50 | 0 | 150 | 69 | 74 | 77 | 80 | 83 | 87 | 90 | 94 | 97 | 101 | 105 | 110 | 114 | 119 | 238 | 476 | 952 | 2,856 | **6,022** |
+| Stage 2 | 0 | 0 | 0 | 75 | 0 | 225 | 103 | 111 | 115 | 120 | 124 | 130 | 135 | 141 | 145 | 151 | 157 | 165 | 171 | 178 | 357 | 714 | 1,428 | 4,284 | **9,029** |
+| Stage 3 | 0 | 0 | 0 | 100 | 0 | 300 | 138 | 148 | 154 | 160 | 166 | 174 | 180 | 188 | 194 | 202 | 210 | 220 | 228 | 238 | 476 | 952 | 1,904 | 5,712 | **12,044** |
+| Stage 4 | 0 | 0 | 0 | 125 | 0 | 375 | 172 | 185 | 192 | 200 | 207 | 217 | 225 | 235 | 242 | 252 | 262 | 275 | 285 | 297 | 595 | 1,190 | 2,380 | 7,140 | **15,051** |
+| Stage 5 | 0 | 0 | 0 | 150 | 0 | 450 | 207 | 222 | 231 | 240 | 249 | 261 | 270 | 282 | 291 | 303 | 315 | 330 | 342 | 357 | 714 | 1,428 | 2,856 | 8,568 | **18,066** |
+
+Cumulative Stage 1 Mithril: wave 100 = 200, wave 500 = 500, wave 10,000 = 1,500, wave 12,500 = 1,738, wave 15,000 = 2,214, wave 17,500 = 3,166, wave 20,000 = 6,022.
+
+**Existing saves (save version 14).** `stageMilestonesClaimed` is an index into the milestone list, so saves from the old 11-milestone ladder are realigned on load: the new index is the number of new milestones up to the last old milestone already paid. Milestones added by the new ladder up to that point are paid once during the migration; old milestones that were reached but not yet claimed stay unpaid and are paid normally. The permanent Ember bonus is unchanged. For Mithril, each stage is credited max(0, new-ladder total already reached − Mithril the old 12-wave table already paid for that stage), or minus the old flat 5 × stage awards if the save never went through that table. Nothing is clawed back, and the marker `migration:milestoneLadderV14` keeps this one-time. Keys `mithril:stage:S:wW` still make later payments idempotent. The Milestones link under the main-menu stage selector shows both tables.
 
 - The menu gates (Workshop crit at wave 5, Perks 15, UW 20, Emberforge 30, research gates) still use your best wave reached on any stage.
 

@@ -258,7 +258,7 @@ class StatsSystemTest {
         assertEquals(8L, back.enemiesStunned); assertEquals(4L, back.nearMisses)
         val sec = StatsReport.lifetime(back, StatsContext(milestones = listOf(3, 0, 0, 0, 0)))
         assertTrue(sec.flatMap { it.rows }.any { it.label.startsWith("Near-misses") && it.value == "4" })
-        assertTrue(sec.flatMap { it.rows }.any { it.label == "Milestones claimed per stage" && it.value.startsWith("3/11") })
+        assertTrue(sec.flatMap { it.rows }.any { it.label == "Milestones claimed per stage" && it.value.startsWith("3/24") })
     }
 
     @Test fun nearMissFiresWhenAHitLeavesUnderTenPercent() {
