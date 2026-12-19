@@ -28,7 +28,7 @@ class MobTest {
                 "Pentagon", "Hexagon", "Heptagon", "Octagon", "Elongated hexagon",
                 "Four-point star", "Six-point star", "Chevron", "Dart", "Chamfered cross",
                 "Nonagon", "Decagon", "Nested octagons", "Nested pentagons", "Nested hexagons",
-                "Octagon and star", "Boss octagon"),
+                "Double octagon", "Boss octagon"),
             MobShape.RANKED.map { it.label },
         )
         assertEquals(listOf(3, 5, 5, 5, 1), MobTier.entries.map { MobShape.ofTier(it).size })

@@ -15,7 +15,7 @@ private typealias Pts = List<Pair<Double, Double>>
  * x0, y0, x1, y1, ... in unit space (y down, like the canvas). Every shape is scaled so its farthest vertex
  * is exactly 1.0 from the origin, so every mob fills its hitbox radius the same way, and every directional shape
  * points down (+y): [com.toasteralley.emberwatch.game.ShapeRenderer] rotates +y toward the tower. Shapes
- * with two or more contours (nested polygons, framed stars) are drawn as separate outlines.
+ * with two or more contours (nested polygons, the elite's double-outline octagon) are drawn as separate outlines.
  */
 object MobOutlines {
     private val cache = HashMap<MobShape, List<FloatArray>>()
@@ -46,8 +46,8 @@ object MobOutlines {
         MobShape.STAR -> nested(regular(8, 22.5), .5)
         MobShape.CLOVER -> nested(regular(5, 90.0), .48)
         MobShape.HEART -> nested(regular(6, 0.0), .5)
-        // Elite: framed star. Boss: a plain hollow regular octagon outline (1.3.45), nothing inside.
-        MobShape.YIN_YANG -> listOf(regular(8, 22.5), star(4, .38).map { it.first * .62 to it.second * .62 })
+        // Elite: double-outline octagon (a second octagon rim tucked inside). Boss: a plain hollow regular octagon outline (1.3.45), nothing inside.
+        MobShape.YIN_YANG -> nested(regular(8, 22.5), 0.78)
         MobShape.SPIRAL -> listOf(regular(8, 22.5))   // 1.3.45: plain hollow regular octagon, flat edge toward the tower
     }
 

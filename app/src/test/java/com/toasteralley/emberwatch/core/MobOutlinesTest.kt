@@ -41,9 +41,9 @@ class MobOutlinesTest {
 
     @Test fun nestedShapesKeepAClearGapBetweenOutlines() {
         val multi = mapOf("Nested octagons" to 2, "Nested pentagons" to 2, "Nested hexagons" to 2,
-            "Octagon and star" to 2)
+            "Double octagon" to 2)
         for (s in MobShape.entries) assertEquals(s.label, multi[s.label] ?: 1, MobOutlines.contours(s).size)
-        for (label in listOf("Nested octagons", "Nested pentagons", "Nested hexagons", "Octagon and star")) {
+        for (label in listOf("Nested octagons", "Nested pentagons", "Nested hexagons")) {
             val s = MobShape.entries.first { it.label == label }
             val sorted = MobOutlines.contours(s).sortedByDescending { MobOutlines.area(it) }
             // The inner outline sits well inside the outer one, leaving room for the line and its halo.
@@ -105,11 +105,36 @@ class MobOutlinesTest {
         assertEquals(kotlin.math.cos(Math.toRadians(22.5)).toFloat(), ys(c).max(), 1e-3f)
     }
 
-    @Test fun rareEliteOctagonAndStarIsUnchanged() {
-        assertEquals("Octagon and star", MobShape.YIN_YANG.label)
+    @Test fun rareEliteIsADoubleOutlineOctagon() {
+        assertEquals("Double octagon", MobShape.YIN_YANG.label)
         val cs = MobOutlines.contours(MobShape.YIN_YANG)
+        // Two contours, both regular octagons (8 corners each): no star inside any more.
         assertEquals(2, cs.size)
-        assertEquals(8, n(cs[0])); assertEquals(8, n(cs[1]))
+        val sorted = cs.sortedByDescending { MobOutlines.area(it) }
+        for (c in sorted) {
+            assertEquals("8 corners", 8, n(c))
+            for ((x, y) in pts(c)) assertEquals(reach(c), hypot(x, y), 1e-3f)
+            val sides = (0 until 8).map { side(c, it) }
+            assertEquals(sides.max(), sides.min(), 1e-3f)
+            assertTrue("convex octagon, not a star", edgeReach(c) > 0.9f * reach(c))
+        }
+        assertEquals(1f, reach(sorted[0]), 1e-3f)
+        // The inner rim is tucked just inside the outer one (0.78x), a clear double rim...
+        assertEquals(0.78f, reach(sorted[1]) / reach(sorted[0]), 1e-3f)
+        // ...aligned with the outer octagon, and clearly distinct from the looser 0.5x Nested octagons.
+        for ((x, y) in pts(sorted[0])) assertTrue(has(sorted[1], x * 0.78f, y * 0.78f))
+        val nestedOct = MobOutlines.contours(MobShape.STAR).sortedByDescending { MobOutlines.area(it) }
+        assertEquals(0.5f, reach(nestedOct[1]) / reach(nestedOct[0]), 1e-3f)
+        // The boss stays a single plain octagon outline.
+        assertEquals(1, MobOutlines.contours(MobShape.SPIRAL).size)
+    }
+
+    @Test fun doubleOctagonKeepsAVisibleGapBetweenItsTwoRims() {
+        val sorted = MobOutlines.contours(MobShape.YIN_YANG).sortedByDescending { MobOutlines.area(it) }
+        assertEquals(2, sorted.size)
+        // Closer than the nested boss-level shapes, but still a visible gap between the two rims.
+        val gap = reach(sorted[0]) - reach(sorted[1])
+        assertTrue("gap " + gap, gap > 0.15f && gap < 0.35f)
     }
 
     private fun side(c: FloatArray, i: Int): Float { val j = (i + 1) % n(c); return hypot(c[j * 2] - c[i * 2], c[j * 2 + 1] - c[i * 2 + 1]) }
