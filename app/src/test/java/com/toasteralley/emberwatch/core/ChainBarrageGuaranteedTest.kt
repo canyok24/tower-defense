@@ -85,19 +85,20 @@ class ChainBarrageGuaranteedTest {
             2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
             500_000.0, 1_000_000.0, 10_000_000.0, 1_000_000_000.0, 100_000_000_000.0, 10_000_000_000_000.0,
         )
-        for (p in table.indices) assertEquals("price of L${p + 1}", table[p], cb.emberCost(p), 0.0)
-        assertEquals(1e15, cb.emberCost(12), 1.0)   // L13
-        assertEquals(1e17, cb.emberCost(13), 1e3)   // L14
+        // Dec 19, 2026: Workshop Ember prices are one tenth of the original through L150 (early-game discount).
+        for (p in table.indices) assertEquals("price of L${p + 1}", table[p], cb.emberCost(p) * 10.0, 0.0)
+        assertEquals(1e14, cb.emberCost(12), 1.0)   // L13 (1e15 before the early-game discount)
+        assertEquals(1e16, cb.emberCost(13), 1e3)   // L14 (1e17 before the early-game discount)
         for (p in 12..98) {
             assertEquals("x100 L${p + 1}", 100.0, cb.emberCost(p) / cb.emberCost(p - 1), 1e-9)
             assertTrue(cb.emberCost(p).isFinite() && cb.emberCost(p) > 0)
         }
         // Buying with Ember follows the table.
-        val s = SaveData().apply { ember = 2_000.0 }
+        val s = SaveData().apply { ember = 200.0 }   // L1 was 2,000 before the early-game discount
         assertTrue(Workshop.buy(cb, s, true))
         assertEquals(0.0, s.ember, 1e-9)
         assertEquals(1, s.level(cb))
-        assertFalse(Workshop.buy(cb, s.apply { ember = 9_999.0 }, true))
+        assertFalse(Workshop.buy(cb, s.apply { ember = 999.0 }, true))
     }
 
     /** Counts enemy projectiles per tower volley in real combat against a ring of tanky enemies. */

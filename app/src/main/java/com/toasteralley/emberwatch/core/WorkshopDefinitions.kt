@@ -17,7 +17,11 @@ enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD")
  *
  * Max levels keep every cost finite. Damage (max 10,000) uses 25 x 1.14^L bounty exactly up to L5000
  * (~1e286), then x1.008 per level (~1e303 at L10000); its cash curve 15 x 1.16^L softens to x1.03
- * from L2500 (1.16^L alone would overflow a double near L4760). Fire Rate costs soften after L300.
+ * from L2500 (1.16^L alone would overflow a double near L4760).
+ * Dec 19, 2026: every Workshop upgrade's Ember price is one tenth of its original curve through L150 (at least
+ * 1 Ember, and raised by 1 per level where the tenth would otherwise repeat), blends back between L151 and L299,
+ * and matches the original curve exactly from L300 on (see earlyEmberDiscount). In-run Cash prices are unchanged.
+ * Fire Rate costs soften after L300.
  * Ember Gain softens after L200 (the old base cap plus a full Research Bay line).
  */
 enum class Upgrade(
@@ -123,12 +127,15 @@ enum class Upgrade(
      * from L13 on ×100 per level. Finite at every level up to the research max L99.
      * In-run Cash cost is unchanged ([cashCost]).
      */
-    fun emberCost(permanentLevel: Int): Double {
-        if (this == ATTACK_SPEED && permanentLevel > FIRE_RATE_LATE_COST_FROM) return fireRateLateCost(emberCost(FIRE_RATE_LATE_COST_FROM), permanentLevel)
-        if (this == CHAIN_BARRAGE) return chainBarrageEmberCost(permanentLevel)
+    fun emberCost(permanentLevel: Int): Double = earlyEmberDiscount(permanentLevel.coerceAtLeast(0), originalEmberCost(permanentLevel))
+
+    /** The Workshop Ember curve before the Dec 19, 2026 early-game discount. */
+    private fun originalEmberCost(permanentLevel: Int): Double {
+        if (this == ATTACK_SPEED && permanentLevel > FIRE_RATE_LATE_COST_FROM) return fireRateLateCost(originalEmberCost(FIRE_RATE_LATE_COST_FROM), permanentLevel)
         if (this == DAMAGE && permanentLevel > DAMAGE_COST_ANCHOR) {
             return damageCostPastAnchor(curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, DAMAGE_COST_ANCHOR), permanentLevel)
         }
+        if (this == CHAIN_BARRAGE) return chainBarrageEmberCost(permanentLevel)
         if (this == PLATING) return uncappedCost(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
         if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(bountyBase, permanentLevel)
         return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
@@ -151,6 +158,33 @@ enum class Upgrade(
         if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(cashBase, runLevel)
         return curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
     }
+
+    /**
+     * Dec 19, 2026: early-game Workshop Ember discount for every upgrade. [original] is this upgrade's original
+     * Ember price at [l]. Through L150 the price is one tenth of it (floor(original / 10), at least 1 Ember).
+     * Where rounding the tenth would leave two levels at the same price although the original rises, the price is
+     * raised to 1 more than the previous level, so the curve keeps rising every level (only the first few levels,
+     * or up to about L43 for Tribute). A flat step in the original curve (Chain Barrage L5 and L6) stays flat.
+     * From L151 to L299 the price is original x 0.10^(1 - (L - 150) / 150), so the factor climbs smoothly from
+     * 0.10 at L150 to 1.00 at L300. From L300 on the price is exactly the original curve.
+     */
+    private fun earlyEmberDiscount(l: Int, original: Double): Double {
+        if (l <= EARLY_EMBER_CHEAP_UNTIL) {
+            var price = earlyEmberTenth(originalEmberCost(0))
+            for (k in 1..l) {
+                val tenth = earlyEmberTenth(originalEmberCost(k))
+                price = if (originalEmberCost(k) > originalEmberCost(k - 1)) maxOf(tenth, price + 1.0) else tenth
+            }
+            return price
+        }
+        if (l < EARLY_EMBER_BACK_ON_CURVE) {
+            val t = (l - EARLY_EMBER_CHEAP_UNTIL).toDouble() / (EARLY_EMBER_BACK_ON_CURVE - EARLY_EMBER_CHEAP_UNTIL)
+            return floor(original * EARLY_EMBER_FACTOR.pow(1.0 - t))
+        }
+        return original
+    }
+
+    private fun earlyEmberTenth(original: Double): Double = maxOf(floor(original / 10.0), 1.0)
 
     /**
      * Damage has no max level. Its costs keep the existing curve up to L10,000 and then continue as a slow
@@ -455,6 +489,10 @@ enum class Upgrade(
          *   D(0) = 10 - DAMAGE_EARLY_STEP = 8.5 (fresh tower, Lv 0; still above a stage 1 wave-1 mob's 6 health)
          */
         const val DAMAGE_EARLY_STEP = 1.5
+        /** Workshop Ember prices are one tenth of the original curve through this level, back on it from [EARLY_EMBER_BACK_ON_CURVE]. */
+        const val EARLY_EMBER_CHEAP_UNTIL = 150
+        const val EARLY_EMBER_BACK_ON_CURVE = 300
+        const val EARLY_EMBER_FACTOR = 0.10
         /** Damage costs past this level follow the slow power-law tail (see [Upgrade.emberCost]). */
         const val DAMAGE_COST_ANCHOR = 10_000
         const val DAMAGE_COST_TAIL_POWER = 0.5

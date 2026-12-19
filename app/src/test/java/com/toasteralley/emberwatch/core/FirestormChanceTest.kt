@@ -97,7 +97,7 @@ class FirestormChanceTest {
                 assertTrue(fc.cashCost(l) > fc.cashCost(l - 1))
             }
         }
-        assertEquals(150.0, fc.emberCost(0), 0.0)
+        assertEquals(15.0, fc.emberCost(0), 0.0)   // 150 before the Dec 19, 2026 early-game Ember discount
         assertEquals(70.0, fc.cashCost(0), 0.0)
     }
 

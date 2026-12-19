@@ -77,8 +77,11 @@ class WorkshopTest {
         assertEquals(0.5, Upgrade.BOUNCE_SHOT.value(60), 1e-9); assertEquals(3.0, Upgrade.BOUNCE_SHOT.secondary(60), 0.0)
         assertEquals(0.4, Upgrade.SUPER_CRIT.value(95), 1e-9); assertTrue(Upgrade.SUPER_CRIT.value(94) < 0.4)
         assertEquals(0.2, Upgrade.REND_ARMOR.value(60), 1e-9); assertEquals(2.0, Upgrade.REND_ARMOR.secondary(60), 1e-9)
-        // Damage keeps 25 x 1.14^L bounty (15 x 1.16^L cash) exactly where specified, finite to 10,000
-        for (l in listOf(0, 100, 1000, 5000)) assertEquals(kotlin.math.floor(25 * Math.pow(1.14, l.toDouble())), Upgrade.DAMAGE.emberCost(l), 0.0)
+        // Damage keeps 25 x 1.14^L bounty (15 x 1.16^L cash) exactly where specified, finite to 10,000.
+        // Dec 19, 2026: the Ember price is one tenth through L150 and back on the original curve from L300.
+        assertEquals(2.0, Upgrade.DAMAGE.emberCost(0), 0.0)
+        for (l in listOf(100)) assertEquals(kotlin.math.floor(kotlin.math.floor(25 * Math.pow(1.14, l.toDouble())) / 10.0), Upgrade.DAMAGE.emberCost(l), 0.0)
+        for (l in listOf(1000, 5000)) assertEquals(kotlin.math.floor(25 * Math.pow(1.14, l.toDouble())), Upgrade.DAMAGE.emberCost(l), 0.0)
         for (l in listOf(0, 100, 2500)) assertEquals(kotlin.math.floor(15 * Math.pow(1.16, l.toDouble())), Upgrade.DAMAGE.cashCost(l), 0.0)
         assertTrue(Upgrade.DAMAGE.emberCost(10_000).isFinite() && Upgrade.DAMAGE.cashCost(10_000).isFinite())
         assertTrue(Upgrade.DAMAGE.value(10_000).isFinite())
@@ -106,9 +109,9 @@ class WorkshopTest {
             if (l > 0) assertTrue("not monotonic at L$l", v + 1e-15 >= u.value(l - 1))
         }
         // Dec 19, 2026: costs follow the shared 4-tier Ember Gain / Tribute curve (see GainTributeCostCurveTest).
-        assertEquals(100.0, u.emberCost(0), 0.0)
+        assertEquals(10.0, u.emberCost(0), 0.0)   // 100 before the Dec 19, 2026 early-game Ember discount
         assertEquals(50.0, u.cashCost(0), 0.0)
-        assertEquals(105.0, u.emberCost(1), 0.0)
+        assertEquals(11.0, u.emberCost(1), 0.0)   // 105 before the discount; raised to 10 + 1 so it rises
         for (l in 1..1000) {
             assertTrue("ember rising L$l", u.emberCost(l) > u.emberCost(l - 1))
             assertTrue("cash rising L$l", u.cashCost(l) > u.cashCost(l - 1))
@@ -462,7 +465,8 @@ class WorkshopTest {
             2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
             500_000.0, 1_000_000.0, 10_000_000.0, 1e9, 1e11, 1e13,
         )
-        for (p in table.indices) assertEquals("ember price of L\${p + 1}", table[p], u.emberCost(p), 0.0)
+        // Dec 19, 2026: Workshop Ember prices are one tenth of the original through L150 (early-game discount).
+        for (p in table.indices) assertEquals("ember price of L\${p + 1}", table[p], u.emberCost(p) * 10.0, 0.0)
         for (p in 12..98) assertEquals("x100 at L\${p + 1}", 100.0, u.emberCost(p) / u.emberCost(p - 1), 1e-12)
         for (p in 0..98) assertTrue("finite L\${p + 1}", u.emberCost(p).isFinite())
         // Bulk-buy quotes the same emberCost function

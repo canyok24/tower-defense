@@ -34,7 +34,7 @@ class GainTributeCostCurveTest {
     }
 
     @Test fun lateGrowthIsClearlySteeperThanEarlierBands() {
-        for (u in upgrades) for (cost in curves(u)) {
+        for (u in upgrades) for ((ci, cost) in curves(u).withIndex()) {
             fun avgGrowth(fromBought: Int, toBought: Int): Double {
                 // price of level n is cost(n - 1)
                 val a = cost(fromBought - 1); val b = cost(toBought - 1)
@@ -44,10 +44,22 @@ class GainTributeCostCurveTest {
             val mid = avgGrowth(101, 200)
             val hard = avgGrowth(201, 500)
             val late = avgGrowth(751, 1000)
-            assertTrue("early $early", early in 1.045..1.055)
-            assertTrue("mid $mid", mid in 1.065..1.075)
-            assertTrue("hard $hard", hard in 1.08..1.09)
-            assertTrue("late $late", late in 1.13..1.16)
+            // Dec 19, 2026: Workshop Ember prices are one tenth of the original through L150 and blend back to it
+            // over L151-299 (a steeper climb), so the Ember curve is checked on its own bands from L300 on, plus
+            // the one-tenth stretch L30-100. Cash prices are unchanged and keep the original band checks.
+            val ember = ci == 0
+            if (ember) {
+                val tenth = avgGrowth(50, 120)
+                val afterBlend = avgGrowth(300, 500)
+                assertTrue("tenth $tenth", tenth in 1.04..1.06)
+                assertTrue("after blend $afterBlend", afterBlend in 1.08..1.09)
+                assertTrue("late $late", late in 1.13..1.16)
+            } else {
+                assertTrue("early $early", early in 1.045..1.055)
+                assertTrue("mid $mid", mid in 1.065..1.075)
+                assertTrue("hard $hard", hard in 1.08..1.09)
+                assertTrue("late $late", late in 1.13..1.16)
+            }
             assertTrue("late > early", late > early + 0.05)
             assertTrue("late > mid", late > mid + 0.05)
             assertTrue("late > hard", late > hard + 0.04)

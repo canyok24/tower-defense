@@ -76,7 +76,7 @@ class WorkshopCurveTest {
     @Test fun damageCostsStayFiniteAndIncreasePastTenThousand() {
         val d = Upgrade.DAMAGE
         // Unchanged up to L10,000.
-        assertEquals(kotlin.math.floor(25 * Math.pow(1.14, 1000.0)), d.emberCost(1000), 0.0)
+        assertEquals(kotlin.math.floor(25 * Math.pow(1.14, 1000.0)), d.emberCost(1000), 0.0)   // past L300: original curve
         var pe = d.emberCost(10_000); var pc = d.cashCost(10_000)
         for (l in 10_001..60_000) {
             val e = d.emberCost(l); val c = d.cashCost(l)

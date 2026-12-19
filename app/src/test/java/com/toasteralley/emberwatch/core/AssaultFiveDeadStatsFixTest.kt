@@ -217,7 +217,8 @@ class AssaultFiveDeadStatsFixTest {
             2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
             500_000.0, 1_000_000.0, 10_000_000.0, 1e9, 1e11, 1e13,
         )
-        for (p in table.indices) assertEquals("price of L\${p + 1}", table[p], u.emberCost(p), 0.0)
+        // Dec 19, 2026: Workshop Ember prices are one tenth of the original through L150 (early-game discount).
+        for (p in table.indices) assertEquals("price of L\${p + 1}", table[p], u.emberCost(p) * 10.0, 0.0)
         for (p in 12..98) {
             assertEquals("x100 at price index $p", 100.0, u.emberCost(p) / u.emberCost(p - 1), 1e-9)
             assertTrue("finite at L\${p + 1}", u.emberCost(p).isFinite() && u.emberCost(p) > 0)
