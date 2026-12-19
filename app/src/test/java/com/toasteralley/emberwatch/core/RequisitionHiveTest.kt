@@ -171,7 +171,7 @@ class RequisitionHiveTest {
         val before = e.cash
         val m = e.spawnMob(MobShape.ELLIPSE, e.towerX, e.towerY - 0.6f)
         e.hit(m, 1e300, HitSource.OTHER, DamageKind.OTHER)
-        assertEquals("expired: plain kill pays base cash", m.cash * 1.0, (e.cash - before) / 1.0, m.cash * 1e-6)
+        assertEquals("expired: plain kill pays base cash", m.cash * StageDefinitions.get(1).bountyMult, (e.cash - before) / 1.0, m.cash * 1e-6)   // Stage 1 reward multiplier applies to cash
     }
 
     @Test fun maxedCashSiphonPaysTwelveTimesAndPlusBurstsEveryTenthDeath() {

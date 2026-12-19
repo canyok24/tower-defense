@@ -34,6 +34,8 @@ object WorkshopLabs {
         u == Upgrade.RANGE -> 40
         // 1.3.59: Firestorm Chance Research is a 200-level direct chance bonus, not a cap raise.
         u == Upgrade.RAPID_FIRE -> Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS
+        // Dec 19, 2026: Tribute Workshop cap is L1000; Tribute Research keeps the 50 levels (+2 each) it had at cap L100.
+        u == Upgrade.TRIBUTE -> 50
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 100
         u.maxLevel >= 200 -> 75
@@ -44,6 +46,7 @@ object WorkshopLabs {
     }
 
     fun extrasPerLevel(u: Upgrade): Int = when {
+        u == Upgrade.TRIBUTE -> 2
         u.maxLevel >= 10_000 -> 10
         u.maxLevel >= 1_000 -> 5
         else -> 2
@@ -53,6 +56,7 @@ object WorkshopLabs {
     fun legacyExtrasPerLevel(u: Upgrade): Int = when {
         // Distance keeps the pre-v11 migration mapping it had with the L90 cap.
         u == Upgrade.RANGE -> 8
+        u == Upgrade.TRIBUTE -> 10
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 50
         u.maxLevel >= 200 -> 15

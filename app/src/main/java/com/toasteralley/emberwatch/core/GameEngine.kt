@@ -595,9 +595,9 @@ class GameEngine(
         runStats.r4.earn(src, v)
         return v
     }
-    /** Cash pipeline: base x Tribute. */
+    /** Cash pipeline: base x stage reward multiplier (1.6x..7.9x, same as Ember) x Tribute. */
     private fun earnCash(base: Double): Double {
-        val v = base * stats.tribute * goldenMult()
+        val v = base * stageDef.bountyMult * stats.tribute * goldenMult()
         cash += v
         runStats.cashEarned += v
         return v

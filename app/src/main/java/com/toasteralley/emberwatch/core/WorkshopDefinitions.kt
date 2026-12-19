@@ -93,7 +93,7 @@ enum class Upgrade(
     // ------------------------------------------------------------------ LEDGER
     BOUNTY_GAIN(WorkshopTab.LEDGER, "Ember Gain", "Multiplies ALL Ember income: kills, wave rewards, bosses (×100 at L1000)", 1000, 100.0, 1.16, 50.0, 1.20,
         bountySoftFrom = 200, bountySoftGrowth = 1.05, cashSoftFrom = 200, cashSoftGrowth = 1.06),
-    TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards", 100, 60.0, 1.15, 30.0, 1.18),
+    TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards (×100 at L1000)", 1000, 60.0, 1.15, 30.0, 1.18),
     INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
     FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance an in-run ASSAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance an in-run SHIELD purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
@@ -130,6 +130,7 @@ enum class Upgrade(
             return damageCostPastAnchor(curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, DAMAGE_COST_ANCHOR), permanentLevel)
         }
         if (this == PLATING) return uncappedCost(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
+        if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(bountyBase, permanentLevel)
         return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
     }
     /** 1.3.64 Chain Barrage Ember price of the next level ([permanentLevel] 0 buys L1). */
@@ -147,6 +148,7 @@ enum class Upgrade(
             return fireRateLateCost(curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, FIRE_RATE_LATE_COST_FROM), runLevel)
         }
         if (this == PLATING) return uncappedCost(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
+        if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(cashBase, runLevel)
         return curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
     }
 
@@ -214,7 +216,7 @@ enum class Upgrade(
         RECONSTRUCTION -> (30.0 - 0.4 * l).coerceAtLeast(8.0)                        // seconds to rebuild
         CHARGES -> if (l == 0) 0.0 else (10.0 - 0.1 * l).coerceAtLeast(2.0)    // seconds between mines
         BOUNTY_GAIN -> maxOf(1.0 + 0.03 * l, 100.0.pow(l / 1000.0))
-        TRIBUTE -> 1.0 + 0.03 * l
+        TRIBUTE -> maxOf(1.0 + 0.03 * l, 100.0.pow(l / 1000.0))   // same curve as Ember Gain
         INTEREST -> (0.002 * l).coerceAtMost(0.10)
         FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (0.80 * l / maxLevel).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP)
         D_WAVE -> (0.01 * l).coerceAtMost(0.5)
@@ -534,6 +536,34 @@ enum class Upgrade(
         }
         const val COST_LOG_KNEE = 300.0
         const val COST_TAIL_DECADES = 7.0
+
+        /**
+         * Dec 19, 2026: Ember Gain and Tribute share a 4-tier Workshop cost curve (Ember and in-run Cash).
+         * [l] is the current level, so the price buys level l + 1. Growth per level by the level being bought:
+         *  L1-100 x1.05, L101-200 x1.07, L201-500 x1.085, L501-750 rising evenly x1.085 -> x1.095,
+         *  L751+ x1.145 (past L1000 too, for Tribute Research levels). Each band continues from the last price,
+         *  so there is no jump at 100, 200, 500 or 750.
+         */
+        const val GAIN_COST_TIER1_GROWTH = 1.05
+        const val GAIN_COST_TIER2_GROWTH = 1.07
+        const val GAIN_COST_TIER3_GROWTH = 1.085
+        const val GAIN_COST_TIER3_END_GROWTH = 1.095
+        const val GAIN_COST_LATE_GROWTH = 1.145
+
+        /** Per-level cost growth applied when buying level [bought]. */
+        fun gainCostGrowth(bought: Int): Double = when {
+            bought <= 100 -> GAIN_COST_TIER1_GROWTH
+            bought <= 200 -> GAIN_COST_TIER2_GROWTH
+            bought <= 500 -> GAIN_COST_TIER3_GROWTH
+            bought <= 750 -> GAIN_COST_TIER3_GROWTH + (GAIN_COST_TIER3_END_GROWTH - GAIN_COST_TIER3_GROWTH) * (bought - 500) / 250.0
+            else -> GAIN_COST_LATE_GROWTH
+        }
+
+        private fun tieredGainCost(base: Double, l: Int): Double {
+            var c = base
+            for (k in 1..l.coerceAtLeast(0)) c *= gainCostGrowth(k + 1)
+            return floor(c)
+        }
 
         /** Workshop Fire Rate at L1000 on the selected curve (Steady ~23.7/s, Blaze 150/s). Past L1000 it keeps growing (no cap). */
         val MAX_WORKSHOP_FIRE_RATE: Double get() = fireRateAt(1000)

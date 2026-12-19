@@ -105,15 +105,14 @@ class WorkshopTest {
             assertEquals("L$l", maxOf(legacy, power), v, 1e-12)
             if (l > 0) assertTrue("not monotonic at L$l", v + 1e-15 >= u.value(l - 1))
         }
-        // Costs through L200 (old shop cap + full Research Bay line) stay on the 1.3.17 curve.
-        for (l in listOf(0, 1, 99, 100, 199, 200)) {
-            assertEquals("ember L$l", kotlin.math.floor(100 * Math.pow(1.16, l.toDouble())), u.emberCost(l), 0.0)
-            assertEquals("cash L$l", kotlin.math.floor(50 * Math.pow(1.20, l.toDouble())), u.cashCost(l), 0.0)
+        // Dec 19, 2026: costs follow the shared 4-tier Ember Gain / Tribute curve (see GainTributeCostCurveTest).
+        assertEquals(100.0, u.emberCost(0), 0.0)
+        assertEquals(50.0, u.cashCost(0), 0.0)
+        assertEquals(105.0, u.emberCost(1), 0.0)
+        for (l in 1..1000) {
+            assertTrue("ember rising L$l", u.emberCost(l) > u.emberCost(l - 1))
+            assertTrue("cash rising L$l", u.cashCost(l) > u.cashCost(l - 1))
         }
-        val e201 = kotlin.math.floor(100 * Math.pow(1.16, 200.0) * Math.pow(1.05, 1.0))
-        val c201 = kotlin.math.floor(50 * Math.pow(1.20, 200.0) * Math.pow(1.06, 1.0))
-        assertEquals(e201, u.emberCost(201), 0.0)
-        assertEquals(c201, u.cashCost(201), 0.0)
         assertTrue(u.emberCost(1000).isFinite() && u.cashCost(1000).isFinite())
         // Existing saves keep their level and can buy past the old cap of 100, but never past 1000.
         val s = SaveData().apply { workshop[u.saveKey] = 100; ember = 1e12 }
@@ -133,8 +132,8 @@ class WorkshopTest {
         // Tribute Research is untouched and still raises its cap.
         val tribute = SaveData().apply { research[ResearchProject.TRIBUTE_EXT.saveKey] = WorkshopLabs.lineLevels(Upgrade.TRIBUTE) }
         assertTrue(WorkshopLabs.effectiveMax(Upgrade.TRIBUTE, tribute) > Upgrade.TRIBUTE.maxLevel)
-        assertEquals(100, Upgrade.TRIBUTE.maxLevel)
-        assertEquals(1.0 + 0.03 * 100, Upgrade.TRIBUTE.value(100), 0.0)
+        assertEquals(1000, Upgrade.TRIBUTE.maxLevel)
+        assertEquals(100.0, Upgrade.TRIBUTE.value(1000), 1e-9)
     }
 
     @Test fun highFireRateFiresSeveralShotsPerStep() {
@@ -283,7 +282,8 @@ class WorkshopTest {
         val cash0 = e.cash
         e.hit(m, 1e12)
         assertEquals(m.bounty * 3.0 * 1.3, e.runEmber, 1e-9)
-        assertEquals(m.cash * 1.6, e.cash - cash0, 1e-9)
+        // Stage 1 reward multiplier x1.6 applies to cash too, Tribute L20 = x1.6.
+        assertEquals(m.cash * StageDefinitions.get(1).bountyMult * 1.6, e.cash - cash0, 1e-9)
     }
 
     @Test fun lastStand() {
