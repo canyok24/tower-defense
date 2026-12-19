@@ -80,23 +80,25 @@ object StageDefinitions {
      * mob health and mob damage ("slightly easier than the wave that unlocked it"). It fixes every stage step:
      *   hpMult(N+1)     = hpMult(N)     x 0.85 x hpScale(unlockWave(N)) / hpScale(1)
      *   damageMult(N+1) = damageMult(N) x 0.85 x damageScale(unlockWave(N)) / damageScale(1)
-     * With the in-stage exponents (0.2577 health, 0.2224 damage) fitted to the stage-25 anchor, the health step
-     * is x2.79 on stages 1-10, x3.34 on 11-15, x3.72 on 16-20 and x5.14 on 21-24 (damage x2.37 / 2.77 / 3.04 / 4.03).
+     * With the steeper in-stage curves (health w^1.6375 x 1.0001747^(w-1), damage w^0.90 x 1.0003444^(w-1);
+     * Stage 1 Wave 20,000 ~ 2.18 billion HP and ~ 29.1 million damage), the health step is about x1,629 on
+     * stages 1-10, x5,158 on 11-15, x10,195 on 16-20 and x82,739 on 21-24, and the damage step is about x55.5 on
+     * stages 1-10, x107.2 on 11-15, x159.8 on 16-20 and x600.9 on 21-24.
      */
     const val STAGE_CONTINUITY = 0.85
 
     /** Stage HP multiplier: product of the continuity steps below [n]. */
     fun hpMultFor(n: Int): Double {
         var m = 1.0
-        for (k in 1 until n) m *= STAGE_CONTINUITY * WaveRules.hpScale(waveToUnlockNext(k)) / WaveRules.hpScale(1)
-        return m
+        for (k in 1 until n) m = WaveRules.finite(m * STAGE_CONTINUITY * WaveRules.hpScale(waveToUnlockNext(k)) / WaveRules.hpScale(1))
+        return WaveRules.finite(m)
     }
 
     /** Stage damage multiplier: product of the continuity steps below [n]. */
     fun damageMultFor(n: Int): Double {
         var m = 1.0
-        for (k in 1 until n) m *= STAGE_CONTINUITY * WaveRules.damageScale(waveToUnlockNext(k)) / WaveRules.damageScale(1)
-        return m
+        for (k in 1 until n) m = WaveRules.finite(m * STAGE_CONTINUITY * WaveRules.damageScale(waveToUnlockNext(k)) / WaveRules.damageScale(1))
+        return WaveRules.finite(m)
     }
 
     /**

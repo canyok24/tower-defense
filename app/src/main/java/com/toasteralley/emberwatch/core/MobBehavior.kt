@@ -131,21 +131,22 @@ object WaveRules {
         return Math.round(n).toInt().coerceIn(MOB_COUNT_FIRST, MOB_COUNT_MAX)
     }
 
-    /** Wave exponent of enemy HP (w^0.2577). */
-    const val HP_WAVE_EXPONENT = 0.2577
-    /** Wave exponent of enemy damage (w^0.2224). */
-    const val DAMAGE_WAVE_EXPONENT = 0.2224
-    /** Mild per-wave exponential on both, so endless play past wave 20,000 keeps climbing. */
-    const val HP_GROWTH = 1.00002
-    const val DAMAGE_GROWTH = 1.00002
+    /** Wave exponent of enemy HP (w^1.6375). */
+    const val HP_WAVE_EXPONENT = 1.6375
+    /** Wave exponent of enemy damage (w^0.90). */
+    const val DAMAGE_WAVE_EXPONENT = 0.90
+    /** Mild per-wave exponential on HP, so endless play past wave 20,000 keeps climbing. */
+    const val HP_GROWTH = 1.0001747
+    /** Mild per-wave exponential on mob damage, so endless play past wave 20,000 keeps climbing. */
+    const val DAMAGE_GROWTH = 1.0003444
     /** Boss HP = hpScale x 30 (Spiral profile) x (1 + w/100): about x6,000 at wave 20,000. */
     const val BOSS_HP_WAVE_DIVISOR = 100.0
 
     /**
      * Baseline HP for an "ellipse" at [wave] (stage multipliers are applied by StageDefinitions):
-     *   6 x w^0.2577 x 1.00002^(w-1)
-     * Wave 1 = 6 (same as before); wave 100 ~ 20; wave 1,000 ~ 36; wave 20,000 ~ 115 (the stage ladder
-     * carries most of the growth, see StageDefinitions). There is no cap: the formula keeps
+     *   6 x w^1.6375 x 1.0001747^(w-1)
+     * Wave 1 = 6 (same as before); wave 100 ~ 11,499; wave 1,000 ~ 584,037; wave 20,000 ~ 2.18 billion
+     * (the stage ladder multiplies on top, see StageDefinitions). There is no cap: the formula keeps
      * going past a stage's wave-20,000 final milestone and is clamped at [Double.MAX_VALUE] (never Infinity
      * or NaN) so endless runs stay stable.
      */
@@ -154,7 +155,10 @@ object WaveRules {
         return finite(6.0 * w.toDouble().pow(HP_WAVE_EXPONENT) * HP_GROWTH.pow(w - 1.0))
     }
 
-    /** Baseline contact damage for an "ellipse" at [wave]: 4 x w^0.2224 x 1.00002^(w-1); clamped finite. */
+    /**
+     * Baseline contact damage for an "ellipse" at [wave]: 4 x w^0.90 x 1.0003444^(w-1); clamped finite.
+     * Wave 1 = 4; wave 100 ~ 261; wave 1,000 ~ 2,828; wave 20,000 ~ 29.1 million (Spiral Boss x25 ~ 727.5 million).
+     */
     fun damageScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
         return finite(4.0 * w.toDouble().pow(DAMAGE_WAVE_EXPONENT) * DAMAGE_GROWTH.pow(w - 1.0))

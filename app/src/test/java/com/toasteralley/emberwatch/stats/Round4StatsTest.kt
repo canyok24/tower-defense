@@ -105,7 +105,7 @@ class Round4StatsTest {
 
     @Test fun defenseCountersTickInARealRun() {
         val save = SaveData().apply { workshop[Upgrade.CHARGES.saveKey] = 20; bestWave = 200 }
-        val e = eng(save, god = true, start = 200, uw = UltimateLoadout.all(3))
+        val e = eng(save, god = true, start = 60, uw = UltimateLoadout.all(3))   // start 60: with the steeper mob HP curve, wave-200 mobs survive at the tower and fill the 100-mob cap
         repeat(20) { _ ->
             repeat(60 * 3) { e.step() }
         }
