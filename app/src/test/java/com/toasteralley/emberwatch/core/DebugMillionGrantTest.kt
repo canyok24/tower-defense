@@ -92,6 +92,18 @@ class DebugMillionGrantTest {
         assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(SaveStore(ctx).load()))
     }
 
+    @Test fun upgradeFrom1373DebugGetsTheGrantOnceMore() {
+        // A 1.3.73-debug install already used its grant: the 1.3.73 flag is set.
+        prefs.edit().putBoolean("debug_grant_1m_currencies_v1373", true).commit()
+        assertEquals("debug_grant_1m_currencies_v1374", DebugStartupGrant.FLAG)
+        val save = SaveData().apply { ember = 1_000_000.0; mithril = 1_000_000; gems = 1_000_000 }
+        assertTrue(DebugStartupGrant.applyOnce(ctx, save, { SaveStore(ctx).save(save) }, debug = true, unitTest = false))
+        assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(save))
+        val loaded = SaveStore(ctx).load()
+        assertFalse(DebugStartupGrant.applyOnce(ctx, loaded, { SaveStore(ctx).save(loaded) }, debug = true, unitTest = false))
+        assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(loaded))
+    }
+
     @Test fun grantAllMillionIsAdditive() {
         val s = SaveData().apply { ember = 5.0 }
         DebugGrants.grantAllMillion(s)
@@ -101,7 +113,7 @@ class DebugMillionGrantTest {
     @Test fun upgradeFrom1372DebugGetsTheGrantOnceMore() {
         // A 1.3.72-debug install already used its grant: the old flag is set.
         prefs.edit().putBoolean("debug_grant_1m_currencies_v1371", true).commit()
-        assertEquals("debug_grant_1m_currencies_v1373", DebugStartupGrant.FLAG)
+        assertEquals("debug_grant_1m_currencies_v1374", DebugStartupGrant.FLAG)
         val save = SaveData().apply { ember = 1_000_000.0; mithril = 1_000_000; gems = 1_000_000 }
         assertTrue(DebugStartupGrant.applyOnce(ctx, save, { SaveStore(ctx).save(save) }, debug = true, unitTest = false))
         assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(save))

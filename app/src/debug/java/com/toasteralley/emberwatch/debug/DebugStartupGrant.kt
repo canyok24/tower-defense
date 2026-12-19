@@ -9,6 +9,8 @@ import com.toasteralley.emberwatch.core.SaveData
  *
  * 1.3.73: the flag key moved from debug_grant_1m_currencies_v1371 to debug_grant_1m_currencies_v1373, so a save that
  * already received the 1.3.72 grant gets +1M of each currency once more on the first launch of 1.3.73.
+ * 1.3.74: the flag key moved to debug_grant_1m_currencies_v1374, so a save that already received the 1.3.73 grant gets
+ * +1M of each currency once more on the first launch of 1.3.74.
  * Runs once per install from [com.toasteralley.emberwatch.EmberwatchApp.onCreate], right after the save loads,
  * so an existing save from an older debug build gets the currencies on the first launch of this build.
  * The "already granted" flag lives in its own SharedPreferences file (not in the save JSON), so the debug
@@ -18,7 +20,7 @@ import com.toasteralley.emberwatch.core.SaveData
  */
 object DebugStartupGrant {
     const val PREFS = "emberwatch_debug_grants"
-    const val FLAG = "debug_grant_1m_currencies_v1373"
+    const val FLAG = "debug_grant_1m_currencies_v1374"
     const val AMOUNT = 1_000_000L
 
     /** True when running under Robolectric (JVM unit tests). Robolectric is never on the device classpath. */
