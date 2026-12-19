@@ -31,18 +31,21 @@ class StageScalingCeilingTest {
         assertEquals(6.0, WaveRules.hpScale(1), 1e-12)
         assertEquals(4.0, WaveRules.damageScale(1), 1e-12)
         val w = 5_000
-        assertEquals(6.0 * Math.pow(w.toDouble(), 1.6375) * Math.pow(1.0001747, w - 1.0), WaveRules.hpScale(w), WaveRules.hpScale(w) * 1e-12)
-        // Steeper mob damage curve: 4 x w^0.90 x 1.0003444^(w-1)
-        assertEquals(4.0 * Math.pow(w.toDouble(), 0.90) * Math.pow(1.0003444, w - 1.0), WaveRules.damageScale(w), WaveRules.damageScale(w) * 1e-12)
+        assertEquals(6.0 * Math.pow(w.toDouble(), 1.6087) * Math.pow(1.0015147, w - 1.0), WaveRules.hpScale(w), WaveRules.hpScale(w) * 1e-12)
+        // Steeper mob damage curve: 4 x w^0.8946 x 1.0005916^(w-1)
+        assertEquals(4.0 * Math.pow(w.toDouble(), 0.8946) * Math.pow(1.0005916, w - 1.0), WaveRules.damageScale(w), WaveRules.damageScale(w) * 1e-12)
         // Boss health multiplier is 30 x (1 + w/100): about x6,000 at wave 20,000.
         assertEquals(30.0 * 201, WaveRules.bossHealth(20_000, 1.0) / WaveRules.hpScale(20_000), 1e-6)
         assertEquals(0.5, MobProfiles.of(MobShape.SPIRAL).shield, 0.0)
+        // Stage 1 Wave 20,000 anchors: ~3.86 billion baseline damage and ~697 quintillion baseline HP.
+        assertEquals(3_859_735_036.58, WaveRules.damageScale(20_000), 0.5)
+        assertEquals(6.9682524021e20, WaveRules.hpScale(20_000), 1e11)
     }
 
     @Test fun stageOneWaveOneStaysPlayable() {
         assertEquals(6.0, WaveRules.hpScale(1) * MobProfiles.of(MobShape.ELLIPSE).hp * hpMult(1), 1e-12)
-        // Steeper HP curve (w^1.6375): the Stage 1 wave-10 boss has ~8,607 HP (was under 1,000).
-        assertEquals(8_606.92, bossHp(1, 10), 0.5)
+        // Steeper HP curve (w^1.6087 x 1.0015147): the Stage 1 wave-10 boss has ~8,152 HP (was under 1,000).
+        assertEquals(8_152.32, bossHp(1, 10), 0.5)
     }
 
     private fun mobHp(stage: Int, wave: Int) = WaveRules.hpScale(wave) * MobProfiles.of(MobShape.ELLIPSE).hp * hpMult(stage)
@@ -75,8 +78,8 @@ class StageScalingCeilingTest {
         for (n in 21..24) assertEquals(hpStep(21), hpStep(n), 1e-9)
         assertTrue(hpStep(1) < hpStep(11) && hpStep(11) < hpStep(16) && hpStep(16) < hpStep(21))
         assertTrue(dmgStep(1) < dmgStep(11) && dmgStep(11) < dmgStep(16) && dmgStep(16) < dmgStep(21))
-        assertEquals(1629.03, hpStep(1), 0.5); assertEquals(82738.5, hpStep(21), 5.0)
-        assertEquals(55.49, dmgStep(1), 0.05); assertEquals(600.92, dmgStep(21), 0.5)
+        assertEquals(1628.90, hpStep(1), 0.5); assertEquals(5779.55, hpStep(11), 0.5); assertEquals(12909.37, hpStep(16), 0.5); assertEquals(258338.87, hpStep(21), 5.0)
+        assertEquals(55.47, dmgStep(1), 0.05); assertEquals(109.40, dmgStep(11), 0.05); assertEquals(166.82, dmgStep(16), 0.05); assertEquals(740.99, dmgStep(21), 0.5)
     }
 
     @Test fun wavesStillGrowInsideAStage() {
@@ -104,12 +107,12 @@ class StageScalingCeilingTest {
         println("S25 W20000 boss hp=%.3e dmg=%.3e hits=%.0f".format(hp, bossDamage(25, 20_000), hits))
         // 1.3.25 was ~30,000 hits; the /200 divisor makes it ~6 million uncrit hits. Health is unchanged.
         // With the 10B-at-L10,000 Damage curve the fully researched tower needs only ~41 uncrit hits.
-        // Steeper HP curve and stage HP steps: the Stage 25 wave-20,000 boss now needs ~3.2e86 uncrit hits.
+        // Steeper HP curve and stage HP steps (Stage 1 Wave 20,000 ~ 697 quintillion): the Stage 25 wave-20,000 boss now needs ~5.6e100 uncrit hits.
         assertTrue("hits $hits", hits.isFinite() && hits > 0)
-        assertEquals(86.51, log10(hits), 0.05)
+        assertEquals(100.75, log10(hits), 0.05)
         // Boss damage is unchanged by the health curve rewrite; compare with the pre-rewrite fully researched health (~2.05e16).
-        // Steeper damage curve and stage damage steps: Stage 25 wave-20,000 boss damage ~4.6e57.
-        assertEquals(57.67, log10(bossDamage(25, 20_000)), 0.05)
+        // Steeper damage curve and stage damage steps: Stage 25 wave-20,000 boss damage ~1.9e60.
+        assertEquals(60.29, log10(bossDamage(25, 20_000)), 0.05)
     }
 
     /** Average crit at the x50 / x10 caps: every shot crits (Emberforge pushes chance past 100%), half super-crit. */
@@ -131,9 +134,9 @@ class StageScalingCeilingTest {
         // /200 on a 20 s no-crit fight, with x275 average crit, is 20 x 200 / 275 ≈ 14.5 s.
         // (A 25–30 s fight would need a divisor around 375; the chosen 200 is the first step, 275 later if needed.)
         // 10B-at-L10,000 Damage curve: the boss falls in well under a second (~0.1 ms).
-        // Steeper HP curve and stage HP steps: the Stage 25 wave-20,000 boss now takes ~6.7e80 s.
+        // Steeper HP curve and stage HP steps (Stage 1 Wave 20,000 ~ 697 quintillion): the Stage 25 wave-20,000 boss now takes ~1.2e95 s.
         assertTrue("TTK $seconds s", seconds.isFinite() && seconds > 0)
-        assertEquals(80.83, log10(seconds), 0.1)
+        assertEquals(95.07, log10(seconds), 0.1)
     }
 
     @Test fun valuesStayFinitePastTheMilestoneOnStage25() {

@@ -6,37 +6,41 @@ import org.junit.Test
 
 /**
  * Steeper mob curves:
- *   damage 4 x w^0.90 x 1.0003444^(w-1)      (Stage 1 Wave 100 ~ 261; Wave 20,000 ~ 29.1 million)
- *   HP     6 x w^1.6375 x 1.0001747^(w-1)    (Stage 1 Wave 100 ~ 11,499; Wave 20,000 ~ 2.18 billion)
+ *   damage 4 x w^0.8946 x 1.0005916^(w-1)    (Stage 1 Wave 100 ~ 261; Wave 20,000 ~ 3.86 billion)
+ *   HP     6 x w^1.6087 x 1.0015147^(w-1)    (Stage 1 Wave 100 ~ 11,498; Wave 20,000 ~ 697 quintillion)
  */
 class MobDamageCurveTest {
     @Test fun damageConstantsAndMilestones() {
-        assertEquals(0.90, WaveRules.DAMAGE_WAVE_EXPONENT, 0.0)
-        assertEquals(1.0003444, WaveRules.DAMAGE_GROWTH, 0.0)
+        assertEquals(0.8946, WaveRules.DAMAGE_WAVE_EXPONENT, 0.0)
+        assertEquals(1.0005916, WaveRules.DAMAGE_GROWTH, 0.0)
         assertEquals(4.00, WaveRules.damageScale(1), 0.005)
-        assertEquals(31.87, WaveRules.damageScale(10), 0.005)
-        assertEquals(137.55, WaveRules.damageScale(50), 0.005)
-        assertEquals(261.13, WaveRules.damageScale(100), 0.005)
-        assertEquals(1_275.72, WaveRules.damageScale(500), 0.005)
-        assertEquals(2_827.85, WaveRules.damageScale(1_000), 0.005)
-        assertEquals(47_721.03, WaveRules.damageScale(5_000), 0.005)
-        assertEquals(498_153.45, WaveRules.damageScale(10_000), 0.005)
-        assertEquals(29_089_940.25, WaveRules.damageScale(20_000), 0.005)
+        assertEquals(31.55, WaveRules.damageScale(10), 0.005)
+        assertEquals(136.32, WaveRules.damageScale(50), 0.005)
+        assertEquals(261.03, WaveRules.damageScale(100), 0.005)
+        assertEquals(1_395.49, WaveRules.damageScale(500), 0.005)
+        assertEquals(3_487.03, WaveRules.damageScale(1_000), 0.005)
+        assertEquals(156_734.62, WaveRules.damageScale(5_000), 0.005)
+        assertEquals(5_606_987.64, WaveRules.damageScale(10_000), 0.005)
+        assertEquals(3_859_735_036.58, WaveRules.damageScale(20_000), 0.5)
+        assertTrue(WaveRules.damageScale(20_000) in 3.8e9..3.9e9)
         // Spiral Boss baseline damage is x25 the ellipse baseline (before the 0.12 enemy damage scale).
-        assertEquals(727_248_506.14, WaveRules.damageScale(20_000) * MobProfiles.of(MobShape.SPIRAL).damage, 0.5)
+        assertEquals(96_493_375_914.49, WaveRules.damageScale(20_000) * MobProfiles.of(MobShape.SPIRAL).damage, 5.0)
     }
 
     @Test fun hpConstantsAndMilestones() {
-        assertEquals(1.6375, WaveRules.HP_WAVE_EXPONENT, 0.0)
-        assertEquals(1.0001747, WaveRules.HP_GROWTH, 0.0)
+        assertEquals(1.6087, WaveRules.HP_WAVE_EXPONENT, 0.0)
+        assertEquals(1.0015147, WaveRules.HP_GROWTH, 0.0)
         assertEquals(6.0, WaveRules.hpScale(1), 1e-9)
-        assertEquals(260.82, WaveRules.hpScale(10), 0.005)
-        assertEquals(3_663.80, WaveRules.hpScale(50), 0.005)
-        assertEquals(11_499.05, WaveRules.hpScale(100), 0.005)
+        assertEquals(247.04, WaveRules.hpScale(10), 0.005)
+        assertEquals(3_495.37, WaveRules.hpScale(50), 0.005)
+        assertEquals(11_498.12, WaveRules.hpScale(100), 0.005)
         assertTrue(WaveRules.hpScale(100) in 11_400.0..12_000.0)
-        assertEquals(584_036.52, WaveRules.hpScale(1_000), 0.005)
-        assertEquals(122_101_663.24, WaveRules.hpScale(10_000), 0.05)
-        assertEquals(2_179_236_638.08, WaveRules.hpScale(20_000), 0.5)
+        assertEquals(280_537.58, WaveRules.hpScale(500), 0.005)
+        assertEquals(1_823_568.46, WaveRules.hpScale(1_000), 0.005)
+        assertEquals(10_343_504_731.29, WaveRules.hpScale(5_000), 1.0)
+        assertEquals(61_034_504_152_742.56, WaveRules.hpScale(10_000), 5.0)
+        assertEquals(6.9682524021e20, WaveRules.hpScale(20_000), 1e11)
+        assertTrue(WaveRules.hpScale(20_000) in 6.9e20..7.0e20)
     }
 
     @Test fun stageMultipliersStayFiniteOnStagesOneToTwentyFive() {
@@ -61,8 +65,8 @@ class MobDamageCurveTest {
             }
         }
         assertEquals(1.0, StageDefinitions.hpMultFor(1), 0.0)
-        assertEquals(1_629.03, StageDefinitions.hpMultFor(2), 0.01)
+        assertEquals(1_628.90, StageDefinitions.hpMultFor(2), 0.01)
         assertEquals(1.0, StageDefinitions.damageMultFor(1), 0.0)
-        assertEquals(55.49, StageDefinitions.damageMultFor(2), 0.01)
+        assertEquals(55.47, StageDefinitions.damageMultFor(2), 0.01)
     }
 }
