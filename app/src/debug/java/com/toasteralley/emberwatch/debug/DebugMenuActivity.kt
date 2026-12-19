@@ -211,6 +211,7 @@ class DebugMenuActivity : ListScreenActivity() {
             }
 
         section("BALANCES")
+        addRow("+1M All", "+1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Gems. Ember: ${NumberFormat.compact(save.ember)}, Mithril: ${"%,d".format(save.mithril)}, Gems: ${"%,d".format(save.gems)}", "+1M") { DebugGrants.grantAllMillion(save); toast("+1M Ember, Mithril and Gems") }
         addRow("Get 10,000 Ember", "Balance: ${NumberFormat.compact(save.ember)}", "Get") { DebugGrants.getEmber(save); toast("Ember +10,000") }
         addRow("Ember", "%.0f".format(save.ember), "Set") {
             DebugTools.askNumber(this, "Ember") {

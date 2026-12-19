@@ -55,4 +55,13 @@ object DebugGrants {
         synchronized(engine) { engine.debugAddCash(amount) }
         return true
     }
+
+    const val MILLION = 1_000_000L
+
+    /** "+1M All": +1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Gems. Can be used any number of times. */
+    fun grantAllMillion(save: SaveData) {
+        save.ember += MILLION.toDouble()
+        save.mithril += MILLION
+        save.gems += MILLION
+    }
 }

@@ -16,6 +16,11 @@ import com.toasteralley.emberwatch.BuildConfig
 object DebugTools {
     val AVAILABLE: Boolean get() = BuildConfig.DEBUG
 
+    /** One-time +1M Ember / Mithril / Gems startup grant (see DebugStartupGrant). */
+    fun applyStartupGrant(context: android.content.Context, save: com.toasteralley.emberwatch.core.SaveData, persist: () -> Unit) {
+        DebugStartupGrant.applyOnce(context, save, persist)
+    }
+
     fun openMenu(activity: Activity) {
         if (!BuildConfig.DEBUG) return
         activity.startActivity(Intent(activity, DebugMenuActivity::class.java))

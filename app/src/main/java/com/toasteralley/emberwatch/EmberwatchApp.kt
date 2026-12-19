@@ -23,6 +23,8 @@ class EmberwatchApp : Application() {
         instance = this
         saveStore = SaveStore(this)
         save = saveStore.load()                       // never throws: a bad save falls back to defaults (see SaveStore.load)
+        // Debug builds only: one-time +1M Ember / Mithril / Gems on the first launch of this build (no-op in release and unit tests).
+        com.toasteralley.emberwatch.debug.DebugTools.applyStartupGrant(this, save) { persist() }
         // A run whose process died while backgrounded left a lifetime snapshot; adopt it once.
         if (com.toasteralley.emberwatch.core.StatsRecovery.recover(save)) saveStore.save(save)
         // Sessions: first activity started -> last activity stopped (Habits > Sessions).
