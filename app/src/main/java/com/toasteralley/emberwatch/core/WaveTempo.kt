@@ -4,13 +4,15 @@ import kotlin.math.floor
 import kotlin.math.pow
 
 /**
- * Wave Tempo research (1.3.38): a 150-level Core line that shortens every wave.
+ * Wave Tempo research: a 150-level Core line that shortens the continuous wave timer.
  *
- * At 1x speed a wave spawns its mobs over a spawn window, then waits up to an overtime window for the field to clear
- * (the wave ends early once it is clear). Level 0 keeps the classic 16 s + 10 s (16-26 s per wave).
- *
- * - Levels 1-149: a smooth straight line down to 10 s spawn + 5 s overtime (10-15 s per wave at level 149).
- * - Level 150 (capstone): a further full 2 s off the spawn window and 1 s off the overtime, landing on 8 s + 4 s (8-12 s).
+ * Waves run continuously with no wait period between waves:
+ * - Level 0: each wave lasts 10.00 s at 1x game speed.
+ * - Levels 1..150: a smooth linear decrease (−0.04 s per level) down to 4.00 s per wave at level 150.
+ * - Mobs spawn continuously across each wave; waves advance strictly on the timer even when mobs are alive.
+ * - Every 10 seconds of run time (10 s, 20 s, 30 s, ...), top-edge mob spawning pauses for 0.5 s of game time
+ *   while living mobs continue moving at full speed. That 0.5 s pause is tied to the 10-second run clock, not to
+ *   wave-counter increments.
  *
  * Time (before Mind of the Flame): level 1 takes 5 min and level 100 takes 2 days, growing smoothly; the last 50 levels
  * ramp much faster, from 2 days at level 100 to 120 days for level 150 itself. Ember: 500,000 at level 0 growing
@@ -18,18 +20,15 @@ import kotlin.math.pow
  */
 object WaveTempo {
     const val MAX_LEVEL = 150
-    /** The capstone level that takes the extra 2 s off each wave. */
-    const val CAPSTONE = 150
     const val GATE_WAVE = 10
-    /** Last level on the straight line; the capstone sits one step past it. */
-    private const val LINE_END = 149
 
-    const val BASE_SPAWN = 16f
-    const val BASE_OVERTIME = 10f
-    const val LINE_END_SPAWN = 10f
-    const val LINE_END_OVERTIME = 5f
-    const val CAPSTONE_SPAWN = 8f
-    const val CAPSTONE_OVERTIME = 4f
+    const val BASE_WAVE_SECONDS = 10f
+    const val MIN_WAVE_SECONDS = 4f
+    const val SPAWN_PAUSE_INTERVAL_SECONDS = 10f
+    const val SPAWN_PAUSE_DURATION_SECONDS = 0.5f
+
+    const val BASE_SPAWN = BASE_WAVE_SECONDS
+    const val BASE_OVERTIME = 0f
 
     private const val DAY_S = 86_400.0
     private const val FIRST_S = 300.0                 // level 1: 5 minutes
@@ -42,25 +41,23 @@ object WaveTempo {
 
     fun level(save: SaveData): Int = save.level(PROJECT).coerceIn(0, MAX_LEVEL)
 
-    /** Seconds over which a wave spawns its mobs at 1x, at research [level]. */
-    fun spawnSeconds(level: Int): Float {
+    /** Fixed continuous wave duration in seconds at 1x speed, at research [level] (10.00 s at L0 down to 4.00 s at L150). */
+    fun waveSeconds(level: Int): Float {
         val l = level.coerceIn(0, MAX_LEVEL)
-        if (l >= CAPSTONE) return CAPSTONE_SPAWN
-        return 16f - 6f * (l / LINE_END.toFloat())
+        return BASE_WAVE_SECONDS - (BASE_WAVE_SECONDS - MIN_WAVE_SECONDS) * (l / MAX_LEVEL.toFloat())
     }
 
-    /** Longest wait after the last spawn before the wave ends anyway, at 1x. */
-    fun overtimeSeconds(level: Int): Float {
-        val l = level.coerceIn(0, MAX_LEVEL)
-        if (l >= CAPSTONE) return CAPSTONE_OVERTIME
-        return 10f - 5f * (l / LINE_END.toFloat())
-    }
+    /** Seconds over which a wave spawns its mobs at 1x, equal to [waveSeconds] in continuous mode. */
+    fun spawnSeconds(level: Int): Float = waveSeconds(level)
 
-    /** Longest a wave lasts at 1x (spawn window plus overtime). */
-    fun maxWaveSeconds(level: Int): Float = spawnSeconds(level) + overtimeSeconds(level)
+    /** Wait period after spawning before advancing to the next wave: always 0 s (continuous waves). */
+    fun overtimeSeconds(@Suppress("UNUSED_PARAMETER") level: Int): Float = 0f
 
-    /** "16.0–26.0s": the shortest-to-longest a wave lasts at 1x (it ends early when the field is clear). */
-    fun waveText(level: Int): String = "%.1f–%.1fs".format(spawnSeconds(level), maxWaveSeconds(level))
+    /** Total wave length at 1x speed. */
+    fun maxWaveSeconds(level: Int): Float = waveSeconds(level)
+
+    /** Formatted continuous wave length at 1x, e.g. "10.00s" or "4.00s". */
+    fun waveText(level: Int): String = "%.2fs".format(waveSeconds(level))
 
     /** Base Ember cost of researching level [level] -> [level] + 1 (0-based), before Research Discount. */
     fun emberCost(level: Int): Double =
@@ -77,24 +74,24 @@ object WaveTempo {
     fun durationMs(level: Int): Long = (targetSeconds(level.coerceIn(0, MAX_LEVEL - 1) + 1) * 1000.0).toLong()
 
     /**
-     * Research Bay tile text: the wave length now and after the next level, the level 150 capstone, then [progress]
+     * Research Bay tile text: the continuous wave length now and after the next level, then [progress]
      * (the running timer, the next level's time or "Complete").
      */
     fun tileStatus(save: SaveData, progress: String): String {
         val l = level(save)
-        val timing = if (l >= MAX_LEVEL) waveText(l) else "${waveText(l)} → ${waveText(l + 1)}"
-        val cap = if (l >= MAX_LEVEL) "Capstone reached: −2 s" else "L150 capstone: −2 s"
-        return listOf(timing, cap, progress).filter { it.isNotBlank() }.joinToString("\n")
+        val timing = if (l >= MAX_LEVEL) "${waveText(l)} / wave" else "${waveText(l)} → ${waveText(l + 1)}"
+        val flow = "Continuous · no wait"
+        return listOf(timing, flow, progress).filter { it.isNotBlank() }.joinToString("\n")
     }
 
-    /** Research Bay row text: the current wave length, the next step and the capstone. */
+    /** Research Bay row text: the current continuous wave length and the target at max level. */
     fun rowDescription(save: SaveData): String {
         val l = level(save)
         val now = waveText(l)
-        return when {
-            l >= MAX_LEVEL -> "Wave Tempo — waves last $now at 1x (complete). The level 150 capstone took a full 2 s off each wave."
-            l == CAPSTONE - 1 -> "Wave Tempo — waves last $now at 1x. Level 150 capstone: a full −2 s jump to ${waveText(CAPSTONE)}."
-            else -> "Wave Tempo — waves last $now at 1x; next level ${waveText(l + 1)}. Level 150 capstone: a full −2 s jump to ${waveText(CAPSTONE)}."
+        return if (l >= MAX_LEVEL) {
+            "Wave Tempo — continuous waves advance every $now at 1x with no wait between waves (complete)."
+        } else {
+            "Wave Tempo — continuous waves advance every $now at 1x (next: ${waveText(l + 1)}); no wait between waves, down to ${waveText(MAX_LEVEL)} at L$MAX_LEVEL."
         }
     }
 }

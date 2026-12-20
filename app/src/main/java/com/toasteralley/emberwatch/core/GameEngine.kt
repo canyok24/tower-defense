@@ -147,8 +147,10 @@ class GameEngine(
         const val TOWER_RADIUS = 0.07f
         /** World units from the bottom of the field (the upgrade bar) to the tower centre. */
         const val TOWER_Y_OFFSET = 0.125f
-        const val WAVE_SPAWN_SECONDS = 16f
-        const val WAVE_OVERTIME = 10f
+        const val WAVE_SPAWN_SECONDS = WaveTempo.BASE_WAVE_SECONDS
+        const val WAVE_OVERTIME = WaveTempo.BASE_OVERTIME
+        const val SPAWN_PAUSE_INTERVAL = WaveTempo.SPAWN_PAUSE_INTERVAL_SECONDS
+        const val SPAWN_PAUSE_DURATION = WaveTempo.SPAWN_PAUSE_DURATION_SECONDS
         const val ORBIT_RADIUS = 0.17f
         const val ORB_RADIUS = 0.022f
         const val SHOCK_RADIUS = 0.5f
@@ -343,11 +345,18 @@ class GameEngine(
     private var toSpawn = 0
     private var spawnTimer = 0f
     private var spawnInterval = 1f
-    private var overtime = 0f
-    /** Seconds this wave may run past its last spawn (Wave Tempo research; [WAVE_OVERTIME] at level 0). */
+    private var waveElapsed = 0f
+    /** Remaining game time in the 0.5 s top-edge spawn pause triggered at each 10-second run-time mark. */
+    private var spawnPauseRemaining = 0f
+    /** Elapsed game time since the previous 10-second spawn-pause mark (stays in 0..10 s for float precision). */
+    private var spawnPauseClock = 0f
+    /** True while top-edge mob spawning is paused during a 0.5 s 10-second-mark breather. */
+    val isSpawnPaused: Boolean get() = spawnPauseRemaining > 1e-4f
+    /** Wait period after spawning before advancing to the next wave (0 s in continuous wave mode). */
     private var waveOvertimeSeconds = WAVE_OVERTIME
-    /** Seconds this wave takes to spawn all its mobs (Wave Tempo research; [WAVE_SPAWN_SECONDS] at level 0). */
+    /** Fixed continuous wave duration in seconds at 1x speed (Wave Tempo research; 10 s at L0 down to 4 s at L150). */
     var waveSpawnSeconds = WAVE_SPAWN_SECONDS; private set
+    val waveDurationSeconds: Float get() = waveSpawnSeconds
     val waveOvertime: Float get() = waveOvertimeSeconds
     private var bossPending = false
     /** True when the current wave is a boss wave that has not yet spawned. */
@@ -424,7 +433,7 @@ class GameEngine(
         for (uw in ultimates.unlocked) cooldownOf(uw)?.let { uwCooldown[uw] = it * 0.5f }
         shockTimer = stats.shockPeriod.toFloat()
         mineTimer = stats.mineInterval.toFloat()
-        startWave(wave)
+        startWave(wave, resetCadence = true)
     }
 
     // ------------------------------------------------------------------ stepping
@@ -474,35 +483,57 @@ class GameEngine(
     }
 
     // ------------------------------------------------------------------ waves
-    private fun startWave(w: Int) {
+    private fun startWave(w: Int, resetCadence: Boolean = false) {
         wave = w
         toSpawn = WaveRules.mobCount(w)
-        // Wave Tempo research shortens the spawn window and the overtime (level 0 = WAVE_SPAWN_SECONDS / WAVE_OVERTIME).
+        // Continuous wave mode: Wave Tempo research shortens the fixed wave timer from 10 s (L0) to 4 s (L150) at 1x.
         val tempo = save.level(ResearchProject.WAVE_TEMPO)
-        waveSpawnSeconds = WaveTempo.spawnSeconds(tempo)
+        waveSpawnSeconds = WaveTempo.waveSeconds(tempo)
         waveOvertimeSeconds = WaveTempo.overtimeSeconds(tempo)
-        spawnInterval = waveSpawnSeconds / toSpawn
-        spawnTimer = 0.5f
-        overtime = 0f
+        spawnInterval = waveSpawnSeconds / toSpawn.coerceAtLeast(1)
+        spawnTimer = if (resetCadence) minOf(0.5f, spawnInterval) else spawnTimer.coerceIn(0f, spawnInterval)
+        if (resetCadence) waveElapsed = 0f
         bossPending = WaveRules.isBossWave(w, WaveRules.bossInterval(save))
     }
 
     private fun updateWave(dt: Float) {
-        if (bossPending && toSpawn <= WaveRules.mobCount(wave) / 2 && mobs.size < MAX_MOBS) { spawnBoss(); bossPending = false }
+        // Trigger a 0.5 s top-edge spawn pause at each 10-second run-time mark (10 s, 20 s, 30 s, ...).
+        // Tied strictly to the 10-second run clock, never to wave-counter increments; living mobs keep full speed.
+        spawnPauseClock += dt
+        if (spawnPauseClock + 1e-4f >= SPAWN_PAUSE_INTERVAL) {
+            spawnPauseClock = (spawnPauseClock - SPAWN_PAUSE_INTERVAL).coerceAtLeast(0f)
+            spawnPauseRemaining = SPAWN_PAUSE_DURATION
+        }
+
+        // Advance the continuous wave timer. Waves advance strictly on the timer with no wait period,
+        // even while mobs are still alive, and never end early when the field is clear.
+        waveElapsed += dt
+        while (waveElapsed + 1e-4f >= waveSpawnSeconds) {
+            waveElapsed = (waveElapsed - waveSpawnSeconds).coerceAtLeast(0f)
+            completeWave()
+        }
+
+        // During the 0.5 s top-edge spawn pause, hold new mob/boss spawns while field mobs keep moving normally.
+        if (spawnPauseRemaining > 1e-4f) {
+            spawnPauseRemaining = (spawnPauseRemaining - dt).coerceAtLeast(0f)
+            return
+        }
+
+        // Spawn bosses and wave mobs continuously across the wave interval.
+        if (bossPending && waveElapsed >= waveSpawnSeconds * 0.5f && mobs.size < MAX_MOBS) {
+            spawnBoss()
+            bossPending = false
+        }
         if (toSpawn > 0) {
             spawnTimer -= dt
-            if (spawnTimer <= 0f) {
+            while (spawnTimer <= 0f && toSpawn > 0) {
                 spawnTimer += spawnInterval
                 toSpawn--
                 // A pending boss keeps one slot free, so live mobs never pass MAX_MOBS.
                 val room = MAX_MOBS - (if (bossPending) 1 else 0)
                 if (mobs.size < room) spawnMob(WaveRules.pickShape(wave, rng, enhancementLevel))
             }
-            return
         }
-        overtime += dt
-        // Waves are timed: an unkilled boss carries over instead of stalling the run.
-        if (mobs.isEmpty() || overtime >= waveOvertimeSeconds) completeWave()
     }
 
     private fun completeWave() {
@@ -1645,12 +1676,12 @@ class GameEngine(
     fun debugSkipWaves(n: Int) = debugJumpToWave(wave + n)
     fun debugJumpToWave(n: Int) {
         mobs.clear(); shots.clear(); enemyShots.clear(); bossAlive = false
-        startWave(n.coerceAtLeast(1))
+        startWave(n.coerceAtLeast(1), resetCadence = true)
     }
     /** Settle the current wave immediately (tests). */
     fun debugFinishWave() {
         mobs.clear(); shots.clear(); enemyShots.clear()
-        toSpawn = 0; bossAlive = false; overtime = waveOvertimeSeconds
+        toSpawn = 0; bossAlive = false; waveElapsed = 0f
         completeWave()
     }
     fun debugSpawnBoss() { spawnBoss() }
