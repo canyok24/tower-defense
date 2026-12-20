@@ -12,7 +12,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.LinearGradient
 import android.graphics.Shader
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Path
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -40,6 +42,7 @@ import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.core.SecretGesture
 import com.toasteralley.emberwatch.core.Ultimate
+import com.toasteralley.emberwatch.core.Ultimates
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
@@ -109,6 +112,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         const val GOLD_BRIGHT = 0xFFFFD56B.toInt()
         /** Vivid scarlet-orange for Inferno Ring shockwave (zero blue/purple). */
         const val CRIMSON_RING = 0xFFE84220.toInt()
+        /** Molten red-orange base of the Magma Pool field (zero blue/purple). */
+        const val MAGMA_BASE = 0xFFD9481C.toInt()
+        /** Pale warm ash of the Ashfall haze (zero blue/purple). */
+        const val ASH_HAZE = 0xFFE8DCC4.toInt()
     }
 
     var listener: Listener? = null
@@ -362,6 +369,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.save(); c.clipRect(0f, fieldTop, w, fieldBottom)
         // Plain black battlefield: no grid, no lane or path line.
         c.drawColor(Palette.FIELD)
+        if (e.goldenTimer > 0f) drawEmberBoostField(c, e)
         drawUltimatesUnder(c)
         // Fortification (Shield tab): a ring around the tower whose brightness tracks its HP
         if (e.stats.wallMaxHp > 0) {
@@ -798,60 +806,92 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
      * coverage band with a gently undulating molten horizon line, a narrow edge glow, and localized bubbling
      * hollow-outline magma pools inside the zone.
      */
+    /**
+     * Magma Pool (top-down): a clearly visible molten red-orange magma field covering the drawn band, with drifting
+     * darker crust plates, glowing ember veins and breathing bubbles. The drawn band follows the gameplay lava
+     * coverage (35% of the field at Damage L0, 85% at L30) and reaches the whole battlefield only at Damage L30.
+     */
     private fun drawMagmaBlanket(c: Canvas, e: GameEngine) {
-        val top = sy(e.magmaBandTop)
-        val bottom = sy(e.towerY)
+        val cov = e.magmaCoverage
+        val drawn = bandVisualCoverage(cov, Ultimates.MAGMA_COVERAGE_MIN, Ultimates.MAGMA_COVERAGE_MAX)
+        val fullScreen = cov >= Ultimates.MAGMA_COVERAGE_MAX - 1e-6
+        val top = if (fullScreen) fieldTop else sy(e.bandTop(drawn))
+        val bottom = if (fullScreen) fieldBottom else sy(e.towerY)
         if (bottom <= top) return
         val full = e.ultimates.v(Ultimate.POISON_SWAMP, 1).toFloat().coerceAtLeast(1f)
         val env = uwEnvelope(e.swampTimer, full, 0.4f)
         val hgt = bottom - top
         val t = e.time
+        val breathe = 0.5f + 0.5f * sin(t * 1.1f)
 
-        // Narrow edge fade (16 dp) just below the molten horizon — leaves the battlefield interior pure #000000.
-        val edgeH = minOf(16f * density, hgt * 0.25f)
-        edgeFadePaint.shader = LinearGradient(
-            0f, top, 0f, top + edgeH,
-            (Palette.LAVA and 0x00FFFFFF) or (((34 * env).toInt().coerceIn(0, 255)) shl 24),
-            0x00000000,
-            Shader.TileMode.CLAMP,
-        )
-        c.drawRect(0f, top, w, top + edgeH, edgeFadePaint)
-        edgeFadePaint.shader = null
+        // Molten base: readable red-orange over #000000, translucent so mob outlines stay crisp on top.
+        fill.color = MAGMA_BASE; fill.alpha = ((92 + 10 * breathe) * env).toInt()
+        c.drawRect(0f, top, w, bottom, fill)
 
-        // Gently undulating molten horizon line at magmaBandTop.
-        magmaWavePath.rewind()
-        val steps = 28
-        for (i in 0..steps) {
-            val px = w * i / steps
-            val py = top + sin(t * 1.8f + i * 0.65f) * 1.8f * density
-            if (i == 0) magmaWavePath.moveTo(px, py) else magmaWavePath.lineTo(px, py)
+        // Darker crust plates drifting slowly upward, giving the surface a molten, cracked look.
+        fill.color = Palette.LAVA_DEEP
+        val plates = 9
+        for (k in 0 until plates) {
+            val px = w * (((k * 0.6180339f + 0.07f) % 1f))
+            val drift = ((t * 0.018f + k * 0.37f) % 1f)
+            val py = bottom - hgt * drift
+            val pr = (34f + 16f * (k % 3)) * density
+            fill.alpha = ((70 + 20 * sin(t * 0.9f + k)) * env).toInt().coerceIn(0, 255)
+            c.save(); c.rotate(k * 37f + t * 2f, px, py)
+            tmp.set(px - pr * 1.4f, py - pr * 0.7f, px + pr * 1.4f, py + pr * 0.7f)
+            c.drawOval(tmp, fill)
+            c.restore()
         }
-        stroke.color = Palette.LAVA; stroke.alpha = (165 * env).toInt(); stroke.strokeWidth = 2.2f * density
-        c.drawPath(magmaWavePath, stroke)
-        stroke.color = Palette.EMBER; stroke.alpha = (185 * env).toInt(); stroke.strokeWidth = 0.9f * density
-        c.drawPath(magmaWavePath, stroke)
 
-        // Localized top-down molten pool rings scattered tastefully inside the active band.
-        val pools = 6
-        for (k in 0 until pools) {
-            val fx = 0.14f + 0.72f * ((k * 0.6180339f + 0.13f) % 1f)
-            val fy = 0.18f + 0.66f * ((k + 0.5f) / pools)
-            val cx = w * fx
-            val cy = top + hgt * fy
-            val pulse = 0.5f + 0.5f * sin(t * 1.6f + k * 1.9f)
-            val baseR = (20f + (k % 3) * 7f) * density * (0.85f + 0.15f * env)
-            val r = baseR * (0.94f + 0.08f * pulse)
-            // Whisper-light warm pool interior (keeps mobs high-contrast).
-            fill.color = Palette.LAVA_DEEP; fill.alpha = ((18 + 10 * pulse) * env).toInt()
-            c.drawCircle(cx, cy, r, fill)
-            // Crisp molten outer rim + delicate inner ripple.
-            stroke.color = Palette.LAVA; stroke.alpha = ((72 + 32 * pulse) * env).toInt(); stroke.strokeWidth = 1.4f * density
-            c.drawCircle(cx, cy, r, stroke)
-            stroke.color = Palette.EMBER; stroke.alpha = ((45 + 35 * (1f - pulse)) * env).toInt(); stroke.strokeWidth = 0.9f * density
-            c.drawCircle(cx, cy, r * (0.45f + 0.35f * pulse), stroke)
+        // Glowing ember veins running across the magma.
+        val veins = (hgt / (70f * density)).toInt().coerceIn(2, 14)
+        stroke.strokeWidth = 1.6f * density
+        for (k in 0 until veins) {
+            val y = top + hgt * (k + 0.5f) / veins
+            magmaWavePath.rewind()
+            val steps = 24
+            for (i in 0..steps) {
+                val px = w * i / steps
+                val py = y + sin(t * 0.9f + i * 0.55f + k * 1.3f) * 5f * density
+                if (i == 0) magmaWavePath.moveTo(px, py) else magmaWavePath.lineTo(px, py)
+            }
+            stroke.color = Palette.EMBER; stroke.alpha = ((95 + 35 * sin(t * 1.4f + k)) * env).toInt().coerceIn(0, 255)
+            c.drawPath(magmaWavePath, stroke)
+        }
+        // Breathing bubbles.
+        stroke.strokeWidth = 1.3f * density
+        for (k in 0 until 12) {
+            val bx = w * (((k * 0.381966f + 0.11f) % 1f))
+            val by = top + hgt * (((k * 0.27f + 0.05f) % 1f))
+            val pulse = 0.5f + 0.5f * sin(t * 2.0f + k * 1.3f)
+            stroke.color = GOLD_BRIGHT; stroke.alpha = ((90 + 70 * pulse) * env).toInt()
+            c.drawCircle(bx, by, (3f + 4f * pulse) * density, stroke)
+        }
+
+        // Molten horizon at the top edge of the lava (only while the lava does not reach the top of the field).
+        if (!fullScreen) {
+            magmaWavePath.rewind()
+            val steps = 28
+            for (i in 0..steps) {
+                val px = w * i / steps
+                val py = top + sin(t * 1.8f + i * 0.65f) * 1.8f * density
+                if (i == 0) magmaWavePath.moveTo(px, py) else magmaWavePath.lineTo(px, py)
+            }
+            stroke.color = Palette.EMBER; stroke.alpha = (230 * env).toInt(); stroke.strokeWidth = 2.4f * density
+            c.drawPath(magmaWavePath, stroke)
+            stroke.color = GOLD_BRIGHT; stroke.alpha = (170 * env).toInt(); stroke.strokeWidth = 0.9f * density
+            c.drawPath(magmaWavePath, stroke)
         }
         stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
     }
+
+    /**
+     * Drawn fraction of the field for a band whose gameplay coverage runs from [minCov] to [maxCov]: identical to
+     * the gameplay coverage up to [maxCov], and exactly the whole field (1.0) when the coverage is maxed.
+     */
+    private fun bandVisualCoverage(cov: Double, minCov: Double, maxCov: Double): Double =
+        if (cov >= maxCov - 1e-6) 1.0 else cov.coerceIn(0.0, 1.0)
+
     private val magmaWavePath = android.graphics.Path()
     private val edgeFadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -859,56 +899,106 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
      * Ashfall (top-down): crisp slow-field horizon line with downward tick markers, a narrow edge fade,
      * and delicate drifting ash motes — no opaque full-screen grey tint.
      */
+    /**
+     * Ashfall (top-down): a clearly visible pale ashen haze over the covered band, with drifting ash flakes and
+     * soft wind wisps, bounded by a crisp hairline horizon. The drawn band follows the gameplay coverage
+     * (Coverage stat 20% at L0 .. 60% at L20, plus Ashfall Coverage Research up to 85%) and reaches the whole
+     * battlefield only when coverage is maxed at 85%.
+     */
     private fun drawAshfallBlanket(c: Canvas, e: GameEngine) {
-        val top = sy(e.ashfallBandTop)
-        val bottom = sy(e.towerY)
+        val cov = e.ashfallCoverage
+        val fullScreen = cov >= Ultimates.ASHFALL_MAX_COVERAGE - 1e-6
+        val top = if (fullScreen) fieldTop else sy(e.ashfallBandTop)
+        val bottom = if (fullScreen) fieldBottom else sy(e.towerY)
         if (bottom <= top) return
         val full = e.ultimates.v(Ultimate.CHRONO_FIELD, 0).toFloat().coerceAtLeast(1f)
         val env = uwEnvelope(e.chronoTimer, full, 0.35f)
         val hgt = bottom - top
         val t = e.time
 
-        // Narrow 12 dp edge fade along ashfallBandTop so the slow zone reads clearly over pure #000000.
-        val edgeH = minOf(12f * density, hgt * 0.2f)
+        // Pale ashen haze across the covered band; light enough that mobs and other effects stay readable.
+        fill.color = ASH_HAZE; fill.alpha = (46 * env).toInt()
+        c.drawRect(0f, top, w, bottom, fill)
+        // Slightly denser ash settling toward the tower line.
         edgeFadePaint.shader = LinearGradient(
-            0f, top, 0f, top + edgeH,
-            (Palette.TEXT_SOFT and 0x00FFFFFF) or (((24 * env).toInt().coerceIn(0, 255)) shl 24),
-            0x00000000,
+            0f, top, 0f, bottom, 0x00000000,
+            (ASH_HAZE and 0x00FFFFFF) or (((30 * env).toInt().coerceIn(0, 255)) shl 24),
             Shader.TileMode.CLAMP,
         )
-        c.drawRect(0f, top, w, top + edgeH, edgeFadePaint)
+        c.drawRect(0f, top, w, bottom, edgeFadePaint)
         edgeFadePaint.shader = null
 
-        // Crisp double-hairline slow-zone horizon with subtle downward ticks.
-        stroke.color = Palette.TEXT_SOFT; stroke.alpha = (135 * env).toInt(); stroke.strokeWidth = 1.3f * density
-        c.drawLine(0f, top, w, top, stroke)
-        stroke.color = Palette.TEXT_DIM; stroke.alpha = (80 * env).toInt(); stroke.strokeWidth = 1.0f * density
-        val tickStep = 36f * density
-        var tx = ((t * 14f * density) % tickStep)
-        while (tx < w) {
-            c.drawLine(tx, top, tx, top + 4.5f * density, stroke)
-            tx += tickStep
+        // Drifting ash flakes falling slowly through the band.
+        val flakes = (hgt / (26f * density)).toInt().coerceIn(8, 48)
+        for (k in 0 until flakes) {
+            val fall = ((k * 0.37f + t * (0.05f + 0.015f * (k % 3))) % 1f)
+            val sway = sin(t * 0.8f + k * 1.7f) * 0.02f
+            val xFrac = (((k * 0.6180339f + t * 0.012f * (if (k % 2 == 0) 1f else -0.7f) + sway) % 1f) + 1f) % 1f
+            val px = w * xFrac
+            val py = top + hgt * fall
+            val edgeFade = minOf(fall * 8f, (1f - fall) * 8f, 1f)
+            fill.color = if (k % 3 == 0) Palette.TEXT else ASH_HAZE
+            fill.alpha = ((110 + 40 * (k % 2)) * edgeFade * env).toInt()
+            c.drawCircle(px, py, (1.3f + (k % 3) * 0.5f) * density, fill)
+        }
+        // Soft wind wisps drifting sideways.
+        val wisps = (hgt / (60f * density)).toInt().coerceIn(3, 16)
+        stroke.strokeWidth = 1.1f * density
+        for (k in 0 until wisps) {
+            val y = top + hgt * (k + 0.5f) / wisps
+            val len = (40f + 16f * (k % 3)) * density
+            val span = w + len * 2
+            val x = ((t * (26f + 6f * (k % 2)) * density + k * 173f * density) % span) - len
+            stroke.color = ASH_HAZE; stroke.alpha = (95 * env).toInt()
+            c.drawLine(x, y, x + len, y + 2f * density, stroke)
         }
 
-        // Delicate drifting ash motes & faint wind wisps inside the slowed band.
-        for (k in 0 until 14) {
-            val yFrac = ((k * 0.37f + t * (0.045f + 0.015f * (k % 3))) % 1f)
-            val xFrac = ((k * 0.6180339f + t * 0.03f * (if (k % 2 == 0) 1f else -0.6f)) % 1f + 1f) % 1f
-            val px = w * xFrac
-            val py = top + hgt * yFrac
-            val edgeFade = minOf(yFrac * 6f, (1f - yFrac) * 6f, 1f)
-            if (k < 5) {
-                val len = (14f + 6f * (k % 3)) * density
-                stroke.color = Palette.TEXT_SOFT; stroke.alpha = ((48 * edgeFade) * env).toInt(); stroke.strokeWidth = 1.0f * density
-                c.drawLine(px, py, px + len, py + 1.5f * density, stroke)
-            } else {
-                fill.color = if (k % 2 == 0) Palette.TEXT_SOFT else Palette.TEXT_DIM
-                fill.alpha = ((65 * edgeFade) * env).toInt()
-                c.drawCircle(px, py, (1.2f + (k % 2) * 0.5f) * density, fill)
-            }
+        // Crisp hairline horizon at the top of the slowed band (only while it does not reach the top of the field).
+        if (!fullScreen) {
+            stroke.color = Palette.TEXT; stroke.alpha = (170 * env).toInt(); stroke.strokeWidth = 1.4f * density
+            c.drawLine(0f, top, w, top, stroke)
+            stroke.color = ASH_HAZE; stroke.alpha = (90 * env).toInt(); stroke.strokeWidth = 1.0f * density
+            val tickStep = 36f * density
+            var tx = ((t * 14f * density) % tickStep)
+            while (tx < w) { c.drawLine(tx, top, tx, top + 4.5f * density, stroke); tx += tickStep }
         }
         stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
     }
+
+    /**
+     * Ember Boost (top-down, drawn under the mobs): a golden glow spreading out from the tower across the field.
+     * Ember Boost has no size or coverage stat, so the drawn reach follows its Ember Multiplier level: a pool of
+     * light around the tower at L0, growing with each level, and the whole battlefield at max level L30.
+     */
+    /**
+     * Ember Boost (top-down, drawn under the mobs): whenever Ember Boost is active, a golden tint covers the whole
+     * battlefield, at every upgrade level. Ember Boost is duration-based like Golden Tower, not field-based, so the
+     * tint does not depend on any upgrade level. A soft glow from the tower and a thin gold frame add detail.
+     */
+    private fun drawEmberBoostField(c: Canvas, e: GameEngine) {
+        val full = e.ultimates.v(Ultimate.GOLDEN_TOWER, 1).toFloat().coerceAtLeast(1f)
+        val env = uwEnvelope(e.goldenTimer, full, 0.35f)
+        if (env <= 0f) return
+        val cx = sx(e.towerX); val cy = sy(e.towerY)
+        val pulse = 0.5f + 0.5f * sin(e.time * 2.2f)
+        // Whole-battlefield golden tint, gently breathing.
+        fill.color = GOLD_BRIGHT; fill.alpha = ((50 + 8 * pulse) * env).toInt()
+        c.drawRect(0f, fieldTop, w, fieldBottom, fill)
+        // Soft warm glow spreading from the tower across the tinted field.
+        val reach = hypot(w, fieldBottom - fieldTop) * 0.8f
+        boostGlowPaint.shader = android.graphics.RadialGradient(
+            cx, cy, reach,
+            intArrayOf((GOLD_BRIGHT and 0x00FFFFFF) or (((40 * env).toInt()) shl 24), 0x00000000),
+            floatArrayOf(0f, 1f), Shader.TileMode.CLAMP,
+        )
+        c.drawRect(0f, fieldTop, w, fieldBottom, boostGlowPaint)
+        boostGlowPaint.shader = null
+        // Thin gold frame around the battlefield edge while Ember Boost is active.
+        stroke.color = GOLD_BRIGHT; stroke.alpha = (150 * env).toInt(); stroke.strokeWidth = 2f * density
+        c.drawRect(2f * density, fieldTop + 2f * density, w - 2f * density, fieldBottom - 2f * density, stroke)
+        stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
+    }
+    private val boostGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** Firechain link: razor-sharp crackling lightning arc with a subtle outer glow, bright gold mid-bolt, and cream core. */
     private fun drawFirechainLink(c: Canvas, f: Fx, a: Float) {
