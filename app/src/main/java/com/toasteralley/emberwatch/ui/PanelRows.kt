@@ -175,9 +175,15 @@ object UltimatesRows {
 
 /** ENHANCEMENTS: the global multiplier. Shared by [EnhancementActivity] and the bottom-bar pop-up. */
 object EnhancementRows {
+    /** Dec 20, 2026: shown on the Emberforge screen and its pop-up. */
+    const val OUTPUT_ONLY_NOTE =
+        "Emberforge multiplies output only: damage, health, regen, plating, Firestrike, cash and Ember income. " +
+            "Percentage and chance stats are not multiplied."
+
     fun build(out: RowSink) {
         val app = EmberwatchApp.instance
         val save = app.save
+        out.note(OUTPUT_ONLY_NOTE)
         val tier = save.bulkTier(BulkPanel.ENHANCEMENTS)
         val q = BulkBuy.enhancementQuote(save, tier)
         fun spec(): RowSpec {

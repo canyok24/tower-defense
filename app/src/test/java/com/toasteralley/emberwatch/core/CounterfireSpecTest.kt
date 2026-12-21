@@ -183,19 +183,16 @@ class CounterfireSpecTest {
 
     @Test fun bossAt100PercentLoses31Percent() {
         assertEquals(0.31, Counterfire.bossTickFraction(1.0), 1e-12)
-        // Emberforge levels are integers, so bracket exactly 100% Counterfire (Workshop L50 = 99% x Emberforge)
-        // and check the engine follows the spec curve on both sides, passing through 31% at 100%.
-        var prevEnh = 0
-        for (enh in 0..60) {
-            val th = engine(50, enhancement = enh).stats.thorns
-            if (th < 1.0) prevEnh = enh else break
-        }
-        val below = engine(50, enhancement = prevEnh).stats.thorns
-        val above = engine(50, enhancement = prevEnh + 1).stats.thorns
+        // Dec 20, 2026: Emberforge no longer multiplies Counterfire (a percentage of enemy max health), so bracket
+        // 100% Counterfire with Research Bay levels instead: Workshop L50 = 99%, Research Bay level 51 = 100.98%.
+        val below = engine(50, research = true, enhancement = 0).stats.thorns
+        val above = engine(51, research = true, enhancement = 0).stats.thorns
         assertTrue("bracket $below .. $above", below < 1.0 && above > 1.0)
-        val dBelow = firstTickFraction(50, false, prevEnh, Counterfire.bossTickFraction(below))
-        val dAbove = firstTickFraction(50, false, prevEnh + 1, Counterfire.bossTickFraction(above))
+        val dBelow = firstTickFraction(50, true, 0, Counterfire.bossTickFraction(below))
+        val dAbove = firstTickFraction(51, true, 0, Counterfire.bossTickFraction(above))
         assertTrue("31% lies between the bracketing ticks: $dBelow .. $dAbove", dBelow < 0.31 && dAbove > 0.31)
+        // Emberforge levels no longer move Counterfire.
+        assertEquals(below, engine(50, research = true, enhancement = 60).stats.thorns, 0.0)
         // Research Bay level 51 = 100.98%: just over 31%.
         val l51 = engine(51, research = true).stats.thorns
         assertEquals(0.99 * 51 / 50.0, l51, 1e-12)
@@ -209,10 +206,13 @@ class CounterfireSpecTest {
         val thornsTop = engine(top, research = true).stats.thorns
         assertTrue("research max Counterfire $thornsTop > 200%", thornsTop > 2.0)
         firstTickFraction(top, research = true, enhancement = 0, expectedFraction = 0.40)
-        // Higher Counterfire through Emberforge on top of the research max (250%+): still 40%.
+        // Dec 20, 2026: Emberforge no longer raises Counterfire; the research max (about 218%) is still past 200%, and
+        // Emberforge levels on top of it leave it unchanged and still at the 40% boss cap.
+        val thornsNoEnh = engine(top, research = true, enhancement = 0).stats.thorns
         for (enh in listOf(2, 5, 20)) {
             val th = engine(top, research = true, enhancement = enh).stats.thorns
-            assertTrue("enh $enh -> $th", th >= 2.5)
+            assertTrue("enh $enh -> $th", th >= 2.0)
+            assertEquals("enh $enh", thornsNoEnh, th, 0.0)
             assertEquals(0.40, Counterfire.bossTickFraction(th), 0.0)
             val with = trace(top, true, enh, 60 * 3)
             val without = trace(0, true, enh, 60 * 3)

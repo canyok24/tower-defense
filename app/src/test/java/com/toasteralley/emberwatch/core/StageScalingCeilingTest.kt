@@ -130,13 +130,16 @@ class StageScalingCeilingTest {
         val seconds = effective / dps
         println("S25 W20000 TTK=%.2fs E[crit]=%.1f dps=%.3e rate=%s".format(seconds, crit, dps, TowerStats.MAX_FIRE_RATE))
         // 1.3.63: Flashpoint (L80) now brings its own +20% super-crit chance, so the average crit rises ~275 -> ~320.
-        assertEquals(320.0, crit, 5.0)
+        // Dec 20, 2026: Emberforge no longer multiplies Crit Chance or Super Crit chance, so the fully researched
+        // average crit is ~96.7 (crit chance is no longer pushed to 100% by Emberforge).
+        assertEquals(96.7, crit, 0.5)
         // /200 on a 20 s no-crit fight, with x275 average crit, is 20 x 200 / 275 ≈ 14.5 s.
         // (A 25–30 s fight would need a divisor around 375; the chosen 200 is the first step, 275 later if needed.)
         // 10B-at-L10,000 Damage curve: the boss falls in well under a second (~0.1 ms).
         // Steeper HP curve and stage HP steps (Stage 1 Wave 20,000 ~ 697 quintillion): the Stage 25 wave-20,000 boss now takes ~1.2e95 s.
         assertTrue("TTK $seconds s", seconds.isFinite() && seconds > 0)
-        assertEquals(95.07, log10(seconds), 0.1)
+        // Dec 20, 2026: without Emberforge scaling Crit Chance, the fight is about 3.3x longer (log10 ~95.59).
+        assertEquals(95.59, log10(seconds), 0.1)
     }
 
     @Test fun valuesStayFinitePastTheMilestoneOnStage25() {

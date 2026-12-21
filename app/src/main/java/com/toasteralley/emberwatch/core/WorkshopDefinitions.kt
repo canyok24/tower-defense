@@ -219,7 +219,7 @@ enum class Upgrade(
         CRIT_SURGE -> 1.0 + 0.0125 * l                                 // super-crit factor; L0 = 1, L80 = x2
         SHRED_ARMOR -> 2.0 * l / 60.0                                  // max shred; L0 = 0
         SPLASH -> (0.5 * l / 60.0)                                     // chance
-        // 1% per Workshop level, capped at 50% (L50). Emberforge uses trueDamageEmberforgeFactor, then clamp 1.0.
+        // 1% per Workshop level, capped at 50% (L50). Dec 20, 2026: Emberforge no longer scales True Damage.
         TRUE_DAMAGE -> 0.01 * l.coerceIn(0, maxLevel)
         BURN -> (0.2 * l / 60.0)                                       // DPS as a portion of tower damage; L0 = 0
         IMPACT -> 0.02 + 0.0012 * l                                    // push distance; L0 = Repulse.secondary(0)
@@ -289,76 +289,42 @@ enum class Upgrade(
     fun format(l: Int): String = format(l, value(l), secondary(l))
 
     /**
-     * Workshop / LEDGER row text after Enhancement. Unscaled (count / geometry) lines
-     * stay as [format]; scaled lines are "base ×N.NN = total", or just the total when
+     * Workshop / LEDGER row text after Enhancement (Emberforge). Unscaled lines
+     * (count / geometry, and since Dec 20, 2026 every percentage and chance stat)
+     * stay as [format]; scaled output lines are "base ×N.NN = total", or just the total when
      * [showBase] is false (the compact in-run upgrade bar).
      */
     fun formatEnhanced(l: Int, enh: Double, showBase: Boolean = true): String {
         val base = format(l)
-        if (this == TRUE_DAMAGE) {
-            val factor = trueDamageEmberforgeFactor(enh)
-            if (factor == 1.0) return base
-            val total = format(l, enhancedPrimary(l, enh), enhancedSecondary(l, enh))
-            return if (showBase) "$base ×${"%.2f".format(factor)} = $total" else total
-        }
         if (enh == 1.0 || !enhancementScales) return base
         val total = format(l, enhancedPrimary(l, enh), enhancedSecondary(l, enh))
         return if (showBase) "$base ×${"%.2f".format(enh)} = $total" else total
     }
 
-    /** True when Enhancement changes this upgrade's displayed magnitude, chance or factor. */
+    /**
+     * True when Enhancement (Emberforge) changes this upgrade's displayed value.
+     * Dec 20, 2026: Emberforge multiplies only raw output stats (Strike damage, Hull Integrity, Emberplate,
+     * Core Repair, Firestrike, Tribute Per Wave, Wave Ember, Ember Gain, Tribute, Interest Cap).
+     * Percentage and chance stats are never scaled by Emberforge. Counts, geometry, rates and timers stay unscaled.
+     */
     val enhancementScales: Boolean get() = when (this) {
-        ATTACK_SPEED, RANGE, CHAIN_BARRAGE, FIRESTORM, RICOCHET, ECHO_REACH,
-        SATELLITE_SPIN, PULSE_REACH, CHARGE_BLAST, CHARGE_YIELD, IMPACT,
-        SATELLITES, PULSE, FORTIFICATION, RECONSTRUCTION, CHARGES, BURN,
-        CRIT_FACTOR, CRIT_SURGE,
-        // Dec 20, 2026: Emberforge no longer scales Interest Per Wave, the free-upgrade chances or Firestorm Chance.
-        INTEREST, FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER, RAPID_FIRE -> false
-        else -> true
+        DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
+        WAVE_STIPEND, WAVE_BOUNTY, BOUNTY_GAIN, TRIBUTE, INTEREST_CAP -> true
+        else -> false
     }
 
     private fun enhancedPrimary(l: Int, enh: Double): Double {
         val v = value(l)
         return when (this) {
             DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
-            WAVE_STIPEND, WAVE_BOUNTY, INTEREST_CAP, COUNTERFIRE,
-            CRIT_CHANCE -> v * enh
+            WAVE_STIPEND, WAVE_BOUNTY, INTEREST_CAP -> v * enh
             BOUNTY_GAIN, TRIBUTE -> 1.0 + (v - 1.0) * enh
-            CRIT_FACTOR, CRIT_SURGE -> v   // 1.3.24: Emberforge no longer scales crit factors
-            BARRIER -> (v * enh).coerceAtMost(EnhancementCaps.BARRIER)
-            DRAIN -> (v * enh).coerceAtMost(EnhancementCaps.LIFESTEAL)
-            LAST_STAND -> (v * enh).coerceAtMost(EnhancementCaps.DEATH_DEFY)
-            REPULSE -> (v * enh).coerceAtMost(EnhancementCaps.KNOCKBACK_CHANCE)
-            INTEREST -> v   // Dec 20, 2026: Emberforge no longer scales Interest Per Wave
-            FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> v   // Dec 20, 2026: Emberforge no longer scales the free-upgrade chances
-            D_WAVE -> (v * enh).coerceAtMost(EnhancementCaps.DEGRADE_CHANCE)
-            RECOVERY_AMOUNT -> (v * enh).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT)
-            MAX_RECOVERY -> (v * enh).coerceAtMost(EnhancementCaps.MAX_RECOVERY)
-            MULTISHOT -> (v * enh).coerceAtMost(EnhancementCaps.MULTISHOT_CHANCE)
-            RAPID_FIRE -> v   // Dec 20, 2026: Emberforge no longer scales Firestorm Chance
-            BOUNCE_SHOT -> (v * enh).coerceAtMost(EnhancementCaps.BOUNCE_CHANCE)
-            SUPER_CRIT -> (v * enh).coerceAtMost(EnhancementCaps.SUPER_CRIT_CHANCE)
-            REND_ARMOR -> (v * enh).coerceAtMost(EnhancementCaps.REND_PER_HIT)
-            SHRED_ARMOR -> v * enh
-            SPLASH -> v * enh
-            TRUE_DAMAGE -> (v * trueDamageEmberforgeFactor(enh)).coerceAtMost(EnhancementCaps.TRUE_DAMAGE)
-            CHARGE_DROP, PARCEL_CHANCE, BOSS_PARCEL -> (v * enh).coerceAtMost(EnhancementCaps.PARCEL)
-            ENEMY_FORCE_SKIP, ENEMY_BULK_SKIP -> (v * enh).coerceAtMost(EnhancementCaps.SKIP)
+            // Dec 20, 2026: Emberforge multiplies output stats only; no percentage or chance stat is scaled.
             else -> v
         }
     }
 
-    private fun enhancedSecondary(l: Int, enh: Double): Double {
-        val s = secondary(l)
-        return when (this) {
-            RAPID_FIRE -> 1.0 + (s - 1.0) * enh
-            SPLASH -> s * enh
-            REND_ARMOR -> (s * enh).coerceAtMost(EnhancementCaps.REND_MAX)
-            SUPER_CRIT -> s
-            D_WAVE -> s
-            else -> s
-        }
-    }
+    private fun enhancedSecondary(l: Int, enh: Double): Double = secondary(l)   // secondary numbers are percentages, counts or timers: never Emberforge-scaled
 
     private fun format(l: Int, primary: Double, secondary: Double): String {
         fun pct(v: Double) = "%.1f%%".format(v * 100)
@@ -469,16 +435,12 @@ enum class Upgrade(
         const val RESEARCH_DOUBLING_LEVELS = 1_000.0
 
         /**
-         * Emberforge factor for True Damage only. ×1 with no Emberforge, exactly ×2 at a fully
-         * researched Emberforge ([Enhancement.maxMultiplier]). Mid-game values interpolate by
-         * `1 + ln(enh) / ln(max)`, clamped to [1, 2]. Other stats still use the raw Emberforge multiplier.
+         * Former Emberforge factor for True Damage (×1 with no Emberforge, up to ×2 at a fully researched
+         * Emberforge). Dec 20, 2026: Emberforge no longer scales any percentage or chance stat, True Damage
+         * included, so this always returns ×1. Kept so existing callers and tests keep compiling.
          */
-        fun trueDamageEmberforgeFactor(enh: Double): Double {
-            val max = Enhancement.maxMultiplier()
-            if (max <= 1.0) return 1.0
-            val t = ln(enh.coerceAtLeast(1.0)) / ln(max)
-            return (1.0 + t).coerceIn(1.0, 2.0)
-        }
+        @Suppress("UNUSED_PARAMETER")
+        fun trueDamageEmberforgeFactor(enh: Double): Double = 1.0
 
         /**
          * Damage curve (no cap, no divisor): L1 = 10 exactly, about +1.5 per level early on,

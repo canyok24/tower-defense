@@ -4,7 +4,8 @@ package com.toasteralley.emberwatch.core
  * Counterfire (internal key THORNS) rules, user spec of Dec 18, 2026.
  *
  * Workshop curve: 0% at L0, +1.98% per Workshop level, exactly 99% at the final Workshop level (L50).
- * Research Bay levels keep adding +1.98% per level, and Emberforge multiplies the value.
+ * Research Bay levels keep adding +1.98% per level. Dec 20, 2026: Emberforge no longer multiplies
+ * Counterfire, because it is a percentage of enemy max health.
  *
  * Non-boss enemies that hit the tower take Counterfire% of their own max health per hit
  * (99% at the final Workshop level, so a regular mob survives the first hit with 1% and dies on the second).

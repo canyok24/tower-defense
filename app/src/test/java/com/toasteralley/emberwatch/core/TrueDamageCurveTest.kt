@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 1.3.31: True Damage is 1% per Workshop level (50% at L50). Emberforge applies a
- * ×1–×2 logarithmic factor so L50 × max Emberforge is exactly 100%.
+ * 1.3.31: True Damage is 1% per Workshop level (50% at L50). Dec 20, 2026: Emberforge no longer scales
+ * True Damage (it used a ×1–×2 logarithmic factor); percentage stats are never Emberforge-scaled.
  */
 class TrueDamageCurveTest {
     private val u = Upgrade.TRUE_DAMAGE
@@ -25,40 +25,23 @@ class TrueDamageCurveTest {
         assertEquals(1.0, Upgrade.trueDamageEmberforgeFactor(1.0), 0.0)
     }
 
-    @Test fun workshopLevelFiftyTimesMaxEmberforgeIsExactlyOneHundredPercent() {
-        assertEquals(2.0, Upgrade.trueDamageEmberforgeFactor(maxEnh), 1e-12)
-        assertEquals(1.0, live(u.maxLevel, maxEnh), 1e-12)
-        assertTrue("L49 must sit under the clamp", live(u.maxLevel - 1, maxEnh) < 1.0)
+    @Test fun emberforgeNeverScalesTrueDamage() {
+        // Dec 20, 2026: Emberforge multiplies output stats only; True Damage is a percentage and keeps its Workshop value.
         val mid = Enhancement.multiplier(100)
-        for (enh in listOf(1.0, mid, maxEnh)) {
-            var prev = -1.0
-            for (l in 0..u.maxLevel) {
-                val v = live(l, enh)
-                assertTrue("L$l at enh=$enh should rise (was $prev, now $v)", v > prev)
-                prev = v
-            }
+        for (enh in listOf(1.0, mid, maxEnh, maxEnh * 10)) {
+            assertEquals("enh=$enh", 1.0, Upgrade.trueDamageEmberforgeFactor(enh), 0.0)
+            for (l in 0..u.maxLevel) assertEquals("L$l enh=$enh", u.value(l), live(l, enh), 0.0)
         }
+        assertEquals(1.0, Upgrade.trueDamageEmberforgeFactor(0.5), 0.0)
+        assertEquals(0.50, live(u.maxLevel, maxEnh), 0.0)
     }
 
-    @Test fun emberforgeFactorIsLogMappedFromTheMaxMultiplier() {
-        assertTrue(maxEnh.isFinite() && maxEnh > 1.0)
-        val mid = Enhancement.multiplier(100)
-        val expectedMid = 1.0 + kotlin.math.ln(mid) / kotlin.math.ln(maxEnh)
-        assertEquals(expectedMid, Upgrade.trueDamageEmberforgeFactor(mid), 1e-15)
-        assertTrue("mid-game factor should be around ×1.45, was ${Upgrade.trueDamageEmberforgeFactor(mid)}",
-            Upgrade.trueDamageEmberforgeFactor(mid) in 1.44..1.46)
-        assertEquals(1.0, Upgrade.trueDamageEmberforgeFactor(0.5), 0.0) // below ×1 clamps
-        assertEquals(2.0, Upgrade.trueDamageEmberforgeFactor(maxEnh * 10), 0.0) // above max clamps
-    }
-
-    @Test fun towerStatsUsesTheTrueDamageFactorNotTheRawEmberforge() {
+    @Test fun towerStatsKeepsTrueDamageAtItsWorkshopValueUnderAnyEmberforge() {
         val base = SaveData().apply { workshop[u.saveKey] = 50 }
         assertEquals(0.50, TowerStats.resolve(base).trueDamage, 1e-12)
 
         val mid = SaveData().apply { workshop[u.saveKey] = 50; enhancement = 100 }
-        val midFactor = Upgrade.trueDamageEmberforgeFactor(Enhancement.multiplier(mid))
-        assertEquals(0.50 * midFactor, TowerStats.resolve(mid).trueDamage, 1e-12)
-        assertTrue(TowerStats.resolve(mid).trueDamage < 1.0)
+        assertEquals(0.50, TowerStats.resolve(mid).trueDamage, 1e-12)
 
         val maxed = SaveData().apply {
             workshop[u.saveKey] = 50
@@ -66,9 +49,10 @@ class TrueDamageCurveTest {
             research[ResearchProject.EMBERFORGE_EXT.saveKey] = EmberforgeLabs.lineLevels(EmberforgeUpgrade.EMBERFORGE)
         }
         assertEquals(maxEnh, Enhancement.multiplier(maxed), 1e-12)
-        assertEquals(1.0, TowerStats.resolve(maxed).trueDamage, 1e-12)
-        // Other stats still use the full Emberforge multiplier (damage is not the ×2 map).
+        assertEquals(0.50, TowerStats.resolve(maxed).trueDamage, 1e-12)
+        // Output stats still use the full Emberforge multiplier.
         assertEquals(maxEnh, TowerStats.resolve(maxed).enhancement, 1e-12)
+        assertEquals(TowerStats.resolve(base).damage * maxEnh, TowerStats.resolve(maxed).damage, TowerStats.resolve(base).damage * 1e-9)
     }
 
     @Test fun shopDisplayUsesOneDecimalPercent() {
@@ -78,11 +62,14 @@ class TrueDamageCurveTest {
         assertEquals("25.0%", u.format(25))
         assertEquals("50.0%", u.format(50))
         val mid = Enhancement.multiplier(100)
-        assertEquals("72.5%", u.formatEnhanced(50, mid, showBase = false))
-        assertEquals("36.3%", u.formatEnhanced(25, mid, showBase = false))
-        assertEquals("100.0%", u.formatEnhanced(50, maxEnh, showBase = false))
-        assertEquals("98.0%", u.formatEnhanced(49, maxEnh, showBase = false))
-        assertEquals("2.0%", u.formatEnhanced(1, maxEnh, showBase = false))
+        // Dec 20, 2026: the display is not Emberforge-scaled either.
+        for (enh in listOf(mid, maxEnh)) {
+            assertEquals("50.0%", u.formatEnhanced(50, enh, showBase = false))
+            assertEquals("25.0%", u.formatEnhanced(25, enh, showBase = false))
+            assertEquals("49.0%", u.formatEnhanced(49, enh, showBase = false))
+            assertEquals("1.0%", u.formatEnhanced(1, enh, showBase = false))
+            assertEquals(u.format(50), u.formatEnhanced(50, enh))
+        }
     }
 
     @Test fun trueDamageResearchIsRetiredAndDoesNotRaiseTheCap() {

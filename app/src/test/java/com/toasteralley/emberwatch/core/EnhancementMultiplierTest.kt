@@ -50,7 +50,7 @@ class EnhancementMultiplierTest {
         assertEquals(enh100, b.enhancement, 1e-9)
         assertEquals(a.damage * enh100, b.damage, a.damage * 1e-9)
         assertEquals(a.maxHealth * enh100, b.maxHealth, a.maxHealth * 1e-9)
-        assertEquals(a.critChance * enh100, b.critChance, a.critChance * 1e-9)
+        assertEquals(a.critChance, b.critChance, 0.0)   // Dec 20, 2026: Emberforge no longer scales chance stats
         assertEquals(a.critFactor, b.critFactor, 1e-9)   // 1.3.24: Emberforge no longer scales crit factors
         assertEquals(a.damagePerMeter * enh100, b.damagePerMeter, a.damagePerMeter * 1e-9)
         // derived from damage
@@ -69,11 +69,12 @@ class EnhancementMultiplierTest {
     @Test fun shieldMagnitudesAndChances() {
         val a = at(0); val b = at(100)
         assertEquals(a.defenseAbs * enh100, b.defenseAbs, a.defenseAbs * 1e-9)
-        assertEquals(a.thorns * enh100, b.thorns, a.thorns * 1e-9)
+        assertEquals(a.thorns, b.thorns, 0.0)   // Counterfire is a percentage: not Emberforge-scaled
         assertEquals(a.regenPerSec * enh100, b.regenPerSec, a.regenPerSec * 1e-9)
-        assertEquals((a.defense * enh100).coerceAtMost(EnhancementCaps.BARRIER), b.defense, 1e-9)
-        assertEquals((a.lifesteal * enh100).coerceAtMost(EnhancementCaps.LIFESTEAL), b.lifesteal, 1e-9)
-        assertEquals((a.deathDefy * enh100).coerceAtMost(EnhancementCaps.DEATH_DEFY), b.deathDefy, 1e-9)
+        // Dec 20, 2026: percentage and chance stats are not Emberforge-scaled.
+        assertEquals(a.defense, b.defense, 0.0)
+        assertEquals(a.lifesteal, b.lifesteal, 0.0)
+        assertEquals(a.deathDefy, b.deathDefy, 0.0)
         // wall HP inherits health (already enhanced); fortification itself is unscaled
         assertEquals(a.wallMaxHp * enh100, b.wallMaxHp, a.wallMaxHp * 1e-9)
         assertEquals(a.wallRebuildSec, b.wallRebuildSec, 0.0)
@@ -83,19 +84,20 @@ class EnhancementMultiplierTest {
         val a = at(0); val b = at(100)
         assertEquals(1 + (a.emberGain - 1) * enh100, b.emberGain, 1e-9)
         assertEquals(1 + (a.tribute - 1) * enh100, b.tribute, 1e-9)
-        // Dec 20, 2026: Emberforge no longer scales Interest Per Wave.
-        assertEquals(a.interest, b.interest, 1e-12)
+        assertEquals(a.interest, b.interest, 0.0)   // Dec 20, 2026: Interest Per Wave is a percentage
         assertEquals(a.waveStipend * enh100, b.waveStipend, a.waveStipend * 1e-9)
         assertEquals(a.waveEmber * enh100, b.waveEmber, a.waveEmber * 1e-9)
         assertEquals(a.startingCash * enh100, b.startingCash, a.startingCash * 1e-9)
-        // Dec 20, 2026: Emberforge no longer scales the free-upgrade chances.
-        assertEquals(a.freeChance.getValue(WorkshopTab.ASSAULT), b.freeChance.getValue(WorkshopTab.ASSAULT), 1e-12)
-        assertEquals((a.recoveryAmount * enh100).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT), b.recoveryAmount, 1e-9)
-        assertEquals((a.parcelChance * enh100).coerceAtMost(EnhancementCaps.PARCEL), b.parcelChance, 1e-9)
-        assertEquals((a.forceSkip * enh100).coerceAtMost(EnhancementCaps.SKIP), b.forceSkip, 1e-9)
+        // Dec 20, 2026: free-upgrade chances, Rekindle, Extra Heal Chance and Smokescreen are not Emberforge-scaled.
+        assertEquals(a.freeChance.getValue(WorkshopTab.ASSAULT), b.freeChance.getValue(WorkshopTab.ASSAULT), 0.0)
+        assertEquals(a.recoveryAmount, b.recoveryAmount, 0.0)
+        assertEquals(a.parcelChance, b.parcelChance, 0.0)
+        assertEquals(a.forceSkip, b.forceSkip, 0.0)
     }
 
     @Test fun capsAreRespectedAtHighEnhancement() {
+        // Dec 20, 2026: Emberforge no longer scales percentage or chance stats, so maxed levels sit at their own
+        // Workshop values here (no Research Bay levels), whatever the Emberforge level.
         val s = SaveData().apply {
             enhancement = 1000
             workshop[Upgrade.BARRIER.saveKey] = Upgrade.BARRIER.maxLevel
@@ -113,21 +115,20 @@ class EnhancementMultiplierTest {
         }
         val t = TowerStats.resolve(s)
         assertEquals(100.0, t.enhancement, 1e-6)
-        assertEquals(EnhancementCaps.BARRIER, t.defense, 0.0)
-        assertEquals(EnhancementCaps.LIFESTEAL, t.lifesteal, 0.0)
-        assertEquals(EnhancementCaps.DEATH_DEFY, t.deathDefy, 0.0)
-        assertEquals(EnhancementCaps.INTEREST, t.interest, 0.0)
-        // Dec 20, 2026: free-upgrade chances are not scaled by Emberforge: Workshop max 50% without Research.
-        assertEquals(0.50, t.freeChance.getValue(WorkshopTab.ASSAULT), 1e-12)
-        assertEquals(0.50, t.freeChance.getValue(WorkshopTab.SHIELD), 1e-12)
-        assertEquals(0.50, t.freeChance.getValue(WorkshopTab.LEDGER), 1e-12)
+        assertEquals(Upgrade.BARRIER.value(Upgrade.BARRIER.maxLevel), t.defense, 1e-12)
+        assertEquals(Upgrade.DRAIN.value(Upgrade.DRAIN.maxLevel), t.lifesteal, 1e-12)
+        assertEquals(Upgrade.LAST_STAND.value(Upgrade.LAST_STAND.maxLevel), t.deathDefy, 1e-12)
+        assertEquals(Upgrade.INTEREST.value(Upgrade.INTEREST.maxLevel), t.interest, 1e-12)
+        assertEquals(Upgrade.FREE_ASSAULT.value(Upgrade.FREE_ASSAULT.maxLevel), t.freeChance.getValue(WorkshopTab.ASSAULT), 1e-12)
+        assertEquals(Upgrade.FREE_SHIELD.value(Upgrade.FREE_SHIELD.maxLevel), t.freeChance.getValue(WorkshopTab.SHIELD), 1e-12)
+        assertEquals(Upgrade.FREE_LEDGER.value(Upgrade.FREE_LEDGER.maxLevel), t.freeChance.getValue(WorkshopTab.LEDGER), 1e-12)
         // 1.3.63: Rekindle Cap (L90 here) adds +0.1% heal per level on top of the capped Rekindle.
         assertEquals(EnhancementCaps.RECOVERY_AMOUNT + Upgrade.REKINDLE_CAP_HEAL_PER_LEVEL * Upgrade.MAX_RECOVERY.maxLevel, t.recoveryAmount, 1e-12)
         assertEquals(EnhancementCaps.MAX_RECOVERY, t.maxRecovery, 0.0)
         // 1.3.64: Chain Barrage extra shots are guaranteed; with Chain Barrage L0 there are none.
         assertEquals(0.0, t.multishotChance, 0.0)
-        assertEquals(EnhancementCaps.RAPID_CHANCE, t.rapidChance, 0.0)
-        assertEquals(EnhancementCaps.BOUNCE_CHANCE, t.bounceChance, 0.0)
+        assertEquals(Upgrade.RAPID_FIRE.value(Upgrade.RAPID_FIRE.maxLevel), t.rapidChance, 1e-12)
+        assertEquals(Upgrade.BOUNCE_SHOT.value(Upgrade.BOUNCE_SHOT.maxLevel), t.bounceChance, 1e-12)
     }
 
     @Test fun midRunEnhancementBuyUpdatesLiveStats() {
@@ -148,7 +149,7 @@ class EnhancementMultiplierTest {
         assertEquals(before.defenseAbs * enh100, after.defenseAbs, before.defenseAbs * 1e-9)
         assertEquals(1 + (before.emberGain - 1) * enh100, after.emberGain, 1e-9)
         assertEquals(before.waveStipend * enh100, after.waveStipend, before.waveStipend * 1e-9)
-        assertEquals((before.defense * enh100).coerceAtMost(EnhancementCaps.BARRIER), after.defense, 1e-9)
+        assertEquals(before.defense, after.defense, 0.0)   // Dec 20, 2026: Barrier is a percentage
         assertEquals(before.range, after.range, 0.0)
         assertEquals(e.enhancementLevel, 100)
         // Raising max health mid-run grants the difference, like a workshop buy.
@@ -163,10 +164,10 @@ class EnhancementMultiplierTest {
         val stipend = Upgrade.WAVE_STIPEND.formatEnhanced(10, enh)
         assertTrue(stipend, stipend.startsWith(Upgrade.WAVE_STIPEND.format(10)))
         assertTrue(stipend.contains("= " + NumberFormat.compact(Upgrade.WAVE_STIPEND.value(10) * enh)))
-        // Caps show the clamped total, not base × enh.
+        // Dec 20, 2026: percentage stats show their plain value, with no Emberforge decoration.
         val drain = Upgrade.DRAIN.formatEnhanced(Upgrade.DRAIN.maxLevel, 100.0)
-        assertTrue(drain, drain.contains("5.0%"))
-        assertFalse(drain, drain.contains("500.0%"))
+        assertEquals(Upgrade.DRAIN.format(Upgrade.DRAIN.maxLevel), drain)
+        assertFalse(drain, drain.contains("×"))
         // Geometry is unchanged — no "base × N = total" decoration.
         assertEquals(Upgrade.RANGE.format(10), Upgrade.RANGE.formatEnhanced(10, enh))
         assertEquals(Upgrade.ATTACK_SPEED.format(10), Upgrade.ATTACK_SPEED.formatEnhanced(10, enh))

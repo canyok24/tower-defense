@@ -93,12 +93,12 @@ data class TowerStats(
          * Resolution: workshop level = permanent + [runLevels] (in-run, indexed by
          * Upgrade.ordinal). Then perks -> research -> enhancement.
          *
-         * Enhancement is a global multiplier:
-         *  - magnitude stats (flat HP, damage, regen, plating, thorns, cash/Ember
-         *    amounts, interest cap, …) are multiplied by [enh]
-         *  - percent / chance bonuses are multiplied by [enh] then clamped to their
+         * Enhancement (Emberforge) multiplies output only (Dec 20, 2026):
+         *  - output stats (damage, max HP, regen, plating, Firestrike, cash/Ember
+         *    per wave, interest cap, starting cash) are multiplied by [enh]
+         *  - percent / chance stats are NOT multiplied by Emberforge; they keep their
          *    existing caps
-         *  - factors that start at 1 (Ember Gain, Tribute, Rapid Fire multiplier) scale the
+         *  - factors that start at 1 (Ember Gain, Tribute) scale the
          *    bonus part: 1 + (v − 1) × enh. Crit and super-crit factors are NOT scaled (1.3.24).
          *  - counts and geometry (orb/bounce/target counts, radii, range, periods,
          *    projectile speed, fire-rate cap, knockback distance) stay unscaled
@@ -116,8 +116,8 @@ data class TowerStats(
             fun mastered(u: Upgrade, l: Int, mastery: Mastery) = u.value(0) + (WorkshopLabs.researchValue(u, l) - u.value(0)) * (1 + m(mastery))
             /** Flat / magnitude: full multiplier. */
             fun mag(x: Double) = x * enh
-            /** 0-based percent or chance, then clamp to the existing cap. */
-            fun chance(x: Double, cap: Double) = (x * enh).coerceAtMost(cap)
+            /** 0-based percent or chance, clamped to the existing cap. Dec 20, 2026: never multiplied by Emberforge. */
+            fun chance(x: Double, cap: Double) = x.coerceAtMost(cap)
             /**
              * 1.3.63: past the base max level, Research Bay levels keep adding their growth on top of
              * the capped value, so no Research Bay level is lost to the old cap.
@@ -182,7 +182,7 @@ data class TowerStats(
                     v(Upgrade.BARRIER)),
                 defenseAbs = mag(v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY))),
                 fireRate = fireRate,   // no tower fire-rate ceiling: Fire Rate upgrades forever
-                critChance = mag(rawCritChance),
+                critChance = rawCritChance,   // Dec 20, 2026: chance, not Emberforge-scaled
                 critFactor = rawCritFactor.coerceIn(1.0, MAX_CRIT_FACTOR),
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance) * (1 - flashChance),
                 superCritFactor = (1 + (perkSuperFactor * wsSuperFactor - 1) * (1 + m(Mastery.SUPER_CRIT_MASTERY))).coerceIn(1.0, MAX_SUPER_CRIT_FACTOR),
@@ -214,15 +214,16 @@ data class TowerStats(
                     chance(s2(Upgrade.ECHO_REACH), 1.0)),
                 bounces = (s2(Upgrade.BOUNCE_SHOT) + lv(Upgrade.RICOCHET)).toInt(),
                 bounceRange = v(Upgrade.ECHO_REACH).toFloat(),
-                rendPerHit = chance(v(Upgrade.REND_ARMOR), EnhancementCaps.REND_PER_HIT) + mag(s2(Upgrade.SHRED_ARMOR)),
-                rendMax = mag(s2(Upgrade.REND_ARMOR) + v(Upgrade.SHRED_ARMOR)),
-                splashChance = mag(v(Upgrade.SPLASH)),
-                splashPortion = mag(s2(Upgrade.SPLASH)),
+                // Dec 20, 2026: armor shred and Splash are percentages, not Emberforge-scaled.
+                rendPerHit = chance(v(Upgrade.REND_ARMOR), EnhancementCaps.REND_PER_HIT) + s2(Upgrade.SHRED_ARMOR),
+                rendMax = s2(Upgrade.REND_ARMOR) + v(Upgrade.SHRED_ARMOR),
+                splashChance = v(Upgrade.SPLASH),
+                splashPortion = s2(Upgrade.SPLASH),
                 splashRadius = (0.12 + 0.002 * lv(Upgrade.SPLASH)).toFloat(),
-                trueDamage = (v(Upgrade.TRUE_DAMAGE) * Upgrade.trueDamageEmberforgeFactor(enh)).coerceAtMost(EnhancementCaps.TRUE_DAMAGE),
+                trueDamage = v(Upgrade.TRUE_DAMAGE).coerceAtMost(EnhancementCaps.TRUE_DAMAGE),   // Dec 20, 2026: not Emberforge-scaled
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
                 regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)) * od(ResearchProject.OD_REPAIR),
-                thorns = mag(v(Upgrade.COUNTERFIRE)),
+                thorns = v(Upgrade.COUNTERFIRE),   // Counterfire is a % of enemy max health: not Emberforge-scaled (Dec 20, 2026)
                 lifesteal = pastCap(Upgrade.DRAIN, chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL), v(Upgrade.DRAIN)),
                 // 1.3.63: Impact carries its own small Repulse chance (+0.2%/level) so push distance matters
                 // on a fresh save without Repulse.
@@ -292,7 +293,7 @@ data class TowerStats(
     }
 }
 
-/** Existing hard caps applied after Enhancement scales a percent or chance bonus. */
+/** Existing hard caps on percent or chance bonuses (Dec 20, 2026: Emberforge no longer scales them). */
 object EnhancementCaps {
     const val BARRIER = 0.9
     const val LIFESTEAL = 0.05

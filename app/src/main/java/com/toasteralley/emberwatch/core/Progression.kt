@@ -7,8 +7,9 @@ import kotlin.math.pow
 
 // =====================================================================  Enhancement
 /**
- * Enhancement window: one global multiplier applied on top of every other
- * window (workshop stats, perks, ultimates, bounty income).
+ * Enhancement window (Emberforge): one global multiplier applied on top of every other
+ * window's output (damage, health, regen, plating, perks, ultimates, cash and Ember income).
+ * Dec 20, 2026: Emberforge multiplies output stats only; percentage and chance stats are never multiplied.
  *
  * Formula (L = level):
  *   base(L) = 1 + 0.1*L                    for L <= 10   (1.1, 1.2 ... 2.0 at L10)
