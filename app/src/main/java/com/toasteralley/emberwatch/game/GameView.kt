@@ -10,9 +10,10 @@ import kotlin.math.abs
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.RectF
+import android.graphics.Path
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -40,6 +41,7 @@ import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.core.SecretGesture
 import com.toasteralley.emberwatch.core.Ultimate
+import com.toasteralley.emberwatch.core.Ultimates
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
@@ -105,6 +107,14 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         /** Instant Ember orb: share of the tower-to-target path where it first appears, and the wake length as a share of the path. */
         const val ORB_START = 0.45f
         const val ORB_WAKE = 0.15f
+        /** Luminous bright gold for Ember Boost / Firechain mid-bolt (zero blue/purple). */
+        const val GOLD_BRIGHT = 0xFFFFD56B.toInt()
+        /** Vivid scarlet-orange for Inferno Ring shockwave (zero blue/purple). */
+        const val CRIMSON_RING = 0xFFE84220.toInt()
+        /** Molten red-orange base of the Magma Pool field (zero blue/purple). */
+        const val MAGMA_BASE = 0xFFD9481C.toInt()
+        /** Pale warm ash of the Ashfall haze (zero blue/purple). */
+        const val ASH_HAZE = 0xFFE8DCC4.toInt()
     }
 
     var listener: Listener? = null
@@ -358,6 +368,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.save(); c.clipRect(0f, fieldTop, w, fieldBottom)
         // Plain black battlefield: no grid, no lane or path line.
         c.drawColor(Palette.FIELD)
+        if (e.goldenTimer > 0f) drawEmberBoostField(c, e)
         drawUltimatesUnder(c)
         // Fortification (Shield tab): a ring around the tower whose brightness tracks its HP
         if (e.stats.wallMaxHp > 0) {
@@ -412,17 +423,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawStream(c)
         drawBossBar(c)
         if (e.requisitionTimer > 0f) {
-            // Requisition active: burnished-gold siphon ring + ember outer ring around the tower, pulsing.
-            val pulse = 0.5f + 0.5f * sin(e.time * 4f)
-            stroke.color = Palette.GOLD; stroke.alpha = (170 + 80 * pulse).toInt(); stroke.strokeWidth = 3.5f * density
-            c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * (1.9f + 0.15f * pulse), stroke)
-            stroke.color = Palette.EMBER; stroke.alpha = (110 + 90 * (1f - pulse)).toInt(); stroke.strokeWidth = 2f * density
-            c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * (2.35f + 0.2f * pulse), stroke)
-            stroke.strokeWidth = 2f * density; stroke.alpha = 255
-        }
-        if (e.goldenTimer > 0f) {   // Ember Boost: gold ring around the tower
-            stroke.color = Palette.GOLD; stroke.alpha = 220; stroke.strokeWidth = 3f * density
-            c.drawCircle(sx(e.towerX), sy(e.towerY), GameEngine.TOWER_RADIUS * scale * 1.5f, stroke)
+            // Requisition: sleek 4-segment rotating Burnished Gold collector ring tightly outside Ember Boost.
+            val full = e.longHaulDuration(Ultimate.REQUISITION).coerceAtLeast(1f)
+            val env = uwEnvelope(e.requisitionTimer, full, 0.35f)
+            val rr = GameEngine.TOWER_RADIUS * scale * 1.36f
+            val cx = sx(e.towerX); val cy = sy(e.towerY)
+            val rot = (e.time * 38f) % 360f
+            tmp.set(cx - rr, cy - rr, cx + rr, cy + rr)
+            stroke.color = Palette.GOLD; stroke.alpha = (165 * env).toInt(); stroke.strokeWidth = 1.5f * density
+            for (k in 0 until 4) c.drawArc(tmp, rot + k * 90f, 52f, false, stroke)
             stroke.strokeWidth = 2f * density; stroke.alpha = 255
         }
         // orbs
@@ -455,16 +464,38 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
     }
 
-    /** The tower is a hollow Warm Cream ring, with no fill. */
+    /** The tower is a hollow Warm Cream ring; Ember Boost shifts it to luminous gold with a tight corona. */
     private fun drawTower(c: Canvas) {
         val e = engine
         val cx = sx(e.towerX); val cy = sy(e.towerY)
         val width = 2.5f * density
-        stroke.color = Palette.TEXT; stroke.alpha = 255; stroke.strokeWidth = width
         // Inset by half the stroke so the outer edge stays at TOWER_RADIUS (gameplay size).
         val r = (GameEngine.TOWER_RADIUS * scale - width / 2f).coerceAtLeast(width)
-        c.drawCircle(cx, cy, r, stroke)
-        stroke.strokeWidth = 2f * density
+        if (e.goldenTimer > 0f) {
+            val full = e.ultimates.v(Ultimate.GOLDEN_TOWER, 1).toFloat().coerceAtLeast(1f)
+            val env = uwEnvelope(e.goldenTimer, full, 0.35f)
+            val pulse = 0.5f + 0.5f * sin(e.time * 4.5f)
+            // Soft outer golden halo tightly around the tower (stays clear of Wall and bottom pips).
+            stroke.color = GOLD_BRIGHT; stroke.alpha = ((48 + 26 * pulse) * env).toInt(); stroke.strokeWidth = 6.5f * density
+            c.drawCircle(cx, cy, r * 1.12f, stroke)
+            // Eight short rotating golden sunbeam ticks around the tower perimeter.
+            stroke.color = Palette.GOLD; stroke.alpha = ((125 + 45 * pulse) * env).toInt(); stroke.strokeWidth = 1.2f * density
+            val baseAng = e.time * 0.45f
+            val r0 = r * 1.12f; val r1 = r * (1.23f + 0.03f * pulse)
+            for (k in 0 until 8) {
+                val a = baseAng + (Math.PI * 0.25 * k).toFloat()
+                c.drawLine(cx + cos(a) * r0, cy + sin(a) * r0, cx + cos(a) * r1, cy + sin(a) * r1, stroke)
+            }
+            // Luminous gold tower ring with a crisp Warm Cream specular hairline.
+            stroke.color = GOLD_BRIGHT; stroke.alpha = 255; stroke.strokeWidth = width
+            c.drawCircle(cx, cy, r, stroke)
+            stroke.color = Palette.TEXT; stroke.alpha = (210 * env).toInt(); stroke.strokeWidth = 1.0f * density
+            c.drawCircle(cx, cy, r, stroke)
+        } else {
+            stroke.color = Palette.TEXT; stroke.alpha = 255; stroke.strokeWidth = width
+            c.drawCircle(cx, cy, r, stroke)
+        }
+        stroke.strokeWidth = 2f * density; stroke.alpha = 255
     }
 
     /**
@@ -553,30 +584,54 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 FxKind.NOVA -> { stroke.color = Palette.EMBER; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1 - a * 0.7f), stroke) }
                 FxKind.POP -> { stroke.color = f.color; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (2 - a), stroke) }
                 FxKind.SIPHON -> {
-                    // Requisition: burnished-gold siphon beam from the dying mob to the tower, with ember pulses travelling along it.
+                    // Requisition: fine golden siphon filament from the kill point to the tower with swift shimmering motes.
                     val burst = f.color == 1
-                    stroke.color = Palette.GOLD; stroke.alpha = ((if (burst) 255 else 200) * a).toInt().coerceIn(0, 255)
-                    stroke.strokeWidth = (if (burst) 4f else 2.5f) * density
-                    c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke)
-                    stroke.strokeWidth = 2f * density
                     val prog = 1f - a
+                    stroke.color = Palette.GOLD; stroke.alpha = ((if (burst) 180 else 125) * a).toInt().coerceIn(0, 255)
+                    stroke.strokeWidth = (if (burst) 1.6f else 1.1f) * density
+                    c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke)
                     for (k in 0 until 3) {
-                        val t = ((prog + k / 3f) % 1f)
+                        val t = ((prog * 1.15f + k * 0.28f) % 1f)
                         val px = f.x + (f.x2 - f.x) * t; val py = f.y + (f.y2 - f.y) * t
-                        fill.color = if (k == 1) Palette.EMBER else Palette.GOLD; fill.alpha = (255 * a).toInt()
-                        c.drawCircle(sx(px), sy(py), (if (burst) 6f else 4.5f) * density * (1f - 0.5f * t), fill)
+                        fill.color = if (k == 0) Palette.TEXT else GOLD_BRIGHT
+                        fill.alpha = (225 * a * (1f - 0.35f * t)).toInt().coerceIn(0, 255)
+                        c.drawCircle(sx(px), sy(py), (if (burst) 3.0f else 2.1f) * density, fill)
                     }
-                    stroke.color = Palette.GOLD; stroke.alpha = (230 * a).toInt()
-                    c.drawCircle(sx(f.x), sy(f.y), (10f + 26f * prog) * density * (if (burst) 1.5f else 1f), stroke)
-                    fill.alpha = 255; stroke.alpha = 255
+                    stroke.color = if (burst) GOLD_BRIGHT else Palette.GOLD
+                    stroke.alpha = (185 * a).toInt(); stroke.strokeWidth = 1.3f * density
+                    val r0 = (7f + 18f * prog) * density * (if (burst) 1.35f else 1f)
+                    c.drawCircle(sx(f.x), sy(f.y), r0, stroke)
+                    if (burst) {
+                        stroke.color = Palette.TEXT; stroke.alpha = (150 * a).toInt(); stroke.strokeWidth = 0.9f * density
+                        c.drawCircle(sx(f.x), sy(f.y), r0 * 0.65f, stroke)
+                    }
+                    stroke.strokeWidth = 2f * density; fill.alpha = 255; stroke.alpha = 255
                 }
                 FxKind.CONVERT -> {
-                    // Hive conversion flash: warm cream ring blooming out of the converted mob.
-                    stroke.color = Palette.TEXT; stroke.alpha = (240 * a).toInt(); stroke.strokeWidth = 3f * density
-                    c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1f + 1.6f * (1f - a)), stroke)
+                    // Hive conversion flash: crisp thin gold-and-cream ring blooming out of the converted mob.
+                    val prog = 1f - a
+                    stroke.color = Palette.GOLD; stroke.alpha = (200 * a).toInt(); stroke.strokeWidth = 1.6f * density
+                    c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1f + 1.35f * prog), stroke)
+                    stroke.color = Palette.TEXT; stroke.alpha = (170 * a).toInt(); stroke.strokeWidth = 0.9f * density
+                    c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1f + 0.85f * prog), stroke)
                     stroke.strokeWidth = 2f * density; stroke.alpha = 255
                 }
-                FxKind.GOLDEN -> { stroke.color = Palette.GOLD; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), GameEngine.TOWER_RADIUS * scale * (3 - 1.5f * a), stroke) }
+                FxKind.GOLDEN -> {
+                    // Activation corona pulse: expanding crisp gold ring + 8 short radial rays from the tower.
+                    val prog = 1f - a
+                    val cx = sx(f.x); val cy = sy(f.y)
+                    val baseR = GameEngine.TOWER_RADIUS * scale
+                    val ringR = baseR * (1.05f + 0.90f * prog)
+                    stroke.color = GOLD_BRIGHT; stroke.alpha = (210 * a).toInt(); stroke.strokeWidth = 2.0f * density
+                    c.drawCircle(cx, cy, ringR, stroke)
+                    stroke.color = Palette.TEXT; stroke.alpha = (160 * a).toInt(); stroke.strokeWidth = 1.0f * density
+                    val ray0 = baseR * (1.08f + 0.55f * prog); val ray1 = ray0 + baseR * 0.30f * a
+                    for (k in 0 until 8) {
+                        val ang = (Math.PI * 0.25 * k).toFloat()
+                        c.drawLine(cx + cos(ang) * ray0, cy + sin(ang) * ray0, cx + cos(ang) * ray1, cy + sin(ang) * ray1, stroke)
+                    }
+                    stroke.strokeWidth = 2f * density; stroke.alpha = 255
+                }
                 FxKind.SHOCK -> { stroke.color = Palette.LINE; stroke.alpha = (200 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1.1f - a * 0.6f), stroke) }
                 FxKind.FREE, FxKind.LAST_STAND -> {
                     text.color = if (f.kind == FxKind.FREE) Palette.LINE else Palette.EMBER; text.alpha = (255 * a).toInt()
@@ -751,144 +806,368 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         Ultimate.REQUISITION -> "Req"; Ultimate.HIVE -> "Hive"
     }
 
+    /** Smooth 0..1 fade-in/fade-out envelope for timed ultimate effects. */
+    private fun uwEnvelope(remaining: Float, fullDuration: Float, ramp: Float = 0.35f): Float {
+        if (remaining <= 0f) return 0f
+        val fadeOut = (remaining / ramp).coerceIn(0f, 1f)
+        val elapsed = (fullDuration - remaining).coerceAtLeast(0f)
+        val fadeIn = if (fullDuration > ramp * 1.5f) (elapsed / ramp).coerceIn(0f, 1f) else 1f
+        return minOf(fadeIn, fadeOut)
+    }
+
     /**
-     * Magma Pool: a clean molten lava blanket across the full width, from the tower line up over [GameEngine.magmaCoverage]
-     * of the field. Dark molten red-orange base with a few slowly drifting glowing veins and bubbles.
+     * Magma Pool (top-down): keeps the #000000 battlefield crisp and readable while clearly marking the active
+     * coverage band with a gently undulating molten horizon line, a narrow edge glow, and localized bubbling
+     * hollow-outline magma pools inside the zone.
+     */
+    /**
+     * Magma Pool (top-down): a faint red-orange magma tint over the drawn band, still perceptible when looked for,
+     * with barely-there drifting crust plates, ember veins and bubbles, and the molten horizon line from the
+     * liked clean design. Kept extremely subtle so the battlefield stays almost all black even with every
+     * ultimate active. The drawn band follows the gameplay lava coverage (35% of the field at Damage L0, 85% at
+     * L30) and reaches the whole battlefield only at Damage L30. Gameplay coverage is unchanged.
      */
     private fun drawMagmaBlanket(c: Canvas, e: GameEngine) {
-        val top = sy(e.magmaBandTop)
-        val bottom = sy(e.towerY)
+        val cov = e.magmaCoverage
+        val drawn = bandVisualCoverage(cov, Ultimates.MAGMA_COVERAGE_MIN, Ultimates.MAGMA_COVERAGE_MAX)
+        val fullScreen = cov >= Ultimates.MAGMA_COVERAGE_MAX - 1e-6
+        val top = if (fullScreen) fieldTop else sy(e.bandTop(drawn))
+        val bottom = if (fullScreen) fieldBottom else sy(e.towerY)
         if (bottom <= top) return
-        fill.color = Palette.LAVA_DEEP; fill.alpha = 70
-        c.drawRect(0f, top, w, bottom, fill)
-        fill.color = Palette.LAVA; fill.alpha = 28
-        c.drawRect(0f, top, w, bottom, fill)
+        val full = e.ultimates.v(Ultimate.POISON_SWAMP, 1).toFloat().coerceAtLeast(1f)
+        val env = uwEnvelope(e.swampTimer, full, 0.4f)
         val hgt = bottom - top
         val t = e.time
-        // A few glowing lava veins drifting slowly sideways.
-        stroke.color = Palette.EMBER; stroke.strokeWidth = 2f * density
-        for (k in 0 until 4) {
-            val y = top + hgt * (0.18f + 0.21f * k) + sin(t * 0.6f + k) * 3f * density
-            val drift = ((t * 12f * density + k * 97f * density) % (w + 160f * density)) - 80f * density
-            stroke.alpha = 70 + (30 * (0.5f + 0.5f * sin(t * 1.3f + k * 1.7f))).toInt()
-            c.drawLine(drift - 60f * density, y, drift + 50f * density, y + sin(t + k) * 4f * density, stroke)
+        val breathe = 0.5f + 0.5f * sin(t * 1.1f)
+
+        // Faint molten base: a tiny red-orange shift over #000000 (alpha about 5-6 of 255).
+        fill.color = MAGMA_BASE; fill.alpha = ((5 + 1 * breathe) * env).toInt()
+        c.drawRect(0f, top, w, bottom, fill)
+
+        // Barely-there crust plates drifting slowly upward.
+        fill.color = Palette.LAVA_DEEP
+        val plates = 9
+        for (k in 0 until plates) {
+            val px = w * (((k * 0.6180339f + 0.07f) % 1f))
+            val drift = ((t * 0.018f + k * 0.37f) % 1f)
+            val py = bottom - hgt * drift
+            val pr = (34f + 16f * (k % 3)) * density
+            fill.alpha = ((6 + 3 * sin(t * 0.9f + k)) * env).toInt().coerceIn(0, 255)
+            c.save(); c.rotate(k * 37f + t * 2f, px, py)
+            tmp.set(px - pr * 1.4f, py - pr * 0.7f, px + pr * 1.4f, py + pr * 0.7f)
+            c.drawOval(tmp, fill)
+            c.restore()
         }
-        // Subtle bubbles pulsing in place.
-        stroke.strokeWidth = 1.5f * density
-        for (k in 0 until 5) {
-            val bx = w * (0.12f + 0.19f * k)
-            val by = top + hgt * (0.3f + 0.12f * ((k * 3) % 5))
-            val pulse = 0.5f + 0.5f * sin(t * 2.1f + k * 1.3f)
-            stroke.color = Palette.EMBER; stroke.alpha = (40 + 50 * pulse).toInt()
-            c.drawCircle(bx, by, (2.5f + 2f * pulse) * density, stroke)
+
+        // Faint ember veins running across the magma.
+        val veins = (hgt / (70f * density)).toInt().coerceIn(2, 14)
+        stroke.strokeWidth = 1.2f * density
+        for (k in 0 until veins) {
+            val y = top + hgt * (k + 0.5f) / veins
+            magmaWavePath.rewind()
+            val steps = 24
+            for (i in 0..steps) {
+                val px = w * i / steps
+                val py = y + sin(t * 0.9f + i * 0.55f + k * 1.3f) * 5f * density
+                if (i == 0) magmaWavePath.moveTo(px, py) else magmaWavePath.lineTo(px, py)
+            }
+            stroke.color = Palette.EMBER; stroke.alpha = ((14 + 5 * sin(t * 1.4f + k)) * env).toInt().coerceIn(0, 255)
+            c.drawPath(magmaWavePath, stroke)
         }
-        // Glowing top edge of the lava.
-        stroke.color = Palette.EMBER; stroke.alpha = 150; stroke.strokeWidth = 2f * density
-        c.drawLine(0f, top, w, top, stroke)
+        // Faint breathing bubbles.
+        stroke.strokeWidth = 1.0f * density
+        for (k in 0 until 12) {
+            val bx = w * (((k * 0.381966f + 0.11f) % 1f))
+            val by = top + hgt * (((k * 0.27f + 0.05f) % 1f))
+            val pulse = 0.5f + 0.5f * sin(t * 2.0f + k * 1.3f)
+            stroke.color = GOLD_BRIGHT; stroke.alpha = ((12 + 8 * pulse) * env).toInt()
+            c.drawCircle(bx, by, (3f + 4f * pulse) * density, stroke)
+        }
+
+        // Molten horizon at the top edge of the lava (only while the lava does not reach the top of the field).
+        if (!fullScreen) {
+            magmaWavePath.rewind()
+            val steps = 28
+            for (i in 0..steps) {
+                val px = w * i / steps
+                val py = top + sin(t * 1.8f + i * 0.65f) * 1.8f * density
+                if (i == 0) magmaWavePath.moveTo(px, py) else magmaWavePath.lineTo(px, py)
+            }
+            stroke.color = Palette.LAVA; stroke.alpha = (165 * env).toInt(); stroke.strokeWidth = 2.2f * density
+            c.drawPath(magmaWavePath, stroke)
+            stroke.color = Palette.EMBER; stroke.alpha = (185 * env).toInt(); stroke.strokeWidth = 0.9f * density
+            c.drawPath(magmaWavePath, stroke)
+        }
         stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
     }
 
     /**
-     * Ashfall: an ultra-simple ash-wind blanket over the covered band (from the tower line up over
-     * [GameEngine.ashfallCoverage] of the field): a faint warm tint, a soft top edge, and a few subtle drifting wind streaks.
+     * Drawn fraction of the field for a band whose gameplay coverage runs from [minCov] to [maxCov]: identical to
+     * the gameplay coverage up to [maxCov], and exactly the whole field (1.0) when the coverage is maxed.
+     */
+    private fun bandVisualCoverage(cov: Double, minCov: Double, maxCov: Double): Double =
+        if (cov >= maxCov - 1e-6) 1.0 else cov.coerceIn(0.0, 1.0)
+
+    private val magmaWavePath = android.graphics.Path()
+    private val edgeFadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /**
+     * Ashfall (top-down): crisp slow-field horizon line with downward tick markers, a narrow edge fade,
+     * and delicate drifting ash motes — no opaque full-screen grey tint.
+     */
+    /**
+     * Ashfall (top-down): a faint pale ashen tint over the covered band, still perceptible when looked for, with
+     * delicate drifting ash flakes and wisps, bounded by the hairline horizon from the liked clean design. Kept
+     * extremely subtle so the battlefield stays almost all black even with every ultimate active. The drawn band
+     * follows the gameplay coverage (Coverage stat 20% at L0 .. 60% at L20, plus Ashfall Coverage Research up to
+     * 85%) and reaches the whole battlefield only when coverage is maxed at 85%. Gameplay coverage is unchanged.
      */
     private fun drawAshfallBlanket(c: Canvas, e: GameEngine) {
-        val top = sy(e.ashfallBandTop)
-        val bottom = sy(e.towerY)
+        val cov = e.ashfallCoverage
+        val fullScreen = cov >= Ultimates.ASHFALL_MAX_COVERAGE - 1e-6
+        val top = if (fullScreen) fieldTop else sy(e.ashfallBandTop)
+        val bottom = if (fullScreen) fieldBottom else sy(e.towerY)
         if (bottom <= top) return
-        fill.color = Palette.TEXT; fill.alpha = 18
-        c.drawRect(0f, top, w, bottom, fill)
-        fill.alpha = 255
-        stroke.color = Palette.TEXT; stroke.alpha = 60; stroke.strokeWidth = 1.5f * density
-        c.drawLine(0f, top, w, top, stroke)
+        val full = e.ultimates.v(Ultimate.CHRONO_FIELD, 0).toFloat().coerceAtLeast(1f)
+        val env = uwEnvelope(e.chronoTimer, full, 0.35f)
         val hgt = bottom - top
         val t = e.time
-        stroke.color = Palette.TEXT_SOFT; stroke.strokeWidth = 1.5f * density
-        for (k in 0 until 5) {
-            val y = top + hgt * (0.15f + 0.17f * k)
-            val len = (46f + 14f * (k % 3)) * density
+
+        // Faint pale ash tint across the covered band (alpha about 4 of 255).
+        fill.color = ASH_HAZE; fill.alpha = (4 * env).toInt()
+        c.drawRect(0f, top, w, bottom, fill)
+        // Slightly denser ash settling toward the tower line, kept to a whisper.
+        edgeFadePaint.shader = LinearGradient(
+            0f, top, 0f, bottom, 0x00000000,
+            (ASH_HAZE and 0x00FFFFFF) or (((3 * env).toInt().coerceIn(0, 255)) shl 24),
+            Shader.TileMode.CLAMP,
+        )
+        c.drawRect(0f, top, w, bottom, edgeFadePaint)
+        edgeFadePaint.shader = null
+
+        // Delicate drifting ash flakes falling slowly through the band.
+        val flakes = (hgt / (26f * density)).toInt().coerceIn(8, 48)
+        for (k in 0 until flakes) {
+            val fall = ((k * 0.37f + t * (0.05f + 0.015f * (k % 3))) % 1f)
+            val sway = sin(t * 0.8f + k * 1.7f) * 0.02f
+            val xFrac = (((k * 0.6180339f + t * 0.012f * (if (k % 2 == 0) 1f else -0.7f) + sway) % 1f) + 1f) % 1f
+            val px = w * xFrac
+            val py = top + hgt * fall
+            val edgeFade = minOf(fall * 8f, (1f - fall) * 8f, 1f)
+            fill.color = if (k % 3 == 0) Palette.TEXT else ASH_HAZE
+            fill.alpha = ((30 + 10 * (k % 2)) * edgeFade * env).toInt()
+            c.drawCircle(px, py, (1.3f + (k % 3) * 0.5f) * density, fill)
+        }
+        // Faint wind wisps drifting sideways.
+        stroke.strokeWidth = 1.0f * density
+        val wisps = (hgt / (60f * density)).toInt().coerceIn(3, 16)
+        for (k in 0 until wisps) {
+            val y = top + hgt * (k + 0.5f) / wisps
+            val len = (40f + 16f * (k % 3)) * density
             val span = w + len * 2
-            val x = ((t * (28f + 6f * (k % 2)) * density + k * 173f * density) % span) - len
-            stroke.alpha = 55 + 25 * (k % 2)
+            val x = ((t * (26f + 6f * (k % 2)) * density + k * 173f * density) % span) - len
+            stroke.color = ASH_HAZE; stroke.alpha = (18 * env).toInt()
             c.drawLine(x, y, x + len, y + 2f * density, stroke)
         }
-        stroke.strokeWidth = 2f * density; stroke.alpha = 255
+
+        // Crisp hairline horizon at the top of the slowed band (only while it does not reach the top of the field).
+        if (!fullScreen) {
+            stroke.color = Palette.TEXT_SOFT; stroke.alpha = (135 * env).toInt(); stroke.strokeWidth = 1.3f * density
+            c.drawLine(0f, top, w, top, stroke)
+            stroke.color = Palette.TEXT_DIM; stroke.alpha = (80 * env).toInt(); stroke.strokeWidth = 1.0f * density
+            val tickStep = 36f * density
+            var tx = ((t * 14f * density) % tickStep)
+            while (tx < w) { c.drawLine(tx, top, tx, top + 4.5f * density, stroke); tx += tickStep }
+        }
+        stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
     }
 
-    /** Firechain link: a fiery jagged arc from one chained enemy to the next, ember-orange outer stroke with a warm cream core. */
+    /**
+     * Ember Boost (top-down, drawn under the mobs): a golden glow spreading out from the tower across the field.
+     * Ember Boost has no size or coverage stat, so the drawn reach follows its Ember Multiplier level: a pool of
+     * light around the tower at L0, growing with each level, and the whole battlefield at max level L30.
+     */
+    /**
+     * Ember Boost (top-down, drawn under the mobs): whenever Ember Boost is active, a faint golden tint covers the
+     * whole battlefield, at every upgrade level. Ember Boost is duration-based like Golden Tower, not field-based,
+     * so the tint does not depend on any upgrade level. The tint is extremely subtle, still perceptible when
+     * looked for, so the battlefield stays almost all black even with every ultimate active. The gold ring, halo
+     * and ticks around the tower are drawn separately in drawTower.
+     */
+    private fun drawEmberBoostField(c: Canvas, e: GameEngine) {
+        val full = e.ultimates.v(Ultimate.GOLDEN_TOWER, 1).toFloat().coerceAtLeast(1f)
+        val env = uwEnvelope(e.goldenTimer, full, 0.35f)
+        if (env <= 0f) return
+        val pulse = 0.5f + 0.5f * sin(e.time * 2.2f)
+        // Whole-battlefield faint golden tint, gently breathing (alpha about 3-4 of 255).
+        fill.color = GOLD_BRIGHT; fill.alpha = ((3 + 1 * pulse) * env).toInt()
+        c.drawRect(0f, fieldTop, w, fieldBottom, fill)
+        fill.alpha = 255
+    }
+
+    /** Firechain link: razor-sharp crackling lightning arc with a subtle outer glow, bright gold mid-bolt, and cream core. */
     private fun drawFirechainLink(c: Canvas, f: Fx, a: Float) {
         val x1 = sx(f.x); val y1 = sy(f.y); val x2 = sx(f.x2); val y2 = sy(f.y2)
         val dx = x2 - x1; val dy = y2 - y1
         val len = hypot(dx, dy).coerceAtLeast(1f)
         val nx = -dy / len; val ny = dx / len
-        val segs = 6
-        val jag = (7f * density).coerceAtMost(len * 0.18f)
+        val segs = 7
+        val jag = (6.5f * density).coerceAtMost(len * 0.16f)
         val seed = (f.x * 131f + f.y * 57f + f.x2 * 17f)
         firechainPath.rewind()
         firechainPath.moveTo(x1, y1)
+        var forkX = (x1 + x2) * 0.5f; var forkY = (y1 + y2) * 0.5f
         for (k in 1 until segs) {
             val fr = k.toFloat() / segs
             val side = if (k % 2 == 0) 1f else -1f
-            val amp = jag * side * (0.65f + 0.35f * sin(seed + k * 2.3f + (1f - a) * 9f))
-            firechainPath.lineTo(x1 + dx * fr + nx * amp, y1 + dy * fr + ny * amp)
+            val amp = jag * side * (0.55f + 0.45f * sin(seed + k * 2.7f + (1f - a) * 11f))
+            val px = x1 + dx * fr + nx * amp
+            val py = y1 + dy * fr + ny * amp
+            firechainPath.lineTo(px, py)
+            if (k == segs / 2) { forkX = px; forkY = py }
         }
         firechainPath.lineTo(x2, y2)
         val fade = (a * 1.6f).coerceAtMost(1f)
         stroke.strokeJoin = Paint.Join.ROUND
-        stroke.color = Palette.EMBER; stroke.alpha = (235 * fade).toInt(); stroke.strokeWidth = 5f * density
+        // Tight translucent Ember outer glow
+        stroke.color = Palette.EMBER; stroke.alpha = (115 * fade).toInt(); stroke.strokeWidth = 3.2f * density
         c.drawPath(firechainPath, stroke)
-        stroke.color = Palette.TEXT; stroke.alpha = (255 * fade).toInt(); stroke.strokeWidth = 2f * density
+        // Crisp bright Gold mid-bolt
+        stroke.color = GOLD_BRIGHT; stroke.alpha = (215 * fade).toInt(); stroke.strokeWidth = 1.5f * density
         c.drawPath(firechainPath, stroke)
+        // Razor-sharp Warm Cream core hairline
+        stroke.color = Palette.TEXT; stroke.alpha = (255 * fade).toInt(); stroke.strokeWidth = 0.85f * density
+        c.drawPath(firechainPath, stroke)
+        // Tiny crackle side-spark + crisp impact ring at target
+        val forkLen = minOf(12f * density, len * 0.14f)
+        val fSide = if (sin(seed) >= 0f) 1f else -1f
+        stroke.color = GOLD_BRIGHT; stroke.alpha = (165 * fade).toInt(); stroke.strokeWidth = 1.0f * density
+        c.drawLine(forkX, forkY, forkX + (dx / len * 0.55f + nx * 0.83f * fSide) * forkLen, forkY + (dy / len * 0.55f + ny * 0.83f * fSide) * forkLen, stroke)
+        stroke.color = Palette.TEXT; stroke.alpha = (180 * fade).toInt(); stroke.strokeWidth = 1.1f * density
+        c.drawCircle(x2, y2, (4f + 6f * (1f - a)) * density, stroke)
         stroke.strokeWidth = 2f * density; stroke.alpha = 255
     }
     private val firechainPath = android.graphics.Path()
 
-    /** Field-level UW effects drawn under the mobs: Ashfall, Magma Pool, Ember Vortex, Watchfire cones. */
+    /** Field-level top-down UW effects drawn under the mobs: Magma Pool, Ashfall, Watchfire, Ember Vortex. */
     private fun drawUltimatesUnder(c: Canvas) {
         val e = engine
         if (e.swampTimer > 0f) drawMagmaBlanket(c, e)
         if (e.chronoTimer > 0f) drawAshfallBlanket(c, e)
-        val n = e.watchfireLights
-        if (n > 0) {
-            val ang = e.watchfireAngleDeg.toFloat()
-            val r = 3f * scale
-            tmp.set(sx(e.towerX) - r, sy(e.towerY) - r, sx(e.towerX) + r, sy(e.towerY) + r)
-            val add = PorterDuffXfermode(PorterDuff.Mode.ADD)
-            fill.color = Palette.GOLD
-            fill.xfermode = add
-            if (ang >= 360f) {
-                // Full-field glow; additive so 4 lights visibly stack brighter.
-                fill.alpha = 28
-                repeat(n) { c.drawRect(0f, fieldTop, w, fieldBottom, fill) }
-            } else {
-                for (i in 0 until n) {
-                    fill.alpha = 46
-                    // light direction: 0 rad = up; Canvas angles: 0 deg = +x, clockwise
-                    val dirDeg = Math.toDegrees(e.lightDirection(i).toDouble()).toFloat() - 90f
-                    c.drawArc(tmp, dirDeg - ang / 2, ang, true, fill)
-                }
-            }
-            fill.xfermode = null
-            fill.alpha = 255
-        }
-        if (e.blackHoleTimer > 0f) {
-            val r = e.ultimates.v(Ultimate.BLACK_HOLE, 0).toFloat() * scale
-            fill.color = Palette.VOID; fill.alpha = 200; c.drawCircle(sx(e.blackHoleX), sy(e.blackHoleY), r * 0.25f, fill)
-            stroke.color = Palette.LINE_SOFT; stroke.alpha = 120; c.drawCircle(sx(e.blackHoleX), sy(e.blackHoleY), r, stroke)
-            fill.alpha = 255; stroke.alpha = 255
-        }
+        drawWatchfire(c, e)
+        if (e.blackHoleTimer > 0f) drawEmberVortex(c, e)
     }
 
-    /** Hive: amber/cream stationary drones, their conversion bolts, and warm-gold friendly units. */
+    /**
+     * Watchfire (top-down, inspired by Spotlight): whisper-light translucent searchlight beams with crisp
+     * thin golden boundary rays so the #000000 battlefield stays pure black even with 4 lights active.
+     */
+    private fun drawWatchfire(c: Canvas, e: GameEngine) {
+        val n = e.watchfireLights
+        if (n <= 0) return
+        val ang = e.watchfireAngleDeg.toFloat()
+        val cx = sx(e.towerX); val cy = sy(e.towerY)
+        val outerR = hypot(w, fieldBottom - fieldTop) * 1.15f
+        val innerR = GameEngine.TOWER_RADIUS * scale * 1.15f
+        if (ang >= 360f) {
+            // Converged 360°: ultra-subtle sheen + thin perimeter glow frame and faint rotating compass rays.
+            fill.color = Palette.GOLD; fill.alpha = 8
+            c.drawRect(0f, fieldTop, w, fieldBottom, fill)
+            stroke.color = Palette.GOLD; stroke.alpha = 52; stroke.strokeWidth = 1.2f * density
+            c.drawRect(1f * density, fieldTop + 1f * density, w - 1f * density, fieldBottom - 1f * density, stroke)
+            stroke.alpha = 26; stroke.strokeWidth = 1.0f * density
+            for (i in 0 until n) {
+                val rad = e.lightDirection(i) - (Math.PI * 0.5).toFloat()
+                c.drawLine(cx + cos(rad) * innerR, cy + sin(rad) * innerR, cx + cos(rad) * outerR, cy + sin(rad) * outerR, stroke)
+            }
+        } else {
+            tmp.set(cx - outerR, cy - outerR, cx + outerR, cy + outerR)
+            val coneAlpha = (16 - (n - 1) * 2).coerceIn(10, 16)
+            for (i in 0 until n) {
+                val dirDeg = Math.toDegrees(e.lightDirection(i).toDouble()).toFloat() - 90f
+                val startDeg = dirDeg - ang / 2f
+                fill.color = Palette.GOLD; fill.alpha = coneAlpha
+                c.drawArc(tmp, startDeg, ang, true, fill)
+                // Crisp thin boundary rays framing each searchlight cone
+                stroke.color = Palette.GOLD; stroke.alpha = 88; stroke.strokeWidth = 1.1f * density
+                val a0 = Math.toRadians(startDeg.toDouble()).toFloat()
+                val a1 = Math.toRadians((startDeg + ang).toDouble()).toFloat()
+                c.drawLine(cx + cos(a0) * innerR, cy + sin(a0) * innerR, cx + cos(a0) * outerR, cy + sin(a0) * outerR, stroke)
+                c.drawLine(cx + cos(a1) * innerR, cy + sin(a1) * innerR, cx + cos(a1) * outerR, cy + sin(a1) * outerR, stroke)
+            }
+        }
+        fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
+    }
+
+    /**
+     * Ember Vortex (top-down, inspired by Black Hole): dark event-horizon core, luminous accretion ring,
+     * 3 rotating inward-spiraling gravitational arms, and a clean outer pull-radius boundary ring.
+     */
+    private fun drawEmberVortex(c: Canvas, e: GameEngine) {
+        val full = e.ultimates.v(Ultimate.BLACK_HOLE, 1).toFloat().coerceAtLeast(1f)
+        val env = uwEnvelope(e.blackHoleTimer, full, 0.35f)
+        val scaleIn = 0.35f + 0.65f * env
+        val cx = sx(e.blackHoleX); val cy = sy(e.blackHoleY)
+        val r = e.ultimates.v(Ultimate.BLACK_HOLE, 0).toFloat() * scale * scaleIn
+        val coreR = r * 0.18f
+        val t = e.time
+
+        // Whisper-light dark gravitational well tint inside the pull radius
+        fill.color = Palette.VOID; fill.alpha = (95 * env).toInt()
+        c.drawCircle(cx, cy, r, fill)
+
+        // Outer pull-radius boundary ring (thin, readable)
+        stroke.color = Palette.EMBER; stroke.alpha = (95 * env).toInt(); stroke.strokeWidth = 1.2f * density
+        c.drawCircle(cx, cy, r, stroke)
+        // Mid orbital guide ring
+        stroke.color = Palette.GOLD; stroke.alpha = (48 * env).toInt(); stroke.strokeWidth = 0.9f * density
+        c.drawCircle(cx, cy, r * 0.62f, stroke)
+
+        // 3 sleek rotating inward-spiraling accretion arms
+        val arms = 3
+        val segs = 14
+        for (arm in 0 until arms) {
+            vortexPath.rewind()
+            val baseAng = t * 2.1f + arm * (Math.PI * 2.0 / arms).toFloat()
+            for (s in 0..segs) {
+                val u = s / segs.toFloat() // 0 = outer rim, 1 = event horizon
+                val rad = r * (0.95f - 0.75f * u)
+                val ang = baseAng + u * 3.15f
+                val px = cx + cos(ang) * rad
+                val py = cy + sin(ang) * rad
+                if (s == 0) vortexPath.moveTo(px, py) else vortexPath.lineTo(px, py)
+            }
+            stroke.color = if (arm == 0) Palette.GOLD else Palette.EMBER
+            stroke.alpha = ((95 + 40 * (if (arm == 0) 1 else 0)) * env).toInt()
+            stroke.strokeWidth = 1.4f * density
+            c.drawPath(vortexPath, stroke)
+        }
+
+        // Deep black event-horizon core + crisp luminous accretion rim
+        fill.color = Palette.VOID; fill.alpha = (240 * env).toInt()
+        c.drawCircle(cx, cy, coreR, fill)
+        stroke.color = Palette.EMBER; stroke.alpha = (210 * env).toInt(); stroke.strokeWidth = 2.0f * density
+        c.drawCircle(cx, cy, coreR, stroke)
+        stroke.color = Palette.TEXT; stroke.alpha = (180 * env).toInt(); stroke.strokeWidth = 0.9f * density
+        c.drawCircle(cx, cy, coreR * 1.06f, stroke)
+
+        fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
+    }
+    private val vortexPath = android.graphics.Path()
+
+    /** Hive (top-down): compact hollow geometric gold hex drones, crisp conversion bolts, and clean friendly unit markers. */
     private fun drawHive(c: Canvas) {
         val e = engine
+        val full = e.longHaulDuration(Ultimate.HIVE).coerceAtLeast(1f)
+        val env = if (e.hiveTimer > 0f) uwEnvelope(e.hiveTimer, full, 0.35f) else 1f
         for (d in e.hiveDrones) {
             val x = sx(d.x); val y = sy(d.y)
-            val pulse = 0.5f + 0.5f * sin(e.time * 3f + d.phase)
-            val r = 11f * density
-            fill.color = Palette.EMBER; fill.alpha = (40 + 40 * pulse).toInt()
-            c.drawCircle(x, y, r * (1.6f + 0.2f * pulse), fill)
-            // hex body
+            val pulse = 0.5f + 0.5f * sin(e.time * 3.2f + d.phase)
+            val r = 6.5f * density * (0.75f + 0.25f * env)
+            // Subtle outer pulsing locator ring (no opaque muddy blob)
+            stroke.color = Palette.GOLD; stroke.alpha = ((45 + 35 * pulse) * env).toInt(); stroke.strokeWidth = 1.0f * density
+            c.drawCircle(x, y, r * (1.35f + 0.14f * pulse), stroke)
+            // Crisp hollow geometric hex outline matching Emberwatch's neon-outline style
             hiveHex.reset()
             for (k in 0 until 6) {
                 val ang = (Math.PI / 3 * k - Math.PI / 6).toFloat()
@@ -896,39 +1175,59 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 if (k == 0) hiveHex.moveTo(hx, hy) else hiveHex.lineTo(hx, hy)
             }
             hiveHex.close()
-            fill.color = Palette.GOLD; fill.alpha = 90; c.drawPath(hiveHex, fill)
-            stroke.color = Palette.GOLD; stroke.alpha = 255; stroke.strokeWidth = 2.5f * density; c.drawPath(hiveHex, stroke)
-            fill.color = Palette.TEXT; fill.alpha = 255; c.drawCircle(x, y, r * 0.38f, fill)
-            stroke.strokeWidth = 2f * density
+            fill.color = Palette.VOID; fill.alpha = (180 * env).toInt(); c.drawPath(hiveHex, fill)
+            stroke.color = Palette.GOLD; stroke.alpha = (235 * env).toInt(); stroke.strokeWidth = 1.6f * density; c.drawPath(hiveHex, stroke)
+            fill.color = Palette.TEXT; fill.alpha = (240 * env).toInt(); c.drawCircle(x, y, 1.9f * density, fill)
         }
         for (b in e.hiveBolts) {
             if (!b.alive) continue
+            stroke.color = Palette.GOLD; stroke.alpha = 145; stroke.strokeWidth = 1.2f * density
+            c.drawCircle(sx(b.x), sy(b.y), 4.0f * density, stroke)
             fill.color = Palette.TEXT; fill.alpha = 255
-            c.drawCircle(sx(b.x), sy(b.y), 4f * density, fill)
-            stroke.color = Palette.GOLD; stroke.alpha = 150
-            c.drawCircle(sx(b.x), sy(b.y), 6.5f * density, stroke)
-            stroke.alpha = 255
+            c.drawCircle(sx(b.x), sy(b.y), 2.1f * density, fill)
         }
         for (a in e.hiveAllies) {
             if (!a.alive) continue
             val t = a.target?.takeIf { it.alive }
             val heading = if (t != null) ShapeRenderer.headingTo(a.x, a.y, t.x, t.y) else 0f
-            shapes.draw(c, a.look, sx(a.x), sy(a.y), a.radius * scale, heading, false)
-            // warm-gold friendly ring marks a converted unit
-            stroke.color = Palette.GOLD; stroke.alpha = 255; stroke.strokeWidth = 3f * density
-            c.drawCircle(sx(a.x), sy(a.y), a.radius * scale * 1.55f, stroke)
-            fill.color = Palette.GOLD; fill.alpha = 60
-            c.drawCircle(sx(a.x), sy(a.y), a.radius * scale * 1.55f, fill)
-            fill.alpha = 255; stroke.strokeWidth = 2f * density
+            val ax = sx(a.x); val ay = sy(a.y); val ar = a.radius * scale
+            shapes.draw(c, a.look, ax, ay, ar, heading, false)
+            // Crisp thin Burnished Gold hollow marker ring + 4 cardinal ticks (keeps the unit shape readable)
+            val mr = ar * 1.38f
+            stroke.color = Palette.GOLD; stroke.alpha = 220; stroke.strokeWidth = 1.4f * density
+            c.drawCircle(ax, ay, mr, stroke)
+            val tick = 2.5f * density
+            c.drawLine(ax - mr - tick, ay, ax - mr, ay, stroke)
+            c.drawLine(ax + mr, ay, ax + mr + tick, ay, stroke)
+            c.drawLine(ax, ay - mr - tick, ax, ay - mr, stroke)
+            c.drawLine(ax, ay + mr, ax, ay + mr + tick, stroke)
         }
+        fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
     }
     private val hiveHex = android.graphics.Path()
 
-    /** Projectile-like UW effects drawn over the mobs: Inferno Ring. */
+    /**
+     * Inferno Ring (top-down, inspired by Death Wave): sleek 3-layer expanding shockwave with a soft
+     * crimson trailing wake, vivid scarlet-orange body, and razor-thin Warm Cream leading edge.
+     */
     private fun drawUltimatesOver(c: Canvas) {
         val e = engine
-        stroke.color = Palette.EMBER; stroke.alpha = 200; stroke.strokeWidth = 4f * density
-        for (dw in e.deathWaves) c.drawCircle(sx(e.towerX), sy(e.towerY), dw.r * scale, stroke)
+        val cx = sx(e.towerX); val cy = sy(e.towerY)
+        val maxR = hypot(w, fieldBottom - fieldTop).coerceAtLeast(1f)
+        for (dw in e.deathWaves) {
+            val rr = dw.r * scale
+            val edgeFade = (1f - (rr / maxR).coerceIn(0f, 1f) * 0.45f).coerceIn(0.35f, 1f)
+            // Soft trailing wake just behind the leading edge
+            val wakeR = (rr - 4f * density).coerceAtLeast(1f)
+            stroke.color = Palette.LAVA; stroke.alpha = (55 * edgeFade).toInt(); stroke.strokeWidth = 6.5f * density
+            c.drawCircle(cx, cy, wakeR, stroke)
+            // Crisp primary shockwave ring
+            stroke.color = CRIMSON_RING; stroke.alpha = (220 * edgeFade).toInt(); stroke.strokeWidth = 2.1f * density
+            c.drawCircle(cx, cy, rr, stroke)
+            // Razor-thin bright leading specular edge
+            stroke.color = Palette.TEXT; stroke.alpha = (190 * edgeFade).toInt(); stroke.strokeWidth = 0.9f * density
+            c.drawCircle(cx, cy, rr + 0.5f * density, stroke)
+        }
         stroke.strokeWidth = 2f * density
         fill.alpha = 255; stroke.alpha = 255
     }
