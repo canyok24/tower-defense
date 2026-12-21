@@ -99,7 +99,10 @@ class AbsoluteDefenseTest {
                 println("Emberplate $name cost at L$l = $c")
                 assertTrue("$name L$l $c", c > prev && c.isFinite()); prev = c
             }
-            assertTrue("$name steep", cost(200) / cost(100) > 1_000.0)
+            // Dec 21, 2026: the in-run Cash curve is stretched 2.9x (growth 1.18 -> 1.18^(1/2.9)), so L100 -> L200
+            // rises about x301 instead of the old x15 million. The Ember curve is unchanged.
+            if (name == "Ember") assertTrue("$name steep", cost(200) / cost(100) > 1_000.0)
+            else assertTrue("$name steep", cost(200) / cost(100) > 250.0)
         }
     }
 

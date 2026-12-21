@@ -82,7 +82,8 @@ class WorkshopTest {
         assertEquals(2.0, Upgrade.DAMAGE.emberCost(0), 0.0)
         for (l in listOf(100)) assertEquals(kotlin.math.floor(kotlin.math.floor(25 * Math.pow(1.14, l.toDouble())) / 10.0), Upgrade.DAMAGE.emberCost(l), 0.0)
         for (l in listOf(1000, 5000)) assertEquals(kotlin.math.floor(25 * Math.pow(1.14, l.toDouble())), Upgrade.DAMAGE.emberCost(l), 0.0)
-        for (l in listOf(0, 100, 2500)) assertEquals(kotlin.math.floor(15 * Math.pow(1.16, l.toDouble())), Upgrade.DAMAGE.cashCost(l), 0.0)
+        // Dec 21, 2026: Strike's in-run Cash curve is the uniform 2.9x curve.
+        for (l in listOf(0, 100, 2500)) assertEquals((15 / 2.9) * Math.pow(1.16, l / 2.9), Upgrade.DAMAGE.cashCost(l), (15 / 2.9) * Math.pow(1.16, l / 2.9) * 1e-12)
         assertTrue(Upgrade.DAMAGE.emberCost(10_000).isFinite() && Upgrade.DAMAGE.cashCost(10_000).isFinite())
         assertTrue(Upgrade.DAMAGE.value(10_000).isFinite())
     }
@@ -223,7 +224,8 @@ class WorkshopTest {
         assertTrue(rel(100) > rel(1000)); assertTrue(rel(1000) > rel(4900)); assertTrue(rel(8000) > rel(5000))
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(35 * Math.pow(1.15, 4500.0)), u.emberCost(4500), 0.0)
-        assertEquals(kotlin.math.floor(25 * Math.pow(1.18, 2500.0)), u.cashCost(2500), 0.0)
+        // Dec 21, 2026: Emberplate's in-run Cash curve is the uniform 2.9x curve (soft point L2500 -> L7250).
+        assertEquals((25 / 2.9) * Math.pow(1.18, 2500.0 / 2.9), u.cashCost(2500), (25 / 2.9) * Math.pow(1.18, 2500.0 / 2.9) * 1e-12)
     }
 
     @Test fun permanentAndRunLevelsStack() {
@@ -453,9 +455,13 @@ class WorkshopTest {
         // In-run levels use the same cap and extra shots = level
         val run = TowerStats.resolve(SaveData(), runLevels = IntArray(Upgrade.entries.size).also { it[u.ordinal] = 49 })
         assertEquals(49, run.multishotTargets)
-        // Cash curve is unchanged (still 70 × 1.24^L, including past L30)
-        for (l in listOf(0, 29, 30, 31, 48)) {
-            assertEquals("cash L$l", kotlin.math.floor(70 * Math.pow(1.24, l.toDouble())), u.cashCost(l), 0.0)
+        // Dec 21, 2026: Chain Barrage Cash is the soft 2.9x curve for L1-L20, then x1.75 per level from the L20 price.
+        val l20 = (70 / 2.9) * Math.pow(1.24, 19.0 / 2.9)
+        for (l in listOf(0, 19)) {
+            assertEquals("cash L$l", (70 / 2.9) * Math.pow(1.24, l / 2.9), u.cashCost(l), 1e-9)
+        }
+        for (l in listOf(29, 30, 31, 48)) {
+            assertEquals("cash L$l", l20 * Math.pow(1.75, (l - 19).toDouble()), u.cashCost(l), l20 * Math.pow(1.75, (l - 19).toDouble()) * 1e-12)
         }
     }
 

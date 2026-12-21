@@ -102,7 +102,7 @@ class FirestormChanceTest {
             }
         }
         assertEquals(15.0, fc.emberCost(0), 0.0)   // 150 before the Dec 19, 2026 early-game Ember discount
-        assertEquals(70.0, fc.cashCost(0), 0.0)
+        assertEquals(70.0 / 2.9, fc.cashCost(0), 1e-12)   // Dec 21, 2026: soft 2.9x Cash curve for L1-L20
     }
 
     @Test fun permanentWorkshopBuysWorkUpToEightyFive() {

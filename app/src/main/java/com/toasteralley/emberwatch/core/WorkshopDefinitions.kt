@@ -165,17 +165,67 @@ enum class Upgrade(
         return CHAIN_BARRAGE_EMBER_PRICES.last() * CHAIN_BARRAGE_LATE_GROWTH.pow(p - (CHAIN_BARRAGE_EMBER_PRICES.size - 1))
     }
 
+    /**
+     * In-run Cash price of the next in-run level ([runLevel] 0 buys L1). Dec 21, 2026 two-part curve:
+     *  - Strike, Strike Rate, Hull Integrity, Core Repair and Emberplate: the uniform 2.9x curve (base / 2.9,
+     *    growth to the power 1 / 2.9, soft point 2.9x later), see [deepMainCashCost].
+     *  - Every other capped upgrade: the same 2.9x curve for L1-L20, then x1.75 per level from the L20 price,
+     *    see [cappedCashCost].
+     *  - Free Assault / Free Shield / Free Vault and Ember Gain / Tribute keep their own curves unchanged.
+     * Permanent Workshop Ember prices ([emberCost]) are not affected.
+     */
     fun cashCost(runLevel: Int): Double {
-        if (this == DAMAGE && runLevel > DAMAGE_COST_ANCHOR) {
-            return damageCostPastAnchor(curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, DAMAGE_COST_ANCHOR), runLevel)
-        }
-        if (this == ATTACK_SPEED && runLevel > FIRE_RATE_LATE_COST_FROM) {
-            return fireRateLateCost(curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, FIRE_RATE_LATE_COST_FROM), runLevel)
-        }
-        if (this == PLATING) return uncappedCost(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
         if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(cashBase, runLevel)
         if (this == FREE_ASSAULT || this == FREE_SHIELD || this == FREE_LEDGER) return freeChanceCost(cashBase, cashGrowth, runLevel)
-        return curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
+        if (this in DEEP_MAIN_CASH_STATS) return deepMainCashCost(runLevel)
+        return cappedCashCost(runLevel)
+    }
+
+    /** The uniform 2.9x in-run Cash curve for this upgrade at [l] (not rounded). */
+    private fun stretchedCashCurve(l: Int): Double {
+        val base = cashBase / CASH_CURVE_STRETCH
+        val g = cashGrowth.pow(1.0 / CASH_CURVE_STRETCH)
+        if (cashSoftFrom == Int.MAX_VALUE) return base * g.pow(l)
+        val from = kotlin.math.round(cashSoftFrom * CASH_CURVE_STRETCH).toInt()
+        val soft = cashSoftGrowth.pow(1.0 / CASH_CURVE_STRETCH)
+        return if (l <= from) base * g.pow(l) else base * g.pow(from) * soft.pow(l - from)
+    }
+
+    /**
+     * Strike, Strike Rate, Hull Integrity, Core Repair, Emberplate. Same shape as the old curve, stretched 2.9x in
+     * level space, so about 2.9x as many in-run levels are affordable at any Cash total. Not rounded to whole Cash,
+     * because the stretched early steps are smaller than 1 Cash and rounding would leave neighbouring levels at the
+     * same price. Strike past L29,000 (2.9 x 10,000) follows the slow power law on the stretched anchor; Strike Rate
+     * past L31,900 (2.9 x 11,000) grows by the 2.9th root of the old late growth; Emberplate uses the uncapped
+     * curve with stretched parameters, so all three stay finite and rising at every Int level.
+     */
+    private fun deepMainCashCost(runLevel: Int): Double {
+        val l = runLevel.coerceAtLeast(0)
+        if (this == DAMAGE && l > CASH_DAMAGE_ANCHOR) {
+            return stretchedCashCurve(CASH_DAMAGE_ANCHOR) * (l.toDouble() / CASH_DAMAGE_ANCHOR).pow(DAMAGE_COST_TAIL_POWER)
+        }
+        if (this == ATTACK_SPEED && l > CASH_FIRE_RATE_LATE_FROM) {
+            return stretchedCashCurve(CASH_FIRE_RATE_LATE_FROM) * CASH_FIRE_RATE_LATE_GROWTH.pow(l - CASH_FIRE_RATE_LATE_FROM)
+        }
+        if (this == PLATING) {
+            val from = if (cashSoftFrom == Int.MAX_VALUE) Int.MAX_VALUE else kotlin.math.round(cashSoftFrom * CASH_CURVE_STRETCH).toInt()
+            return uncappedCostExact(cashBase / CASH_CURVE_STRETCH, cashGrowth.pow(1.0 / CASH_CURVE_STRETCH), from,
+                cashSoftGrowth.pow(1.0 / CASH_CURVE_STRETCH), l)
+        }
+        return stretchedCashCurve(l)
+    }
+
+    /**
+     * Every capped upgrade except the Free Upgrades and Ember Gain / Tribute. L1-L20 follow the uniform 2.9x curve.
+     * From L21 on the price is the L20 price x 1.75 per level, a steep wall that keeps the later levels out of reach
+     * in a normal run. Not rounded; finite for every level up to each upgrade's max.
+     */
+    private fun cappedCashCost(runLevel: Int): Double {
+        val l = runLevel.coerceAtLeast(0)
+        if (l < CAPPED_CASH_SOFT_LEVELS) return stretchedCashCurve(l)
+        val atSoftEnd = stretchedCashCurve(CAPPED_CASH_SOFT_LEVELS - 1)   // price of buying L20
+        val walled = atSoftEnd * CAPPED_CASH_WALL_GROWTH.pow(l - (CAPPED_CASH_SOFT_LEVELS - 1))
+        return if (walled.isFinite()) walled else Double.MAX_VALUE
     }
 
     /**
@@ -559,6 +609,36 @@ enum class Upgrade(
                 else from + (COST_LOG_KNEE - atFrom) / kotlin.math.log10(soft)
             return floor(10.0.pow(COST_LOG_KNEE + COST_TAIL_DECADES * (1.0 - knee / n)))
         }
+        /**
+         * Unrounded [uncappedCost], used by the in-run Emberplate Cash curve so the stretched early steps
+         * (smaller than 1 Cash) keep rising every level.
+         */
+        private fun uncappedCostExact(base: Double, g: Double, from: Int, soft: Double, l: Int): Double {
+            val n = l.coerceAtLeast(0)
+            val lgBase = kotlin.math.log10(base)
+            val lg = if (n <= from) lgBase + n * kotlin.math.log10(g)
+                else lgBase + from * kotlin.math.log10(g) + (n - from) * kotlin.math.log10(soft)
+            if (lg < COST_LOG_KNEE) return if (n <= from) base * g.pow(n) else base * g.pow(from) * soft.pow(n - from)
+            val atFrom = lgBase + from * kotlin.math.log10(g)
+            val knee = if (atFrom >= COST_LOG_KNEE) (COST_LOG_KNEE - lgBase) / kotlin.math.log10(g)
+                else from + (COST_LOG_KNEE - atFrom) / kotlin.math.log10(soft)
+            return 10.0.pow(COST_LOG_KNEE + COST_TAIL_DECADES * (1.0 - knee / n))
+        }
+
+        /** Dec 21, 2026: in-run Cash curves are stretched by this factor (base / 2.9, growth ^ (1 / 2.9)). */
+        const val CASH_CURVE_STRETCH = 2.9
+        /** Capped upgrades keep the soft 2.9x Cash curve through this in-run level. */
+        const val CAPPED_CASH_SOFT_LEVELS = 20
+        /** Per-level Cash growth for capped upgrades past L20. */
+        const val CAPPED_CASH_WALL_GROWTH = 1.75
+        /** Strike's in-run Cash power-law tail starts here: 2.9 x [DAMAGE_COST_ANCHOR]. */
+        const val CASH_DAMAGE_ANCHOR = 29_000
+        /** Strike Rate's in-run Cash late growth starts here: 2.9 x [FIRE_RATE_LATE_COST_FROM]. */
+        const val CASH_FIRE_RATE_LATE_FROM = 31_900
+        val CASH_FIRE_RATE_LATE_GROWTH = FIRE_RATE_LATE_COST_GROWTH.pow(1.0 / CASH_CURVE_STRETCH)
+        /** The deep main stats that use the uniform 2.9x in-run Cash curve at every level. */
+        val DEEP_MAIN_CASH_STATS: Set<Upgrade> by lazy { setOf(DAMAGE, ATTACK_SPEED, HULL_INTEGRITY, CORE_REPAIR, PLATING) }
+
         const val COST_LOG_KNEE = 300.0
         const val COST_TAIL_DECADES = 7.0
 

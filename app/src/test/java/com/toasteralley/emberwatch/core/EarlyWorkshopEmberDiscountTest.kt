@@ -79,12 +79,14 @@ class EarlyWorkshopEmberDiscountTest {
         }
     }
 
-    @Test fun inRunCashPricesAreUnchanged() {
+    @Test fun inRunCashPricesFollowTheStretchedCurve() {
+        // Dec 21, 2026: Strike's in-run Cash curve is the uniform 2.9x curve (was 15 x 1.16^L).
         for (l in listOf(0, 72, 100, 150, 2500)) {
-            assertEquals(floor(15.0 * 1.16.pow(l)), Upgrade.DAMAGE.cashCost(l), 0.0)
+            assertEquals((15.0 / 2.9) * 1.16.pow(l / 2.9), Upgrade.DAMAGE.cashCost(l), (15.0 / 2.9) * 1.16.pow(l / 2.9) * 1e-12)
         }
+        // Ember Gain and Tribute keep their own 4-tier Cash curve.
         assertEquals(50.0, Upgrade.BOUNTY_GAIN.cashCost(0), 0.0)
         assertEquals(30.0, Upgrade.TRIBUTE.cashCost(0), 0.0)
-        assertEquals(20.0, Upgrade.ATTACK_SPEED.cashCost(0), 0.0)
+        assertEquals(20.0 / 2.9, Upgrade.ATTACK_SPEED.cashCost(0), 1e-12)
     }
 }

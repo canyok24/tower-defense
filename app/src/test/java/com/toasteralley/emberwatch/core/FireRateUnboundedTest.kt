@@ -129,7 +129,9 @@ class FireRateUnboundedTest {
             assertTrue("cash L" + l, u.cashCost(l).isFinite() && u.cashCost(l) > 0)
         }
         assertEquals(Math.floor(30.0 * 1.15.pow(300) * 1.05.pow(9700)), u.emberCost(10_000), 1e220)
-        assertEquals(Math.floor(20.0 * 1.18.pow(300) * 1.06.pow(9700)), u.cashCost(10_000), 1e263)
+        // Dec 21, 2026: uniform 2.9x in-run Cash curve; the soft point moves from L300 to L870.
+        val cashG = 1.18.pow(1.0 / 2.9); val cashSoft = 1.06.pow(1.0 / 2.9)
+        assertEquals((20.0 / 2.9) * cashG.pow(870) * cashSoft.pow(10_000 - 870), u.cashCost(10_000), 1e250)
     }
 
     @Test fun displayDecimalsOnBothCurves() {
