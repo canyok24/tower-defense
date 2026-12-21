@@ -14,11 +14,11 @@ object WorkshopLabs {
     /** Pre-v11 Research Bay line length (used only by the migration). */
     const val LEGACY_RESEARCH_LEVELS = 10
 
-    /** Workshop Free Assault / Shield / Vault chance at the base max level (50). 1% per level. */
-    const val FREE_CHANCE_WORKSHOP_CAP = 0.50
+    /** Workshop Free Assault / Shield / Vault chance at the base max level (85). 1% per level: 85% at L85 (Dec 20, 2026). */
+    const val FREE_CHANCE_WORKSHOP_CAP = 0.85
     /**
-     * Research bonus at max Free X research, added on top of the workshop chance. Dec 20, 2026: Research adds up to
-     * +35% in total (85% max): +32% from this bonus plus +3% from the purchasable levels past L50 (+0.05% each, 60 levels).
+     * Research bonus at max Free X research, added on top of the workshop chance. It helps below the 85% total cap,
+     * for example while the Workshop level is under 85; the total never goes above [FREE_CHANCE_TOTAL_CAP].
      */
     const val FREE_CHANCE_RESEARCH_BONUS = 0.32
     /** Total cap for Free Assault / Shield / Vault, Workshop plus all Research. Emberforge never scales them. */
@@ -41,6 +41,8 @@ object WorkshopLabs {
         u == Upgrade.RAPID_FIRE -> Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS
         // Dec 19, 2026: Tribute Workshop cap is L1000; Tribute Research keeps the 50 levels (+2 each) it had at cap L100.
         u == Upgrade.TRIBUTE -> 50
+        // Dec 20, 2026: Free Assault / Shield / Vault base max is L85; their Research Bay lines keep the 30 levels they had at cap L50.
+        u == Upgrade.FREE_ASSAULT || u == Upgrade.FREE_SHIELD || u == Upgrade.FREE_LEDGER -> 30
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 100
         u.maxLevel >= 200 -> 75
@@ -62,6 +64,8 @@ object WorkshopLabs {
         // Distance keeps the pre-v11 migration mapping it had with the L90 cap.
         u == Upgrade.RANGE -> 8
         u == Upgrade.TRIBUTE -> 10
+        // Dec 20, 2026: Free Assault / Shield / Vault base max is L85; keep the pre-v11 migration mapping of the L50 cap.
+        u == Upgrade.FREE_ASSAULT || u == Upgrade.FREE_SHIELD || u == Upgrade.FREE_LEDGER -> 6
         u.maxLevel >= 10_000 -> 100
         u.maxLevel >= 1_000 -> 50
         u.maxLevel >= 200 -> 15
@@ -144,7 +148,7 @@ object WorkshopLabs {
             Upgrade.REPULSE -> 0.01 * l
             Upgrade.LAST_STAND -> 0.005 * l
             Upgrade.FORTIFICATION -> 0.05 * l
-            // Research Bay levels past the base max add +0.05% each on top of the 50% workshop cap.
+            // Research Bay levels past the base max add +0.05% each; TowerStats caps the total at 85%.
             Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER ->
                 if (l <= u.maxLevel) (0.01 * l).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
                 else FREE_CHANCE_WORKSHOP_CAP + FREE_CHANCE_RESEARCH_PER_LEVEL * (l - u.maxLevel)

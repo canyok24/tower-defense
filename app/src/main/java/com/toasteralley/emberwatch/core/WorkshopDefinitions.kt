@@ -99,9 +99,9 @@ enum class Upgrade(
         bountySoftFrom = 200, bountySoftGrowth = 1.05, cashSoftFrom = 200, cashSoftGrowth = 1.06),
     TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards (×100 at L1000)", 1000, 60.0, 1.15, 30.0, 1.18),
     INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
-    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance to gain a free in-run ASSAULT upgrade level each time a wave advances, and chance an in-run ASSAULT purchase is free (Workshop: 1% per level, 50% at L50; Research adds up to +35%; total cap 85%; Emberforge does not scale it)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance to gain a free in-run SHIELD upgrade level each time a wave advances, and chance an in-run SHIELD purchase is free (Workshop: 1% per level, 50% at L50; Research adds up to +35%; total cap 85%; Emberforge does not scale it)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_LEDGER(WorkshopTab.LEDGER, "Free Vault", "Chance to gain a free in-run VAULT upgrade level each time a wave advances, and chance an in-run VAULT purchase is free (Workshop: 1% per level, 50% at L50; Research adds up to +35%; total cap 85%; Emberforge does not scale it)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance to gain a free in-run ASSAULT upgrade level each time a wave advances, and chance an in-run ASSAULT purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; Emberforge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance to gain a free in-run SHIELD upgrade level each time a wave advances, and chance an in-run SHIELD purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; Emberforge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_LEDGER(WorkshopTab.LEDGER, "Free Vault", "Chance to gain a free in-run VAULT upgrade level each time a wave advances, and chance an in-run VAULT purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; Emberforge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     D_WAVE(WorkshopTab.LEDGER, "D-Wave", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Rekindle", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
     MAX_RECOVERY(WorkshopTab.LEDGER, "Rekindle Cap", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
@@ -138,7 +138,25 @@ enum class Upgrade(
         if (this == CHAIN_BARRAGE) return chainBarrageEmberCost(permanentLevel)
         if (this == PLATING) return uncappedCost(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
         if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(bountyBase, permanentLevel)
+        if (this == FREE_ASSAULT || this == FREE_SHIELD || this == FREE_LEDGER) return freeChanceCost(bountyBase, bountyGrowth, permanentLevel)
         return curve(bountyBase, bountyGrowth, bountySoftFrom, bountySoftGrowth, permanentLevel)
+    }
+
+    /**
+     * Dec 20, 2026: Free Assault / Free Shield / Free Vault cost of the next level ([level] 0 buys L1).
+     * Buying L1..L50 keeps the original gentle curve. From L51 on the price climbs steeply from the price of L50:
+     * price(L50) x FREE_CHANCE_LATE_GROWTH^(level bought - 50), about x1.9 per level, so L50 -> L85 rises about
+     * 9.8 orders of magnitude. Finite for every Int level. The early Ember discount divides this by 10 through
+     * L150, which keeps the same steep ratio between levels.
+     */
+    private fun freeChanceCost(base: Double, growth: Double, level: Int): Double {
+        val l = level.coerceAtLeast(0)
+        if (l < FREE_CHANCE_GENTLE_UNTIL) return floor(base * growth.pow(l))
+        val atGentleEnd = floor(base * growth.pow(FREE_CHANCE_GENTLE_UNTIL - 1))   // price of buying L50
+        // Only far past any reachable level (around L1,130) would the ramp overflow a Double; it then stays at the
+        // largest finite Double instead of becoming Infinity.
+        val ramped = atGentleEnd * FREE_CHANCE_LATE_GROWTH.pow(l - (FREE_CHANCE_GENTLE_UNTIL - 1))
+        return if (ramped.isFinite()) floor(ramped) else Double.MAX_VALUE
     }
     /** 1.3.64 Chain Barrage Ember price of the next level ([permanentLevel] 0 buys L1). */
     private fun chainBarrageEmberCost(permanentLevel: Int): Double {
@@ -156,6 +174,7 @@ enum class Upgrade(
         }
         if (this == PLATING) return uncappedCost(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
         if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(cashBase, runLevel)
+        if (this == FREE_ASSAULT || this == FREE_SHIELD || this == FREE_LEDGER) return freeChanceCost(cashBase, cashGrowth, runLevel)
         return curve(cashBase, cashGrowth, cashSoftFrom, cashSoftGrowth, runLevel)
     }
 
@@ -410,6 +429,10 @@ enum class Upgrade(
         const val YIELD_CEILING_INTEREST_PER_LEVEL = 0.0002
         /** Rekindle Cap: +0.1% per-wave heal per level. */
         const val REKINDLE_CAP_HEAL_PER_LEVEL = 0.001
+        /** Free Assault / Shield / Vault: buying L1..L50 keeps the original gentle curve; L51 on is the steep ramp. */
+        const val FREE_CHANCE_GENTLE_UNTIL = 50
+        /** Free Assault / Shield / Vault price growth per level from L51 on (about 9.8 orders of magnitude L50 -> L85). */
+        const val FREE_CHANCE_LATE_GROWTH = 1.9
         /** Seconds between self-laid charges when Charge Yield / Charge Blast / Charge Drop act without Charges (slower than Charges L1 = 9.9 s). */
         const val CHARGE_SIDE_INTERVAL = 12.0
         /** Free Assault / Shield / Vault chance ceiling once Research Bay levels are counted (Workshop 50% + Research 35%). */

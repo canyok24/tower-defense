@@ -423,7 +423,7 @@ enum class ResearchProject(
             FREE_ASSAULT_EXT, FREE_SHIELD_EXT, FREE_LEDGER_EXT -> {
                 val u = WorkshopLabs.upgradeOf(this)!!
                 val bonus = WorkshopLabs.freeChanceResearchBonus(u, level)
-                "+${"%.1f".format(bonus * 100)}% free-upgrade chance (up to +32%; Research adds up to +35% in total, 85% cap)"
+                "+${"%.1f".format(bonus * 100)}% free-upgrade chance (up to +32%; helps below the 85% cap; Workshop L85 alone gives 85%)"
             }
             else -> ""
         }

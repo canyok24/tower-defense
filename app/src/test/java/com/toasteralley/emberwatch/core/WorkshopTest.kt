@@ -48,7 +48,7 @@ class WorkshopTest {
             val v = u.value(u.maxLevel); assertTrue(u.name, v.isFinite())
             assertTrue(u.name, u.value(u.maxLevel + 500).isFinite())
         }
-        assertEquals(0.50, Upgrade.FREE_ASSAULT.value(1000), 1e-9)
+        assertEquals(0.85, Upgrade.FREE_ASSAULT.value(1000), 1e-9)   // Dec 20, 2026: 1% per level, 85% at L85
         assertEquals(0.5, Upgrade.D_WAVE.value(1000), 1e-9)
         assertEquals(0.3, Upgrade.LAST_STAND.value(1000), 1e-9)
         assertEquals(0.05, Upgrade.DRAIN.value(1000), 1e-9)
@@ -477,36 +477,43 @@ class WorkshopTest {
         assertEquals(expected, quote.cost, 1e-6)
     }
 
-    @Test fun freeChanceWorkshopIsOnePercentPerLevelUpTo50() {
+    @Test fun freeChanceWorkshopIsOnePercentPerLevelUpTo85() {
         for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
-            assertEquals(u.name, 50, u.maxLevel)
+            assertEquals(u.name, 85, u.maxLevel)
             assertEquals(u.name, 0.0, u.value(0), 0.0)
-            assertEquals(u.name, 0.01, u.value(1), 1e-12)
-            assertEquals(u.name, 0.25, u.value(25), 1e-12)
-            assertEquals(u.name, 0.50, u.value(u.maxLevel), 1e-12)
-            assertEquals(u.name, 0.50, u.value(1_000), 1e-12)
-            assertEquals(u.name, 0.50, WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP, 0.0)
-            // Purchasable levels past the base max add +0.05% each (60 levels: +3%).
-            assertEquals(u.name, 0.50, WorkshopLabs.researchValue(u, u.maxLevel), 1e-12)
-            assertEquals(u.name, 0.53, WorkshopLabs.researchValue(u, WorkshopLabs.effectiveMax(u, SaveData().apply {
-                research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
-            })), 1e-12)
+            for (l in 1..85) assertEquals(u.name + " L" + l, 0.01 * l, u.value(l), 1e-12)
+            assertEquals(u.name, 0.50, u.value(50), 1e-12)
+            assertEquals(u.name, 0.85, u.value(u.maxLevel), 1e-12)
+            assertEquals(u.name, 0.85, u.value(1_000), 1e-12)
+            assertEquals(u.name, 0.85, WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP, 0.0)
+            // Workshop L85 alone gives 85%.
+            val s = SaveData().apply { workshop[u.saveKey] = 85 }
+            val tab = if (u == Upgrade.FREE_ASSAULT) WorkshopTab.ASSAULT else if (u == Upgrade.FREE_SHIELD) WorkshopTab.SHIELD else WorkshopTab.LEDGER
+            assertEquals(u.name, 0.85, TowerStats.resolve(s).freeChance.getValue(tab), 1e-12)
+            // Research Bay line length unchanged (30 levels) after the base max moved from L50 to L85.
+            assertEquals(u.name, 30, WorkshopLabs.lineLevels(u))
         }
     }
 
-    @Test fun freeChanceWorkshopPlusResearchIs85() {
+    @Test fun freeChanceResearchHelpsBelowThe85CapAndNeverExceedsIt() {
         for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
-            val s = SaveData().apply {
-                workshop[u.saveKey] = u.maxLevel
+            val tab = if (u == Upgrade.FREE_ASSAULT) WorkshopTab.ASSAULT else if (u == Upgrade.FREE_SHIELD) WorkshopTab.SHIELD else WorkshopTab.LEDGER
+            // Workshop L20 (20%) + full Research bonus (+32%) = 52%: Research still helps below the cap.
+            val low = SaveData().apply {
+                workshop[u.saveKey] = 20
                 research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             }
-            val tab = Upgrade.freeUpgradeFor(WorkshopTab.ASSAULT).let { if (u == Upgrade.FREE_ASSAULT) WorkshopTab.ASSAULT else if (u == Upgrade.FREE_SHIELD) WorkshopTab.SHIELD else WorkshopTab.LEDGER }
-            assertEquals(u.name, 0.32, WorkshopLabs.freeChanceResearchBonus(u, s), 1e-12)
-            // Workshop L50 (50%) + full Research bonus (+32%) = 82% before the levels past L50 are bought.
-            assertEquals(u.name, 0.82, TowerStats.resolve(s).freeChance.getValue(tab), 1e-12)
-            // Buying every level past L50 adds +3%: 85% total max.
-            s.workshop[u.saveKey] = WorkshopLabs.effectiveMax(u, s)
-            assertEquals(u.name, 0.85, TowerStats.resolve(s).freeChance.getValue(tab), 1e-12)
+            assertEquals(u.name, 0.32, WorkshopLabs.freeChanceResearchBonus(u, low), 1e-12)
+            assertEquals(u.name, 0.52, TowerStats.resolve(low).freeChance.getValue(tab), 1e-12)
+            // Workshop L60 (60%) + full Research bonus would be 92%: held at 85%.
+            val mid = SaveData().apply {
+                workshop[u.saveKey] = 60
+                research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
+            }
+            assertEquals(u.name, 0.85, TowerStats.resolve(mid).freeChance.getValue(tab), 1e-12)
+            // Everything maxed, including levels past L85: still 85%.
+            mid.workshop[u.saveKey] = WorkshopLabs.effectiveMax(u, mid)
+            assertEquals(u.name, 0.85, TowerStats.resolve(mid).freeChance.getValue(tab), 1e-12)
         }
     }
 
