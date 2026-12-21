@@ -104,9 +104,17 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         /** Max wall time one frame may spend stepping the simulation (see GameEngine.advance). */
         const val STEP_BUDGET_NS = 10_000_000L
         const val MIN_SLEEP_NS = 2_000_000L
-        /** Instant Ember orb: share of the tower-to-target path where it first appears, and the wake length as a share of the path. */
-        const val ORB_START = 0.45f
-        const val ORB_WAKE = 0.15f
+        /**
+         * Instant Ember shot phases, as shares of the effect progress (0 = fired, 1 = impact finished):
+         * launch bolt leaves the muzzle until LAUNCH_END, nothing is drawn until REENTRY_START (vanished mid-flight),
+         * then the bolt reappears and closes on the target, with the impact flare from IMPACT_START.
+         */
+        const val LAUNCH_END = 0.30f
+        const val REENTRY_START = 0.56f
+        const val IMPACT_START = 0.80f
+        /** Batched mode: seconds per repeating Instant Ember shot cycle, and the golden-ratio phase offset per target. */
+        const val EMBER_CYCLE_SECONDS = 0.34f
+        const val EMBER_STAGGER = 0.618034f
         /** Luminous bright gold for Ember Boost / Firechain mid-bolt (zero blue/purple). */
         const val GOLD_BRIGHT = 0xFFFFD56B.toInt()
         /** Vivid scarlet-orange for Inferno Ring shockwave (zero blue/purple). */
@@ -420,6 +428,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawHive(c)
         drawFx(c)
         drawTower(c)
+        drawInstantEmberShots(c)
         drawStream(c)
         drawBossBar(c)
         if (e.requisitionTimer > 0f) {
@@ -447,10 +456,24 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (e.gameOver) drawOverlay(c, "THE WALL FELL", "Return to menu", null)
     }
 
-    /** Minigun mode (> 60 shots/s): a continuous jittering tracer from the tower to the current target plus a muzzle flash. */
+    /**
+     * Minigun mode (> 60 shots/s). Without Instant Ember: a continuous jittering tracer from the tower to the current
+     * target plus a muzzle flash. With Instant Ember: one Instant Ember shot per recorded stream target (primary +
+     * every Chain Barrage extra), each phase-staggered so the volley stays alive instead of pulsing in lockstep.
+     */
     private fun drawStream(c: Canvas) {
         val e = engine
         if (e.streamTimer <= 0f) return
+        if (e.stats.lightSpeed) {
+            val n = e.streamTargetCount
+            if (n == 0) {
+                drawInstantEmberShot(c, e.towerX, e.towerY, e.streamX, e.streamY, emberCycle(0), 0)
+            } else {
+                for (i in 0 until n) drawInstantEmberShot(c, e.towerX, e.towerY, e.streamTargetX[i], e.streamTargetY[i], emberCycle(i), 0)
+            }
+            resetPaints()
+            return
+        }
         val cx = sx(e.towerX); val cy = sy(e.towerY); val tx = sx(e.streamX); val ty = sy(e.streamY)
         val d = hypot(tx - cx, ty - cy).coerceAtLeast(1f)
         val ux = (tx - cx) / d; val uy = (ty - cy) / d
@@ -461,7 +484,97 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.drawLine(cx + ux * GameEngine.TOWER_RADIUS * scale, cy + uy * GameEngine.TOWER_RADIUS * scale, tx, ty, stroke)
         fill.color = Palette.GOLD; fill.alpha = (230 * flick).toInt()
         c.drawCircle(cx + ux * GameEngine.TOWER_RADIUS * scale * 1.25f, cy + uy * GameEngine.TOWER_RADIUS * scale * 1.25f, 5f * density * flick, fill)
+        resetPaints()
+    }
+
+    private fun resetPaints() {
         fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
+    }
+
+    /** Repeating 0..1 progress for batched Instant Ember shot [i], offset per target. */
+    private fun emberCycle(i: Int): Float {
+        val v = engine.time / EMBER_CYCLE_SECONDS + i * EMBER_STAGGER
+        return v - kotlin.math.floor(v)
+    }
+
+    /** Standard mode (<= 60 shots/s): every Instant Ember effect, drawn above the tower so the muzzle launch stays visible. */
+    private fun drawInstantEmberShots(c: Canvas) {
+        for (f in engine.fx) {
+            if (f.kind != FxKind.BEAM) continue
+            val a = (f.life / f.maxLife).coerceIn(0f, 1f)
+            drawInstantEmberShot(c, f.x, f.y, f.x2, f.y2, 1f - a, f.color)
+        }
+        resetPaints()
+    }
+
+    /**
+     * Instant Ember shot from ([x1], [y1]) to ([x2], [y2]) at progress [p] (0..1):
+     * a short tapered ember bolt fires out of the muzzle, vanishes for a split second mid-flight (nothing is drawn
+     * between the tower and the target), then reappears near the target, materializing as it closes in, and lands
+     * with a crisp impact flare. Never a straight line from tower to target. [crit]: 0 normal, 1 crit, 2 super crit.
+     */
+    private fun drawInstantEmberShot(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, p: Float, crit: Int) {
+        val cx = sx(x1); val cy = sy(y1); val tx = sx(x2); val ty = sy(y2)
+        val dx = tx - cx; val dy = ty - cy
+        val d = hypot(dx, dy).coerceAtLeast(1f)
+        val ux = dx / d; val uy = dy / d
+        val body = when (crit) { 2 -> Palette.TEXT; 1 -> Palette.GOLD; else -> Palette.EMBER }
+        val muzzle = (GameEngine.TOWER_RADIUS * scale).coerceAtMost(d * 0.3f)
+        if (p < LAUNCH_END) {
+            val q = (p / LAUNCH_END).coerceIn(0f, 1f)
+            // Head travels from the muzzle out to about 30% of the path; the bolt shortens and dims as it leaves.
+            val head = muzzle + (d * 0.30f - muzzle).coerceAtLeast(0f) * q
+            val len = (d * 0.13f).coerceIn(7f * density, 34f * density) * (1f - 0.45f * q)
+            val tail = (head - len).coerceAtLeast(muzzle * 0.6f)
+            val alpha = (255 * (1f - 0.55f * q)).toInt()
+            drawEmberBolt(c, cx, cy, ux, uy, tail, head, body, alpha)
+            // Launch spark at the muzzle, brightest at the moment of firing.
+            val spark = 1f - q
+            fill.color = Palette.GOLD; fill.alpha = (200 * spark).toInt()
+            c.drawCircle(cx + ux * muzzle, cy + uy * muzzle, (5.5f * spark + 1.5f) * density, fill)
+            fill.color = Palette.TEXT; fill.alpha = (240 * spark).toInt()
+            c.drawCircle(cx + ux * muzzle, cy + uy * muzzle, (2.6f * spark + 0.6f) * density, fill)
+        } else if (p < REENTRY_START) {
+            // Vanished mid-flight: a clean open gap, nothing drawn.
+        } else {
+            val q = ((p - REENTRY_START) / (1f - REENTRY_START)).coerceIn(0f, 1f)
+            val appear = (q / 0.55f).coerceIn(0f, 1f)          // gradual materialization
+            val ease = appear * appear
+            if (q < 0.94f) {
+                // Head closes from about 68% of the path onto the target.
+                val head = d * (0.68f + 0.32f * q)
+                val len = (d * 0.13f).coerceIn(7f * density, 34f * density) * (0.45f + 0.55f * appear)
+                val tail = (head - len).coerceAtLeast(d * 0.5f)
+                drawEmberBolt(c, cx, cy, ux, uy, tail, head, body, (255 * ease).toInt())
+            }
+            if (p >= IMPACT_START) {
+                val f = ((p - IMPACT_START) / (1f - IMPACT_START)).coerceIn(0f, 1f)
+                val fade = 1f - f
+                // Impact flare: expanding Burnished Gold ring, Ember Orange halo and a Warm Cream hot core.
+                stroke.color = Palette.GOLD; stroke.alpha = (235 * fade).toInt(); stroke.strokeWidth = (2.4f - 1.2f * f) * density
+                c.drawCircle(tx, ty, (4f + 13f * f) * density, stroke)
+                fill.color = Palette.EMBER; fill.alpha = (110 * fade).toInt()
+                c.drawCircle(tx, ty, (7f + 6f * f) * density, fill)
+                fill.color = Palette.TEXT; fill.alpha = (255 * fade).toInt()
+                c.drawCircle(tx, ty, (4.2f * fade + 0.8f) * density, fill)
+            }
+        }
+    }
+
+    /** Short tapered bolt along the unit direction ([ux], [uy]) from [tail] to [head] (distances from the tower), fading toward the tail. */
+    private fun drawEmberBolt(c: Canvas, cx: Float, cy: Float, ux: Float, uy: Float, tail: Float, head: Float, body: Int, alpha: Int) {
+        if (alpha <= 0 || head <= tail) return
+        val steps = 4
+        for (i in 0 until steps) {
+            val t0 = i / steps.toFloat(); val t1 = (i + 1) / steps.toFloat()
+            val s0 = tail + (head - tail) * t0; val s1 = tail + (head - tail) * t1
+            stroke.color = body; stroke.alpha = (alpha * t1 * t1).toInt()
+            stroke.strokeWidth = (0.8f + 3.4f * t1) * density
+            c.drawLine(cx + ux * s0, cy + uy * s0, cx + ux * s1, cy + uy * s1, stroke)
+        }
+        // Warm Cream hot tip.
+        fill.color = Palette.TEXT; fill.alpha = alpha
+        c.drawCircle(cx + ux * head, cy + uy * head, 1.9f * density, fill)
     }
 
     /** The tower is a hollow Warm Cream ring; Ember Boost shifts it to luminous gold with a tight corona. */
@@ -496,31 +609,6 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             c.drawCircle(cx, cy, r, stroke)
         }
         stroke.strokeWidth = 2f * density; stroke.alpha = 255
-    }
-
-    /**
-     * Instant Ember: a round glowing orb that flies into view from about halfway along the tower-to-target path
-     * (progress 0.45 at launch, 1.0 on impact), with a short tapered wake (15% of the path) behind it. Never a full line.
-     */
-    private fun drawEmberOrb(c: Canvas, f: Fx, a: Float) {
-        val p = ORB_START + (1f - ORB_START) * (1f - a)
-        val dx = f.x2 - f.x; val dy = f.y2 - f.y
-        val hx = sx(f.x + dx * p); val hy = sy(f.y + dy * p)
-        val wx = sx(dx) * ORB_WAKE; val wy = dy * scale * ORB_WAKE
-        val body = when (f.color) { 2 -> Palette.TEXT; 1 -> Palette.GOLD; else -> Palette.EMBER }
-        val r = 6f * density
-        val steps = 12
-        for (i in 0 until steps) {
-            val t0 = i / steps.toFloat(); val t1 = (i + 1) / steps.toFloat()   // 0 = wake tip, 1 = at the orb
-            stroke.color = body; stroke.alpha = (230 * t1 * t1).toInt()
-            stroke.strokeWidth = 0.6f * density + (r * 1.3f - 0.6f * density) * t1
-            c.drawLine(hx - wx * (1 - t0), hy - wy * (1 - t0), hx - wx * (1 - t1), hy - wy * (1 - t1), stroke)
-        }
-        fill.color = body; fill.alpha = 38; c.drawCircle(hx, hy, r * 2.3f, fill)
-        fill.alpha = 78; c.drawCircle(hx, hy, r * 1.6f, fill)
-        fill.alpha = 255; c.drawCircle(hx, hy, r, fill)
-        fill.color = Palette.TEXT; c.drawCircle(hx, hy, r * 0.5f, fill)
-        stroke.strokeWidth = 2f * density; stroke.alpha = 255; fill.alpha = 255
     }
 
     /**
@@ -578,7 +666,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         for (f in engine.fx) {
             val a = (f.life / f.maxLife).coerceIn(0f, 1f)
             when (f.kind) {
-                FxKind.BEAM -> drawEmberOrb(c, f, a)
+                FxKind.BEAM -> {}   // Instant Ember shots are drawn above the tower by drawInstantEmberShots
                 FxKind.CHAIN -> { stroke.color = Palette.LINE; stroke.alpha = (255 * a).toInt(); c.drawLine(sx(f.x), sy(f.y), sx(f.x2), sy(f.y2), stroke) }
                 FxKind.FIRECHAIN -> drawFirechainLink(c, f, a)
                 FxKind.NOVA -> { stroke.color = Palette.EMBER; stroke.alpha = (255 * a).toInt(); c.drawCircle(sx(f.x), sy(f.y), f.x2 * scale * (1 - a * 0.7f), stroke) }

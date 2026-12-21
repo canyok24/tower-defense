@@ -141,8 +141,10 @@ class GameEngine(
         /** Hard ceiling on live mobs on screen (reached from wave 500 on; see [WaveRules.mobCount]). */
         const val MAX_MOBS = 100
         /** Flight time of the round Instant Ember orb. */
-        const val BEAM_SECONDS = 0.11f
-        const val MAX_FX = 120
+        const val BEAM_SECONDS = 0.24f
+        const val MAX_FX = 1024
+        /** Batched mode: most distinct stream targets recorded per volley (primary + every Chain Barrage extra). */
+        const val MAX_STREAM_TARGETS = 64
         const val MAX_MINES = 6
         const val TOWER_RADIUS = 0.07f
         /** World units from the bottom of the field (the upgrade bar) to the tower centre. */
@@ -328,6 +330,14 @@ class GameEngine(
     var streamTimer = 0f; private set
     var streamX = 0f; private set
     var streamY = 0f; private set
+    /**
+     * Batched mode: every distinct target hit by the latest volley (primary + every Chain Barrage extra), in hit order.
+     * Preallocated; [streamTargetCount] entries are valid. The view draws one Instant Ember shot per entry.
+     */
+    val streamTargetX = FloatArray(MAX_STREAM_TARGETS)
+    val streamTargetY = FloatArray(MAX_STREAM_TARGETS)
+    var streamTargetCount = 0; private set
+    private val streamTargetMobs = arrayOfNulls<Mob>(MAX_STREAM_TARGETS)
     // Batched-fire scratch state (reused every tick: no per-shot allocation).
     private val batchExclude = ArrayList<Mob>(8)
     private var rollCrit = 0
@@ -944,7 +954,8 @@ class GameEngine(
                 val kind = if (ti == 0) DamageKind.TOWER else DamageKind.MULTISHOT
                 runStats.shotsAttempted++
                 if (stats.lightSpeed) {
-                    if (fired == 1) addFx(Fx(FxKind.BEAM, towerX, towerY, t.x, t.y, BEAM_SECONDS, crit))
+                    // Instant Ember: every shot of every volley in the step gets its own effect, primary and Chain Barrage extras alike.
+                    addFx(Fx(FxKind.BEAM, towerX, towerY, t.x, t.y, BEAM_SECONDS, crit))
                     hit(t, dmg, HitSource.TOWER, kind, crit)
                 } else {
                     shots += Shot(towerX, towerY, t, dmg, crit, kind)
@@ -990,6 +1001,7 @@ class GameEngine(
         if (k <= 0L) return
         if (pickTarget() == null) { fireAccum = 0.0; return }   // nothing in range: do not bank shots
         fireCooldown = 0f
+        clearStreamTargets()
         shotsFired += k
         if (Stats.enabled) runStats.shotsFired += k
         if (stats.rapidChance > 0 && !rapidActive && rng.nextDouble() < 1.0 - (1.0 - stats.rapidChance).pow(k.toDouble())) rapidTimer = stats.rapidDuration
@@ -1040,6 +1052,7 @@ class GameEngine(
         val dmg = rollBatchLong(perShot, n)
         if (Stats.enabled && n > 1) runStats.shotsHit += n - 1   // hit() counts the first
         streamX = t.x; streamY = t.y
+        recordStreamTarget(t)
         // hit() takes an Int shot count (used for proc scaling); procs are already capped long before that.
         hit(t, dmg, HitSource.TOWER, kind, rollCrit, n.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
     }
@@ -1656,6 +1669,21 @@ class GameEngine(
         val ok = trigger(uw)
         if (ok) cooldownOf(uw)?.let { uwCooldown[uw] = it }
         return ok
+    }
+
+    private fun clearStreamTargets() {
+        for (i in 0 until streamTargetCount) streamTargetMobs[i] = null
+        streamTargetCount = 0
+    }
+
+    /** Adds [t] to the volley's stream targets unless it is already recorded (same mob hit again in this tick). */
+    private fun recordStreamTarget(t: Mob) {
+        val n = streamTargetCount
+        for (i in 0 until n) if (streamTargetMobs[i] === t) return
+        if (n >= MAX_STREAM_TARGETS) return
+        streamTargetMobs[n] = t
+        streamTargetX[n] = t.x; streamTargetY[n] = t.y
+        streamTargetCount = n + 1
     }
 
     private fun addFx(f: Fx) { if (fx.size < MAX_FX) fx += f }
