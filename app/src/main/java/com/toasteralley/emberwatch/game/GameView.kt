@@ -584,6 +584,21 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                     c.drawText(if (f.kind == FxKind.FREE) "FREE UPGRADE" else "LAST STAND", sx(f.x), sy(f.y) - (1 - a) * 30 * density, text)
                     text.textAlign = Paint.Align.LEFT; text.alpha = 255
                 }
+                FxKind.WAVE_FREE -> {
+                    // Wave-end free upgrade notice: Warm Cream text in an Ember Orange outlined pill.
+                    text.textSize = 17 * density; text.textAlign = Paint.Align.CENTER; Fonts.applyRun(text, bold = true)
+                    val cx = sx(f.x); val cy = sy(f.y) - (1 - a) * 18 * density
+                    val tw = text.measureText(f.label)
+                    val padX = 12 * density; val h = 28 * density
+                    val fade = (a * 3f).coerceIn(0f, 1f)
+                    tmp.set(cx - tw / 2 - padX, cy - h * 0.72f, cx + tw / 2 + padX, cy + h * 0.28f)
+                    fill.color = Palette.FIELD; fill.alpha = (225 * fade).toInt(); c.drawRoundRect(tmp, h / 2, h / 2, fill)
+                    stroke.color = Palette.EMBER; stroke.alpha = (255 * fade).toInt(); stroke.strokeWidth = 1.5f * density
+                    c.drawRoundRect(tmp, h / 2, h / 2, stroke)
+                    text.color = Palette.TEXT; text.alpha = (255 * fade).toInt()
+                    c.drawText(f.label, cx, cy, text)
+                    text.textAlign = Paint.Align.LEFT; text.alpha = 255; stroke.strokeWidth = 2f * density
+                }
                 FxKind.BOSS_WARN -> {
                     text.color = Palette.EMBER; text.alpha = (255 * a).toInt(); text.textSize = 22 * density; Fonts.applyRun(text, bold = true)
                     text.textAlign = Paint.Align.CENTER; c.drawText("BOSS", w / 2, fieldTop + 60 * density, text)

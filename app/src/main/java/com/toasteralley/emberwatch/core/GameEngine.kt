@@ -88,8 +88,8 @@ class HiveAlly(
     var target: Mob? = null
 }
 
-enum class FxKind { BEAM, NOVA, CHAIN, FIRECHAIN, POP, BOSS_WARN, SHOCK, FREE, LAST_STAND, GOLDEN, SIPHON, CONVERT }
-class Fx(val kind: FxKind, val x: Float, val y: Float, val x2: Float, val y2: Float, val maxLife: Float, val color: Int = 0) {
+enum class FxKind { BEAM, NOVA, CHAIN, FIRECHAIN, POP, BOSS_WARN, SHOCK, FREE, LAST_STAND, GOLDEN, SIPHON, CONVERT, WAVE_FREE }
+class Fx(val kind: FxKind, val x: Float, val y: Float, val x2: Float, val y2: Float, val maxLife: Float, val color: Int = 0, val label: String = "") {
     var life = maxLife
 }
 
@@ -213,6 +213,8 @@ class GameEngine(
         // Ultimate Weapons
         const val CHRONO_RADIUS = 0.6f
         const val SWAMP_RADIUS = 0.18f
+        /** How long a wave-end "FREE +1 <upgrade>" notice stays on screen. */
+        const val WAVE_FREE_NOTICE_SECONDS = 2.5f
         const val CHAIN_RANGE = 0.4f
         const val BLACK_HOLE_PULL = 0.35f       // world units/s
         const val BLACK_HOLE_DPS = 5.0          // x tower damage per second
@@ -337,6 +339,15 @@ class GameEngine(
     private var mineTimer = 0f
     var deathDefies = 0; private set
     var freePurchases = 0; private set
+    /** Free levels granted by the wave-end Free Assault / Free Shield / Free Vault rolls this run (not counted in [freePurchases]). */
+    var waveEndFreeUpgrades = 0; private set
+    /** The upgrades granted by the most recent wave-end free upgrade rolls (for tests / the view). */
+    var lastWaveEndFreeUpgrades: List<Upgrade> = emptyList(); private set
+    /**
+     * Test hook: when non-null, every wave-end free upgrade roll uses this result instead of [rng] (sticky).
+     * A roll still needs the tab's chance to be above 0.
+     */
+    internal var testForceWaveFree: Boolean? = null
     /** Tower shots fired this run (for tests / stats). */
     var shotsFired = 0L; private set
 
@@ -539,7 +550,42 @@ class GameEngine(
     private fun completeWave() {
         val completed = wave
         settleWave(completed)
+        grantWaveEndFreeUpgrades()
         startWave(maybeRiftLeap(completed))
+    }
+
+    /** Tabs whose Free Assault / Free Shield / Free Vault chance is rolled when each wave advances, in roll order. */
+    private val waveFreeTabs = listOf(WorkshopTab.ASSAULT, WorkshopTab.SHIELD, WorkshopTab.LEDGER)
+
+    /**
+     * Wave-end free upgrades. Called once each time the continuous wave timer advances the wave.
+     * For each of the Assault, Shield and Vault tabs, rolls that tab's effective Free Assault / Free Shield /
+     * Free Vault chance ([TowerStats.freeChance], which includes Workshop, Research Bay and Enhancement).
+     * On a hit, one random eligible in-run upgrade of that tab (shown in the in-run panel, not retired, not maxed)
+     * gains +1 level for free. Never spends Cash or Ember. An all-maxed or fully locked tab simply grants nothing.
+     * Each grant shows a brief "FREE +1 <upgrade>" notice on the field.
+     */
+    private fun grantWaveEndFreeUpgrades() {
+        val granted = ArrayList<Upgrade>(3)
+        for (tab in waveFreeTabs) {
+            val chance = stats.freeChance[tab] ?: 0.0
+            if (chance <= 0.0) continue
+            val hit = testForceWaveFree ?: (rng.nextDouble() < chance)
+            if (!hit) continue
+            val eligible = Upgrade.ofTab(tab).filter { isRunUpgradeOpen(it) && !isRunUpgradeMaxed(it) }
+            if (eligible.isEmpty()) continue
+            val u = eligible[rng.nextInt(eligible.size)]
+            runLevels[u.ordinal]++
+            waveEndFreeUpgrades++
+            runStats.freeUpgrades++
+            granted += u
+        }
+        lastWaveEndFreeUpgrades = granted
+        if (granted.isEmpty()) return
+        refreshStats()
+        granted.forEachIndexed { i, u ->
+            addFx(Fx(FxKind.WAVE_FREE, 0.5f, worldH * 0.30f + i * 0.07f, 0f, 0f, WAVE_FREE_NOTICE_SECONDS, 0, "FREE +1 ${u.label}"))
+        }
     }
 
     /**
