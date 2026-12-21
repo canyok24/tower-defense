@@ -85,7 +85,7 @@ enum class ResearchProject(
     MULTISHOT_EXT("Legacy Extra Targets Research",
         "Retired workshop research line.", 10, 8),
     RAPID_FIRE_EXT("Firestorm Chance Research",
-        "Adds +0.1% Firestorm trigger chance per level: +20% at level 200, for 50% combined with the 30% base Workshop cap.", 200, 10),
+        "Adds +0.1% Firestorm trigger chance per level: +20% at level 200, added on top of the Workshop Firestorm Chance, with the total trigger chance capped at 85%.", 200, 10),
     BOUNCE_SHOT_EXT("Legacy Jump Shot Research",
         "Retired workshop research line.", 10, 12),
     SUPER_CRIT_EXT("Super Crit Research",

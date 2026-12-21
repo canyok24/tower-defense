@@ -12,6 +12,8 @@ import org.junit.Test
  * 5% at L1, rising evenly every level to exactly 50% at the base cap L85. Firestorm Chance Research
  * has 200 levels of +0.1% (+20% at L200), added on top but capped at 50% combined. Firestorm itself sets burst
  * duration (2.0 + 0.1 L s) and burst speed (x2 + 0.02 L) and grants no trigger chance.
+ * Dec 20, 2026: +1% per Workshop level (0% at L0, 1% at L1, 33% at L33, 85% at L85). Emberforge no longer
+ * scales Firestorm Chance, and the total trigger chance (Workshop + Research) is hard-capped at 85%.
  */
 class FirestormChanceTest {
 
@@ -53,13 +55,14 @@ class FirestormChanceTest {
 
     // ------------------------------------------------------------------ Firestorm Chance curve
 
-    private fun curve(l: Int) = if (l <= 0) 0.0 else 0.05 + 0.45 * (l - 1) / 84.0
+    private fun curve(l: Int) = 0.01 * l.coerceIn(0, 85)
 
     @Test fun chanceRisesEveryLevelFromFivePercentAtOneToExactFiftyAtBaseCap() {
         assertEquals(85, fc.maxLevel)
         assertEquals(0.0, fc.value(0), 0.0)
-        assertEquals(0.05, fc.value(1), 1e-12)
-        assertEquals(0.50, fc.value(85), 1e-12)
+        assertEquals(0.01, fc.value(1), 1e-12)
+        assertEquals(0.33, fc.value(33), 1e-12)
+        assertEquals(0.85, fc.value(85), 1e-12)
         for (l in 1..85) {
             assertTrue("L$l", fc.value(l) > fc.value(l - 1))
             assertEquals("curve L$l", curve(l), fc.value(l), 1e-12)
@@ -72,7 +75,7 @@ class FirestormChanceTest {
             assertEquals(curve(l), cur, 1e-12)
             prev = cur
         }
-        assertEquals(0.50, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
+        assertEquals(0.85, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
     }
 
     @Test fun chanceTileShowsPercentAndChangesEveryLevel() {
@@ -82,8 +85,9 @@ class FirestormChanceTest {
             assertTrue("tile L$l '$cur' vs '$prev'", cur != prev && cur.contains("%"))
             prev = cur
         }
-        assertEquals("5.0%", fc.format(1))
-        assertEquals("50.0%", fc.format(85))
+        assertEquals("1.0%", fc.format(1))
+        assertEquals("33.0%", fc.format(33))
+        assertEquals("85.0%", fc.format(85))
     }
 
     @Test fun emberAndCashCostsAreFiniteAndMatchFirestorm() {
@@ -107,7 +111,7 @@ class FirestormChanceTest {
         while (Workshop.buy(fc, s, true)) bought++
         assertEquals(85, bought)
         assertEquals(85, s.level(fc))
-        assertEquals(0.50, TowerStats.resolve(s).rapidChance, 1e-12)
+        assertEquals(0.85, TowerStats.resolve(s).rapidChance, 1e-12)
     }
 
     // ------------------------------------------------------------------ research
@@ -125,7 +129,7 @@ class FirestormChanceTest {
         assertEquals(85, WorkshopLabs.effectiveMax(fc, s))
     }
 
-    @Test fun firestormChanceResearchAddsOneTenthPercentPerLevelStrictlyUntilTheFiftyPercentCap() {
+    @Test fun firestormChanceResearchAddsOneTenthPercentPerLevelStrictlyUntilTheEightyFivePercentCap() {
         assertEquals(0.0, TowerStats.resolve(save(research = 0)).rapidChance, 0.0)
         var prev = 0.0
         for (r in 1..200) {
@@ -135,20 +139,63 @@ class FirestormChanceTest {
             prev = cur
         }
         assertEquals(0.20, prev, 1e-12)
-        // Research works on top of Workshop levels while below the 50% cap.
+        // Research works on top of Workshop levels while below the 85% cap.
         val w20 = curve(20)
         assertEquals(w20 + 0.05, TowerStats.resolve(save(chance = 20, research = 50)).rapidChance, 1e-12)
-        // At the base cap the Workshop already gives 50%, so research cannot push past 50%.
-        assertEquals(0.50, TowerStats.resolve(save(chance = 85, research = 200)).rapidChance, 1e-12)
-        assertEquals(0.50, TowerStats.resolve(save(chance = 60, research = 200)).rapidChance, 1e-12)
+        assertEquals(0.60 + 0.20, TowerStats.resolve(save(chance = 60, research = 200)).rapidChance, 1e-12)
+        // Below the base cap, research that would pass 85% is cut at 85% (L70 + 20% = 90%).
+        assertEquals(0.85, TowerStats.resolve(save(chance = 70, research = 200)).rapidChance, 1e-12)
+        // At the base cap the Workshop already gives 85%, so research cannot push past 85%.
+        assertEquals(0.85, TowerStats.resolve(save(chance = 85, research = 200)).rapidChance, 1e-12)
     }
 
-    @Test fun combinedMaxIsExactlyFiftyPercentAndNotClampedBelow() {
-        assertTrue(EnhancementCaps.RAPID_CHANCE >= 0.50)
+    @Test fun combinedMaxIsExactlyEightyFivePercentAndNotClampedBelow() {
+        assertEquals(0.85, EnhancementCaps.RAPID_CHANCE, 0.0)
+        assertEquals(0.85, Upgrade.FIRESTORM_CHANCE_COMBINED_MAX, 0.0)
         val s = save(chance = 85, firestorm = 85, research = 200)
-        assertEquals(0.50, TowerStats.resolve(s).rapidChance, 1e-12)
+        assertEquals(0.85, TowerStats.resolve(s).rapidChance, 1e-12)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
-        assertEquals(0.50, e.stats.rapidChance, 1e-12)
+        assertEquals(0.85, e.stats.rapidChance, 1e-12)
+    }
+
+    // ------------------------------------------------------------------ Emberforge (Dec 20, 2026)
+
+    @Test fun firestormChanceIsOnePercentPerLevelAtL0L1L33AndL85() {
+        assertEquals(0.0, TowerStats.resolve(save(chance = 0)).rapidChance, 0.0)
+        assertEquals(0.01, TowerStats.resolve(save(chance = 1)).rapidChance, 1e-12)
+        assertEquals(0.33, TowerStats.resolve(save(chance = 33)).rapidChance, 1e-12)
+        assertEquals(0.85, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
+        for (l in 0..85) assertEquals("L$l", 0.01 * l, TowerStats.resolve(save(chance = l)).rapidChance, 1e-12)
+    }
+
+    @Test fun highEmberforgeDoesNotInflateFirestormChance() {
+        assertFalse("Emberforge must not scale Firestorm Chance", fc.enhancementScales)
+        for (enhLevel in listOf(1, 50, 200, 500, 1000)) {
+            for (l in listOf(0, 1, 10, 33, 50, 84, 85)) {
+                val s = save(chance = l).apply { enhancement = enhLevel }
+                assertTrue("enhancement $enhLevel gives a multiplier above 1", TowerStats.resolve(s).enhancement >= 1.0)
+                assertEquals("Emberforge L$enhLevel, Firestorm Chance L$l", 0.01 * l, TowerStats.resolve(s).rapidChance, 1e-12)
+                assertEquals("tile Emberforge L$enhLevel, L$l", fc.format(l), fc.formatEnhanced(l, TowerStats.resolve(s).enhancement, showBase = false))
+            }
+        }
+        // The reported case: level 33 with a high Emberforge multiplier used to show and roll 100%.
+        val s33 = save(chance = 33).apply { enhancement = 1000 }
+        assertTrue(TowerStats.resolve(s33).enhancement > 1.0)
+        assertEquals(0.33, TowerStats.resolve(s33).rapidChance, 1e-12)
+        assertEquals("33.0%", fc.formatEnhanced(33, TowerStats.resolve(s33).enhancement))
+    }
+
+    @Test fun maxEmberforgeAndMaxResearchNeverPushFirestormChanceAboveEightyFivePercent() {
+        for (l in 0..85) {
+            val s = save(chance = l, research = 200).apply { enhancement = 1000 }
+            val c = TowerStats.resolve(s).rapidChance
+            assertTrue("L$l with max research and max Emberforge: $c", c <= 0.85 + 1e-12)
+            assertEquals("L$l", minOf(0.85, 0.01 * l + 0.20), c, 1e-12)
+        }
+        val e = GameEngine(save(chance = 33, research = 200).apply { enhancement = 1000 }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
+        assertEquals(0.53, e.stats.rapidChance, 1e-12)
+        val top = GameEngine(save(chance = 85, research = 200).apply { enhancement = 1000 }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
+        assertEquals(0.85, top.stats.rapidChance, 1e-12)
     }
 
     // ------------------------------------------------------------------ Firestorm itself
@@ -255,7 +302,7 @@ class FirestormChanceTest {
             assertTrue("run L$l $prev -> $cur", cur > prev)
             prev = cur
         }
-        assertEquals(0.50, e.stats.rapidChance, 1e-12)
+        assertEquals(0.85, e.stats.rapidChance, 1e-12)
         assertEquals(BuyResult.MAXED, e.buyRunUpgrade(fc))
     }
 }

@@ -73,7 +73,7 @@ class WorkshopTest {
 
         assertEquals(0.5, Upgrade.MULTISHOT.value(110), 1e-9); assertEquals(3.0, Upgrade.MULTISHOT.secondary(110), 0.0)
         assertTrue(Upgrade.MULTISHOT.value(109) < 0.5)
-        assertEquals(0.50, Upgrade.RAPID_FIRE.value(85), 1e-9); assertEquals(0.05, Upgrade.RAPID_FIRE.value(1), 1e-9);   // 1.3.63 Firestorm Chance: 5% at L1, 50% at L85 assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
+        assertEquals(0.85, Upgrade.RAPID_FIRE.value(85), 1e-9); assertEquals(0.01, Upgrade.RAPID_FIRE.value(1), 1e-9);   // Dec 20, 2026 Firestorm Chance: +1% per level, 1% at L1, 85% at L85 assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
         assertEquals(0.5, Upgrade.BOUNCE_SHOT.value(60), 1e-9); assertEquals(3.0, Upgrade.BOUNCE_SHOT.secondary(60), 0.0)
         assertEquals(0.4, Upgrade.SUPER_CRIT.value(95), 1e-9); assertTrue(Upgrade.SUPER_CRIT.value(94) < 0.4)
         assertEquals(0.2, Upgrade.REND_ARMOR.value(60), 1e-9); assertEquals(2.0, Upgrade.REND_ARMOR.secondary(60), 1e-9)

@@ -53,7 +53,7 @@ enum class Upgrade(
     RANGE(WorkshopTab.ASSAULT, "Strike Distance", "Targeting distance from the tower (25% of the way to the top edge at L0, reaches 85% of the way to the top edge at L200; Strike Distance Research raises it to 95%)", 200, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
-    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, 5% at L1, rising evenly every level to exactly 50% at the base cap of 85; Firestorm Chance Research adds up to +20%, capped at 50% combined", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: +1% per level, 0% at L0 up to exactly 85% at level 85, where it caps; Emberforge does not raise it, and the total trigger chance never goes above 85%", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Legacy Jump Shot", "Chance a hit jumps to nearby enemies (cap 50%, up to 3 jumps)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
     SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25, retired = true),
     REND_ARMOR(WorkshopTab.ASSAULT, "Legacy Armor Shred", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
@@ -207,7 +207,7 @@ enum class Upgrade(
         CRIT_FACTOR -> 1.5 + 0.08 * l
         RANGE -> GameEngine.rangeRadius(l, GameEngine.DEFAULT_WORLD_H)
         MULTISHOT -> (0.5 * l / 110.0).coerceAtMost(0.5)
-        RAPID_FIRE -> firestormChance(l)   // 1.3.63: 0% at L0, 5% at L1, 50% at L85
+        RAPID_FIRE -> firestormChance(l)   // Dec 20, 2026: +1% per level, 0% at L0, 85% at L85
         BOUNCE_SHOT -> (0.5 * l / 60.0).coerceAtMost(0.5)
         SUPER_CRIT -> (0.4 * l / 95.0).coerceAtMost(0.4)
         REND_ARMOR -> (0.2 * l / 60.0).coerceAtMost(0.2)
@@ -312,8 +312,8 @@ enum class Upgrade(
         SATELLITE_SPIN, PULSE_REACH, CHARGE_BLAST, CHARGE_YIELD, IMPACT,
         SATELLITES, PULSE, FORTIFICATION, RECONSTRUCTION, CHARGES, BURN,
         CRIT_FACTOR, CRIT_SURGE,
-        // Dec 20, 2026: Emberforge no longer scales Interest Per Wave or the free-upgrade chances.
-        INTEREST, FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> false
+        // Dec 20, 2026: Emberforge no longer scales Interest Per Wave, the free-upgrade chances or Firestorm Chance.
+        INTEREST, FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER, RAPID_FIRE -> false
         else -> true
     }
 
@@ -335,7 +335,7 @@ enum class Upgrade(
             RECOVERY_AMOUNT -> (v * enh).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT)
             MAX_RECOVERY -> (v * enh).coerceAtMost(EnhancementCaps.MAX_RECOVERY)
             MULTISHOT -> (v * enh).coerceAtMost(EnhancementCaps.MULTISHOT_CHANCE)
-            RAPID_FIRE -> (v * enh).coerceAtMost(EnhancementCaps.RAPID_CHANCE)
+            RAPID_FIRE -> v   // Dec 20, 2026: Emberforge no longer scales Firestorm Chance
             BOUNCE_SHOT -> (v * enh).coerceAtMost(EnhancementCaps.BOUNCE_CHANCE)
             SUPER_CRIT -> (v * enh).coerceAtMost(EnhancementCaps.SUPER_CRIT_CHANCE)
             REND_ARMOR -> (v * enh).coerceAtMost(EnhancementCaps.REND_PER_HIT)
@@ -412,18 +412,16 @@ enum class Upgrade(
         const val FIRESTORM_TOP = 85
         /** 1.3.59 Firestorm Chance: +0.5% per Workshop level, exactly 30% at the base cap L60. */
         /** 1.3.63 Firestorm Chance: 0% at L0, 5% at L1, linear to exactly 50% at the base cap L85. */
-        const val FIRESTORM_CHANCE_AT_ONE = 0.05
-        const val FIRESTORM_CHANCE_BASE_MAX = 0.50
+        /** Dec 20, 2026 Firestorm Chance: +1% per Workshop level, 0% at L0, exactly 85% at the base cap L85. */
+        const val FIRESTORM_CHANCE_PER_LEVEL = 0.01
+        const val FIRESTORM_CHANCE_BASE_MAX = 0.85
         const val FIRESTORM_CHANCE_BASE_CAP = 85
-        fun firestormChance(l: Int): Double = when {
-            l <= 0 -> 0.0
-            l >= FIRESTORM_CHANCE_BASE_CAP -> FIRESTORM_CHANCE_BASE_MAX
-            else -> FIRESTORM_CHANCE_AT_ONE + (FIRESTORM_CHANCE_BASE_MAX - FIRESTORM_CHANCE_AT_ONE) * (l - 1) / (FIRESTORM_CHANCE_BASE_CAP - 1).toDouble()
-        }
-        /** Firestorm Chance Research: 200 levels, +0.1% each (+20% at L200), 50% combined. */
+        fun firestormChance(l: Int): Double =
+            FIRESTORM_CHANCE_PER_LEVEL * l.coerceIn(0, FIRESTORM_CHANCE_BASE_CAP)
+        /** Firestorm Chance Research: 200 levels, +0.1% each (+20% at L200); total trigger chance hard-capped at 85% (Dec 20, 2026). */
         const val FIRESTORM_CHANCE_RESEARCH_LEVELS = 200
         const val FIRESTORM_CHANCE_RESEARCH_PER_LEVEL = 0.001
-        const val FIRESTORM_CHANCE_COMBINED_MAX = 0.50
+        const val FIRESTORM_CHANCE_COMBINED_MAX = 0.85
         const val RICOCHET_TOP = 58
         const val ECHO_REACH_TOP = 110
         const val SHRED_ARMOR_TOP = 120

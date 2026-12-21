@@ -202,10 +202,11 @@ data class TowerStats(
                 multishotTargets = v(Upgrade.CHAIN_BARRAGE).toInt().coerceAtLeast(0),
                 // 1.3.59: Firestorm Chance (the former retired burst-chance line) alone sets the trigger chance:
                 // 0% at L0, 5% at L1 up to 50% at L85 (1.3.63), plus +0.1% per Firestorm Chance Research level (up to +20%), capped at 50%.
-                rapidChance = (chance(v(Upgrade.RAPID_FIRE), EnhancementCaps.RAPID_CHANCE) +
+                // Dec 20, 2026: +1% per level (1% at L1, 85% at L85), not scaled by Emberforge; research adds on top, total hard-capped at 85%.
+                rapidChance = (v(Upgrade.RAPID_FIRE) +
                     Upgrade.FIRESTORM_CHANCE_RESEARCH_PER_LEVEL *
                     r(ResearchProject.RAPID_FIRE_EXT).coerceIn(0, Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS))
-                    .let { combined -> if (combined > Upgrade.FIRESTORM_CHANCE_BASE_MAX) maxOf(Upgrade.FIRESTORM_CHANCE_BASE_MAX, chance(v(Upgrade.RAPID_FIRE), EnhancementCaps.RAPID_CHANCE)) else combined },
+                    .coerceIn(0.0, minOf(Upgrade.FIRESTORM_CHANCE_COMBINED_MAX, EnhancementCaps.RAPID_CHANCE)),
                 rapidMult = Upgrade.firestormSpeed(lv(Upgrade.FIRESTORM)),
                 rapidDuration = v(Upgrade.FIRESTORM).toFloat(),
                 bounceChance = Upgrade.combineChances(
@@ -303,8 +304,8 @@ object EnhancementCaps {
     const val RECOVERY_AMOUNT = 0.5
     const val MAX_RECOVERY = 1.0
     const val MULTISHOT_CHANCE = 0.5
-    /** Firestorm Chance ceiling (1.3.59: was 0.25); combined base + research max is 0.50. */
-    const val RAPID_CHANCE = 1.0
+    /** Firestorm Chance ceiling (1.3.59: was 0.25; 1.3.63: 0.50 combined); Dec 20, 2026: hard cap 0.85. */
+    const val RAPID_CHANCE = 0.85
     const val BOUNCE_CHANCE = 0.5
     const val TRUE_DAMAGE = 1.0
     const val REND_PER_HIT = 0.2
