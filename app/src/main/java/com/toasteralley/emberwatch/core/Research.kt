@@ -73,9 +73,9 @@ enum class ResearchProject(
         "Shortens the continuous wave timer. Waves advance every 10.00 s at level 0 with no wait between waves, down to 4.00 s at level 150 at 1x speed.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
     // Workshop Research Bay lines (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Strike Research",
-        "Raises the Strike workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+        "Adds +0.01% Strike damage per level (+1.00% at level 100).", 100, 0),
     ATTACK_SPEED_EXT("Strike Rate Research",
-        "Raises the Strike Rate workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+        "Adds +0.01% Strike Rate per level (+1.00% at level 100).", 100, 0),
     CRIT_CHANCE_EXT("Crit Chance Research",
         "Raises the Crit Chance workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     CRIT_FACTOR_EXT("Crit Factor Research",
@@ -85,7 +85,7 @@ enum class ResearchProject(
     MULTISHOT_EXT("Legacy Extra Targets Research",
         "Retired workshop research line.", 10, 8),
     RAPID_FIRE_EXT("Firestorm Chance Research",
-        "Adds +0.1% Firestorm trigger chance per level: +20% at level 200, added on top of the Workshop Firestorm Chance, with the total trigger chance capped at 85%.", 200, 10),
+        "Adds +0.1% Firestorm trigger chance per level (+20% at level 200) toward the 85% trigger cap; overflow past 85% adds directly to Firestorm burst fire-rate multiplier.", 200, 10),
     BOUNCE_SHOT_EXT("Legacy Jump Shot Research",
         "Retired workshop research line.", 10, 12),
     SUPER_CRIT_EXT("Super Crit Research",
@@ -117,13 +117,13 @@ enum class ResearchProject(
     BARRIER_EXT("Barrier Research",
         "Raises the Barrier workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     PLATING_EXT("Emberplate Research",
-        "Emberplate has no level cap, so this line no longer changes it; kept so saved research levels stay valid.", 10, 3),
+        "Adds +0.01% Emberplate per level (+1.00% at level 100).", 100, 3),
     COUNTERFIRE_EXT("Counterfire Research",
         "Raises the Counterfire workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 6),
     DRAIN_EXT("Drain Research",
-        "Raises the Drain workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
+        "Adds +0.5% Drain per level (+5.0% at level 10), stacked on top of the 5.0% Workshop cap (10.0% total). Does not raise the Workshop level cap.", 10, 10),
     REPULSE_EXT("Repulse Research",
-        "Raises the Repulse workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 4),
+        "Adds +1% Repulse chance per level (+10% at level 10), stacked on top of the 50% Workshop cap (60% total). Does not raise the Workshop level cap.", 10, 4),
     SATELLITES_EXT("Satellites Research",
         "Raises the Satellites workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     PULSE_EXT("Pulse Research",
@@ -155,11 +155,11 @@ enum class ResearchProject(
     INTEREST_EXT("Interest Per Wave Research",
         "Raises the Interest Per Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     FREE_ASSAULT_EXT("Free Assault Research",
-        "Raises the Free Assault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+        "Adds up to +32% Free Assault chance across 30 levels. Below 85% it raises the trigger chance; overflow past 85% pays bonus wave-end cash each wave. Does not raise the Workshop level cap.", 30, 8),
     FREE_SHIELD_EXT("Free Shield Research",
-        "Raises the Free Shield workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+        "Adds up to +32% Free Shield chance across 30 levels. Below 85% it raises the trigger chance; overflow past 85% pays bonus wave-end cash each wave. Does not raise the Workshop level cap.", 30, 8),
     FREE_LEDGER_EXT("Free Vault Research",
-        "Raises the Free Vault workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
+        "Adds up to +32% Free Vault chance across 30 levels. Below 85% it raises the trigger chance; overflow past 85% pays bonus wave-end cash each wave. Does not raise the Workshop level cap.", 30, 8),
     D_WAVE_EXT("D-Wave Research",
         "Raises the D-Wave workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
     RECOVERY_AMOUNT_EXT("Rekindle Research",
@@ -238,10 +238,15 @@ enum class ResearchProject(
         ?: EmberforgeLabs.upgradeOf(this)?.let { EmberforgeLabs.lineLevels(it) }
         ?: baseMaxLevel
 
-    val description: String get() = if (this == RAPID_FIRE_EXT) baseDescription else WorkshopLabs.upgradeOf(this)?.let { u ->
-        "Deep research: each of ${WorkshopLabs.lineLevels(u)} levels adds +${WorkshopLabs.extrasPerLevel(u)} " +
-            "${u.label} Workshop levels past the base cap of ${u.maxLevel}."
-    } ?: baseDescription
+    val description: String get() = when (this) {
+        RAPID_FIRE_EXT, REPULSE_EXT, DRAIN_EXT,
+        FREE_ASSAULT_EXT, FREE_SHIELD_EXT, FREE_LEDGER_EXT,
+        DAMAGE_EXT, ATTACK_SPEED_EXT, PLATING_EXT -> baseDescription
+        else -> WorkshopLabs.upgradeOf(this)?.let { u ->
+            "Deep research: each of ${WorkshopLabs.lineLevels(u)} levels adds +${WorkshopLabs.extrasPerLevel(u)} " +
+                "${u.label} Workshop levels past the base cap of ${u.maxLevel}."
+        } ?: baseDescription
+    }
 
     /**
      * Research Bay group this line is listed under. Workshop Research Bay lines follow
@@ -420,10 +425,15 @@ enum class ResearchProject(
             BOUNTY_BONUS, CORE_YIELD ->
                 "x${"%.2f".format(e)} Ember" + if (enh != 1.0) " · Emberforge ×${"%.2f".format(enh)} also applies to all Ember income" else ""
             EMBERFORGE_EXT -> "x${"%.2f".format(e)} Emberforge multiplier"
+            REPULSE_EXT -> "+${"%.0f".format(WorkshopLabs.repulseResearchBonus(level) * 100)}% Repulse chance (up to +10% on top of the 50% Workshop cap)"
+            DRAIN_EXT -> "+${"%.1f".format(WorkshopLabs.drainResearchBonus(level) * 100)}% Drain (up to +5.0% on top of the 5.0% Workshop cap)"
+            DAMAGE_EXT -> "×${"%.4f".format(WorkshopLabs.uncappedResearchMultiplier(Upgrade.DAMAGE, level))} Strike damage"
+            ATTACK_SPEED_EXT -> "×${"%.4f".format(WorkshopLabs.uncappedResearchMultiplier(Upgrade.ATTACK_SPEED, level))} Strike Rate"
+            PLATING_EXT -> "×${"%.4f".format(WorkshopLabs.uncappedResearchMultiplier(Upgrade.PLATING, level))} Emberplate"
             FREE_ASSAULT_EXT, FREE_SHIELD_EXT, FREE_LEDGER_EXT -> {
                 val u = WorkshopLabs.upgradeOf(this)!!
                 val bonus = WorkshopLabs.freeChanceResearchBonus(u, level)
-                "+${"%.1f".format(bonus * 100)}% free-upgrade chance (up to +32%; helps below the 85% cap; Workshop L85 alone gives 85%)"
+                "+${"%.1f".format(bonus * 100)}% free-upgrade chance (overflow past 85% pays bonus wave-end cash)"
             }
             else -> ""
         }

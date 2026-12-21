@@ -34,7 +34,7 @@ data class UwStat(
     fun format(level: Int): String {
         val v = value(level)
         return when (unit) {
-            "x" -> "x" + NumberFormat.compact(v)
+            "x" -> if (v < 100.0) "x%.2f".format(v).replace(Regex("\\.?0+$"), "") else "x" + NumberFormat.compact(v)
             "s" -> "%.1fs".format(v)
             "%" -> "%.0f%%".format(v * 100)
             "deg" -> "%.0f°".format(v)

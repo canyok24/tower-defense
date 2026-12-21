@@ -50,17 +50,21 @@ class WorkshopResearchDurationCurveTest {
 
     @Test fun everyLevelUpToMaxIsStrictlyIncreasingAndEndsAtSevenDays() {
         for (p in tabLines()) {
-            assertTrue("${p.name} depth", p.maxLevel > 10)
+            assertTrue("${p.name} depth", p.maxLevel >= 10)
             for (l in 1 until p.maxLevel) {
                 assertTrue(
                     "${p.name} L${l + 1} (${p.durationMs(l)}) > L$l (${p.durationMs(l - 1)})",
                     p.durationMs(l) > p.durationMs(l - 1),
                 )
             }
-            assertEquals("${p.name} last level is 7 days", WEEK.toDouble(), p.durationMs(p.maxLevel - 1).toDouble(), 1_000.0)
-            for (l in 9 until p.maxLevel) assertTrue(p.durationMs(l) in 10 * HOUR..WEEK)
-            // L11 continues the geometric climb from 10 h without jumping straight to 7 days.
-            assertTrue("${p.name} L11 smooth", p.durationMs(10) < 2 * 10 * HOUR)
+            if (p.maxLevel > 10) {
+                assertEquals("${p.name} last level is 7 days", WEEK.toDouble(), p.durationMs(p.maxLevel - 1).toDouble(), 1_000.0)
+                for (l in 9 until p.maxLevel) assertTrue(p.durationMs(l) in 10 * HOUR..WEEK)
+                // L11 continues the geometric climb from 10 h without jumping straight to 7 days.
+                assertTrue("${p.name} L11 smooth", p.durationMs(10) < 2 * 10 * HOUR)
+            } else {
+                assertEquals("${p.name} L10 is 10 h", 10 * HOUR, p.durationMs(9))
+            }
             // Geometric: equal ratio between consecutive steps after L10 (within rounding).
             if (p.maxLevel - 1 > 12) {
                 val r1 = p.durationMs(11).toDouble() / p.durationMs(10)

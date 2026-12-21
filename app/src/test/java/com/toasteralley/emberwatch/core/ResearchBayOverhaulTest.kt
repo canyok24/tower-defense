@@ -20,10 +20,12 @@ class ResearchBayOverhaulTest {
             assertTrue(p.isWorkshopLine)
             assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
             if (u == Upgrade.RAPID_FIRE) assertEquals("Firestorm Chance Research depth", 200, p.maxLevel)
+            else if (u == Upgrade.REPULSE || u == Upgrade.DRAIN) assertEquals("${u.name} direct-bonus depth", 10, p.maxLevel)
             else assertTrue("${u.name} depth", p.maxLevel in 25..100)
             // Total extra workshop levels are the same as the old 10-level Research Bay lines.
-            // 1.3.59: Firestorm Chance Research adds chance (+0.1%/level), not Workshop levels.
-            if (u != Upgrade.RAPID_FIRE) assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
+            // Firestorm Chance, Repulse, and Drain Research add direct % bonuses, not Workshop levels.
+            if (u != Upgrade.RAPID_FIRE && u != Upgrade.REPULSE && u != Upgrade.DRAIN)
+                assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
             var prev = 0.0
             for (l in 0 until p.maxLevel) {
                 val c = p.emberCost(l)
@@ -33,8 +35,8 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200 - 100 + 44 + 25, total)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired Workshop Research Bay lines (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
-        assertEquals(2_310 - 30 + 200, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // Firestorm Chance Research 200
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200 - 100 + 44 + 25 - 40, total)   // -40: Repulse/Drain Research are 10-level direct % bonuses (was 30 each)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired Workshop Research Bay lines (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
+        assertEquals(2_310 - 30 + 200 - 40, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // Firestorm Chance 200; Repulse/Drain 10 each
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
         assertFalse(ResearchProject.BOUNTY_GAIN_EXT in listed)
@@ -215,6 +217,10 @@ class ResearchBayOverhaulTest {
                     assertEquals("True Damage stays hard-capped at 50", 50, WorkshopLabs.effectiveMax(u, s))
                 } else if (u == Upgrade.RAPID_FIRE) {
                     assertEquals("Firestorm Chance cap stays 85; its research adds chance", 85, WorkshopLabs.effectiveMax(u, s))
+                } else if (u == Upgrade.REPULSE || u == Upgrade.DRAIN) {
+                    assertEquals("${u.label} cap stays 50; its research adds direct %", 50, WorkshopLabs.effectiveMax(u, s))
+                } else if (WorkshopLabs.isFreeChance(u)) {
+                    assertEquals("${u.label} cap stays 85; its research adds direct %", 85, WorkshopLabs.effectiveMax(u, s))
                 } else {
                     assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
                 }

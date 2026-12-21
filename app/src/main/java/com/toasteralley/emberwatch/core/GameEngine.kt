@@ -613,6 +613,8 @@ class GameEngine(
             earnEmber(if (enh > 0.0) stats.waveEmber / enh else stats.waveEmber, EmberSource.WAVES)
         }
         if (stats.waveStipend > 0) earnCash(stats.waveStipend)
+        val freeOverflow = stats.freeOverflowCashBonus.values.sum()
+        if (freeOverflow > 0.0) earnCash(WaveRules.cashScale(w) * freeOverflow)
         // Interest Per Wave: on held cash, capped at a multiple of the wave's base cash.
         if (stats.interest > 0) {
             val cap = WaveRules.cashScale(w) * stats.interestCapWaveCash

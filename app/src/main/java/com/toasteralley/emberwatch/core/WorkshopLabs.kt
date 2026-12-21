@@ -34,6 +34,36 @@ object WorkshopLabs {
 
     fun freeChanceResearchBonus(u: Upgrade, save: SaveData): Double = freeChanceResearchBonus(u, save.level(project(u)))
 
+    /** Repulse Research: 10 levels, +1% Repulse chance per level (+10% at L10), stacked on top of the 50/50 Workshop cap. */
+    const val REPULSE_RESEARCH_LEVELS = 10
+    const val REPULSE_RESEARCH_PER_LEVEL = 0.01
+    fun repulseResearchBonus(researchLevel: Int): Double =
+        REPULSE_RESEARCH_PER_LEVEL * researchLevel.coerceIn(0, REPULSE_RESEARCH_LEVELS)
+    fun repulseResearchBonus(save: SaveData): Double = repulseResearchBonus(save.level(ResearchProject.REPULSE_EXT))
+
+    /** Drain Research: 10 levels, +0.5% Drain per level (+5.0% at L10), stacked on top of the 50/50 Workshop cap. */
+    const val DRAIN_RESEARCH_LEVELS = 10
+    const val DRAIN_RESEARCH_PER_LEVEL = 0.005
+    fun drainResearchBonus(researchLevel: Int): Double =
+        DRAIN_RESEARCH_PER_LEVEL * researchLevel.coerceIn(0, DRAIN_RESEARCH_LEVELS)
+    fun drainResearchBonus(save: SaveData): Double = drainResearchBonus(save.level(ResearchProject.DRAIN_EXT))
+
+    /** Direct multipliers for uncapped Workshop Research Bay lines (Strike, Strike Rate, Emberplate). */
+    const val DAMAGE_RESEARCH_PER_LEVEL = 0.0001
+    const val ATTACK_SPEED_RESEARCH_PER_LEVEL = 0.0001
+    const val PLATING_RESEARCH_PER_LEVEL = 0.0001
+    fun uncappedResearchMultiplier(u: Upgrade, researchLevel: Int): Double {
+        val l = researchLevel.coerceIn(0, lineLevels(u))
+        return when (u) {
+            Upgrade.DAMAGE -> 1.0 + DAMAGE_RESEARCH_PER_LEVEL * l
+            Upgrade.ATTACK_SPEED -> 1.0 + ATTACK_SPEED_RESEARCH_PER_LEVEL * l
+            Upgrade.PLATING -> 1.0 + PLATING_RESEARCH_PER_LEVEL * l
+            else -> 1.0
+        }
+    }
+    fun uncappedResearchMultiplier(u: Upgrade, save: SaveData): Double =
+        if (u in PROJECTS) uncappedResearchMultiplier(u, save.level(project(u))) else 1.0
+
     fun lineLevels(u: Upgrade): Int = when {
         // Dec 18, 2026: Distance Workshop cap is L200; its Research Bay line keeps the 40 levels it had at cap L90.
         u == Upgrade.RANGE -> 40
@@ -41,6 +71,9 @@ object WorkshopLabs {
         u == Upgrade.RAPID_FIRE -> Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS
         // Dec 19, 2026: Tribute Workshop cap is L1000; Tribute Research keeps the 50 levels (+2 each) it had at cap L100.
         u == Upgrade.TRIBUTE -> 50
+        // Dec 21, 2026: Repulse Research and Drain Research are 10-level direct % bonuses (Workshop cap stays 50/50).
+        u == Upgrade.REPULSE -> REPULSE_RESEARCH_LEVELS
+        u == Upgrade.DRAIN -> DRAIN_RESEARCH_LEVELS
         // Dec 20, 2026: Free Assault / Shield / Vault base max is L85; their Research Bay lines keep the 30 levels they had at cap L50.
         u == Upgrade.FREE_ASSAULT || u == Upgrade.FREE_SHIELD || u == Upgrade.FREE_LEDGER -> 30
         u.maxLevel >= 10_000 -> 100
@@ -83,7 +116,8 @@ object WorkshopLabs {
     }
 
     fun extraLevels(u: Upgrade, researchLevel: Int): Int =
-        if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE) 0
+        if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE ||
+            u == Upgrade.REPULSE || u == Upgrade.DRAIN || isFreeChance(u)) 0
         else researchLevel.coerceIn(0, lineLevels(u)) * extrasPerLevel(u)
 
     fun extraLevels(u: Upgrade, save: SaveData): Int = if (u in PROJECTS) extraLevels(u, save.level(project(u))) else 0
@@ -143,15 +177,11 @@ object WorkshopLabs {
                 else BARRIER_RESEARCH_CAP + 0.0005 * (l - BARRIER_RESEARCH_CAP_LEVEL)
             // Dec 18 spec: Counterfire keeps gaining +1.98% per Research Bay level past 99% (L50) up to its research max.
             Upgrade.COUNTERFIRE -> Counterfire.curve(l, u.maxLevel)
-            Upgrade.DRAIN -> 0.001 * l
-            // 1.3.63: no 80% ceiling here; TowerStats caps the chance at 100% and the push keeps growing.
-            Upgrade.REPULSE -> 0.01 * l
+            Upgrade.DRAIN -> u.value(l)
+            Upgrade.REPULSE -> u.value(l)
             Upgrade.LAST_STAND -> 0.005 * l
             Upgrade.FORTIFICATION -> 0.05 * l
-            // Research Bay levels past the base max add +0.05% each; TowerStats caps the total at 85%.
-            Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER ->
-                if (l <= u.maxLevel) (0.01 * l).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
-                else FREE_CHANCE_WORKSHOP_CAP + FREE_CHANCE_RESEARCH_PER_LEVEL * (l - u.maxLevel)
+            Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> u.value(l)
             Upgrade.D_WAVE -> 0.01 * l
             Upgrade.RECOVERY_AMOUNT -> 0.01 * l
             Upgrade.MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(3.0)
@@ -171,8 +201,7 @@ object WorkshopLabs {
             Upgrade.REND_ARMOR -> 2.0 * l / 60.0
             // 1.3.63: Phoenixwall regen keeps gaining +0.05%/s per level past the 5%/s cap.
             Upgrade.RECONSTRUCTION -> 0.05 + 0.0005 * (l - u.maxLevel)
-            // 1.3.63: Repulse push keeps growing +0.0012 per level past its 0.08 cap, so levels past 100% chance still help.
-            Upgrade.REPULSE -> 0.02 + 0.0012 * l
+            Upgrade.REPULSE -> u.secondary(l)
             // 1.3.63: D-Wave Research Bay levels reach one more wave back per level past the base max.
             Upgrade.D_WAVE -> (1 + u.maxLevel / 10 + (l - u.maxLevel)).toDouble()
             else -> u.secondary(l)

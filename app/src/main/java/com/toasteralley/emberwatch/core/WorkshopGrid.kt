@@ -42,7 +42,7 @@ object WorkshopGrid {
     }
 
     fun tile(u: Upgrade, save: SaveData, tier: BulkTier): Tile {
-        val lvl = save.level(u)
+        val lvl = if (WorkshopLabs.isUncapped(u)) save.level(u) else save.level(u).coerceAtMost(WorkshopLabs.effectiveMax(u, save))
         val enh = Enhancement.multiplier(save)
         val maxed = isMaxed(u, save)
         val q = if (maxed) BulkBuy.Quote.NONE else BulkBuy.workshopGridQuote(u, save, tier)

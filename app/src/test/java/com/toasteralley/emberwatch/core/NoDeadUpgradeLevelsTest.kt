@@ -37,7 +37,7 @@ class NoDeadUpgradeLevelsTest {
         Upgrade.DAMAGE -> listOf(t.damage)
         Upgrade.ATTACK_SPEED -> listOf(t.fireRate)
         Upgrade.RANGE -> listOf(t.range, t.damage)            // past the L200 Workshop cap the radius keeps growing, and damage does too
-        Upgrade.RAPID_FIRE -> listOf(t.rapidChance)
+        Upgrade.RAPID_FIRE -> listOf(t.rapidChance, t.rapidMult)
         Upgrade.FIRESTRIKE -> listOf(t.damagePerMeter)
         Upgrade.CHAIN_BARRAGE -> listOf(t.multishotChance, t.multishotTargets.toDouble())
         Upgrade.FIRESTORM -> listOf(t.rapidDuration.toDouble(), t.rapidMult)
@@ -71,9 +71,12 @@ class NoDeadUpgradeLevelsTest {
         Upgrade.TRIBUTE -> listOf(t.tribute)
         Upgrade.INTEREST -> listOf(t.interest)
         Upgrade.INTEREST_CAP -> listOf(t.interest, t.interestCapWaveCash)
-        Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> listOf(t.freeChance.getValue(when (u) {
-            Upgrade.FREE_ASSAULT -> WorkshopTab.ASSAULT; Upgrade.FREE_SHIELD -> WorkshopTab.SHIELD; else -> WorkshopTab.LEDGER
-        }))
+        Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER -> {
+            val tab = when (u) {
+                Upgrade.FREE_ASSAULT -> WorkshopTab.ASSAULT; Upgrade.FREE_SHIELD -> WorkshopTab.SHIELD; else -> WorkshopTab.LEDGER
+            }
+            listOf(t.freeChance.getValue(tab), t.freeOverflowCashBonus.getValue(tab))
+        }
         Upgrade.D_WAVE -> listOf(t.degradeChance, t.degradeMaxWaves.toDouble())
         Upgrade.RECOVERY_AMOUNT -> listOf(minOf(t.recoveryAmount, t.maxRecovery), (t.recoveryAmount - t.maxRecovery).coerceAtLeast(0.0))
         Upgrade.MAX_RECOVERY -> listOf(minOf(t.recoveryAmount, t.maxRecovery), t.rekindleCapOverflow)

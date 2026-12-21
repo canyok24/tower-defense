@@ -78,8 +78,8 @@ enum class Upgrade(
     PLATING(WorkshopTab.SHIELD, "Emberplate", "Blocks up to this much total incoming damage per second across all enemies (after Barrier). No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03, uncapped = true),
     COUNTERFIRE(WorkshopTab.SHIELD, "Counterfire", "Enemies that hit the tower lose % of their max health (99% at max level, so regular enemies fall in two hits). Bosses lose up to 30% of max health every 2 s (31% at 100%, capped at 40% from 200%)", 50, 80.0, 1.18, 40.0, 1.20, gateWave = 6),
-    DRAIN(WorkshopTab.SHIELD, "Drain", "% of damage dealt heals the tower (cap 5%)", 50, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
-    REPULSE(WorkshopTab.SHIELD, "Repulse", "Chance a hit pushes the enemy back up (cap 50%; bosses resist 80%)", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
+    DRAIN(WorkshopTab.SHIELD, "Drain", "% of damage dealt heals the tower (Workshop cap 5% at L50; Drain Research adds +0.5% per level up to +5%)", 50, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    REPULSE(WorkshopTab.SHIELD, "Repulse", "Chance a hit pushes the enemy back up (Workshop cap 50% at L50; Repulse Research adds +1% per level up to +10%; bosses resist 80%)", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
     SATELLITES(WorkshopTab.SHIELD, "Satellites", "Orbiting projectiles that damage enemies they touch (up to 4)", 60, 300.0, 1.22, 120.0, 1.24, gateWave = 15),
     PULSE(WorkshopTab.SHIELD, "Pulse", "Periodic pulse that damages and pushes back nearby enemies", 80, 300.0, 1.21, 120.0, 1.23, gateWave = 18),
     LAST_STAND(WorkshopTab.SHIELD, "Last Stand", "Chance to survive a lethal hit at 1% health (cap 30%)", 60, 500.0, 1.24, 200.0, 1.26, gateWave = 25),
@@ -305,7 +305,7 @@ enum class Upgrade(
     /** Description shown in the tile pop-up: Fire Rate describes the selected curve (without naming it). */
     val displayDescription: String get() = if (this == ATTACK_SPEED) FireRateCurves.selected.upgradeDescription else description
 
-    fun format(l: Int): String = format(l, value(l), secondary(l))
+    fun format(l: Int): String = format(l, WorkshopLabs.researchValue(this, l), WorkshopLabs.researchSecondary(this, l))
 
     /**
      * Workshop / LEDGER row text after Enhancement (Emberforge). Unscaled lines
@@ -333,7 +333,7 @@ enum class Upgrade(
     }
 
     private fun enhancedPrimary(l: Int, enh: Double): Double {
-        val v = value(l)
+        val v = WorkshopLabs.researchValue(this, l)
         return when (this) {
             DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
             WAVE_STIPEND, WAVE_BOUNTY, INTEREST_CAP -> v * enh
@@ -343,7 +343,7 @@ enum class Upgrade(
         }
     }
 
-    private fun enhancedSecondary(l: Int, enh: Double): Double = secondary(l)   // secondary numbers are percentages, counts or timers: never Emberforge-scaled
+    private fun enhancedSecondary(l: Int, enh: Double): Double = WorkshopLabs.researchSecondary(this, l)   // secondary numbers are percentages, counts or timers: never Emberforge-scaled
 
     private fun format(l: Int, primary: Double, secondary: Double): String {
         fun pct(v: Double) = "%.1f%%".format(v * 100)
@@ -363,7 +363,9 @@ enum class Upgrade(
             RICOCHET -> "${pct(secondary)} +${primary.toInt()} jumps"
             FIRESTORM -> "%.2fs x%.2f".format(primary, firestormSpeed(l))
             ECHO_REACH -> pct(secondary) + " " + "%.2f".format(primary)
-            PULSE_REACH, CHARGE_BLAST -> "%.2f".format(primary)
+            PULSE_REACH -> "%.2f".format(primary)
+            CHARGE_BLAST -> "%.3f".format(primary)
+            BARRIER -> "%.2f%%".format(primary * 100)
             CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(primary)
             SHRED_ARMOR -> "${pct(secondary)}/hit, max ${pct(primary)}"
             SPLASH -> "${pct(primary)} for ${pct(secondary)}"
@@ -376,7 +378,7 @@ enum class Upgrade(
             SATELLITES -> "${primary.toInt()} satellites x%.2f".format(secondary)
             PULSE -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)
             FORTIFICATION -> if (l == 0) "none" else "${pct(primary)} HP"
-            RECONSTRUCTION -> "%.0fs".format(primary) + ", +" + pct(secondary) + "/s"
+            RECONSTRUCTION -> "%.2fs".format(primary) + ", +" + "%.2f%%".format(secondary * 100) + "/s"
             CHARGES -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)
             D_WAVE -> "${pct(primary)} (1-${secondary.toInt()} waves)"
             else -> pct(primary)

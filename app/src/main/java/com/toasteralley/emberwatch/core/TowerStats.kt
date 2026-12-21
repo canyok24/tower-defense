@@ -41,6 +41,8 @@ data class TowerStats(
     val emberGain: Double, val tribute: Double, val interest: Double,
     val waveStipend: Double, val waveEmber: Double,
     val freeChance: Map<WorkshopTab, Double>,
+    /** Overflow past the 85% Free Assault/Shield/Vault cap pays bonus wave-end cash (share of wave cash). */
+    val freeOverflowCashBonus: Map<WorkshopTab, Double> = emptyMap(),
     val degradeChance: Double, val degradeMaxWaves: Int,
     val forceSkip: Double, val bulkSkip: Double,
     val recoveryAmount: Double, val maxRecovery: Double,
@@ -140,13 +142,21 @@ data class TowerStats(
             // 1.3.63: Distance past its Workshop cap (L200 since Dec 18, 2026; was L90), where the whole field is already
             // covered, adds +0.25% tower damage per level.
             val rangePastCover = (lv(Upgrade.RANGE) - Upgrade.RANGE.maxLevel).coerceAtLeast(0)
+            val odRange = od(ResearchProject.OD_RANGE)
+            val baseRange = GameEngine.rangeRadius(lv(Upgrade.RANGE), worldH)
+            val rangeCap = GameEngine.strikeDistanceCap(worldH)
+            val range = (baseRange * odRange).coerceAtMost(rangeCap)
+            val odRangeOverflow = ((baseRange * odRange) / rangeCap - 1.0).coerceAtLeast(0.0)
             val dmg = mastered(Upgrade.DAMAGE, lv(Upgrade.DAMAGE), Mastery.DAMAGE_MASTERY) *
                 (1.0 + RANGE_PAST_COVER_DAMAGE_PER_LEVEL * rangePastCover) *
+                WorkshopLabs.uncappedResearchMultiplier(Upgrade.DAMAGE, save) *
                 1.08.pow(p(DiamondPerk.MULT_DAMAGE)) *
                 ResearchProject.LAB_DAMAGE.effect(r(ResearchProject.LAB_DAMAGE)) * enh * od(ResearchProject.OD_DAMAGE)
-            val rawCritChance = Upgrade.CRIT_CHANCE.value(lv(Upgrade.CRIT_CHANCE)) *
-                (1 + 0.04 * p(DiamondPerk.MULT_CRIT_RATE)) + 0.005 * p(DiamondPerk.ADV_CRIT_RATE) +
-                m(Mastery.CRIT_CHANCE_MASTERY)
+            val baseCritChance = Upgrade.CRIT_CHANCE.value(lv(Upgrade.CRIT_CHANCE))
+            val multCritPerk = p(DiamondPerk.MULT_CRIT_RATE)
+            val rawCritChance = baseCritChance +
+                (if (multCritPerk == 0) 0.0 else maxOf(baseCritChance, 0.001) * 0.04 * multCritPerk) +
+                0.005 * p(DiamondPerk.ADV_CRIT_RATE) + m(Mastery.CRIT_CHANCE_MASTERY)
             val rawCritFactor = (Upgrade.CRIT_FACTOR.value(lv(Upgrade.CRIT_FACTOR)) +
                 0.15 * p(DiamondPerk.CRIT_FACTOR)) * ADV_CRIT_FACTOR_STEP.pow(p(DiamondPerk.ADV_CRIT_FACTOR)) *
                 (1 + m(Mastery.CRIT_FACTOR_MASTERY))
@@ -169,30 +179,42 @@ data class TowerStats(
             val velocityLvl = r(ResearchProject.PROJECTILE_VELOCITY)
             val velocityToRate = if (lightSpeed) 1 + 0.03 * velocityLvl else 1.0
             val fireRate = WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, lv(Upgrade.ATTACK_SPEED)) *
+                WorkshopLabs.uncappedResearchMultiplier(Upgrade.ATTACK_SPEED, save) *
                 ResearchProject.LAB_ATTACK_SPEED.effect(r(ResearchProject.LAB_ATTACK_SPEED)) * velocityToRate *
                 (1 + m(Mastery.ATTACK_SPEED_MASTERY)) * od(ResearchProject.OD_FIRE_RATE)
-            val odRange = od(ResearchProject.OD_RANGE)
-            val baseRange = GameEngine.rangeRadius(lv(Upgrade.RANGE), worldH)
-            // Total effective Strike Distance hard-caps at 95% of towerY (Strike Distance Overdrive included).
-            val range = (baseRange * odRange).coerceAtMost(GameEngine.strikeDistanceCap(worldH))
+            val barrierWithOd = v(Upgrade.BARRIER) * od(ResearchProject.OD_BARRIER) + m(Mastery.BARRIER_MASTERY)
+            val barrierOdOverflow = (barrierWithOd - EnhancementCaps.BARRIER).coerceAtLeast(0.0)
+            val interestWithOd = v(Upgrade.INTEREST) * od(ResearchProject.OD_INTEREST)
+            val interestOdOverflow = (interestWithOd - EnhancementCaps.INTEREST).coerceAtLeast(0.0)
+            val rapidCap = minOf(Upgrade.FIRESTORM_CHANCE_COMBINED_MAX, EnhancementCaps.RAPID_CHANCE)
+            val rawRapidChance = v(Upgrade.RAPID_FIRE) +
+                Upgrade.FIRESTORM_CHANCE_RESEARCH_PER_LEVEL *
+                r(ResearchProject.RAPID_FIRE_EXT).coerceIn(0, Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS)
+            val rapidOverflow = (rawRapidChance - rapidCap).coerceAtLeast(0.0)
+            val rawSuperCritFactor = 1 + (perkSuperFactor * wsSuperFactor - 1) * (1 + m(Mastery.SUPER_CRIT_MASTERY))
+            val softCritFactor = if (rawCritFactor <= MAX_CRIT_FACTOR) rawCritFactor.coerceAtLeast(1.0)
+                else MAX_CRIT_FACTOR + 0.01 * (rawCritFactor - MAX_CRIT_FACTOR)
+            val softSuperCritFactor = if (rawSuperCritFactor <= MAX_SUPER_CRIT_FACTOR) rawSuperCritFactor.coerceAtLeast(1.0)
+                else MAX_SUPER_CRIT_FACTOR + 0.01 * (rawSuperCritFactor - MAX_SUPER_CRIT_FACTOR)
             return TowerStats(
                 maxHealth = health,
                 damage = dmg,
-                defense = pastCap(Upgrade.BARRIER, chance(v(Upgrade.BARRIER) * od(ResearchProject.OD_BARRIER) + m(Mastery.BARRIER_MASTERY), EnhancementCaps.BARRIER),
+                defense = pastCap(Upgrade.BARRIER, chance(barrierWithOd, EnhancementCaps.BARRIER),
                     v(Upgrade.BARRIER)),
-                defenseAbs = mag(v(Upgrade.PLATING) * (1 + m(Mastery.PLATING_MASTERY))),
+                defenseAbs = mag(v(Upgrade.PLATING) * WorkshopLabs.uncappedResearchMultiplier(Upgrade.PLATING, save) *
+                    (1 + m(Mastery.PLATING_MASTERY)) * (1.0 + 0.0001 * barrierOdOverflow) + barrierOdOverflow * 0.01),
                 fireRate = fireRate,   // no tower fire-rate ceiling: Fire Rate upgrades forever
                 critChance = rawCritChance,   // Dec 20, 2026: chance, not Emberforge-scaled
-                critFactor = rawCritFactor.coerceIn(1.0, MAX_CRIT_FACTOR),
+                critFactor = softCritFactor,
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance) * (1 - flashChance),
-                superCritFactor = (1 + (perkSuperFactor * wsSuperFactor - 1) * (1 + m(Mastery.SUPER_CRIT_MASTERY))).coerceIn(1.0, MAX_SUPER_CRIT_FACTOR),
+                superCritFactor = softSuperCritFactor,
                 projectileSpeed = if (lightSpeed) Double.POSITIVE_INFINITY
                     else BASE_PROJECTILE_SPEED * ResearchProject.PROJECTILE_VELOCITY.effect(velocityLvl),
                 lightSpeed = lightSpeed,
                 startingCash = mag(ResearchProject.STARTING_CASH.effect(r(ResearchProject.STARTING_CASH))),
                 enhancement = enh,
                 range = range,
-                damagePerMeter = mag(v(Upgrade.FIRESTRIKE)),
+                damagePerMeter = mag(v(Upgrade.FIRESTRIKE) + odRangeOverflow * 0.01),
                 // 1.3.58: Chain Barrage / Firestorm / Ricochet / Echo Reach / Slagmelt carry their own trigger
                 // (chance or per-hit) so they work on a fresh save. Retired legacy lines stay compatible and are
                 // combined so that every new level still adds: chances combine independently, amounts add.
@@ -203,11 +225,8 @@ data class TowerStats(
                 // 1.3.59: Firestorm Chance (the former retired burst-chance line) alone sets the trigger chance:
                 // 0% at L0, 5% at L1 up to 50% at L85 (1.3.63), plus +0.1% per Firestorm Chance Research level (up to +20%), capped at 50%.
                 // Dec 20, 2026: +1% per level (1% at L1, 85% at L85), not scaled by Emberforge; research adds on top, total hard-capped at 85%.
-                rapidChance = (v(Upgrade.RAPID_FIRE) +
-                    Upgrade.FIRESTORM_CHANCE_RESEARCH_PER_LEVEL *
-                    r(ResearchProject.RAPID_FIRE_EXT).coerceIn(0, Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS))
-                    .coerceIn(0.0, minOf(Upgrade.FIRESTORM_CHANCE_COMBINED_MAX, EnhancementCaps.RAPID_CHANCE)),
-                rapidMult = Upgrade.firestormSpeed(lv(Upgrade.FIRESTORM)),
+                rapidChance = rawRapidChance.coerceIn(0.0, rapidCap),
+                rapidMult = Upgrade.firestormSpeed(lv(Upgrade.FIRESTORM)) + rapidOverflow,
                 rapidDuration = v(Upgrade.FIRESTORM).toFloat(),
                 bounceChance = Upgrade.combineChances(
                     Upgrade.combineChances(chance(v(Upgrade.BOUNCE_SHOT), EnhancementCaps.BOUNCE_CHANCE), chance(s2(Upgrade.RICOCHET), 1.0)),
@@ -224,11 +243,11 @@ data class TowerStats(
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
                 regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)) * od(ResearchProject.OD_REPAIR),
                 thorns = v(Upgrade.COUNTERFIRE),   // Counterfire is a % of enemy max health: not Emberforge-scaled (Dec 20, 2026)
-                lifesteal = pastCap(Upgrade.DRAIN, chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL), v(Upgrade.DRAIN)),
+                lifesteal = (chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL) + WorkshopLabs.drainResearchBonus(save)).coerceAtMost(1.0),
                 // 1.3.63: Impact carries its own small Repulse chance (+0.2%/level) so push distance matters
-                // on a fresh save without Repulse.
+                // on a fresh save without Repulse. Dec 21, 2026: Repulse Research adds +1%/level on top of the 50% Workshop cap.
                 knockbackChance = Upgrade.combineChances(
-                    pastCap(Upgrade.REPULSE, chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE), v(Upgrade.REPULSE)).coerceAtMost(1.0),
+                    (chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE) + WorkshopLabs.repulseResearchBonus(save)).coerceAtMost(1.0),
                     Upgrade.impactOwnChance(lv(Upgrade.IMPACT))),
                 knockbackForce = mx(s2(Upgrade.REPULSE), v(Upgrade.IMPACT)),
                 // 1.3.63: Wisp Whirl brings one satellite of its own, so orbit speed matters without Satellites.
@@ -258,20 +277,26 @@ data class TowerStats(
                 // 1.3.63: Yield Ceiling adds +0.02% interest per level, so it pays even before interest is capped
                 // and without Ember Yield.
                 // Dec 20, 2026: Emberforge no longer scales Interest Per Wave (0.2%/level, 10% at L50).
-                interest = pastCap(Upgrade.INTEREST, (v(Upgrade.INTEREST) * od(ResearchProject.OD_INTEREST)).coerceAtMost(EnhancementCaps.INTEREST), v(Upgrade.INTEREST)) +
+                interest = pastCap(Upgrade.INTEREST, interestWithOd.coerceAtMost(EnhancementCaps.INTEREST), v(Upgrade.INTEREST)) +
                     m(Mastery.INTEREST_MASTERY) + Upgrade.YIELD_CEILING_INTEREST_PER_LEVEL * lv(Upgrade.INTEREST_CAP),
                 waveStipend = mag(v(Upgrade.WAVE_STIPEND)),
                 waveEmber = mag(v(Upgrade.WAVE_BOUNTY)),
-                interestCapWaveCash = mag(v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY))),
-                // Dec 20, 2026: Workshop 1%/level (50% at L50) + Research bonus (up to +32%) + levels past L50 (+0.05% each),
-                // capped at 85%. Emberforge does not scale the free-upgrade chances.
+                interestCapWaveCash = mag(v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY)) * (1.0 + interestOdOverflow * 10.0)),
+                // Dec 21, 2026: Workshop cap stays 85/85 (1%/level, 85% hard cap). Research adds up to +32%;
+                // overflow past 85% pays bonus wave-end cash each wave.
                 freeChance = WorkshopTab.entries.associateWith {
                     val u = Upgrade.freeUpgradeFor(it)
                     val l = lv(u)
                     val raw = WorkshopLabs.researchValue(u, minOf(l, u.maxLevel)).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) +
                         WorkshopLabs.freeChanceResearchBonus(u, save)
-                    val researchBonus = if (l > u.maxLevel) WorkshopLabs.FREE_CHANCE_RESEARCH_PER_LEVEL * (l - u.maxLevel) else 0.0
-                    (raw + researchBonus).coerceIn(0.0, WorkshopLabs.FREE_CHANCE_TOTAL_CAP)
+                    raw.coerceIn(0.0, WorkshopLabs.FREE_CHANCE_TOTAL_CAP)
+                },
+                freeOverflowCashBonus = WorkshopTab.entries.associateWith {
+                    val u = Upgrade.freeUpgradeFor(it)
+                    val l = lv(u)
+                    val raw = WorkshopLabs.researchValue(u, minOf(l, u.maxLevel)).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) +
+                        WorkshopLabs.freeChanceResearchBonus(u, save)
+                    (raw - WorkshopLabs.FREE_CHANCE_TOTAL_CAP).coerceAtLeast(0.0)
                 },
 
                 degradeChance = pastCap(Upgrade.D_WAVE, chance(v(Upgrade.D_WAVE), EnhancementCaps.DEGRADE_CHANCE), v(Upgrade.D_WAVE)).coerceAtMost(1.0),

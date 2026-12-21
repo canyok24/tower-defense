@@ -54,8 +54,9 @@ class WorkshopLabsTest {
             assertEquals(u.maxLevel, WorkshopLabs.effectiveMax(u, s))
             s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
-            if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE) {
-                assertEquals("${u.label} is hard-capped; Research is ignored", u.maxLevel, cap)
+            if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE ||
+                u == Upgrade.REPULSE || u == Upgrade.DRAIN || WorkshopLabs.isFreeChance(u)) {
+                assertEquals("${u.label} keeps its Workshop cap; Research adds a direct bonus", u.maxLevel, cap)
                 s.research.remove(WorkshopLabs.project(u).name)
                 continue
             }
