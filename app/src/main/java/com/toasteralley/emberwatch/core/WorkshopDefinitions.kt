@@ -99,9 +99,9 @@ enum class Upgrade(
         bountySoftFrom = 200, bountySoftGrowth = 1.05, cashSoftFrom = 200, cashSoftGrowth = 1.06),
     TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards (×100 at L1000)", 1000, 60.0, 1.15, 30.0, 1.18),
     INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
-    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance to gain a free in-run ASSAULT upgrade level each time a wave advances, and chance an in-run ASSAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance to gain a free in-run SHIELD upgrade level each time a wave advances, and chance an in-run SHIELD purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_LEDGER(WorkshopTab.LEDGER, "Free Vault", "Chance to gain a free in-run VAULT upgrade level each time a wave advances, and chance an in-run VAULT purchase is free (cap 80%; research can add +15%)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance to gain a free in-run ASSAULT upgrade level each time a wave advances, and chance an in-run ASSAULT purchase is free (Workshop: 1% per level, 50% at L50; Research adds up to +35%; total cap 85%; Emberforge does not scale it)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance to gain a free in-run SHIELD upgrade level each time a wave advances, and chance an in-run SHIELD purchase is free (Workshop: 1% per level, 50% at L50; Research adds up to +35%; total cap 85%; Emberforge does not scale it)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_LEDGER(WorkshopTab.LEDGER, "Free Vault", "Chance to gain a free in-run VAULT upgrade level each time a wave advances, and chance an in-run VAULT purchase is free (Workshop: 1% per level, 50% at L50; Research adds up to +35%; total cap 85%; Emberforge does not scale it)", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     D_WAVE(WorkshopTab.LEDGER, "D-Wave", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Rekindle", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
     MAX_RECOVERY(WorkshopTab.LEDGER, "Rekindle Cap", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
@@ -252,7 +252,7 @@ enum class Upgrade(
         BOUNTY_GAIN -> maxOf(1.0 + 0.03 * l, 100.0.pow(l / 1000.0))
         TRIBUTE -> maxOf(1.0 + 0.03 * l, 100.0.pow(l / 1000.0))   // same curve as Ember Gain
         INTEREST -> (0.002 * l).coerceAtMost(0.10)
-        FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (0.80 * l / maxLevel).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP)
+        FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (0.01 * l).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP)
         D_WAVE -> (0.01 * l).coerceAtMost(0.5)
         RECOVERY_AMOUNT -> (0.01 * l).coerceAtMost(0.5)
         MAX_RECOVERY -> (0.10 + 0.01 * l).coerceAtMost(1.0)
@@ -311,7 +311,9 @@ enum class Upgrade(
         ATTACK_SPEED, RANGE, CHAIN_BARRAGE, FIRESTORM, RICOCHET, ECHO_REACH,
         SATELLITE_SPIN, PULSE_REACH, CHARGE_BLAST, CHARGE_YIELD, IMPACT,
         SATELLITES, PULSE, FORTIFICATION, RECONSTRUCTION, CHARGES, BURN,
-        CRIT_FACTOR, CRIT_SURGE -> false
+        CRIT_FACTOR, CRIT_SURGE,
+        // Dec 20, 2026: Emberforge no longer scales Interest Per Wave or the free-upgrade chances.
+        INTEREST, FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> false
         else -> true
     }
 
@@ -327,8 +329,8 @@ enum class Upgrade(
             DRAIN -> (v * enh).coerceAtMost(EnhancementCaps.LIFESTEAL)
             LAST_STAND -> (v * enh).coerceAtMost(EnhancementCaps.DEATH_DEFY)
             REPULSE -> (v * enh).coerceAtMost(EnhancementCaps.KNOCKBACK_CHANCE)
-            INTEREST -> (v * enh).coerceAtMost(EnhancementCaps.INTEREST)
-            FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> (v * enh).coerceAtMost(EnhancementCaps.FREE_CHANCE)
+            INTEREST -> v   // Dec 20, 2026: Emberforge no longer scales Interest Per Wave
+            FREE_ASSAULT, FREE_SHIELD, FREE_LEDGER -> v   // Dec 20, 2026: Emberforge no longer scales the free-upgrade chances
             D_WAVE -> (v * enh).coerceAtMost(EnhancementCaps.DEGRADE_CHANCE)
             RECOVERY_AMOUNT -> (v * enh).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT)
             MAX_RECOVERY -> (v * enh).coerceAtMost(EnhancementCaps.MAX_RECOVERY)
@@ -446,8 +448,8 @@ enum class Upgrade(
         const val REKINDLE_CAP_HEAL_PER_LEVEL = 0.001
         /** Seconds between self-laid charges when Charge Yield / Charge Blast / Charge Drop act without Charges (slower than Charges L1 = 9.9 s). */
         const val CHARGE_SIDE_INTERVAL = 12.0
-        /** Spark Gift chance ceiling once Research Bay levels are counted. */
-        const val FREE_CHANCE_WITH_RESEARCH_CAP = 0.99
+        /** Free Assault / Shield / Vault chance ceiling once Research Bay levels are counted (Workshop 50% + Research 35%). */
+        const val FREE_CHANCE_WITH_RESEARCH_CAP = 0.85
 
         /** Independent chances combine: 1 - (1 - a)(1 - b). */
         fun combineChances(a: Double, b: Double): Double =

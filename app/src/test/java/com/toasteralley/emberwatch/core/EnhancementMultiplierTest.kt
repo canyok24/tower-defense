@@ -83,15 +83,13 @@ class EnhancementMultiplierTest {
         val a = at(0); val b = at(100)
         assertEquals(1 + (a.emberGain - 1) * enh100, b.emberGain, 1e-9)
         assertEquals(1 + (a.tribute - 1) * enh100, b.tribute, 1e-9)
-        assertEquals((a.interest * enh100).coerceAtMost(EnhancementCaps.INTEREST), b.interest, 1e-9)
+        // Dec 20, 2026: Emberforge no longer scales Interest Per Wave.
+        assertEquals(a.interest, b.interest, 1e-12)
         assertEquals(a.waveStipend * enh100, b.waveStipend, a.waveStipend * 1e-9)
         assertEquals(a.waveEmber * enh100, b.waveEmber, a.waveEmber * 1e-9)
         assertEquals(a.startingCash * enh100, b.startingCash, a.startingCash * 1e-9)
-        assertEquals(
-            (a.freeChance.getValue(WorkshopTab.ASSAULT) * enh100).coerceAtMost(EnhancementCaps.FREE_CHANCE),
-            b.freeChance.getValue(WorkshopTab.ASSAULT),
-            1e-9,
-        )
+        // Dec 20, 2026: Emberforge no longer scales the free-upgrade chances.
+        assertEquals(a.freeChance.getValue(WorkshopTab.ASSAULT), b.freeChance.getValue(WorkshopTab.ASSAULT), 1e-12)
         assertEquals((a.recoveryAmount * enh100).coerceAtMost(EnhancementCaps.RECOVERY_AMOUNT), b.recoveryAmount, 1e-9)
         assertEquals((a.parcelChance * enh100).coerceAtMost(EnhancementCaps.PARCEL), b.parcelChance, 1e-9)
         assertEquals((a.forceSkip * enh100).coerceAtMost(EnhancementCaps.SKIP), b.forceSkip, 1e-9)
@@ -119,9 +117,10 @@ class EnhancementMultiplierTest {
         assertEquals(EnhancementCaps.LIFESTEAL, t.lifesteal, 0.0)
         assertEquals(EnhancementCaps.DEATH_DEFY, t.deathDefy, 0.0)
         assertEquals(EnhancementCaps.INTEREST, t.interest, 0.0)
-        assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.ASSAULT), 0.0)
-        assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.SHIELD), 0.0)
-        assertEquals(EnhancementCaps.FREE_CHANCE, t.freeChance.getValue(WorkshopTab.LEDGER), 0.0)
+        // Dec 20, 2026: free-upgrade chances are not scaled by Emberforge: Workshop max 50% without Research.
+        assertEquals(0.50, t.freeChance.getValue(WorkshopTab.ASSAULT), 1e-12)
+        assertEquals(0.50, t.freeChance.getValue(WorkshopTab.SHIELD), 1e-12)
+        assertEquals(0.50, t.freeChance.getValue(WorkshopTab.LEDGER), 1e-12)
         // 1.3.63: Rekindle Cap (L90 here) adds +0.1% heal per level on top of the capped Rekindle.
         assertEquals(EnhancementCaps.RECOVERY_AMOUNT + Upgrade.REKINDLE_CAP_HEAL_PER_LEVEL * Upgrade.MAX_RECOVERY.maxLevel, t.recoveryAmount, 1e-12)
         assertEquals(EnhancementCaps.MAX_RECOVERY, t.maxRecovery, 0.0)

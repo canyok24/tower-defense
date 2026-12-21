@@ -14,10 +14,15 @@ object WorkshopLabs {
     /** Pre-v11 Research Bay line length (used only by the migration). */
     const val LEGACY_RESEARCH_LEVELS = 10
 
-    /** Workshop Free Assault / Shield / Ledger chance at the base max level (50). 1.6% per level. */
-    const val FREE_CHANCE_WORKSHOP_CAP = 0.80
-    /** Research bonus at max Free X research, added on top of the workshop chance. */
-    const val FREE_CHANCE_RESEARCH_BONUS = 0.15
+    /** Workshop Free Assault / Shield / Vault chance at the base max level (50). 1% per level. */
+    const val FREE_CHANCE_WORKSHOP_CAP = 0.50
+    /**
+     * Research bonus at max Free X research, added on top of the workshop chance. Dec 20, 2026: Research adds up to
+     * +35% in total (85% max): +32% from this bonus plus +3% from the purchasable levels past L50 (+0.05% each, 60 levels).
+     */
+    const val FREE_CHANCE_RESEARCH_BONUS = 0.32
+    /** Total cap for Free Assault / Shield / Vault, Workshop plus all Research. Emberforge never scales them. */
+    const val FREE_CHANCE_TOTAL_CAP = 0.85
 
     fun isFreeChance(u: Upgrade) = u == Upgrade.FREE_ASSAULT || u == Upgrade.FREE_SHIELD || u == Upgrade.FREE_LEDGER
 
@@ -95,7 +100,7 @@ object WorkshopLabs {
     /** 1.3.63: Barrier Research Bay levels reach 90% at this level (300 + 0.002 x 75). */
     const val BARRIER_RESEARCH_CAP_LEVEL = 375
     const val BARRIER_RESEARCH_CAP = 0.9
-    /** 1.3.63: Spark Gift workshop chance added per Research Bay level past the base max (60 levels: +3%). */
+    /** Free Assault / Shield / Vault chance added per purchasable level past the base max (60 levels: +3%). */
     const val FREE_CHANCE_RESEARCH_PER_LEVEL = 0.0005
 
     /** True for upgrades that can be bought without any level limit (Damage, Hull Integrity, Fire Rate, Absolute Defense). */
@@ -139,9 +144,9 @@ object WorkshopLabs {
             Upgrade.REPULSE -> 0.01 * l
             Upgrade.LAST_STAND -> 0.005 * l
             Upgrade.FORTIFICATION -> 0.05 * l
-            // 1.3.63: Spark Gift Research Bay levels add +0.05% each on top of the 80% workshop cap.
+            // Research Bay levels past the base max add +0.05% each on top of the 50% workshop cap.
             Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER ->
-                if (l <= u.maxLevel) (0.80 * l / u.maxLevel).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
+                if (l <= u.maxLevel) (0.01 * l).coerceAtMost(FREE_CHANCE_WORKSHOP_CAP)
                 else FREE_CHANCE_WORKSHOP_CAP + FREE_CHANCE_RESEARCH_PER_LEVEL * (l - u.maxLevel)
             Upgrade.D_WAVE -> 0.01 * l
             Upgrade.RECOVERY_AMOUNT -> 0.01 * l

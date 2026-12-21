@@ -13,11 +13,11 @@ class WaveEndFreeUpgradeTest {
     /** bestWave high enough that every gate is open. */
     private fun openSave() = SaveData().apply { bestWave = 500 }
 
-    /** Max workshop + full Research Bay line: 95%, the highest reachable chance. */
+    /** Max workshop incl. levels past L50 + full Research Bay line: 85%, the highest reachable chance. */
     private fun maxGift(s: SaveData, tab: WorkshopTab) = s.apply {
         val u = gift(tab)
-        workshop[u.saveKey] = u.maxLevel
         research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
+        workshop[u.saveKey] = WorkshopLabs.effectiveMax(u, this)
     }
 
     private fun engine(s: SaveData, seed: Long = 7) = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = seed, godMode = true)
@@ -53,11 +53,11 @@ class WaveEndFreeUpgradeTest {
         assertTrue(Upgrade.entries.all { e.runLevel(it) == 0 })
     }
 
-    @Test fun ninetyFivePercentChanceGrantsOneLevelPerTabWithoutSpendingCashOrEmber() {
+    @Test fun eightyFivePercentChanceGrantsOneLevelPerTabWithoutSpendingCashOrEmber() {
         for (tab in tabs) {
             val s = maxGift(openSave(), tab)
             val e = engine(s)
-            assertEquals(tab.name, 0.95, e.stats.freeChance.getValue(tab), 1e-12)
+            assertEquals(tab.name, 0.85, e.stats.freeChance.getValue(tab), 1e-12)
             e.testForceWaveFree = true
             repeat(10) {
                 val before = levels(e)
@@ -110,12 +110,12 @@ class WaveEndFreeUpgradeTest {
         for (u in g) assertTrue(e.fx.any { it.kind == FxKind.WAVE_FREE && it.label == "FREE +1 " + u.label })
     }
 
-    @Test fun realRollsHappenAtRoughlyNinetyFivePercent() {
+    @Test fun realRollsHappenAtRoughlyEightyFivePercent() {
         val e = engine(maxGift(openSave(), WorkshopTab.ASSAULT), seed = 5)
         val waves = 2000
         repeat(waves) { e.debugFinishWave() }
         val rate = e.waveEndFreeUpgrades.toDouble() / waves
-        assertTrue("rate=$rate", rate in 0.92..0.975)
+        assertTrue("rate=$rate", rate in 0.82..0.88)
     }
 
     @Test fun forcedMissGrantsNothing() {
@@ -228,7 +228,7 @@ class WaveEndFreeUpgradeTest {
             val cash = e.cash
             if (e.buyRunUpgrade(Upgrade.DAMAGE) == BuyResult.FREE) { free++; assertEquals(cash, e.cash, 0.0) }
         }
-        assertTrue("free=$free", free in 280..360)      // ~80% of 400
+        assertTrue("free=$free", free in 160..240)      // ~50% of 400 (Workshop L50 = 50%)
         assertEquals(free, e.freePurchases)
         assertEquals(0, e.waveEndFreeUpgrades)
     }

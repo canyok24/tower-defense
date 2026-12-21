@@ -255,19 +255,21 @@ data class TowerStats(
                 tribute = factor(v(Upgrade.TRIBUTE) * od(ResearchProject.OD_TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))),
                 // 1.3.63: Yield Ceiling adds +0.02% interest per level, so it pays even before interest is capped
                 // and without Ember Yield.
-                interest = pastCap(Upgrade.INTEREST, chance(v(Upgrade.INTEREST) * od(ResearchProject.OD_INTEREST), EnhancementCaps.INTEREST), v(Upgrade.INTEREST)) +
+                // Dec 20, 2026: Emberforge no longer scales Interest Per Wave (0.2%/level, 10% at L50).
+                interest = pastCap(Upgrade.INTEREST, (v(Upgrade.INTEREST) * od(ResearchProject.OD_INTEREST)).coerceAtMost(EnhancementCaps.INTEREST), v(Upgrade.INTEREST)) +
                     m(Mastery.INTEREST_MASTERY) + Upgrade.YIELD_CEILING_INTEREST_PER_LEVEL * lv(Upgrade.INTEREST_CAP),
                 waveStipend = mag(v(Upgrade.WAVE_STIPEND)),
                 waveEmber = mag(v(Upgrade.WAVE_BOUNTY)),
                 interestCapWaveCash = mag(v(Upgrade.INTEREST_CAP) * (1 + 0.05 * save.level(Mastery.INTEREST_MASTERY))),
+                // Dec 20, 2026: Workshop 1%/level (50% at L50) + Research bonus (up to +32%) + levels past L50 (+0.05% each),
+                // capped at 85%. Emberforge does not scale the free-upgrade chances.
                 freeChance = WorkshopTab.entries.associateWith {
                     val u = Upgrade.freeUpgradeFor(it)
                     val l = lv(u)
                     val raw = WorkshopLabs.researchValue(u, minOf(l, u.maxLevel)).coerceAtMost(WorkshopLabs.FREE_CHANCE_WORKSHOP_CAP) +
                         WorkshopLabs.freeChanceResearchBonus(u, save)
-                    // 1.3.63: Research Bay levels add their own chance on top, up to 99%.
                     val researchBonus = if (l > u.maxLevel) WorkshopLabs.FREE_CHANCE_RESEARCH_PER_LEVEL * (l - u.maxLevel) else 0.0
-                    (chance(raw, EnhancementCaps.FREE_CHANCE) + researchBonus).coerceAtMost(Upgrade.FREE_CHANCE_WITH_RESEARCH_CAP)
+                    (raw + researchBonus).coerceIn(0.0, WorkshopLabs.FREE_CHANCE_TOTAL_CAP)
                 },
 
                 degradeChance = pastCap(Upgrade.D_WAVE, chance(v(Upgrade.D_WAVE), EnhancementCaps.DEGRADE_CHANCE), v(Upgrade.D_WAVE)).coerceAtMost(1.0),
@@ -296,7 +298,7 @@ object EnhancementCaps {
     const val DEATH_DEFY = 0.3
     const val KNOCKBACK_CHANCE = 0.5
     const val INTEREST = 0.10
-    const val FREE_CHANCE = 0.95
+    const val FREE_CHANCE = 0.85
     const val DEGRADE_CHANCE = 0.5
     const val RECOVERY_AMOUNT = 0.5
     const val MAX_RECOVERY = 1.0
