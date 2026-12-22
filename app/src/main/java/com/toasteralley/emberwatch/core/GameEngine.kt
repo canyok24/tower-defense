@@ -1192,7 +1192,8 @@ class GameEngine(
                 health += gain
                 runStats.healDrain = WaveRules.finiteSum(runStats.healDrain, gain)
             }
-            if (stats.knockbackChance > 0 && m.hp > 0 && rng.nextDouble() < (if (shots == 1) stats.knockbackChance else 1.0 - (1.0 - stats.knockbackChance).pow(shots)) &&
+            val repulseChance = repulseChanceAtWave()
+            if (repulseChance > 0 && m.hp > 0 && rng.nextDouble() < (if (shots == 1) repulseChance else 1.0 - (1.0 - repulseChance).pow(shots)) &&
                 !repulseNegated(m)
             ) knockBack(m, stats.knockbackForce.toFloat())
             if (stats.burnDps > 0 && stats.burnDuration > 0f) {
@@ -1232,6 +1233,10 @@ class GameEngine(
      * burst above 60 shots/s is one event and the elite still shrugs off its tier share). Only the Repulse
      * upgrade's pushes are affected; Pulse and other knockBack callers are not.
      */
+    /** Repulse chance against mobs at the current wave: eroded Workshop part plus the full Research bonus. */
+    fun repulseChanceAtWave(): Double =
+        (stats.knockbackWorkshopChance * WaveRules.repulseWorkshopShare(wave) + stats.knockbackResearchBonus).coerceIn(0.0, 1.0)
+
     internal fun repulseNegated(m: Mob): Boolean {
         if (m.isBoss) return false
         val negate = m.profile.eliteTier.repulseNegateChance

@@ -32,6 +32,11 @@ data class TowerStats(
     val thorns: Double,
     val lifesteal: Double,
     val knockbackChance: Double, val knockbackForce: Double,
+    /**
+     * Dec 22, 2026 Repulse erosion: the Workshop part of [knockbackChance] (Workshop Repulse plus Impact's own
+     * chance), which erodes with the wave, and the Repulse Research bonus, which is added in full at every wave.
+     */
+    val knockbackWorkshopChance: Double = knockbackChance, val knockbackResearchBonus: Double = 0.0,
     val orbs: Int, val orbDamage: Double, val orbSpeed: Float,
     val shockPeriod: Double, val shockDamage: Double, val shockRadius: Float,
     val deathDefy: Double,
@@ -249,6 +254,12 @@ data class TowerStats(
                 knockbackChance = Upgrade.combineChances(
                     (chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE) + WorkshopLabs.repulseResearchBonus(save)).coerceAtMost(1.0),
                     Upgrade.impactOwnChance(lv(Upgrade.IMPACT))),
+                knockbackWorkshopChance = (Upgrade.combineChances(
+                    (chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE) + WorkshopLabs.repulseResearchBonus(save)).coerceAtMost(1.0),
+                    Upgrade.impactOwnChance(lv(Upgrade.IMPACT))) - ((chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE) +
+                    WorkshopLabs.repulseResearchBonus(save)).coerceAtMost(1.0) - chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE))).coerceAtLeast(0.0),
+                knockbackResearchBonus = (chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE) +
+                    WorkshopLabs.repulseResearchBonus(save)).coerceAtMost(1.0) - chance(v(Upgrade.REPULSE), EnhancementCaps.KNOCKBACK_CHANCE),
                 knockbackForce = mx(s2(Upgrade.REPULSE), v(Upgrade.IMPACT)),
                 // 1.3.63: Wisp Whirl brings one satellite of its own, so orbit speed matters without Satellites.
                 orbs = v(Upgrade.SATELLITES).toInt().let { if (it == 0 && lv(Upgrade.SATELLITE_SPIN) > 0) 1 else it }, orbDamage = dmg * s2(Upgrade.SATELLITES),

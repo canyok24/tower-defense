@@ -211,6 +211,16 @@ object WaveRules {
     }
 
     /** Product of finite or overflowing factors, clamped to [Double.MAX_VALUE]; NaN becomes MAX_VALUE. */
+    /**
+     * Dec 22, 2026 Repulse erosion (mob side only): share of the Workshop part of the Repulse chance that still
+     * applies at [wave]. 1.0 through wave 10,000, falling linearly to 0.2 at wave 50,000, flat after that.
+     */
+    fun repulseWorkshopShare(wave: Int): Double = when {
+        wave <= 10_000 -> 1.0
+        wave >= 50_000 -> 0.2
+        else -> 1.0 - 0.8 * (wave - 10_000) / 40_000.0
+    }
+
     fun finiteProduct(vararg factors: Double): Double {
         var p = 1.0
         for (f in factors) {
