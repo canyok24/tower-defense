@@ -383,8 +383,8 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
 
     override fun onRunEnded() { endRun() }
 
-    override fun onRiftLeap(waves: Int) {
-        if (waves > 0) android.widget.Toast.makeText(this, com.toasteralley.emberwatch.core.RiftLeap.toast(waves), android.widget.Toast.LENGTH_SHORT).show()
+    override fun onRiftLeap(toast: String) {
+        if (toast.isNotEmpty()) android.widget.Toast.makeText(this, toast, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     override fun onReturnToMenu() {

@@ -5,37 +5,53 @@ import kotlin.math.round
 import kotlin.random.Random
 
 /**
- * Chrono Leap and Rift Odds research (1.3.12).
+ * Chrono Leap and Rift Odds research (1.3.12; tier rework Dec 22, 2026).
  *
- * A leap only triggers when both lines are at least rank 1 and the Rift Odds
- * roll succeeds after a wave is actually played and cleared (jumped waves do
- * not roll again). Chrono Leap is the *maximum* jump: L1 allows 1 wave, L100
- * allows 50. Each trigger rolls a size k in 1..max from a power-law
- * distribution P(k) ∝ k^{-α} with α = [ALPHA], so 1–3 wave leaps are the
- * norm and long leaps are rare. Every integer k in 1..max has a strictly
- * positive probability and is reachable by [rollSize].
+ * A leap only triggers when both lines are at least rank 1, after a wave is actually played and
+ * cleared (jumped waves do not roll again). One roll decides the outcome, and the outcomes are exclusive.
  *
- * Destination is `min(completed + 1 + k, stage fullRewardWave)`. Boss waves
+ * Rift Odds is the total chance a rift opens: [CHANCE_PER_LEVEL] per rank, 25% at rank 100.
+ * When a rift opens at full Chrono Leap the tiers split 20 : 4 : 1, so at max Rift Odds:
+ * common 20% (skips 5–15 waves), rare 4% (35–45), lucky 1% (50–150), no leap 75%.
+ * Sizes inside a tier are equally likely. Sizes 1–4, 16–34 and 46–49 are never rolled.
+ *
+ * Chrono Leap is the *maximum* jump: its maximum runs through the valid sizes only, L1 = 5 to
+ * L100 = 150, strictly rising every rank. Rolls never exceed the current maximum. A tier the
+ * maximum has not reached yet gives its share to common; a partly reached tier rolls evenly
+ * across its reached sizes.
+ *
+ * Destination is min(completed + 1 + k, stage fullRewardWave). Boss waves
  * in the jumped range are skipped: no boss is spawned or killed, and no boss
  * bounty / boss gems are paid for them. Those waves still grant ordinary
  * (non-boss) wave Ember, cash, interest, recovery, the +1 Ember every 5
- * waves, and the Mithril stone on every 100th wave. If the landing wave
+ * waves, the Mithril stone on every 100th wave, and the ordinary non-boss
+ * mob-kill Ember and Cash of the mobs that wave would have spawned ([ordinaryMobKillUnits]). If the landing wave
  * itself is a boss wave, the player arrives there and must fight that boss;
  * its clear rewards wait until it is actually cleared. A single leap never jumps over
  * the stage's [StageDefinitions.fullRewardWave] final milestone (wave 20,000), so that milestone is always
  * played. The run itself does not end there: after it, waves continue endlessly and leaps work normally
  * again (no further cap).
- *
- * α was tuned so that at max ranks (80% Rift Odds, cap 50) the expected
- * number of exact-50 leaps is about 10 per 10,000 played waves
- * (10,000 × 0.80 × P(k = 50) ≈ 10).
  */
 object RiftLeap {
     const val MAX = 100
     const val GATE_WAVE = 20
-    const val ALPHA = 1.49
-    /** Maximum leap size at rank 100 (and the default distribution cap). */
-    const val MAX_LEAP = 50
+    /** Maximum leap size at rank 100. */
+    const val MAX_LEAP = 150
+    /** Total rift chance per Rift Odds rank (25% at rank 100). */
+    const val CHANCE_PER_LEVEL = 0.0025
+
+    const val COMMON_MIN = 5
+    const val COMMON_MAX = 15
+    const val RARE_MIN = 35
+    const val RARE_MAX = 45
+    const val LUCKY_MIN = 50
+    const val LUCKY_MAX = 150
+
+    /** Tier split of an opened rift at full Chrono Leap: 20 : 4 : 1. */
+    const val COMMON_SHARE = 20.0 / 25.0
+    const val RARE_SHARE = 4.0 / 25.0
+    const val LUCKY_SHARE = 1.0 / 25.0
+
     const val FIRST_EMBER = 750_000.0
     const val LAST_EMBER = 6_000_000_000.0
     const val FIRST_MS = 3_600_000L
@@ -44,78 +60,120 @@ object RiftLeap {
     private const val DURATION_RATIO = 2_400.0
     private const val EMBER_RATIO = 8_000.0
 
-    /** CDF of P(k) for max = index, k = 1..max; empty at 0. */
-    private val cdfByMax: Array<DoubleArray> = Array(MAX + 1) { m -> cdf(m) }
+    enum class Tier { COMMON, RARE, LUCKY }
 
-    private fun weight(k: Int): Double = k.toDouble().pow(-ALPHA)
+    /** Every size a rift can roll, ascending: 5–15, 35–45, 50–150. */
+    val VALID_SIZES: IntArray = ((COMMON_MIN..COMMON_MAX) + (RARE_MIN..RARE_MAX) + (LUCKY_MIN..LUCKY_MAX)).toIntArray()
 
-    private fun zeta(max: Int): Double {
-        var z = 0.0
-        for (k in 1..max) z += weight(k)
-        return z
+    fun tierOf(k: Int): Tier = when {
+        k >= LUCKY_MIN -> Tier.LUCKY
+        k >= RARE_MIN -> Tier.RARE
+        else -> Tier.COMMON
     }
 
-    private fun cdf(max: Int): DoubleArray {
-        if (max <= 0) return DoubleArray(0)
-        val z = zeta(max)
-        val c = DoubleArray(max)
-        var acc = 0.0
-        for (i in 0 until max) {
-            acc += weight(i + 1) / z
-            c[i] = acc
-        }
-        c[max - 1] = 1.0
-        return c
-    }
+    fun isValidSize(k: Int): Boolean = VALID_SIZES.contains(k)
 
-    /** Maximum waves a rift can jump at this Chrono Leap rank. L0 = 0, L1 = 1, L50 = 25, L100 = 50. */
+    /** Maximum waves a rift can jump at this Chrono Leap rank. L0 = 0, L1 = 5, L100 = 150; valid sizes only, strictly rising. */
     fun maxWaves(level: Int): Int {
         val l = level.coerceIn(0, MAX)
         if (l <= 0) return 0
-        return round(1.0 + 49.0 * (l - 1) / 99.0).toInt()
+        val idx = round((VALID_SIZES.size - 1) * (l - 1) / 99.0).toInt()
+        return VALID_SIZES[idx.coerceIn(0, VALID_SIZES.size - 1)]
     }
 
-    /** Chance a rift opens after a cleared wave. L0 = 0, L1 = 0.8%, L50 = 40%, L100 = 80%. */
+    /** Chance a rift opens after a cleared wave. L0 = 0, L1 = 0.25%, L50 = 12.5%, L100 = 25%. */
     fun chance(level: Int): Double {
         val l = level.coerceIn(0, MAX)
         if (l <= 0) return 0.0
-        return 0.008 * l
+        return CHANCE_PER_LEVEL * l
     }
 
     fun unlocked(save: SaveData): Boolean =
         save.level(ResearchProject.CHRONO_LEAP) >= 1 && save.level(ResearchProject.RIFT_ODDS) >= 1
 
-    /** P(k) for a leap of exactly [k] waves when the cap is [max]. */
-    fun probability(k: Int, max: Int = MAX_LEAP): Double {
-        if (k < 1 || max < 1 || k > max) return 0.0
-        return weight(k) / zeta(max)
+    /** Tier shares of an opened rift (sum 1) when the cap is [max]; unreached tiers give their share to common. */
+    fun tierShares(max: Int): Map<Tier, Double> {
+        if (max < COMMON_MIN) return mapOf(Tier.COMMON to 0.0, Tier.RARE to 0.0, Tier.LUCKY to 0.0)
+        val rare = if (max >= RARE_MIN) RARE_SHARE else 0.0
+        val lucky = if (max >= LUCKY_MIN) LUCKY_SHARE else 0.0
+        return mapOf(Tier.COMMON to 1.0 - rare - lucky, Tier.RARE to rare, Tier.LUCKY to lucky)
     }
 
+    private fun tierSizes(t: Tier, max: Int): IntRange = when (t) {
+        Tier.COMMON -> COMMON_MIN..minOf(COMMON_MAX, max)
+        Tier.RARE -> RARE_MIN..minOf(RARE_MAX, max)
+        Tier.LUCKY -> LUCKY_MIN..minOf(LUCKY_MAX, max)
+    }
+
+    /** P(k) for a leap of exactly [k] waves when the cap is [max], given that a rift opened. */
+    fun probability(k: Int, max: Int = MAX_LEAP): Double {
+        if (max < COMMON_MIN || k > max || !isValidSize(k)) return 0.0
+        val t = tierOf(k)
+        val share = tierShares(max)[t] ?: 0.0
+        if (share <= 0.0) return 0.0
+        val sizes = tierSizes(t, max)
+        if (k !in sizes) return 0.0
+        return share / (sizes.last - sizes.first + 1)
+    }
+
+    /** P(k) for k = 1..[max]; index k-1. Invalid sizes are 0. */
     fun probabilities(max: Int = MAX_LEAP): DoubleArray {
         if (max < 1) return DoubleArray(0)
-        val z = zeta(max)
-        return DoubleArray(max) { i -> weight(i + 1) / z }
+        return DoubleArray(max) { i -> probability(i + 1, max) }
+    }
+
+    /** Expected leap size of an opened rift at cap [max]. */
+    fun expectedSize(max: Int = MAX_LEAP): Double {
+        var e = 0.0
+        for (k in 1..max) e += k * probability(k, max)
+        return e
+    }
+
+    /** Expected waves gained per wave actually played (and cleared), including the Rift Odds roll. */
+    fun expectedWavesGainedPerPlayed(oddsLevel: Int = MAX, chronoLevel: Int = MAX): Double =
+        chance(oddsLevel) * expectedSize(maxWaves(chronoLevel))
+
+    /** Draw a size for an opened rift at cap [max]. Returns 0 if [max] < 5. */
+    fun rollSize(max: Int, rng: Random): Int {
+        val m = max.coerceAtMost(MAX_LEAP)
+        if (m < COMMON_MIN) return 0
+        val shares = tierShares(m)
+        val u = rng.nextDouble()
+        val common = shares[Tier.COMMON] ?: 0.0
+        val rare = shares[Tier.RARE] ?: 0.0
+        val tier = when {
+            u < common -> Tier.COMMON
+            u < common + rare -> Tier.RARE
+            else -> Tier.LUCKY
+        }
+        val sizes = tierSizes(tier, m)
+        val n = sizes.last - sizes.first + 1
+        return (sizes.first + (rng.nextDouble() * n).toInt()).coerceAtMost(sizes.last)
     }
 
     /**
-     * Expected number of exact-[max]-wave leaps in [playedWaves] actually played
-     * (and cleared) waves, at the given Rift Odds rank and Chrono Leap max.
+     * Expected ordinary (non-boss) mob-kill bounty units of wave [w]: the wave's mob count times the
+     * average bounty multiplier of the shapes that wave spawns (wave tier mix, Enhancement [enhancementLevel]
+     * tier pool), counting the two children (30% each) of splitting mobs. Multiplied by the wave's
+     * bounty scale for Ember and its cash scale for Cash, this is what those mobs pay when killed.
      */
-    fun expectedExactMaxPerPlayed(playedWaves: Int, oddsLevel: Int = MAX, chronoLevel: Int = MAX): Double {
-        val max = maxWaves(chronoLevel)
-        if (max < 1 || playedWaves <= 0) return 0.0
-        return playedWaves * chance(oddsLevel) * probability(max, max)
-    }
-
-    /** Draw k in 1..[max] from the power-law. Every k in that range has P(k) > 0 and is reachable. Returns 0 if [max] < 1. */
-    fun rollSize(max: Int, rng: Random): Int {
-        val m = max.coerceAtMost(MAX)
-        if (m < 1) return 0
-        if (m == 1) return 1
-        val u = rng.nextDouble()
-        val cdf = if (m in 1..MAX) cdfByMax[m] else cdf(m)
-        val i = cdf.binarySearch(u).let { if (it >= 0) it else it.inv() }
-        return (i + 1).coerceIn(1, m)
+    fun ordinaryMobKillUnits(w: Int, enhancementLevel: Int): Double {
+        val allowed = EnemyPool.allowedTiers(enhancementLevel)
+        val weights = WaveRules.tierWeights(w).filter { (t, v) -> v > 0 && t in allowed }
+            .ifEmpty { mapOf(MobTier.COMMON to 1.0) }
+        val total = weights.values.sum()
+        var avg = 0.0
+        for ((tier, weight) in weights) {
+            val pool = MobShape.ofTier(tier)
+            if (pool.isEmpty()) continue
+            var tierAvg = 0.0
+            for (shape in pool) {
+                val prof = WaveRules.veteran(MobProfiles.of(shape), w)
+                tierAvg += prof.bounty * (if (prof.splits) 1.6 else 1.0)
+            }
+            avg += weight / total * tierAvg / pool.size
+        }
+        return WaveRules.mobCount(w) * avg
     }
 
     /** Base Ember cost of researching [level] → [level]+1 (0-based). */
@@ -150,23 +208,29 @@ object RiftLeap {
 
     fun jumpedCount(completed: Int, land: Int): Int = (land - completed - 1).coerceAtLeast(0)
 
-    fun toast(n: Int): String = "RIFT LEAP +$n"
+    /** Toast for [jumped] waves actually jumped; the tier comes from the size [rolled]. */
+    fun toast(jumped: Int, rolled: Int = jumped): String = when (tierOf(rolled)) {
+        Tier.LUCKY -> "LUCKY RIFT LEAP +$jumped"
+        Tier.RARE -> "RARE RIFT LEAP +$jumped"
+        Tier.COMMON -> "RIFT LEAP +$jumped"
+    }
 
     fun rowDescription(project: ResearchProject, level: Int): String = when (project) {
         ResearchProject.CHRONO_LEAP -> {
             val n = maxWaves(level)
+            val tiers = "An opened rift is common (skips 5–15 waves), rare (35–45) or lucky (50–150); sizes a tier has not reached yet are never rolled, and an unreached tier's share goes to common."
             val current = if (level <= 0) {
-                "The maximum waves a rift can jump when it opens. Rank 1 allows 1 wave; rank 100 allows 50. Each rift rolls a size up to that maximum; short jumps are much more common than long ones."
+                "The maximum waves a rift can jump when it opens. Rank 1 allows 5 waves; rank 100 allows 150. $tiers"
             } else {
-                "A rift can jump up to $n wave${if (n == 1) "" else "s"} (rank 100 allows 50). Each rift rolls a size from 1 to that maximum; short jumps are much more common than long ones."
+                "A rift can jump up to $n waves (rank 100 allows 150). $tiers"
             }
             current + unlockNote()
         }
         ResearchProject.RIFT_ODDS -> {
             val current = if (level <= 0) {
-                "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 80%."
+                "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 25%: 20% common, 4% rare and 1% lucky leaps at max Chrono Leap."
             } else {
-                "${percent(chance(level))} chance after a wave is cleared that a Chrono Leap rift opens (80% at rank 100)."
+                "${percent(chance(level))} chance after a wave is cleared that a Chrono Leap rift opens (25% at rank 100: 20% common, 4% rare and 1% lucky leaps at max Chrono Leap)."
             }
             current + unlockNote()
         }

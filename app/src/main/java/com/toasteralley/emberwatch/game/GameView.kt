@@ -72,8 +72,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fun onStatsRequested() {}
         /** A short message for the player. Unused for unaffordable in-run buys (those are silent). */
         fun onMessage(msg: String) {}
-        /** A Chrono Leap rift just jumped [waves] waves. */
-        fun onRiftLeap(waves: Int) {}
+        /** A Chrono Leap rift just jumped waves; [toast] is the text to show. */
+        fun onRiftLeap(toast: String) {}
         /** Debug builds only: a 3-second hold on the speed button just unlocked all game speeds; the host persists and confirms. */
         fun onDebugSpeedsUnlocked() {}
     }
@@ -273,13 +273,13 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val t0 = System.nanoTime()
             val dt = (t0 - last) / 1e9f; last = t0
             var over = false
-            var leap = 0
+            var leaps: List<String> = emptyList()
             synchronized(engine) {
                 engine.advance(dt, STEP_BUDGET_NS)
                 over = engine.gameOver
-                leap = engine.takeRiftLeap()
+                leaps = engine.takeRiftLeapToasts()
             }
-            if (leap > 0) post { listener?.onRiftLeap(leap) }
+            if (leaps.isNotEmpty()) post { leaps.forEach { listener?.onRiftLeap(it) } }
             if (over && !gameOverReported) { gameOverReported = true; post { listener?.onRunEnded() } }
             draw()
             // Always sleep a little, even when the frame ran long: the engine monitor is unfair, and a thread that

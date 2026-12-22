@@ -414,7 +414,7 @@ Where older changelog entries and sections below describe the earlier curves, ca
 - **ASSAULT shop.** Crit Chance, Crit Factor, the older extra-target, burst-duration and armor-shred lines are retired from the Workshop shop (home-screen and in-run pause panels, the Workshop screen, and the in-run upgrade bar). They are not old-name duplicates: each still drives a real combat mechanic, and existing save levels keep applying. New buys of those five are no longer offered. **Attack Speed** is renamed **Strike Rate** everywhere it is shown (enum key unchanged). The bounce chance line and Super Crit stayed in the shop until 1.3.17.
 - **Every remaining shop row is purchasable** from the bottom-bar panels, including before its old wave gate: a wave lock no longer hides the buy button on permanent Ember / Emberforge / Ultimates rows. Ultimates still need their Mithril unlock tap on the same row, then levels. In-run Cash upgrades keep their wave gates.
 - **Cost text is gone** from Workshop, Ultimates and Emberforge buy buttons (no "next upgrade costs X", no "+37 • 1.2B"). The button shows only levels gained (e.g. `+37`); the cost is deducted automatically. The button is dimmed when you cannot afford one level or the stat is maxed. Research Bay rows still show Ember cost and time.
-- **Chrono Leap and Rift Odds** (MAIN tab, gate wave 20, 100 ranks each). A rift only opens when both lines are at least rank 1. After a wave is actually played and cleared, Rift Odds is the chance a rift opens (0.8% per rank, 80% at rank 100). Chrono Leap is the *maximum* jump size (rank 1 allows 1 wave, rank 50 allows 25, rank 100 allows 50). Each trigger rolls a size k from 1 to that maximum with a power-law P(k) ∝ k^{-1.49}, so short jumps are the norm and long ones are rare (see the table under [Research Bay](#research-bay)). Jumped waves grant ordinary (non-boss) wave Ember, cash, interest, recovery, the +1 Ember every 5 waves, and the Mithril stone every 100 waves, and they count toward best wave. Boss waves in the jumped range are skipped (no boss fight, bounty, or boss gems). If the landing wave itself is a boss wave, the player arrives there and must fight that boss. Leaps never pass the stage's full-reward cap. A brief **RIFT LEAP +N** toast shows the waves jumped. Run and lifetime stats track leaps triggered, waves leapt, and the largest leap. Research time is 1 hour at rank 1, rising geometrically to exactly 100 days at rank 100; Ember costs start at 750,000 and end at 6 billion. Bulk tiers apply. Save keys are additive (`CHRONO_LEAP`, `RIFT_ODDS`); no version bump.
+- **Chrono Leap and Rift Odds** (MAIN tab, gate wave 20, 100 ranks each; tier rework Dec 22, 2026). A rift only opens when both lines are at least rank 1. After a wave is actually played and cleared, one roll decides whether a rift opens and which tier it is. Rift Odds is the total chance a rift opens (0.25% per rank, 25% at rank 100). At max Rift Odds and max Chrono Leap the outcomes per played wave are: common leap 20% (skips 5–15 waves), rare leap 4% (35–45), lucky leap 1% (50–150), no leap 75%. The split of an opened rift is 20 : 4 : 1 at every rank, and sizes inside a tier are equally likely. Sizes 1–4, 16–34 and 46–49 are never rolled. Chrono Leap is the *maximum* jump size: its maximum runs through the valid sizes only, from 5 at rank 1 to 150 at rank 100, rising every rank (see the table under [Research Bay](#research-bay)). A tier the maximum has not reached yet gives its share to common; a partly reached tier rolls evenly across its reached sizes. Rare leaps first become possible at Chrono Leap rank 10, lucky leaps at rank 19. Jumped waves grant ordinary (non-boss) wave Ember, cash, interest, recovery, the +1 Ember every 5 waves, the Mithril stone every 100 waves, and the ordinary non-boss mob-kill Ember and Cash of the mobs that wave would have spawned (with Tribute, Ember Gain and the stage Cash multiplier), and they count toward best wave. Boss waves in the jumped range are skipped (no boss fight, boss bounty, or boss gems). If the landing wave itself is a boss wave, the player arrives there and must fight that boss. A single leap never jumps over wave 20,000; after it, leaps work normally in the endless waves. A brief toast shows the waves actually jumped, labelled by the tier of the size rolled: **RIFT LEAP +N**, **RARE RIFT LEAP +N** or **LUCKY RIFT LEAP +N**. Run and lifetime stats track leaps triggered, waves leapt, and the largest leap. Research time is 1 hour at rank 1, rising geometrically to exactly 100 days at rank 100; Ember costs start at 750,000 and end at 6 billion. Bulk tiers apply. Save keys are additive (`CHRONO_LEAP`, `RIFT_ODDS`); existing saves keep their ranks; no version bump.
 
 **1.3.11**
 - **Bulk buy.** Every upgrade panel has a segmented **x1 / x10 / x25 / x50 / x100 / Max** toggle at the top (ASSAULT, SHIELD, VAULT, ULTIMATES, EMBERFORGE and the Research Bay). One tap on a row buys up to that many levels, stopping at the first level you cannot afford or at the line's cap. The cost label shows what the tap will do: `+37 • 1.2B` (levels bought • total price). The choice is remembered per panel (saved). Max buys as many as you can afford. Math: each level's own price is summed in a capped loop (never more than 100,000 steps, totals checked finite), so Max at high levels cannot freeze or overflow.
@@ -830,76 +830,32 @@ Research time is geometric from 1 h to 3 days (rounded to the minute); Ember tri
 
 **Live stats.** Settings → Live stats (default ON) already kept a run stepping in-process while backgrounded, with no service. Ghost Garrison takes over when it is active; with it locked or OFF, Live stats behaves as before.
 
-**Chrono Leap and Rift Odds (1.3.12).** Core group, gate wave 20, 100 ranks each. Both must be at least rank 1 or no rift opens. After a wave is actually played and cleared, Rift Odds is rolled (jumped waves do not roll again). On a hit, Chrono Leap supplies the *maximum* jump size and a power-law roll picks k in 1..max.
+**Chrono Leap and Rift Odds (1.3.12; tier rework Dec 22, 2026).** Core group, gate wave 20, 100 ranks each. Both must be at least rank 1 or no rift opens. After a wave is actually played and cleared, one roll decides the outcome (jumped waves do not roll again). Rift Odds sets the total chance a rift opens (0.25% per rank, 25% at rank 100). Chrono Leap supplies the *maximum* jump size, and the roll picks a tier and then a size inside it.
 
 | Rank | Chrono Leap max waves | Rift Odds | Research time (this rank) | Ember cost (this rank) |
 |-----:|----------------------:|----------:|---------------------------|------------------------|
-| 1 | 1 | 0.8% | 1 h | 750,000 |
-| 25 | 13 | 20% | 6 h 36 min | 6,626,205 |
-| 50 | 25 | 40% | 1 d 23 h 6 min | 64,105,262 |
-| 75 | 38 | 60% | 14 d 13 min | 620,186,725 |
-| 100 | 50 | 80% | **100 d exactly** | 6,000,000,000 |
+| 1 | 5 | 0.25% | 1 h | 750,000 |
+| 25 | 58 | 6.25% | 6 h 36 min | 6,626,205 |
+| 50 | 88 | 12.5% | 1 d 23 h 6 min | 64,105,262 |
+| 75 | 119 | 18.75% | 14 d 13 min | 620,186,725 |
+| 100 | 150 | 25% | **100 d exactly** | 6,000,000,000 |
 
 Research time is geometric from 1 hour to 100 days (ratio 2,400 over 99 steps, last rank exactly 100 days; Mind of the Flame shortens it). Ember cost is geometric from 750,000 to 6 billion (ratio 8,000 over 99 steps, last rank exact). The Bay queues one level per tap; hold-to-repeat still adds one level at a time.
 
-Leap size distribution at the rank-100 cap of 50, P(k) ∝ k^{-1.49} (α was tuned so that exact 50-wave leaps average about 10 per 10,000 played waves at 80% Rift Odds). Every k from 1 to 50 has a strictly positive probability and can be rolled. P(1–3) = 65.9% — short leaps are the norm. P(k ≥ 10) = 16.1%. Percentages and expected counts use 3 significant figures. The "per 10,000 waves" column is 10,000 × 80% × P(k) at max Rift Odds:
+Leap tiers at max Rift Odds and max Chrono Leap (the split of an opened rift is 20 : 4 : 1 at every Rift Odds rank, scaled by that rank's total chance). Sizes inside a tier are equally likely:
 
-| k | P(k) | Per 10,000 played waves |
-|--:|-----:|------------------------:|
-| 1 | 42.5% | 3,400 |
-| 2 | 15.1% | 1,210 |
-| 3 | 8.27% | 661 |
-| 4 | 5.38% | 431 |
-| 5 | 3.86% | 309 |
-| 6 | 2.94% | 235 |
-| 7 | 2.34% | 187 |
-| 8 | 1.92% | 153 |
-| 9 | 1.61% | 129 |
-| 10 | 1.37% | 110 |
-| 11 | 1.19% | 95.4 |
-| 12 | 1.05% | 83.8 |
-| 13 | 0.930% | 74.4 |
-| 14 | 0.833% | 66.6 |
-| 15 | 0.751% | 60.1 |
-| 16 | 0.682% | 54.6 |
-| 17 | 0.624% | 49.9 |
-| 18 | 0.573% | 45.8 |
-| 19 | 0.528% | 42.3 |
-| 20 | 0.489% | 39.2 |
-| 21 | 0.455% | 36.4 |
-| 22 | 0.425% | 34.0 |
-| 23 | 0.397% | 31.8 |
-| 24 | 0.373% | 29.8 |
-| 25 | 0.351% | 28.1 |
-| 26 | 0.331% | 26.5 |
-| 27 | 0.313% | 25.0 |
-| 28 | 0.296% | 23.7 |
-| 29 | 0.281% | 22.5 |
-| 30 | 0.267% | 21.4 |
-| 31 | 0.255% | 20.4 |
-| 32 | 0.243% | 19.4 |
-| 33 | 0.232% | 18.6 |
-| 34 | 0.222% | 17.8 |
-| 35 | 0.213% | 17.0 |
-| 36 | 0.204% | 16.3 |
-| 37 | 0.196% | 15.7 |
-| 38 | 0.188% | 15.0 |
-| 39 | 0.181% | 14.5 |
-| 40 | 0.174% | 13.9 |
-| 41 | 0.168% | 13.4 |
-| 42 | 0.162% | 13.0 |
-| 43 | 0.156% | 12.5 |
-| 44 | 0.151% | 12.1 |
-| 45 | 0.146% | 11.7 |
-| 46 | 0.141% | 11.3 |
-| 47 | 0.137% | 11.0 |
-| 48 | 0.133% | 10.6 |
-| 49 | 0.129% | 10.3 |
-| 50 | 0.125% | 10.0 |
+| Tier | Leap sizes | Chance per played wave | Sizes in tier | Chance per size | Toast |
+|------|-----------:|-----------------------:|--------------:|----------------:|-------|
+| Common | 5–15 | 20% | 11 | 1.818% | RIFT LEAP +N |
+| Rare | 35–45 | 4% | 11 | 0.364% | RARE RIFT LEAP +N |
+| Lucky | 50–150 | 1% | 101 | 0.0099% | LUCKY RIFT LEAP +N |
+| No leap | — | 75% | — | — | — |
 
-At max ranks, the expected number of exact 50-wave leaps in 10,000 played (cleared) waves is 10,000 × 80% × P(k=50) ≈ **10**. A seeded statistical test in `RiftLeapTest` checks the 8–12 band around that target, and that every k in 1..50 is reachable. The run RNG (seeded per run) draws both the trigger and the size, so a given seed is reproducible.
+Below max Chrono Leap a tier the maximum has not reached yet gives its share to common, and a partly reached tier rolls evenly across the sizes up to the maximum. Rare leaps first become possible at Chrono Leap rank 10 (maximum 35), lucky leaps at rank 19 (maximum 50). A seeded statistical test in `RiftLeapTest` checks the 75 / 20 / 4 / 1 split, that no size outside the tiers is ever rolled, and that rolls never pass the maximum. The run RNG (seeded per run) draws the outcome, so a given seed is reproducible.
 
-Boss waves between the cleared wave and the landing wave are skipped: no boss spawns, no boss kill, no boss bounty or boss gems. Those skipped boss waves still grant ordinary (non-boss) wave Ember and the other non-boss clear rewards listed above. If the landing wave itself is a boss wave, the player lands on it and must fight that boss. A leap never jumps over the stage's final milestone `fullRewardWave` (wave 20,000 on every stage), so that wave is always played; once it is cleared there is no cap and leaps work normally in the endless waves after it. A **RIFT LEAP +N** toast shows the waves actually jumped. Stats (run and lifetime) record leaps triggered, waves leapt, and the largest leap. Source: `core/RiftLeap.kt`.
+Average waves gained per wave actually played at max ranks: before the rework 0.80 × 5.55 ≈ **4.44**; after it 0.20 × 10 + 0.04 × 40 + 0.01 × 100 = **4.6**. Skipped waves now also pay the ordinary non-boss mob-kill Ember and Cash of the mobs they would have spawned, which they did not before, so Ember and Cash per real minute rise by much more than the wave-count change: roughly ×2.8 at wave 10 and about ×5.2–5.4 from wave 500 on (assuming every mob of a played wave is killed), against about ×1.03 from the extra waves alone.
+
+Boss waves between the cleared wave and the landing wave are skipped: no boss spawns, no boss kill, no boss bounty or boss gems. Those skipped boss waves still grant ordinary (non-boss) wave Ember, the ordinary non-boss mob-kill Ember and Cash, and the other non-boss clear rewards listed above, but not the boss bounty or boss gems. If the landing wave itself is a boss wave, the player lands on it and must fight that boss. A leap never jumps over the stage's final milestone `fullRewardWave` (wave 20,000 on every stage), so that wave is always played; once it is cleared there is no cap and leaps work normally in the endless waves after it. A **RIFT LEAP +N**, **RARE RIFT LEAP +N** or **LUCKY RIFT LEAP +N** toast shows the waves actually jumped, labelled by the tier of the size rolled. Stats (run and lifetime) record leaps triggered, waves leapt, and the largest leap. Source: `core/RiftLeap.kt`.
 
 **Buying research (1.3.21).** The Bay no longer has buy-amount chips. Each tap (or hold-to-repeat tick) queues one level of a line. Hold still adds levels to the running batch as a single timer. Workshop, Ultimates, and Emberforge keep the x1 / x10 / x25 / x50 / x100 / Max selector.
 
@@ -1188,7 +1144,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - stage reward table (`StageTest`): multipliers are exactly ×1.6 / ×2.9 / ×4.1 / ×5.8 / ×7.9 and stack on shop Ember Gain (workshop and in-run)
 - debug Reset All (`ProgressionResetTest`, `DebugResetAllTest`): confirm dialog; after reset every workshop / Emberforge / Ultimates row is level 0 and all research is 0; currencies, stages, slots, perks and Mastery are kept
 - Auto Restart (`AutoRestartTest`, `AutoRestartGameTest`): delay table, unlock gating, toggle off prevents restart, countdown restarts on the same stage, Cancel / Restart now, History records every run, backgrounded restart with Live stats ON / OFF
-- Chrono Leap / Rift Odds (`RiftLeapTest`): rank tables (max waves, chance, 1 h / 100 d), unlock when both ≥ 1, leap over a boss skips it and still pays ordinary wave Ember, landing exactly on a boss wave fights it, stage-cap clamp, largest-leap stat + lifetime fold, seeded power-law bounds (full P(k) for k = 1..50, P(k≥10), expected exact-50 leaps ≈ 10 per 10,000 played waves at max ranks, 8–12 band; every k in 1..50 is reachable)
+- Chrono Leap / Rift Odds (`RiftLeapTest`): rank tables (max waves, chance, 1 h / 100 d), unlock when both ≥ 1, leap over a boss skips it and still pays ordinary wave Ember, landing exactly on a boss wave fights it, stage-cap clamp, largest-leap stat + lifetime fold, Chrono Leap maximum rises every rank through valid sizes only (L1 = 5, L100 = 150), tier shares 20 / 4 / 1 of opened rifts (seeded per-wave split 75 / 20 / 4 / 1 at max ranks), unreached and partly reached tiers, no gap sizes, rolls never above the maximum, existing saves keep their ranks, tier toasts from the rolled size with the jumped count, wave 20,000 clamp toast, and skipped waves in all three tiers paying wave-end plus ordinary mob-kill Ember and Cash with Tribute and Ember Gain
 - Stats: counters, persistence (no NaN, bounded history), Live stats pause/refresh, headless background runner, snapshot/recovery, all 11 sections and round-4 subgroups, Ember sources summing to total Ember, Robolectric panel tests
 
 ## Stats
