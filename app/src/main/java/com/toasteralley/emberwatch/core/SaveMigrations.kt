@@ -121,6 +121,11 @@ object SaveMigrations {
         }
         save.activeResearch.clear(); save.activeResearch += ok.sortedBy { it.slot }
         for (p in ResearchProject.entries) save.research[p.saveKey]?.let { if (it > p.maxLevel) save.research[p.saveKey] = p.maxLevel }
+        // A running timer aimed past its line's max (e.g. old Wave Tempo levels 26..150) ends at the max instead.
+        for (i in save.activeResearch.indices) {
+            val a = save.activeResearch[i]
+            if (a.targetLevel > a.project.maxLevel) save.activeResearch[i] = a.copy(targetLevel = a.project.maxLevel)
+        }
         return save
     }
 

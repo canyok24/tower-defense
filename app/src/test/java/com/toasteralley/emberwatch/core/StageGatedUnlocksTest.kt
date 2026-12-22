@@ -98,6 +98,17 @@ class StageGatedUnlocksTest {
                 assertTrue("${p.label} opens at ${mg.label}", StageUnlocks.isOpen(p, open))
                 continue
             }
+            StageUnlocks.milestoneGate(p)?.let { mg ->
+                // Meta lines gated on a stage wave milestone (Wave Tempo: Stage 1 Wave 100).
+                val s = atStage(5).apply { researchSlotsUnlocked = 7; stageBestWave[mg.stage] = mg.wave - 1 }
+                assertFalse(p.label + " before " + mg.label, bay(s).gateOpen(p, false))
+                val r = bay(s).start(p)
+                assertTrue(p.label + " start: " + r, r is ResearchBay.StartResult.Blocked)
+                assertEquals("Unlock at " + mg.label, (r as ResearchBay.StartResult.Blocked).reason)
+                val open = atStage(1).apply { researchSlotsUnlocked = 7; stageBestWave[mg.stage] = mg.wave }
+                assertTrue(p.label + " opens at " + mg.label, StageUnlocks.isOpen(p, open))
+            }
+            if (StageUnlocks.milestoneGate(p) != null) continue
             for (n in 1..StageDefinitions.STAGE_COUNT) {
                 val s = atStage(n).apply { researchSlotsUnlocked = 7 }
                 val b = bay(s)

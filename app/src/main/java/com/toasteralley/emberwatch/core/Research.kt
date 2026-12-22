@@ -68,9 +68,9 @@ enum class ResearchProject(
     /** 1 level: every Watchfire covers the whole field. Requires wave 80 and all 4 Watchfires. */
     WATCHFIRE_CONVERGENCE("Watchfire Convergence",
         "Every Watchfire covers the entire field. Four lights at max Strike then multiply every enemy by 5 × 5 × 5 × 5 = 625.", 1, 80),
-    /** 150 levels (Core): shortens the continuous wave timer from 10.00 s at level 0 down to 4.00 s at level 150. See [WaveTempo]. */
+    /** 25 levels (Core): shortens the continuous wave timer from 4.00 s at level 0 down to 2.00 s at level 25. See [WaveTempo]. */
     WAVE_TEMPO("Wave Tempo",
-        "Shortens the continuous wave timer. Waves advance every 10.00 s at level 0 with no wait between waves, down to 4.00 s at level 150 at 1x speed.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
+        "Shortens the continuous wave timer. Waves advance every 4.00 s at level 0 with no wait between waves, down to 2.00 s at level 25 at 1x speed.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
     // Workshop Research Bay lines (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Strike Research",
         "Adds +0.01% Strike damage per level (+1.00% at level 100).", 100, 0),

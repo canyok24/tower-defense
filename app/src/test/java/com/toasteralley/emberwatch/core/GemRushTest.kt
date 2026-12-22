@@ -102,21 +102,21 @@ class GemRushTest {
     @Test fun priceFallsAsTheTimerTicksDown() {
         val clock = FakeClock()
         val s = SaveData().apply { ember = 1e300; gems = 100_000; bestWave = 100_000 }
-        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 24
         val bay = ResearchBay(s, clock)
         assertEquals(ResearchBay.StartResult.Ok, bay.start(ResearchProject.WAVE_TEMPO))
         var prev = bay.finishNowPrice(ResearchProject.WAVE_TEMPO)!!
-        assertTrue("start price $prev", prev in 17_000..18_000)
+        assertEquals(GemRush.cost(WaveTempo.durationMs(24)), prev)
         repeat(10) {
-            clock.t += 12 * DAY
+            clock.t += WaveTempo.durationMs(24) / 10
             val now = bay.finishNowPrice(ResearchProject.WAVE_TEMPO)!!
             assertTrue("$now < $prev", now < prev); prev = now
         }
-        // all 120 days elapsed: nothing left to pay and tick() completes it for free
-        clock.t += DAY
+        // the whole level elapsed: nothing left to pay and tick() completes it for free
+        clock.t += WaveTempo.durationMs(24)
         assertEquals(0L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
         assertEquals(listOf(ResearchProject.WAVE_TEMPO), bay.tick())
-        assertEquals(150, s.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(25, s.level(ResearchProject.WAVE_TEMPO))
         assertNull(bay.finishNowPrice(ResearchProject.WAVE_TEMPO))   // not running any more
     }
 
@@ -125,14 +125,14 @@ class GemRushTest {
     @Test fun finishNowWithEnoughGemsSpendsAdvancesAndFreesTheSlot() {
         val clock = FakeClock()
         val s = SaveData().apply { ember = 1e300; gems = 50_000; bestWave = 100_000 }
-        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 24
         val bay = ResearchBay(s, clock)
         bay.start(ResearchProject.WAVE_TEMPO)
         val price = bay.finishNowPrice(ResearchProject.WAVE_TEMPO)!!
-        assertEquals(GemRush.cost(120 * DAY), price)
+        assertEquals(GemRush.cost(WaveTempo.durationMs(24)), price)
         assertTrue(bay.finishNow(ResearchProject.WAVE_TEMPO))
         assertEquals(50_000 - price, s.gems)
-        assertEquals(150, s.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(25, s.level(ResearchProject.WAVE_TEMPO))
         assertEquals(0, s.activeResearch.size)
         assertNull(bay.inSlot(0)); assertEquals(0, bay.freeSlot())
         assertEquals(price, s.lifetime.gemsSpentRush)
@@ -157,26 +157,26 @@ class GemRushTest {
 
     @Test fun finishNowIsRejectedWithoutEnoughGemsAndChangesNothing() {
         val clock = FakeClock()
-        val s = SaveData().apply { ember = 1e300; gems = 17_999; bestWave = 100_000 }
-        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
+        val s = SaveData().apply { ember = 1e300; gems = GemRush.cost(WaveTempo.durationMs(24)) - 1; bestWave = 100_000 }
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 24
         val bay = ResearchBay(s, clock)
         bay.start(ResearchProject.WAVE_TEMPO)
-        assertEquals(18_000L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
+        assertEquals(GemRush.cost(WaveTempo.durationMs(24)), bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
         assertFalse(bay.finishNow(ResearchProject.WAVE_TEMPO))
-        assertEquals(17_999L, s.gems); assertEquals(149, s.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(GemRush.cost(WaveTempo.durationMs(24)) - 1, s.gems); assertEquals(24, s.level(ResearchProject.WAVE_TEMPO))
         assertEquals(1, s.activeResearch.size)
-        s.gems = 18_000
+        s.gems = GemRush.cost(WaveTempo.durationMs(24))
         assertTrue(bay.finishNow(ResearchProject.WAVE_TEMPO))
-        assertEquals(0L, s.gems); assertEquals(150, s.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(0L, s.gems); assertEquals(25, s.level(ResearchProject.WAVE_TEMPO))
     }
 
     @Test fun shortResearchIsCheapToFinish() {
         val clock = FakeClock()
-        val s = SaveData().apply { ember = 1e300; gems = 100; bestWave = 100_000; legacyUnlockedStage = 5 }
+        val s = SaveData().apply { ember = 1e300; gems = 100; bestWave = 100_000; legacyUnlockedStage = 5; stageBestWave[1] = 100 }   // Wave Tempo opens at Stage 1 Wave 100
         val bay = ResearchBay(s, clock)
-        bay.start(ResearchProject.WAVE_TEMPO)   // level 1 takes 5 minutes
-        assertEquals(4L, bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
+        bay.start(ResearchProject.WAVE_TEMPO)   // level 1 takes about 47 minutes
+        assertEquals(GemRush.cost(WaveTempo.durationMs(0)), bay.finishNowPrice(ResearchProject.WAVE_TEMPO))
         assertTrue(bay.finishNow(ResearchProject.WAVE_TEMPO))
-        assertEquals(96L, s.gems); assertEquals(1, s.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(100L - GemRush.cost(WaveTempo.durationMs(0)), s.gems); assertEquals(1, s.level(ResearchProject.WAVE_TEMPO))
     }
 }

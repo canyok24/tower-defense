@@ -106,13 +106,20 @@ object StageUnlocks {
         ResearchProject.BOSS_FREQUENCY to 4,
         ResearchProject.AUTO_RESTART to 4,
         ResearchProject.GHOST_GARRISON to 4,
-        ResearchProject.WAVE_TEMPO to 4,
         ResearchProject.CHRONO_LEAP to 5,
         ResearchProject.RIFT_ODDS to 5,
         ResearchProject.WATCHFIRE_CONVERGENCE to 5,
         ResearchProject.LIGHT_SPEED_SHOTS to 5,
         ResearchProject.EMBERFORGE_EXT to 5,
     )
+
+    /** Meta Research Bay lines that open at a stage wave milestone instead of a stage unlock. */
+    private val RESEARCH_MILESTONE_GATES: Map<ResearchProject, MilestoneGate> = mapOf(
+        ResearchProject.WAVE_TEMPO to MilestoneGate(1, 100),   // was Stage 4 unlock (Stage 3 Wave 100)
+    )
+
+    /** The milestone that unlocks meta research [p], or null when it uses the stage schedule. */
+    fun milestoneGate(p: ResearchProject): MilestoneGate? = RESEARCH_MILESTONE_GATES[p]
 
     /** The milestone that unlocks [u], or null for Stage 1 starters and retired upgrades. */
     fun milestoneGate(u: Upgrade): MilestoneGate? = if (u.retired) null else MILESTONE_GATES[u]
@@ -123,6 +130,7 @@ object StageUnlocks {
     /** Workshop research lines inherit their upgrade's stage; everything else uses the meta schedule. */
     fun gateStage(p: ResearchProject): Int {
         WorkshopLabs.upgradeOf(p)?.let { return gateStage(it) }
+        milestoneGate(p)?.let { return it.stage }
         return RESEARCH_GATES[p] ?: 1
     }
 
@@ -148,6 +156,8 @@ object StageUnlocks {
         val u = WorkshopLabs.upgradeOf(p)
         // A workshop research line opens together with its upgrade (milestone, owned, or starter).
         if (u != null) return isOpen(u, save)
+        // Meta lines gated on a stage wave milestone (Wave Tempo: Stage 1 Wave 100).
+        milestoneGate(p)?.let { return milestoneReached(it, save) }
         // Meta / utility lines keep their stage schedule.
         return highestStage(save) >= gateStage(p)
     }
@@ -186,5 +196,6 @@ object StageUnlocks {
     /** Locked reason for [u], e.g. "Unlock at Stage 3 Wave 100". */
     fun longLabel(u: Upgrade): String = milestoneGate(u)?.let { "Unlock at ${it.label}" } ?: longLabel(gateStage(u))
     /** Locked reason for research [p]: workshop lines name their upgrade's milestone, meta lines their stage. */
-    fun longLabel(p: ResearchProject): String = WorkshopLabs.upgradeOf(p)?.let { longLabel(it) } ?: longLabel(gateStage(p))
+    fun longLabel(p: ResearchProject): String = WorkshopLabs.upgradeOf(p)?.let { longLabel(it) }
+        ?: milestoneGate(p)?.let { "Unlock at " + it.label } ?: longLabel(gateStage(p))
 }

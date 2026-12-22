@@ -11,6 +11,7 @@ import com.toasteralley.emberwatch.core.GemPacks
 import com.toasteralley.emberwatch.core.GemRush
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.SaveData
+import com.toasteralley.emberwatch.core.WaveTempo
 import com.toasteralley.emberwatch.data.SaveStore
 import com.toasteralley.emberwatch.ui.ResearchActivity
 import com.toasteralley.emberwatch.ui.StoreActivity
@@ -38,12 +39,17 @@ class GemFinishNowUiTest {
 
     @Before fun fresh() { ReflectionHelpers.setField(app, "save", SaveData()) }
 
+    /** Fewer Gems than the L24 → L25 Finish Now price (about 323 Gems), so the shortfall layout shows. */
+    private val shortGems = 100L
+    private fun shortBalanceText() = "Your Gems: " + shortGems
+    private fun gemsCostText() = "Cost: " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(GemRush.cost(WaveTempo.durationMs(24))) + " Gems"
+
     private fun runningTempo(gems: Long) {
         val s = app.save
         s.bestWave = 500; s.gems = gems
-        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 149
+        s.research[ResearchProject.WAVE_TEMPO.saveKey] = 24
         val now = System.currentTimeMillis()
-        s.activeResearch += ActiveResearch(ResearchProject.WAVE_TEMPO, 150, now, now + 120 * DAY, 0)
+        s.activeResearch += ActiveResearch(ResearchProject.WAVE_TEMPO, 25, now, now + WaveTempo.durationMs(24), 0)
     }
 
     private fun View.all(): List<View> { val o = mutableListOf<View>(); fun w(v: View) { o += v; if (v is ViewGroup) for (i in 0 until v.childCount) w(v.getChildAt(i)) }; w(this); return o }
@@ -80,7 +86,7 @@ class GemFinishNowUiTest {
         assertTrue(btn.isEnabled)
         btn.performClick()
         assertNotNull(dialogCard())
-        assertEquals(0L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(0L, app.save.gems); assertEquals(24, app.save.level(ResearchProject.WAVE_TEMPO))
     }
 
     @Test fun tappingFinishNowOpensThePopupShowingCostAndBalanceWithoutSpending() {
@@ -89,9 +95,9 @@ class GemFinishNowUiTest {
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         val card = dialogCard()
         val t = card.text()
-        assertTrue(t, t.contains("Wave Tempo · L149 → L150"))
-        assertTrue(t, t.contains("Time remaining: 119d") || t.contains("Time remaining: 120d"))
-        assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertTrue(t, t.contains("Wave Tempo · L24 → L25"))
+        assertTrue(t, t.contains("Time remaining: 22h"))
+        assertEquals(gemsCostText(), (card.byTag("finishNowCost") as TextView).text.toString())
         assertEquals("Your Gems: 20,000", (card.byTag("finishNowBalance") as TextView).text.toString())
         assertNull("no shortfall line when affordable", card.byTag("finishNowNeed"))
         assertNull(card.byTag("finishNowGetGems"))
@@ -101,32 +107,32 @@ class GemFinishNowUiTest {
         // Cancel: closes, nothing changes
         card.byTag("finishNowCancel")!!.performClick()
         assertFalse(ShadowDialog.getLatestDialog().isShowing)
-        assertEquals(20_000L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(20_000L, app.save.gems); assertEquals(24, app.save.level(ResearchProject.WAVE_TEMPO))
     }
 
     @Test fun confirmingWithEnoughGemsSpendsFinishesAndPersists() {
         runningTempo(gems = 20_000)
-        val price = GemRush.cost(120 * DAY)
+        val price = GemRush.cost(WaveTempo.durationMs(24))
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get().also { ra -> ra.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick() }
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         dialogCard().byTag("finishNowConfirm")!!.performClick()
         assertFalse(ShadowDialog.getLatestDialog().isShowing)
         assertEquals(20_000 - price, app.save.gems)
-        assertEquals(150, app.save.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(25, app.save.level(ResearchProject.WAVE_TEMPO))
         assertTrue(app.save.activeResearch.isEmpty())
         val saved = SaveStore(ApplicationProvider.getApplicationContext()).load()
-        assertEquals(150, saved.level(ResearchProject.WAVE_TEMPO)); assertEquals(20_000 - price, saved.gems)
+        assertEquals(25, saved.level(ResearchProject.WAVE_TEMPO)); assertEquals(20_000 - price, saved.gems)
         assertNull(a.window.decorView.all().firstOrNull { it.tag == "finishNow" })   // list refreshed
     }
 
     @Test fun shortOnGemsShowsHowManyMoreAreNeededAndNeverDeducts() {
-        runningTempo(gems = 5_000)
+        runningTempo(gems = shortGems)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get().also { ra -> ra.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick() }
         a.tile(ResearchProject.WAVE_TEMPO).all().first { it.tag == "finishNow" }.performClick()
         val card = dialogCard()
-        assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
-        assertEquals("Your Gems: 5,000", (card.byTag("finishNowBalance") as TextView).text.toString())
-        assertEquals("Need 13,000 more Gems", (card.byTag("finishNowNeed") as TextView).text.toString())
+        assertEquals(gemsCostText(), (card.byTag("finishNowCost") as TextView).text.toString())
+        assertEquals(shortBalanceText(), (card.byTag("finishNowBalance") as TextView).text.toString())
+        assertEquals("Need " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(GemRush.cost(WaveTempo.durationMs(24)) - shortGems) + " more Gems", (card.byTag("finishNowNeed") as TextView).text.toString())
         assertNull("no way to confirm without Gems", card.byTag("finishNowConfirm"))
         assertNotNull(card.byTag("finishNowCancel"))
         // Get Gems opens the Store
@@ -134,27 +140,28 @@ class GemFinishNowUiTest {
         assertFalse(ShadowDialog.getLatestDialog().isShowing)
         val next = shadowOf(app).nextStartedActivity
         assertEquals(StoreActivity::class.java.name, next.component!!.className)
-        assertEquals(5_000L, app.save.gems); assertEquals(149, app.save.level(ResearchProject.WAVE_TEMPO))
+        assertEquals(shortGems, app.save.gems); assertEquals(24, app.save.level(ResearchProject.WAVE_TEMPO))
         assertEquals(1, app.save.activeResearch.size)
     }
 
     @Test fun slotRowFinishNowOpensTheSamePopup() {
-        runningTempo(gems = 5_000)
+        runningTempo(gems = shortGems)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
         val slotBtn = a.window.decorView.findViewWithTag<android.view.View>("bayFinish:0") ?: a.window.decorView.all().first { (it.tag as? String)?.startsWith("bayFinish:") == true }
         slotBtn.performClick()
         val card = dialogCard()
-        assertEquals("Cost: 18,000 Gems", (card.byTag("finishNowCost") as TextView).text.toString())
+        assertEquals(gemsCostText(), (card.byTag("finishNowCost") as TextView).text.toString())
         assertNotNull(card.byTag("finishNowGetGems"))
-        assertEquals(5_000L, app.save.gems)
+        assertEquals(shortGems, app.save.gems)
     }
 
     @Test fun popupHandlesQueuedBatches() {
         runningTempo(gems = 100)
         val a0 = app.save.activeResearch[0]
-        app.save.activeResearch[0] = a0.copy(targetLevel = 153)
+        app.save.activeResearch[0] = a0.copy(targetLevel = 25)
+        app.save.research[ResearchProject.WAVE_TEMPO.saveKey] = 21
         val f = com.toasteralley.emberwatch.ui.FinishNowDialog.facts(ResearchProject.WAVE_TEMPO)!!
-        assertEquals("Wave Tempo · L149 → L153 (4 levels queued)", f.transition)
+        assertEquals("Wave Tempo · L21 → L25 (4 levels queued)", f.transition)
         assertFalse(f.enough); assertEquals(f.cost - 100, f.missing)
     }
 

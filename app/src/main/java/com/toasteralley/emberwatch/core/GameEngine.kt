@@ -51,6 +51,8 @@ class Mob(
     var eyeCharge = 0f
     /** Hollow Eye: seconds the fired beam stays visible. */
     var eyeBeam = 0f
+    var bounceMark = 0             // Ricochet chain stamp (see bounce)
+    var chainMark = 0              // Firechain chain stamp (see chainLightning)
     /** Set on bosses: per-boss stats for this run. */
     var bossRec: BossRecord? = null
 }
@@ -142,8 +144,11 @@ class GameEngine(
         val SPEEDS = GameSpeeds.SPEEDS
         /** Ceiling so a 0.1 s hitch at 15x (90 steps) still catches up. Fixed dt stays 1/60 s. */
         const val MAX_STEPS_PER_FRAME = 120
-        /** Hard ceiling on live mobs on screen (reached from wave 500 on; see [WaveRules.mobCount]). */
-        const val MAX_MOBS = 100
+        /**
+         * Safe ceiling on live mobs on screen. The live limit in a run follows the wave length
+         * (see [WaveTempo.liveMobCapacity] and [liveMobCap]); this is the most it can ever be.
+         */
+        const val MAX_MOBS = WaveTempo.LIVE_MOB_CEILING
         /** Flight time of the round Instant Ember orb. */
         const val BEAM_SECONDS = 0.24f
         const val MAX_FX = 1024
@@ -379,7 +384,12 @@ class GameEngine(
     val isSpawnPaused: Boolean get() = spawnPauseRemaining > 1e-4f
     /** Wait period after spawning before advancing to the next wave (0 s in continuous wave mode). */
     private var waveOvertimeSeconds = WAVE_OVERTIME
-    /** Fixed continuous wave duration in seconds at 1x speed (Wave Tempo research; 10 s at L0 down to 4 s at L150). */
+    /** Fixed continuous wave duration in seconds at 1x speed (Wave Tempo research; 4.00 s at L0 down to 2.00 s at L25). */
+    val tempoLevel: Int get() = WaveTempo.level(save)
+    /** Live-mob limit for the current wave length (at least 100, at most [MAX_MOBS]). */
+    val liveMobCap: Int get() = WaveTempo.liveMobCapacity(waveSpawnSeconds)
+    /** Walking-speed multiplier for the current wave length (see [WaveTempo.walkSpeedMultiplier]). */
+    val walkSpeedMultiplier: Float get() = WaveTempo.walkSpeedMultiplier(waveSpawnSeconds)
     var waveSpawnSeconds = WAVE_SPAWN_SECONDS; private set
     val waveDurationSeconds: Float get() = waveSpawnSeconds
     val waveOvertime: Float get() = waveOvertimeSeconds
@@ -514,15 +524,21 @@ class GameEngine(
     private fun startWave(w: Int, resetCadence: Boolean = false) {
         wave = w
         toSpawn = WaveRules.mobCount(w)
-        // Continuous wave mode: Wave Tempo research shortens the fixed wave timer from 10 s (L0) to 4 s (L150) at 1x.
-        val tempo = save.level(ResearchProject.WAVE_TEMPO)
+        // Continuous wave mode: Wave Tempo research shortens the fixed wave timer from 4.00 s (L0) to 2.00 s (L25) at 1x.
+        val tempo = WaveTempo.level(save)
         waveSpawnSeconds = WaveTempo.waveSeconds(tempo)
         waveOvertimeSeconds = WaveTempo.overtimeSeconds(tempo)
-        spawnInterval = waveSpawnSeconds / toSpawn.coerceAtLeast(1)
+        // Spawns are spread over the wave minus the 0.5 s spawn pause (and two steps of margin), so the whole wave
+        // still appears even when the 10-second-mark pause falls inside it.
+        spawnInterval = spawnWindowSeconds() / toSpawn.coerceAtLeast(1)
         spawnTimer = if (resetCadence) minOf(0.5f, spawnInterval) else spawnTimer.coerceIn(0f, spawnInterval)
         if (resetCadence) waveElapsed = 0f
         bossPending = WaveRules.isBossWave(w, WaveRules.bossInterval(save))
     }
+
+    /** Seconds of a wave over which its mobs are spread: the wave minus the 0.5 s pause and a two-step margin. */
+    private fun spawnWindowSeconds(): Float =
+        (waveSpawnSeconds - SPAWN_PAUSE_DURATION - 2f * STEP).coerceAtLeast(waveSpawnSeconds * 0.5f)
 
     private fun updateWave(dt: Float) {
         // Trigger a 0.5 s top-edge spawn pause at each 10-second run-time mark (10 s, 20 s, 30 s, ...).
@@ -548,18 +564,20 @@ class GameEngine(
         }
 
         // Spawn bosses and wave mobs continuously across the wave interval.
-        if (bossPending && waveElapsed >= waveSpawnSeconds * 0.5f && mobs.size < MAX_MOBS) {
+        if (bossPending && waveElapsed >= waveSpawnSeconds * 0.5f && mobs.size < liveMobCap) {
             spawnBoss()
             bossPending = false
         }
         if (toSpawn > 0) {
             spawnTimer -= dt
+            // A pending boss keeps one slot free, so live mobs never pass the live limit.
+            val room = liveMobCap - (if (bossPending) 1 else 0)
             while (spawnTimer <= 0f && toSpawn > 0) {
+                // No room: keep the mob owed and try again next step (it is lost only if the wave ends first).
+                if (mobs.size >= room) break
                 spawnTimer += spawnInterval
                 toSpawn--
-                // A pending boss keeps one slot free, so live mobs never pass MAX_MOBS.
-                val room = MAX_MOBS - (if (bossPending) 1 else 0)
-                if (mobs.size < room) spawnMob(WaveRules.pickShape(wave, rng))
+                spawnMob(WaveRules.pickShape(wave, rng))
             }
         }
         updateHollowEyeSpawn(dt)
@@ -835,7 +853,7 @@ class GameEngine(
             // Ranged mobs included, so a knockback can never leave a shooter parked outside tower range.
             if (m.engaged && dist > stopDist + 0.005f) m.engaged = false
             if (!m.engaged) {
-                var v = m.speed * slowFactor(m)
+                var v = m.speed * slowFactor(m) * walkSpeedMultiplier
                 if (m.profile.movement == Movement.DASH_PAUSE) v *= if ((m.age % 1.2f) < 0.6f) 2.2f else 0.05f
                 val step = minOf(v * dt, (dist - stopDist).coerceAtLeast(0f))
                 if (dist > 1e-5f) { m.x += dx / dist * step; m.y += dy / dist * step }
@@ -1269,14 +1287,39 @@ class GameEngine(
         m.engaged = false
     }
 
+    // Ricochet / Firechain scratch marks: a mob already struck in the current chain carries that chain's stamp.
+    // Each chain takes a new stamp, so nothing is cleared between chains and no per-jump list is built.
+    private var bounceStamp = 0
+    private var chainStamp = 0
+
+    /**
+     * Nearest live mob to ([px], [py]) strictly closer than [range] that is not yet stamped with [stamp]
+     * ([bounce] selects the Ricochet stamp, otherwise the Firechain stamp). One pass, no allocation.
+     * Same choice as the old "filter then minByOrNull": on equal distances the earlier mob in [mobs] wins.
+     */
+    private fun nearestUnstamped(px: Float, py: Float, range: Float, stamp: Int, bounce: Boolean): Mob? {
+        var best: Mob? = null
+        var bestD = Float.POSITIVE_INFINITY
+        val list = mobs
+        for (i in list.indices) {
+            val o = list[i]
+            if (!o.alive) continue
+            if ((if (bounce) o.bounceMark else o.chainMark) == stamp) continue
+            val d = hypot(o.x - px, o.y - py)
+            if (d < range && (best == null || d < bestD)) { best = o; bestD = d }
+        }
+        return best
+    }
+
     private fun bounce(from: Mob, dmg: Double) {
         var px = from.x; var py = from.y
-        val hitSet = arrayListOf(from)
+        if (bounceStamp == Int.MAX_VALUE) { bounceStamp = 0; for (o in mobs) o.bounceMark = 0 }
+        val stamp = ++bounceStamp
+        from.bounceMark = stamp
         repeat(stats.bounces) {
-            val next = mobs.filter { it.alive && it !in hitSet && hypot(it.x - px, it.y - py) < stats.bounceRange }
-                .minByOrNull { hypot(it.x - px, it.y - py) } ?: return
+            val next = nearestUnstamped(px, py, stats.bounceRange, stamp, bounce = true) ?: return
             addFx(Fx(FxKind.CHAIN, px, py, next.x, next.y, 0.2f))
-            hitSet += next; px = next.x; py = next.y
+            next.bounceMark = stamp; px = next.x; py = next.y
             runStats.ricochetHops++; hit(next, dmg, HitSource.BOUNCE, DamageKind.BOUNCE)
         }
     }
@@ -1347,7 +1390,7 @@ class GameEngine(
             }
             stoneEvents += GameEvent.BossKill(stage)
         }
-        if (m.profile.splits && !m.isChild && mobs.size + 2 <= MAX_MOBS) {
+        if (m.profile.splits && !m.isChild && mobs.size + 2 <= liveMobCap) {
             for (s in listOf(-1, 1)) {
                 val c = spawnMob(m.look.shape, (m.x + s * 0.04f).coerceIn(0.05f, 0.95f), m.y, child = true)
                 c.spawnX = c.x; c.spawnY = c.y
@@ -1542,12 +1585,13 @@ class GameEngine(
         if (events == 0) return
         val dmg = effectiveDamage * uv(Ultimate.CHAIN_LIGHTNING, 0) * (if (plus) 2.0 else 1.0) * events
         var px = from.x; var py = from.y
-        val hitSet = hashSetOf(from)
+        if (chainStamp == Int.MAX_VALUE) { chainStamp = 0; for (o in mobs) o.chainMark = 0 }
+        val stamp = ++chainStamp
+        from.chainMark = stamp
         repeat(uv(Ultimate.CHAIN_LIGHTNING, 1).toInt()) {
-            val next = mobs.filter { it.alive && it !in hitSet && hypot(it.x - px, it.y - py) < CHAIN_RANGE }
-                .minByOrNull { hypot(it.x - px, it.y - py) } ?: return
+            val next = nearestUnstamped(px, py, CHAIN_RANGE, stamp, bounce = false) ?: return
             addFx(Fx(FxKind.FIRECHAIN, px, py, next.x, next.y, 0.32f))
-            hitSet += next; px = next.x; py = next.y
+            next.chainMark = stamp; px = next.x; py = next.y
             hit(next, dmg, HitSource.OTHER, DamageKind.CHAIN_LIGHTNING)
         }
     }
