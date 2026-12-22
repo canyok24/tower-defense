@@ -28,7 +28,28 @@ data class MobProfile(
     val regen: Double = 0.0,     // fraction of max HP regenerated per second
     val bounty: Double = 1.0,      // bounty reward multiplier
     val radius: Float = 0.032f,  // fraction of playfield width (1.3.44 compact sizes, see MobSize)
+    val eliteTier: EliteTier = EliteTier.NONE, // Repulse negation tier (Dec 22, 2026)
 )
+
+/**
+ * Elite tier of a mob: the chance it shrugs off a Repulse push, rolled once per Repulse push event.
+ * Plain mobs and the boss are NONE (the boss keeps its existing push distance x0.2 and nothing else changes).
+ */
+enum class EliteTier(val repulseNegateChance: Double) {
+    NONE(0.0),
+    LOW(0.05),
+    MID(0.15),
+    HIGH(0.30);
+
+    companion object {
+        /** Low tier: the wave-500 dangerous group plus the four earlier ability mobs (shield, ranged, splits, piercing). */
+        const val LOW_NEGATE = 0.05   // = LOW.repulseNegateChance
+        /** Mid tier: the wave-750 boss-level group. */
+        const val MID_NEGATE = 0.15
+        /** High tier: the Double octagon elite (and Hollow Eye later). */
+        const val HIGH_NEGATE = 0.30
+    }
+}
 
 object MobProfiles {
     fun of(shape: MobShape): MobProfile = when (shape) {
@@ -36,21 +57,21 @@ object MobProfiles {
         MobShape.ROUNDED_RECT -> MobProfile(1.8, 1.0, 0.065f, Movement.STRAIGHT, bounty = 1.3, radius = MobSize.radius(MobShape.ROUNDED_RECT))
         MobShape.PARALLELOGRAM -> MobProfile(0.8, 0.8, 0.11f, Movement.STRAIGHT, radius = MobSize.radius(MobShape.PARALLELOGRAM))
         MobShape.PENTAGON -> MobProfile(2.2, 1.4, 0.085f, Movement.STRAIGHT, bounty = 1.6, radius = MobSize.radius(MobShape.PENTAGON))
-        MobShape.HEXAGON -> MobProfile(2.5, 1.4, 0.07f, Movement.STRAIGHT, shield = 0.6, bounty = 1.8, radius = MobSize.radius(MobShape.HEXAGON))
-        MobShape.TRAPEZOID -> MobProfile(2.0, 0.9, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 1.8, radius = MobSize.radius(MobShape.TRAPEZOID))
-        MobShape.RING -> MobProfile(2.4, 1.2, 0.08f, Movement.STRAIGHT, splits = true, bounty = 1.7, radius = MobSize.radius(MobShape.RING))
-        MobShape.CRESCENT -> MobProfile(1.6, 1.6, 0.12f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 1.6, radius = MobSize.radius(MobShape.CRESCENT))
-        MobShape.HEPTAGON -> MobProfile(4.0, 2.2, 0.09f, Movement.DASH_PAUSE, bounty = 2.6, radius = MobSize.radius(MobShape.HEPTAGON))
-        MobShape.OCTAGON -> MobProfile(6.0, 2.0, 0.06f, Movement.STRAIGHT, shield = 1.0, bounty = 3.0, radius = MobSize.radius(MobShape.OCTAGON))
-        MobShape.CHEVRON -> MobProfile(2.6, 2.4, 0.15f, Movement.DASH_PAUSE, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.CHEVRON))
-        MobShape.ARROWHEAD -> MobProfile(2.2, 3.0, 0.17f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.ARROWHEAD))
-        MobShape.CROSS -> MobProfile(3.6, 1.6, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 2.8, radius = MobSize.radius(MobShape.CROSS))
-        MobShape.NONAGON -> MobProfile(12.0, 4.0, 0.055f, Movement.STRAIGHT, shield = 1.0, regen = 0.01, bounty = 5.0, radius = MobSize.radius(MobShape.NONAGON))
-        MobShape.DECAGON -> MobProfile(10.0, 3.5, 0.06f, Movement.STRAIGHT, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.DECAGON))
-        MobShape.STAR -> MobProfile(6.0, 2.5, 0.1f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 5.0, radius = MobSize.radius(MobShape.STAR))
-        MobShape.CLOVER -> MobProfile(8.0, 3.0, 0.08f, Movement.DASH_PAUSE, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.CLOVER))
-        MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.STRAIGHT, regen = 0.04, bounty = 5.0, radius = MobSize.radius(MobShape.HEART))
-        MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.STRAIGHT, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = MobSize.radius(MobShape.YIN_YANG))
+        MobShape.HEXAGON -> MobProfile(2.5, 1.4, 0.07f, Movement.STRAIGHT, shield = 0.6, bounty = 1.8, radius = MobSize.radius(MobShape.HEXAGON), eliteTier = EliteTier.LOW)
+        MobShape.TRAPEZOID -> MobProfile(2.0, 0.9, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 1.8, radius = MobSize.radius(MobShape.TRAPEZOID), eliteTier = EliteTier.LOW)
+        MobShape.RING -> MobProfile(2.4, 1.2, 0.08f, Movement.STRAIGHT, splits = true, bounty = 1.7, radius = MobSize.radius(MobShape.RING), eliteTier = EliteTier.LOW)
+        MobShape.CRESCENT -> MobProfile(1.6, 1.6, 0.12f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 1.6, radius = MobSize.radius(MobShape.CRESCENT), eliteTier = EliteTier.LOW)
+        MobShape.HEPTAGON -> MobProfile(4.0, 2.2, 0.09f, Movement.DASH_PAUSE, bounty = 2.6, radius = MobSize.radius(MobShape.HEPTAGON), eliteTier = EliteTier.LOW)
+        MobShape.OCTAGON -> MobProfile(6.0, 2.0, 0.06f, Movement.STRAIGHT, shield = 1.0, bounty = 3.0, radius = MobSize.radius(MobShape.OCTAGON), eliteTier = EliteTier.LOW)
+        MobShape.CHEVRON -> MobProfile(2.6, 2.4, 0.15f, Movement.DASH_PAUSE, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.CHEVRON), eliteTier = EliteTier.LOW)
+        MobShape.ARROWHEAD -> MobProfile(2.2, 3.0, 0.17f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.ARROWHEAD), eliteTier = EliteTier.LOW)
+        MobShape.CROSS -> MobProfile(3.6, 1.6, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 2.8, radius = MobSize.radius(MobShape.CROSS), eliteTier = EliteTier.LOW)
+        MobShape.NONAGON -> MobProfile(12.0, 4.0, 0.055f, Movement.STRAIGHT, shield = 1.0, regen = 0.01, bounty = 5.0, radius = MobSize.radius(MobShape.NONAGON), eliteTier = EliteTier.MID)
+        MobShape.DECAGON -> MobProfile(10.0, 3.5, 0.06f, Movement.STRAIGHT, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.DECAGON), eliteTier = EliteTier.MID)
+        MobShape.STAR -> MobProfile(6.0, 2.5, 0.1f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 5.0, radius = MobSize.radius(MobShape.STAR), eliteTier = EliteTier.MID)
+        MobShape.CLOVER -> MobProfile(8.0, 3.0, 0.08f, Movement.DASH_PAUSE, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.CLOVER), eliteTier = EliteTier.MID)
+        MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.STRAIGHT, regen = 0.04, bounty = 5.0, radius = MobSize.radius(MobShape.HEART), eliteTier = EliteTier.MID)
+        MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.STRAIGHT, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = MobSize.radius(MobShape.YIN_YANG), eliteTier = EliteTier.HIGH)
         MobShape.SPIRAL -> MobProfile(30.0, 25.0, 0.025f, Movement.STRAIGHT, shield = 0.5, bounty = 0.0, radius = MobSize.radius(MobShape.SPIRAL))
     }
 }

@@ -1149,7 +1149,9 @@ class GameEngine(
                 health += gain
                 runStats.healDrain = WaveRules.finiteSum(runStats.healDrain, gain)
             }
-            if (stats.knockbackChance > 0 && m.hp > 0 && rng.nextDouble() < (if (shots == 1) stats.knockbackChance else 1.0 - (1.0 - stats.knockbackChance).pow(shots))) knockBack(m, stats.knockbackForce.toFloat())
+            if (stats.knockbackChance > 0 && m.hp > 0 && rng.nextDouble() < (if (shots == 1) stats.knockbackChance else 1.0 - (1.0 - stats.knockbackChance).pow(shots)) &&
+                !repulseNegated(m)
+            ) knockBack(m, stats.knockbackForce.toFloat())
             if (stats.burnDps > 0 && stats.burnDuration > 0f) {
                 m.burnDps = stats.burnDps * stats.damage
                 m.burnLeft = stats.burnDuration
@@ -1180,6 +1182,17 @@ class GameEngine(
                 runStats.splashHits++; hit(o, splash, HitSource.OTHER, DamageKind.SPLASH)
             }
         }
+    }
+
+    /**
+     * Elite Repulse negation, rolled once per Repulse push event (after the Repulse chance procs, so a batched
+     * burst above 60 shots/s is one event and the elite still shrugs off its tier share). Only the Repulse
+     * upgrade's pushes are affected; Pulse and other knockBack callers are not.
+     */
+    internal fun repulseNegated(m: Mob): Boolean {
+        if (m.isBoss) return false
+        val negate = m.profile.eliteTier.repulseNegateChance
+        return negate > 0.0 && rng.nextDouble() < negate
     }
 
     internal fun knockBack(m: Mob, force: Float) {
