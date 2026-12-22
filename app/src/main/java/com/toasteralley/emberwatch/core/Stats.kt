@@ -28,7 +28,7 @@ object Stats {
     const val SERIES_CAP = 200
     const val UW_HISTORY_CAP = 80
     const val PB_CAP = 20
-    const val CODEX_SIZE = 20
+    const val CODEX_SIZE = 21   // 21 with the Hollow Eye (Dec 22, 2026)
     const val SPEED_COUNT = 15
     const val STAGE_COUNT = 5
     /** Full-screen stats backdrop: ~90% opaque dark (0xE6 / 255 ≈ 90%). */

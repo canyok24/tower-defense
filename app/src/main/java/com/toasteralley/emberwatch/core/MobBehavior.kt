@@ -73,6 +73,9 @@ object MobProfiles {
         MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.STRAIGHT, regen = 0.04, bounty = 5.0, radius = MobSize.radius(MobShape.HEART), eliteTier = EliteTier.MID)
         MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.STRAIGHT, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = MobSize.radius(MobShape.YIN_YANG), eliteTier = EliteTier.HIGH)
         MobShape.SPIRAL -> MobProfile(30.0, 25.0, 0.025f, Movement.STRAIGHT, shield = 0.5, bounty = 0.0, radius = MobSize.radius(MobShape.SPIRAL))
+        // Hollow Eye: elite-level health (Double octagon is x25 with a x1.5 shield), x8 damage per beam, hovers at range.
+        MobShape.HOLLOW_EYE -> MobProfile(HollowEye.HP_MULT, HollowEye.DAMAGE_MULT, 0.06f, Movement.STRAIGHT, DamageType.RANGED,
+            ranged = true, bounty = 12.0, radius = MobSize.radius(MobShape.HOLLOW_EYE), eliteTier = EliteTier.HIGH)
     }
 }
 
@@ -102,6 +105,7 @@ object MobSize {
         MobShape.CLOVER, MobShape.HEART -> 0.042f
         MobShape.YIN_YANG -> 0.05f
         MobShape.SPIRAL -> 0.11f
+        MobShape.HOLLOW_EYE -> 0.05f
         else -> 0.032f
     }
 

@@ -41,18 +41,19 @@ enum class MobShape(val tier: MobTier, val label: String) {
     // endgame
     YIN_YANG(MobTier.ENDGAME, "Double octagon"),     // rare endgame elite
     SPIRAL(MobTier.ENDGAME, "Boss octagon"),         // reserved for the Boss (1.3.45: hollow regular octagon)
-    CRESCENT(MobTier.MID, "Elongated hexagon");      // listed last to keep ordinal ids stable for saves
+    CRESCENT(MobTier.MID, "Elongated hexagon"),      // ordinal ids are stable for saves: new shapes go after this one
+    HOLLOW_EYE(MobTier.ENDGAME, "Hollow Eye");       // Dec 22, 2026: hovers at range and fires a charged beam; never in the normal pool
 
     companion object {
         /** Words no mob label may contain: the basic shapes that resemble another game. */
         val FORBIDDEN_WORDS = listOf("circle", "square", "triangle", "diamond")
         /** Shapes regular (non-boss) waves may spawn. */
-        val SPAWNABLE: List<MobShape> = entries.filter { it != SPIRAL }
+        val SPAWNABLE: List<MobShape> = entries.filter { it != SPIRAL && it != HOLLOW_EYE }
         fun ofTier(t: MobTier) = SPAWNABLE.filter { it.tier == t }
         /** Rank order: common, mid, dangerous, boss-level, elite, then the boss. */
         val RANKED: List<MobShape> =
             ofTier(MobTier.COMMON) + ofTier(MobTier.MID) + ofTier(MobTier.DANGEROUS) +
-                ofTier(MobTier.BOSS_LEVEL) + ofTier(MobTier.ENDGAME) + SPIRAL
+                ofTier(MobTier.BOSS_LEVEL) + ofTier(MobTier.ENDGAME) + HOLLOW_EYE + SPIRAL
     }
 }
 
@@ -113,6 +114,7 @@ object MobPalette {
         66, 54, 42, 30, 18,              // dangerous
         275, 291, 307, 323, 339,         // boss-level
         160,                             // elite
+        145,                             // Hollow Eye (yellow-green, clear of the other hues)
         2,                               // boss
     )
 

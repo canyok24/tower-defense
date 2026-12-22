@@ -47,6 +47,10 @@ class Mob(
     /** True while this boss is in contact and its Counterfire tick clock is running. */
     var counterfireContact = false
     var slowedCounted = false
+    /** Hollow Eye: charge progress toward its next beam, 0..1 (the slit opens with it). */
+    var eyeCharge = 0f
+    /** Hollow Eye: seconds the fired beam stays visible. */
+    var eyeBeam = 0f
     /** Set on bosses: per-boss stats for this run. */
     var bossRec: BossRecord? = null
 }
@@ -555,6 +559,22 @@ class GameEngine(
                 if (mobs.size < room) spawnMob(WaveRules.pickShape(wave, rng))
             }
         }
+        updateHollowEyeSpawn(dt)
+    }
+
+    private var eyeSpawnTimer = 0f
+    /** Hollow Eye beams fired this run (tests / stats). */
+    var hollowEyeBeams = 0; private set
+
+    /** Hollow Eye: from wave [HollowEye.START_WAVE], at most one alive; spawned from the top edge like other mobs. */
+    private fun updateHollowEyeSpawn(dt: Float) {
+        if (wave < HollowEye.START_WAVE) return
+        if (mobs.count { it.alive && it.look.shape == MobShape.HOLLOW_EYE } >= HollowEye.MAX_ALIVE) return
+        eyeSpawnTimer -= dt
+        if (eyeSpawnTimer > 0f) return
+        eyeSpawnTimer = HollowEye.RESPAWN_SECONDS
+        // Its own slot: a full field (MAX_MOBS other mobs) must not keep the Hollow Eye from appearing.
+        spawnMob(MobShape.HOLLOW_EYE)
     }
 
     private fun completeWave() {
@@ -723,7 +743,9 @@ class GameEngine(
         val sw = rollStatWave()
         val hpWave = if (stats.bulkSkip > 0 && rng.nextDouble() < stats.bulkSkip) (sw - 1).coerceAtLeast(1) else sw
         val dmgWave = if (stats.forceSkip > 0 && rng.nextDouble() < stats.forceSkip) (sw - 1).coerceAtLeast(1) else sw
-        val prof = WaveRules.veteran(MobProfiles.of(shape), sw).let { if (child) it.copy(splits = false) else it }
+        // The Hollow Eye keeps its own profile (no veteran shield / split / regen added).
+        val prof = (if (shape == MobShape.HOLLOW_EYE) MobProfiles.of(shape) else WaveRules.veteran(MobProfiles.of(shape), sw))
+            .let { if (child) it.copy(splits = false) else it }
         val look = MobLook.random(shape, rng).let { if (child) it.copy(size = SizeTier.SMALL) else it }
         val hp = WaveRules.finiteProduct(WaveRules.hpScale(hpWave), prof.hp, stageDef.hpMult, if (child) 0.35 else 1.0)
         val m = Mob(
@@ -807,7 +829,9 @@ class GameEngine(
             } else {
                 m.attackTimer -= dt * slowFactor(m)
                 if (m.attackTimer <= 0f) {
-                    if (m.profile.ranged) {
+                    if (m.look.shape == MobShape.HOLLOW_EYE) {
+                        // Handled by updateHollowEye after movement.
+                    } else if (m.profile.ranged) {
                         m.attackTimer = 2.2f
                         val d = dist.coerceAtLeast(0.01f)
                         val s = 0.55f * worldH
@@ -822,6 +846,23 @@ class GameEngine(
             // Boss Counterfire: a separate 2.0 s clock while the boss touches the tower / fortification,
             // independent of the boss contact-attack cooldown (1.5 s). Leaving contact resets the clock.
             if (m.isBoss) updateBossCounterfire(m, dt)
+            if (m.look.shape == MobShape.HOLLOW_EYE) updateHollowEye(m, dt)
+        }
+    }
+
+    /**
+     * Hollow Eye: while hovering at range it charges for [HollowEye.CHARGE_SECONDS] of game time, then fires one
+     * beam straight at the tower (past the Wall, Barrier and Emberplate). A Repulse push does not reset the charge.
+     */
+    private fun updateHollowEye(m: Mob, dt: Float) {
+        if (m.eyeBeam > 0f) m.eyeBeam = (m.eyeBeam - dt).coerceAtLeast(0f)
+        if (!m.alive || !m.engaged) return
+        m.eyeCharge += dt / HollowEye.CHARGE_SECONDS
+        if (m.eyeCharge >= 1f - 1e-5f) {
+            m.eyeCharge = 0f
+            m.eyeBeam = HollowEye.BEAM_SECONDS
+            hollowEyeBeams++
+            hurtTower(m.damage, false, m)
         }
     }
 
@@ -860,15 +901,17 @@ class GameEngine(
      */
     fun hurtTower(raw: Double, piercing: Boolean, attacker: Mob? = null) {
         if (godMode) return
-        val def = if (piercing) stats.defense / 2 else stats.defense
+        // Hollow Eye beam: ignores Barrier and Emberplate and hits Hull Integrity directly.
+        val beam = attacker != null && attacker.look.shape == MobShape.HOLLOW_EYE
+        val def = if (beam) 0.0 else if (piercing) stats.defense / 2 else stats.defense
         val afterPct = raw * (1 - def)
-        val blocked = minOf(afterPct, platingBudget).coerceAtLeast(0.0)
+        val blocked = if (beam) 0.0 else minOf(afterPct, platingBudget).coerceAtLeast(0.0)
         platingBudget = (platingBudget - blocked).coerceAtLeast(0.0)
         var d = (afterPct - blocked).coerceAtLeast(0.0)
         // Dec 18 spec: non-boss attackers lose Counterfire% of their own max health per hit.
         // Bosses are handled by the 2.0 s Counterfire tick in [updateBossCounterfire].
         if (attacker != null && attacker.alive && !attacker.isBoss && stats.thorns > 0) counterfireHit(attacker, WaveRules.finite(attacker.maxHp * stats.thorns))
-        if (wallUp) {
+        if (wallUp && !beam) {
             val a = minOf(wallHp, d)
             wallHp -= a; d -= a
             if (Stats.enabled) runStats.r4.wallAbsorbed = WaveRules.finiteSum(runStats.r4.wallAbsorbed, a)

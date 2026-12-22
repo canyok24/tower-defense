@@ -8,9 +8,9 @@ import kotlin.random.Random
 
 class MobTest {
     @Test fun exactlyTwentyAllowedShapes() {
-        assertEquals(20, MobShape.entries.size)
+        assertEquals(21, MobShape.entries.size)   // 21 with the Hollow Eye
         // Twenty distinct, straight-edged mob shapes; none is a circle, square, diamond or triangle, and nothing organic.
-        assertEquals(20, MobShape.entries.map { it.label }.toSet().size)
+        assertEquals(21, MobShape.entries.map { it.label }.toSet().size)
         val organic = listOf("heart", "crescent", "shield", "pill", "ring", "ellipse", "clover", "spiral")
         for (s in MobShape.entries) {
             for (f in MobShape.FORBIDDEN_WORDS) {
@@ -28,7 +28,7 @@ class MobTest {
                 "Pentagon", "Hexagon", "Heptagon", "Octagon", "Elongated hexagon",
                 "Four-point star", "Six-point star", "Chevron", "Dart", "Chamfered cross",
                 "Nonagon", "Decagon", "Nested octagons", "Nested pentagons", "Nested hexagons",
-                "Double octagon", "Boss octagon"),
+                "Double octagon", "Hollow Eye", "Boss octagon"),
             MobShape.RANKED.map { it.label },
         )
         assertEquals(listOf(3, 5, 5, 5, 1), MobTier.entries.map { MobShape.ofTier(it).size })

@@ -18,9 +18,9 @@ class MobPaletteTest {
         return (h * 60 + 360) % 360
     }
 
-    @Test fun allTwentyShapesHaveAColour() {
-        assertEquals(20, MobPalette.COLORS.size)
-        assertEquals(20, MobShape.entries.map { MobPalette.of(it) }.toSet().size)   // all distinct
+    @Test fun allTwentyOneShapesHaveAColour() {
+        assertEquals(21, MobPalette.COLORS.size)
+        assertEquals(21, MobShape.entries.map { MobPalette.of(it) }.toSet().size)   // all distinct
     }
 
     @Test fun everyColourIsVividSaturatedAndLuminous() {
