@@ -94,7 +94,7 @@ class WorkshopCurveTest {
         val s = SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 25_000; workshop[Upgrade.RANGE.saveKey] = 5_000 }
         SaveMigrations.clampWorkshop(s)
         assertEquals(25_000, s.level(Upgrade.DAMAGE))
-        assertEquals(Upgrade.RANGE.maxLevel, s.level(Upgrade.RANGE))
+        assertEquals(SaveMigrations.highestResearchMax(Upgrade.RANGE), s.level(Upgrade.RANGE))  // absurd 5000 -> full Research max 280
     }
 
     @Test fun hullUsesThePowerCurveAtEveryLevel() {

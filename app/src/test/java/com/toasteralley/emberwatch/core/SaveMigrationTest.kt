@@ -112,7 +112,7 @@ class WorkshopMigrationTest {
             Upgrade.DRAIN, Upgrade.REPULSE, Upgrade.SATELLITES, Upgrade.PULSE, Upgrade.LAST_STAND, Upgrade.FORTIFICATION,
             Upgrade.RECONSTRUCTION, Upgrade.CHARGES), old.keys.map { SaveMigrations.SHIELD_V3_TO_V4.getValue(it) })
         assertTrue(old.keys.none { it in s.workshop })
-        assertEquals(175, s.level(Upgrade.CRIT_FACTOR))             // Crit Factor max 500 -> 175
+        assertEquals(SaveMigrations.highestResearchMax(Upgrade.CRIT_FACTOR), s.level(Upgrade.CRIT_FACTOR))  // Crit Factor 500 -> full Research max 275
         assertEquals(20, s.level(Upgrade.DAMAGE))
         // old Health Regen levels (max 50) carry over 1:1 into Core Repair
         val r = SaveData().apply { version = 3; workshop["HEALTH_REGEN"] = 50 }
@@ -123,7 +123,7 @@ class WorkshopMigrationTest {
     @Test fun currentVersionSavesAreClampedOnLoad() {
         val s = SaveData().apply { workshop["CRIT_FACTOR"] = 400; workshop["CRIT_CHANCE"] = 95; workshop["GONE"] = 1 }
         SaveMigrations.clampWorkshop(s)
-        assertEquals(175, s.level(Upgrade.CRIT_FACTOR)); assertEquals(90, s.level(Upgrade.CRIT_CHANCE)); assertFalse("GONE" in s.workshop)
+        assertEquals(SaveMigrations.highestResearchMax(Upgrade.CRIT_FACTOR), s.level(Upgrade.CRIT_FACTOR)); assertEquals(95, s.level(Upgrade.CRIT_CHANCE)); assertFalse("GONE" in s.workshop)
     }
 
     @Test fun v4CoinsBecomeBounty() {

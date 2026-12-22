@@ -181,17 +181,22 @@ object SaveMigrations {
         return total
     }
 
+    /** Highest Workshop level [u] can ever reach: its base max plus the extras of its Research line at full level. */
+    fun highestResearchMax(u: Upgrade): Int =
+        if (u in WorkshopLabs.PROJECTS) u.maxLevel + WorkshopLabs.extraLevels(u, WorkshopLabs.project(u).maxLevel)
+        else u.maxLevel
+
     fun clampWorkshop(save: SaveData): SaveData {
         for (key in save.workshop.keys.toList()) {
             val u = Upgrade.entries.firstOrNull { it.saveKey == key }
             if (u == null) save.workshop.remove(key) else save.workshop[key] = when {
                 u.uncapped -> save.workshop[key]!!.coerceIn(0, Upgrade.UNCAPPED_LEVEL_CEILING)
                 WorkshopLabs.isUncapped(u) -> save.workshop[key]!!.coerceAtLeast(0)
-                // Dec 22, 2026 Pulse split: Pulse Damage and Pulse Distance keep levels bought past the base max
-                // through their Research lines (up to L160 and L75).
-                u == Upgrade.PULSE_DAMAGE -> save.workshop[key]!!.coerceIn(0, u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u))
-                u == Upgrade.PULSE_REACH -> save.workshop[key]!!.coerceIn(0, 75)
-                else -> save.workshop[key]!!.coerceIn(0, u.maxLevel)
+                // Dec 22, 2026: every capped upgrade keeps levels bought past its base max through its Research line,
+                // up to the highest level full Research can ever reach (base max + full Research extras). Research that
+                // does not raise the cap (direct bonuses) adds nothing, so those stay at the base max. Negative and
+                // absurdly high values are still rejected. Pulse Damage (L160) and Pulse Distance (L75) keep theirs.
+                else -> save.workshop[key]!!.coerceIn(0, highestResearchMax(u))
             }
         }
         return save

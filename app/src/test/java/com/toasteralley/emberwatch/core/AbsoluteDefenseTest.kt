@@ -117,7 +117,7 @@ class AbsoluteDefenseTest {
         // Other upgrades are still clamped to their max.
         val other = SaveData().apply { workshop[Upgrade.BARRIER.saveKey] = 99_999 }
         SaveMigrations.clampWorkshop(other)
-        assertEquals(Upgrade.BARRIER.maxLevel, other.level(Upgrade.BARRIER))
+        assertEquals(SaveMigrations.highestResearchMax(Upgrade.BARRIER), other.level(Upgrade.BARRIER))  // absurd value -> full Research max 450
         // A save without the key defaults to 0.
         assertEquals(0, SaveData().level(u))
     }

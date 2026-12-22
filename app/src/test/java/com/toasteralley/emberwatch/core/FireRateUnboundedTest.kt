@@ -102,7 +102,7 @@ class FireRateUnboundedTest {
             assertEquals(u.value(1000), Upgrade.MAX_WORKSHOP_FIRE_RATE, 0.0)
             val saved = SaveData().apply { workshop[u.saveKey] = 7500; workshop[Upgrade.RANGE.saveKey] = 5000 }
             SaveMigrations.clampWorkshop(saved)
-            assertEquals(7500, saved.level(u)); assertEquals(Upgrade.RANGE.maxLevel, saved.level(Upgrade.RANGE))
+            assertEquals(7500, saved.level(u)); assertEquals(SaveMigrations.highestResearchMax(Upgrade.RANGE), saved.level(Upgrade.RANGE))  // absurd 5000 -> full Research max 280
         }
     }
 
