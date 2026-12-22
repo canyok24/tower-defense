@@ -6,6 +6,20 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ---
 
+## Faster waves (Wave Tempo, local branch emberwatch-fast-waves)
+
+- **Wave length.** Waves run continuously with no wait between waves. With no Wave Tempo research, every wave on every stage lasts **4.00 s** at 1x, starting from wave 1.
+- **Wave Tempo (Research Bay, Core tab): 25 levels.** Each level takes exactly **0.08 s** off the wave, from **4.00 s at L0** down to **2.00 s at L25**.
+  - **Research time:** all 25 levels together take exactly **7 days** before research speed bonuses. The levels rise smoothly from about 0.79 h for L1 to about 22.6 h for L25.
+  - **Ember cost:** 500,000 for L1, rising smoothly to 2,204,272 for L25, **28,931,722 Ember in total** (the first 25 levels of the earlier cost curve).
+- **Unlock:** Wave Tempo opens at **Stage 1 Wave 100** (it used to open when Stage 4 unlocked). Its locked text reads "Unlock at Stage 1 Wave 100". A save that already owns levels keeps it open.
+- **Walking speed:** mobs walk at **4 / waveSeconds** times their normal speed: 1x at 4.00 s and 2x at 2.00 s. Attack rates and Repulse push distance are not changed.
+- **Spawning:** each wave's mobs (6 on wave 1 up to 100 from wave 500) are spread over the wave, leaving room for the 0.5 s spawn pause that happens every 10 seconds of run time. If the screen has no room, a mob stays owed and spawns on a later step; it is lost only if its wave ends first.
+- **Live mobs on screen:** the old fixed limit of 100 live mobs is replaced by a limit worked out from the measured crossing time of the slowest regular mob (9.48 s at 4.00 s waves). Up to 3 waves can overlap, so the limit is **301 live mobs** (3 x 100 plus one boss slot) at every Wave Tempo level, because walking speeds up as waves get shorter. **500** is the absolute limit (`GameEngine.MAX_MOBS`). If a tower cannot kill and the screen is full at 301, mobs still owed are dropped when their wave ends.
+- **Saves:** an owned Wave Tempo level is kept, capped at 25. A research in progress aimed past L25 ends at L25 instead of getting stuck. There is no save version bump.
+- **Performance:** Ricochet and Firechain now pick each next target in one pass without building a list, with identical combat results (`ChainTargetingParityTest`).
+- Tests: `WaveTempoTest`, `FastWavesTest` (full waves spawn at 4.00 s and 2.00 s on Stages 1-5, capacity 301, walking speed 1x/2x, Repulse unchanged), `ChainTargetingParityTest`, `MobCountCurveTest`.
+
 ## Changelog
 
 **1.3.68** (versionCode 72)
@@ -38,10 +52,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
   | Stage | Assault | Shield | Vault | Research Bay (meta projects) |
   |---:|---|---|---|---|
-  | 1 | Strike, Strike Rate, Strike Distance | Hull Integrity, Core Repair, Emberplate | Tribute | Game Speed, Mind of the Flame, Research Discount, Starting Cash |
+  | 1 | Strike, Strike Rate, Strike Distance | Hull Integrity, Core Repair, Emberplate | Tribute | Game Speed, Mind of the Flame, Research Discount, Starting Cash, Wave Tempo (at Stage 1 Wave 100) |
   | 2 | Firestrike | Barrier, Repulse, Impact | Ember Gain, Tribute Per Wave, Wave Ember, Rekindle | Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Strike / Strike Rate / Strike Distance / Hull / Repair / Tribute Overdrive |
   | 3 | Chain Barrage, Firestorm, Firestorm Chance | Counterfire, Drain, Fortification | Rekindle Cap, Extra Heal Chance, Interest Per Wave, Interest Cap | Ember Ledger, Ember Siphon, Multi-Buy, Barrier / Ember Gain / Interest Overdrive |
-  | 4 | Ricochet, Echo Reach, Splash | Phoenixwall, Satellites, Wisp Whirl | Free Assault / Shield / Vault, Boss Heal Chance | Boss Frequency, Auto Restart, Ghost Garrison, Wave Tempo |
+  | 4 | Ricochet, Echo Reach, Splash | Phoenixwall, Satellites, Wisp Whirl | Free Assault / Shield / Vault, Boss Heal Chance | Boss Frequency, Auto Restart, Ghost Garrison |
   | 5 | Burn, True Damage, Slagmelt, Flashpoint | Pulse, Pulse Reach, Charges, Charge Drop, Charge Yield, Charge Blast, Last Stand | D-Wave, Smokescreen, Firebreak | Chrono Leap, Rift Odds, Watchfire Convergence, Instant Ember, Emberforge Research |
 
   Each Workshop research line opens at the same stage as its upgrade.
@@ -234,7 +248,7 @@ Where older changelog entries and sections below describe the earlier curves, ca
 - In Play Console create the five Gem packs as **one-time** (consumable) products with those ids and prices ($5.00 / $15.00 / $30.00 / $50.00 / $100.00).
 
 **1.3.38** (versionCode 42)
-- **New Research Bay line: Wave Tempo (150 levels, Core tab, opens at best wave 10).** It shortens every wave. At 1x a wave spawns its mobs over a spawn window and then waits up to an overtime window for the field to clear (it ends early once clear). Level 0 is the classic 16 s + 10 s, so **16-26 s per wave**.
+- **New Research Bay line: Wave Tempo (150 levels, Core tab, opens at best wave 10).** *(Historical: Wave Tempo now has 25 levels, runs from 4.00 s to 2.00 s and opens at Stage 1 Wave 100; see [Faster waves](#faster-waves-wave-tempo-local-branch-emberwatch-fast-waves).)* It shortens every wave. At 1x a wave spawns its mobs over a spawn window and then waits up to an overtime window for the field to clear (it ends early once clear). Level 0 is the classic 16 s + 10 s, so **16-26 s per wave**.
   - **Levels 1-149:** a smooth straight line down to 10 s spawn + 5 s overtime (spawn = 16 − 6 × level / 149, overtime = 10 − 5 × level / 149), so **10-15 s per wave at level 149**.
   - **Level 150 capstone:** a full extra **2 s** off the spawn window (10 → 8 s) and 1 s off the overtime (5 → 4 s), landing on **8-12 s per wave**. Each normal level only trims about 0.04 s, so the capstone is worth about 50 levels in one step.
   - **Research time (before Mind of the Flame, which speeds it up like every other line):** level 1 takes 5 min and climbs smoothly to 2 days at level 100 (300 s × 576^((L−1)/99)); the last 50 levels ramp steeply from 2 days to **120 days for level 150 itself** (2 d × 60^((L−100)/50)). Roughly: L50 about 1 h 56 min, L125 about 15.5 days, L140 about 53 days, L150 120 days.
@@ -246,10 +260,10 @@ Where older changelog entries and sections below describe the earlier curves, ca
 
 **1.3.37** (versionCode 41)
 - **Boss health bar moved off the boss, under the tower.** The thin bar that floated above the boss is gone (damaged normal mobs keep their small bar). While a boss is alive, a slim bar is docked in the gap between the tower ring and the top edge of the upgrade panel: a dark ember track (`#2D1B0D`) with a crisp Ember Orange `#FF7A1A` border and fill, `BOSS` on the left and a Warm Cream `1.42M / 2.10M (68%)` readout on the right. It works with the upgrade panel open or collapsed (HIDE), never touches the tower ring or the buttons, and steps aside for the ultimate cooldown pips. To make room the tower sits 0.015 of the screen width (about 5 dp) higher (`TOWER_Y_OFFSET` 0.11 to 0.125).
-- **Mob count curve, wave 1 to wave 500.** `WaveRules.mobCount` now runs from 6 mobs on wave 1 up to 100 at wave 500 and beyond, rising fast early and gently later (wave 10 = 11, 25 = 16, 50 = 22, 100 = 34, 200 = 53, 350 = 78, 500+ = 100). Wave pacing is unchanged (16 s spawn window plus up to 10 s overtime). `GameEngine.MAX_MOBS` is now 100 (was 220): spawns, a pending boss and split children all respect it, so at most 100 mobs are ever alive.
+- **Mob count curve, wave 1 to wave 500.** `WaveRules.mobCount` now runs from 6 mobs on wave 1 up to 100 at wave 500 and beyond, rising fast early and gently later (wave 10 = 11, 25 = 16, 50 = 22, 100 = 34, 200 = 53, 350 = 78, 500+ = 100). Wave pacing is unchanged (16 s spawn window plus up to 10 s overtime). `GameEngine.MAX_MOBS` is now 100 (was 220): spawns, a pending boss and split children all respect it, so at most 100 mobs are ever alive. *(Historical: the live limit is now 301, with 500 as the absolute limit.)*
 - **Instant Ember is a round projectile, not a line.** The straight tracer is replaced by a round glowing Ember Orange orb (gold for crits, cream for super crits) with a Warm Cream core and a soft glow. It comes into view about halfway along the tower-to-target path and flies in over 0.11 s with a short tapered wake (15% of the path), never a full line back to the tower.
 - **Fix:** land mines no longer risk a `ConcurrentModificationException` when a mine blast kills a mob that lays a new mine (the loop now walks a snapshot).
-- Tests: `MobCountCurveTest` (wave 1 = 6, wave 500 and 1000 = 100, monotonic, live mobs never above 100), `BossBarRenderTest` (real pixels: bar under the tower, open and collapsed, none without a boss, none on the boss itself).
+- Tests: `MobCountCurveTest` (wave 1 = 6, wave 500 and 1000 = 100, monotonic, live mobs never above 100) *(now checks the 301 live limit)*, `BossBarRenderTest` (real pixels: bar under the tower, open and collapsed, none without a boss, none on the boss itself).
 
 **1.3.36** (versionCode 40)
 - **Mobs are now clean, sharp, organised geometry.** The 1.3.35 mobs read as doodles (thick rounded lines, hearts, crescents, pills, shields). Every mob is now a razor-sharp, symmetrical, straight-edged polygon drawn as a precise hollow outline in light gray `#C8CDD4` on black:
@@ -446,7 +460,7 @@ Where older changelog entries and sections below describe the earlier curves, ca
 
 **Core loop**
 - One tower (a plain circle) anchored near the bottom centre on a plain black field; mobs spawn just above the top edge and charge it in straight lines, hitting it on contact. Portrait only, tuned for tall phones (Galaxy S25 Ultra, about 19.5:9). The status bar, display cutout and gesture-nav insets are all handled.
-- Waves never end. Each wave is timed: mobs spawn over 16 s, then the next wave starts once the field is clear or 10 s have passed.
+- Waves never end and run continuously with no wait between waves. Every wave lasts **4.00 s** at 1x with no research; [Wave Tempo](#faster-waves-wave-tempo-local-branch-emberwatch-fast-waves) research (25 levels) shortens it to **2.00 s**. Up to **301** mobs can be alive at once (absolute limit 500).
 - **Spiral Boss every 10 waves** (the default; [Boss Frequency](#research-bay) research shortens this to every 9, 8, 7, 6 or 5 waves). It is drawn as a heavier eight-point star around a concentric octagon in light gray (no fill, pulse, spin or hit flash), so it reads as the boss by size and outline weight. It's the biggest mob in the game: radius 0.11 of the screen width, against 0.0625 for the largest normal mob (a LARGE yin-yang). It's also the slowest, has 60x base HP (growing a further +1% per wave) and a shield, and hits hard at the wall. Its Ember reward is `50 × (wave ÷ 10)`, times the full Ember multiplier. That Ember is banked into the same balance that pays for Workshop upgrades and Research Bay projects. Killing it also drops Gems. It no longer drops Mithril — farmable Mithril is 1 each time a run clears a multiple of 100 waves (50 per 5,000 waves), independent of Boss Frequency. The Spiral is never part of the normal-mob pool.
 - During a run you earn **Cash** and spend it on run-only upgrades (ATK / RATE / HP). Cash resets every run.
 - Speed button: cycles **researched** speeds only, from 1x (always free) up to 15x, wrapping back to 1x. 2x through 15x are single-level [Research Bay](#research-bay) projects in a sequential chain. The simulation always uses fixed 1/60 s steps; higher speeds just run more steps per frame (the per-frame cap is 120, enough for a 0.1 s hitch at 15x). Each frame also has a 10 ms step budget: a very slow device plays in slow motion instead of falling behind and freezing the UI.
