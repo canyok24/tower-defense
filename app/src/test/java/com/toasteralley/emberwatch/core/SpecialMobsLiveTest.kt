@@ -114,7 +114,9 @@ class SpecialMobsLiveTest {
         for (w in listOf(499, 500, 750, 900, 1000, 20_001)) {
             val e = GameEngine(loaded, UltimateLoadout.NONE, 1.0, startWave = w, enhancementLevel = loaded.enhancement, seed = 2, godMode = true)
             val seen = HashSet<MobTier>()
-            repeat(60 * 40) { e.step(); e.mobs.filter { !it.isBoss && !it.isChild }.forEach { seen += it.look.shape.tier } }
+            // 4 s / 2 s waves: sample only while the run is still on wave w (later waves unlock more tiers).
+            repeat(60 * 40) { e.step(); if (e.wave == w) e.mobs.filter { !it.isBoss && !it.isChild }.forEach { seen += it.look.shape.tier } }
+            assertTrue("wave " + w + " sampled", seen.isNotEmpty())
             assertEquals("wave " + w, EnemyPool.allowedTiers(w).let { a -> seen.all { it in a } }, true)
             if (w >= 900) assertTrue("wave " + w + " " + seen, seen.contains(MobTier.BOSS_LEVEL) || seen.contains(MobTier.ENDGAME) || seen.contains(MobTier.DANGEROUS))
         }

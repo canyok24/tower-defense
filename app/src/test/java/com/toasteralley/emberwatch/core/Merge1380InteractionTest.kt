@@ -129,7 +129,7 @@ class Merge1380InteractionTest {
         assertTrue(ResearchProject.IMPACT_EXT.isRetired)
         assertFalse(ResearchProject.PULSE_DAMAGE_EXT.isRetired)
         assertEquals(80, live.size)
-        assertEquals(11_888, live.sumOf { it.maxLevel })
+        assertEquals(11_763, live.sumOf { it.maxLevel })
         // Rift Leap and Chain Barrage lines untouched by the Hell branch.
         assertEquals(100, ResearchProject.CHRONO_LEAP.maxLevel)
         assertEquals(100, ResearchProject.RIFT_ODDS.maxLevel)

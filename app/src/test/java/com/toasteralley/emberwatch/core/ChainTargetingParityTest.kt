@@ -11,6 +11,8 @@ import java.security.MessageDigest
  * Each fingerprint hashes the wave, kills, Cash, Ember, tower health, shots, and every mob's shape, position,
  * HP, shield and state, after 600, 1200, 1800 and 2400 steps.
  */
+/** Fingerprints re-recorded on the merged 1.3.80 code (Hell Mode, Hollow Eye, 4 s / 2 s waves and the Rift Leap rework
+ *  change the field versus 661db60); the Ricochet / Firechain targeting code is unchanged from e09b1cc. */
 class ChainTargetingParityTest {
     private fun heavySave() = SaveData().apply {
         workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000
@@ -41,7 +43,7 @@ class ChainTargetingParityTest {
 
     private fun topUp(e: GameEngine, target: Int, rng: kotlin.random.Random) {
         var live = e.mobs.count { it.alive }
-        while (live < target) { e.spawnMob(WaveRules.pickShape(e.wave, rng, Int.MAX_VALUE)); live++ }
+        while (live < target) { e.spawnMob(WaveRules.pickShape(maxOf(e.wave, 1_000), rng)  /* all special tiers unlocked; was Emberforge level Int.MAX_VALUE */); live++ }
         if (live > target + target / 20) {
             var extra = live - target
             for (i in e.mobs.indices.reversed()) { if (extra <= 0) break; if (!e.mobs[i].isBoss) { e.mobs.removeAt(i); extra-- } }
@@ -73,17 +75,17 @@ class ChainTargetingParityTest {
     private data class Case(val uw: Boolean, val n: Int, val seed: Long, val want: List<String>)
 
     private val cases = listOf(
-        Case(false, 60, 3L, listOf("f125b9d123b4dd5b", "1244f706f11fb53d", "6e0e7f3e0220788c", "d3bc693d2ff755ba")),
-        Case(false, 60, 11L, listOf("47d886a29d757ef4", "1f68cc0e139bd1cc", "caa13969ed359b3f", "606d9dfcfdbade33")),
-        Case(false, 150, 3L, listOf("63f532484ea934dc", "db388588798490a0", "6f9c3eb33ef8718c", "2bd955346972ac91")),
-        Case(false, 150, 11L, listOf("9fe999e7d6999d0c", "e680c363129b474b", "c6943b1991e413c4", "47a5c1a4c256098b")),
-        Case(false, 300, 3L, listOf("fb6f5e8a4853e64b", "387ecaa84a99648e", "a042d8a998fe6b07", "4958d6d16d7913fb")),
-        Case(false, 300, 11L, listOf("db15750a9a50e77b", "7159ac688f9fbc04", "6084776ce28408d8", "e471f17e267e5497")),
-        Case(true, 60, 3L, listOf("1fdb39a6a72868cb", "7c88d96a3127879a", "a699a113a1f58cda", "306eb1a06cd12cd2")),
-        Case(true, 60, 11L, listOf("b5545f5810dff263", "656aa8835be6063d", "b9c613a379670a4d", "686987e2167bf338")),
-        Case(true, 150, 3L, listOf("daa98b6621643e3c", "2f449b7566fb07c8", "89244fbc649a4ed2", "ea6a033c3b2e1802")),
-        Case(true, 150, 11L, listOf("e893bdfa62c86a1f", "31ff7332e34a3d1a", "434d9c2efc76c108", "9e58b9bb5c78469e")),
-        Case(true, 300, 3L, listOf("c9500bf629893156", "7453a8526dc43b82", "5c7401ffa793e85f", "746e04db7d0c29da")),
-        Case(true, 300, 11L, listOf("e28d27482ce40516", "8207bb4064aa1516", "30ca309484014b96", "da1dac3f75a42ddb")),
+        Case(false, 60, 3L, listOf("6eb3b75d291c12c3", "8932fd42541f7243", "bd27bfdcd77329e6", "37dcdf11f8a9fdf5")),
+        Case(false, 60, 11L, listOf("da50ffffcfca28a9", "0a6dddbdc9485520", "e608cf3736097a23", "4fbd0e03e42c5694")),
+        Case(false, 150, 3L, listOf("7b2ef7af16247e0c", "b09852fb1795e6f0", "5a5ee6946978614a", "2a84e7e2f9f8e2a0")),
+        Case(false, 150, 11L, listOf("5933bca0944edb25", "cb0b93813f90c73b", "f937de305078f13c", "e0e31fba3bda3772")),
+        Case(false, 300, 3L, listOf("94718c2e236991b2", "312cd67450d5515f", "edebe43e5c298939", "035a9504a053e3e0")),
+        Case(false, 300, 11L, listOf("6fea450f1703c363", "060c2ccafda2473b", "6e9489762363ecbc", "a9841e5b4fa65abd")),
+        Case(true, 60, 3L, listOf("6d61980ea67a8908", "60130a4dfc295418", "1401f27765aaf743", "b900ef6095916805")),
+        Case(true, 60, 11L, listOf("1d7d24447b2d8aee", "f7fcf8fdceb33219", "c8bd8d142e6769a4", "e603c37cdfa3db71")),
+        Case(true, 150, 3L, listOf("0f155bedb7018876", "ba4bf9427881873d", "572a2951104de2a6", "02bf3748c8a7e4f1")),
+        Case(true, 150, 11L, listOf("23e88160cf785d7a", "aa59a27164225b35", "1320a0e9046942bc", "c86e83692fc9ecf8")),
+        Case(true, 300, 3L, listOf("8996371c83072f39", "aa0baa820f1b7d23", "366bfec7ba8bcdc9", "3edf100ba9fa5288")),
+        Case(true, 300, 11L, listOf("ca49bc0dc30728fa", "0ac695e23a4075c5", "811657c77f508522", "5b9f36556c38775b")),
     )
 }
