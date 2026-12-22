@@ -72,6 +72,13 @@ object SaveMigrations {
      *  - Game Speed keeps its level, timer and per-level times.
      */
     fun migrateResearchV11(save: SaveData) {
+        // Dec 22, 2026: the Pulse split removed PULSE from WorkshopLabs.PROJECTS (Pulse Rate has no Research line),
+        // so the v11 legacy conversion of old Pulse Research is done here explicitly, on the old PULSE_EXT key,
+        // before v15 moves those levels to PULSE_DAMAGE_EXT. Saves v11-v14 already have deep levels, so they skip this.
+        val legacyPulse = save.research[ResearchProject.PULSE_EXT.saveKey]
+        if (legacyPulse != null) {
+            save.research[ResearchProject.PULSE_EXT.saveKey] = WorkshopLabs.migrateLegacyLevel(Upgrade.PULSE_DAMAGE, legacyPulse)
+        }
         for ((u, p) in WorkshopLabs.PROJECTS) {
             val old = save.research[p.saveKey] ?: continue
             save.research[p.saveKey] = WorkshopLabs.migrateLegacyLevel(u, old)
@@ -85,10 +92,14 @@ object SaveMigrations {
                 continue
             }
             val u = WorkshopLabs.upgradeOf(a.project)
-            kept += if (u != null) a.copy(targetLevel = WorkshopLabs.migrateLegacyLevel(u, a.targetLevel)) else a
+            // Old Pulse Research timer: same legacy conversion (it becomes a Pulse Damage Research timer in v15).
+            kept += if (a.project == ResearchProject.PULSE_EXT) a.copy(targetLevel = WorkshopLabs.migrateLegacyLevel(Upgrade.PULSE_DAMAGE, a.targetLevel))
+                else if (u != null) a.copy(targetLevel = WorkshopLabs.migrateLegacyLevel(u, a.targetLevel)) else a
         }
         save.activeResearch.clear()
         kept.forEachIndexed { i, a -> save.activeResearch += a.copy(slot = i) }
+        // After the deep conversion above, so the moved levels are not converted twice.
+        movePulseResearchToDamage(save)
     }
 
     /** Slots in 1..5; every running timer has a distinct unlocked slot; at most one timer per line. */
@@ -176,6 +187,10 @@ object SaveMigrations {
             if (u == null) save.workshop.remove(key) else save.workshop[key] = when {
                 u.uncapped -> save.workshop[key]!!.coerceIn(0, Upgrade.UNCAPPED_LEVEL_CEILING)
                 WorkshopLabs.isUncapped(u) -> save.workshop[key]!!.coerceAtLeast(0)
+                // Dec 22, 2026 Pulse split: Pulse Damage and Pulse Distance keep levels bought past the base max
+                // through their Research lines (up to L160 and L75).
+                u == Upgrade.PULSE_DAMAGE -> save.workshop[key]!!.coerceIn(0, u.maxLevel + WorkshopLabs.lineLevels(u) * WorkshopLabs.extrasPerLevel(u))
+                u == Upgrade.PULSE_REACH -> save.workshop[key]!!.coerceIn(0, 75)
                 else -> save.workshop[key]!!.coerceIn(0, u.maxLevel)
             }
         }
@@ -364,8 +379,47 @@ object SaveMigrations {
             StageMithril.migrateLadderV14(save)
             v = 14
         }
+        if (v < 15) {
+            // v14 -> v15: Pulse split. An old Pulse level L becomes Pulse Rate min(L, 80) and Pulse Damage L;
+            // old Pulse Research levels become Pulse Damage Research. Pulse Distance: Workshop levels above 75
+            // clamp to 75 and Research levels above 20 clamp to 20.
+            migratePulseSplitV15(save)
+            v = 15
+        }
         normalize(save)
         save.version = SaveData.CURRENT_VERSION
         return save
     }
 }
+
+    /**
+     * Moves old Pulse Research levels and timers (PULSE_EXT) to Pulse Damage Research (PULSE_DAMAGE_EXT).
+     * Called from the v11 Research Bay conversion (so v10 saves keep the converted deep level) and from v15.
+     */
+    fun movePulseResearchToDamage(save: SaveData) {
+        val oldResearch = save.research.remove(ResearchProject.PULSE_EXT.saveKey) ?: 0
+        if (oldResearch > 0) {
+            save.research[ResearchProject.PULSE_DAMAGE_EXT.saveKey] =
+                maxOf(save.research[ResearchProject.PULSE_DAMAGE_EXT.saveKey] ?: 0, oldResearch)
+        }
+        for (a in save.activeResearch.toList()) {
+            if (a.project == ResearchProject.PULSE_EXT) {
+                val i = save.activeResearch.indexOf(a)
+                if (save.activeResearch.none { it.project == ResearchProject.PULSE_DAMAGE_EXT })
+                    save.activeResearch[i] = a.copy(project = ResearchProject.PULSE_DAMAGE_EXT)
+                else save.activeResearch.removeAt(i)
+            }
+        }
+    }
+
+    /** v14 -> v15 (Dec 22, 2026): Pulse split into Pulse Rate (PULSE), Pulse Damage and Pulse Distance (PULSE_REACH). */
+    fun migratePulseSplitV15(save: SaveData) {
+        val oldPulse = save.workshop[Upgrade.PULSE.saveKey] ?: 0
+        if (oldPulse > 0) {
+            save.workshop[Upgrade.PULSE_DAMAGE.saveKey] = maxOf(save.workshop[Upgrade.PULSE_DAMAGE.saveKey] ?: 0, oldPulse)
+            save.workshop[Upgrade.PULSE.saveKey] = minOf(oldPulse, Upgrade.PULSE.maxLevel)
+        }
+        movePulseResearchToDamage(save)
+        save.workshop[Upgrade.PULSE_REACH.saveKey]?.let { if (it > 75) save.workshop[Upgrade.PULSE_REACH.saveKey] = 75 }
+        save.research[ResearchProject.PULSE_REACH_EXT.saveKey]?.let { if (it > 20) save.research[ResearchProject.PULSE_REACH_EXT.saveKey] = 20 }
+    }

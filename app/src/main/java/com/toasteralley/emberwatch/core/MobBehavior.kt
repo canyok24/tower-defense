@@ -28,7 +28,28 @@ data class MobProfile(
     val regen: Double = 0.0,     // fraction of max HP regenerated per second
     val bounty: Double = 1.0,      // bounty reward multiplier
     val radius: Float = 0.032f,  // fraction of playfield width (1.3.44 compact sizes, see MobSize)
+    val eliteTier: EliteTier = EliteTier.NONE, // Repulse negation tier (Dec 22, 2026)
 )
+
+/**
+ * Elite tier of a mob: the chance it shrugs off a Repulse push, rolled once per Repulse push event.
+ * Plain mobs and the boss are NONE (the boss keeps its existing push distance x0.2 and nothing else changes).
+ */
+enum class EliteTier(val repulseNegateChance: Double) {
+    NONE(0.0),
+    LOW(0.05),
+    MID(0.15),
+    HIGH(0.30);
+
+    companion object {
+        /** Low tier: the wave-500 dangerous group plus the four earlier ability mobs (shield, ranged, splits, piercing). */
+        const val LOW_NEGATE = 0.05   // = LOW.repulseNegateChance
+        /** Mid tier: the wave-750 boss-level group. */
+        const val MID_NEGATE = 0.15
+        /** High tier: the Double octagon elite (and Hollow Eye later). */
+        const val HIGH_NEGATE = 0.30
+    }
+}
 
 object MobProfiles {
     fun of(shape: MobShape): MobProfile = when (shape) {
@@ -36,22 +57,25 @@ object MobProfiles {
         MobShape.ROUNDED_RECT -> MobProfile(1.8, 1.0, 0.065f, Movement.STRAIGHT, bounty = 1.3, radius = MobSize.radius(MobShape.ROUNDED_RECT))
         MobShape.PARALLELOGRAM -> MobProfile(0.8, 0.8, 0.11f, Movement.STRAIGHT, radius = MobSize.radius(MobShape.PARALLELOGRAM))
         MobShape.PENTAGON -> MobProfile(2.2, 1.4, 0.085f, Movement.STRAIGHT, bounty = 1.6, radius = MobSize.radius(MobShape.PENTAGON))
-        MobShape.HEXAGON -> MobProfile(2.5, 1.4, 0.07f, Movement.STRAIGHT, shield = 0.6, bounty = 1.8, radius = MobSize.radius(MobShape.HEXAGON))
-        MobShape.TRAPEZOID -> MobProfile(2.0, 0.9, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 1.8, radius = MobSize.radius(MobShape.TRAPEZOID))
-        MobShape.RING -> MobProfile(2.4, 1.2, 0.08f, Movement.STRAIGHT, splits = true, bounty = 1.7, radius = MobSize.radius(MobShape.RING))
-        MobShape.CRESCENT -> MobProfile(1.6, 1.6, 0.12f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 1.6, radius = MobSize.radius(MobShape.CRESCENT))
-        MobShape.HEPTAGON -> MobProfile(4.0, 2.2, 0.09f, Movement.DASH_PAUSE, bounty = 2.6, radius = MobSize.radius(MobShape.HEPTAGON))
-        MobShape.OCTAGON -> MobProfile(6.0, 2.0, 0.06f, Movement.STRAIGHT, shield = 1.0, bounty = 3.0, radius = MobSize.radius(MobShape.OCTAGON))
-        MobShape.CHEVRON -> MobProfile(2.6, 2.4, 0.15f, Movement.DASH_PAUSE, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.CHEVRON))
-        MobShape.ARROWHEAD -> MobProfile(2.2, 3.0, 0.17f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.ARROWHEAD))
-        MobShape.CROSS -> MobProfile(3.6, 1.6, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 2.8, radius = MobSize.radius(MobShape.CROSS))
-        MobShape.NONAGON -> MobProfile(12.0, 4.0, 0.055f, Movement.STRAIGHT, shield = 1.0, regen = 0.01, bounty = 5.0, radius = MobSize.radius(MobShape.NONAGON))
-        MobShape.DECAGON -> MobProfile(10.0, 3.5, 0.06f, Movement.STRAIGHT, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.DECAGON))
-        MobShape.STAR -> MobProfile(6.0, 2.5, 0.1f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 5.0, radius = MobSize.radius(MobShape.STAR))
-        MobShape.CLOVER -> MobProfile(8.0, 3.0, 0.08f, Movement.DASH_PAUSE, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.CLOVER))
-        MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.STRAIGHT, regen = 0.04, bounty = 5.0, radius = MobSize.radius(MobShape.HEART))
-        MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.STRAIGHT, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = MobSize.radius(MobShape.YIN_YANG))
+        MobShape.HEXAGON -> MobProfile(2.5, 1.4, 0.07f, Movement.STRAIGHT, shield = 0.6, bounty = 1.8, radius = MobSize.radius(MobShape.HEXAGON), eliteTier = EliteTier.LOW)
+        MobShape.TRAPEZOID -> MobProfile(2.0, 1.2, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 1.8, radius = MobSize.radius(MobShape.TRAPEZOID), eliteTier = EliteTier.LOW)
+        MobShape.RING -> MobProfile(2.4, 1.2, 0.08f, Movement.STRAIGHT, splits = true, bounty = 1.7, radius = MobSize.radius(MobShape.RING), eliteTier = EliteTier.LOW)
+        MobShape.CRESCENT -> MobProfile(1.6, 1.6, 0.12f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 1.6, radius = MobSize.radius(MobShape.CRESCENT), eliteTier = EliteTier.LOW)
+        MobShape.HEPTAGON -> MobProfile(4.0, 2.2, 0.09f, Movement.DASH_PAUSE, bounty = 2.6, radius = MobSize.radius(MobShape.HEPTAGON), eliteTier = EliteTier.LOW)
+        MobShape.OCTAGON -> MobProfile(6.0, 2.0, 0.06f, Movement.STRAIGHT, shield = 1.0, bounty = 3.0, radius = MobSize.radius(MobShape.OCTAGON), eliteTier = EliteTier.LOW)
+        MobShape.CHEVRON -> MobProfile(2.6, 2.4, 0.15f, Movement.DASH_PAUSE, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.CHEVRON), eliteTier = EliteTier.LOW)
+        MobShape.ARROWHEAD -> MobProfile(2.2, 3.0, 0.17f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 2.6, radius = MobSize.radius(MobShape.ARROWHEAD), eliteTier = EliteTier.LOW)
+        MobShape.CROSS -> MobProfile(3.6, 1.6, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 2.8, radius = MobSize.radius(MobShape.CROSS), eliteTier = EliteTier.LOW)
+        MobShape.NONAGON -> MobProfile(12.0, 4.0, 0.055f, Movement.STRAIGHT, shield = 1.0, regen = 0.01, bounty = 5.0, radius = MobSize.radius(MobShape.NONAGON), eliteTier = EliteTier.MID)
+        MobShape.DECAGON -> MobProfile(10.0, 3.5, 0.06f, Movement.STRAIGHT, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.DECAGON), eliteTier = EliteTier.MID)
+        MobShape.STAR -> MobProfile(6.0, 2.5, 0.1f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 5.0, radius = MobSize.radius(MobShape.STAR), eliteTier = EliteTier.MID)
+        MobShape.CLOVER -> MobProfile(8.0, 3.0, 0.08f, Movement.DASH_PAUSE, splits = true, bounty = 5.0, radius = MobSize.radius(MobShape.CLOVER), eliteTier = EliteTier.MID)
+        MobShape.HEART -> MobProfile(9.0, 3.0, 0.07f, Movement.STRAIGHT, regen = 0.04, bounty = 5.0, radius = MobSize.radius(MobShape.HEART), eliteTier = EliteTier.MID)
+        MobShape.YIN_YANG -> MobProfile(25.0, 6.0, 0.08f, Movement.STRAIGHT, DamageType.PIERCING, shield = 1.5, regen = 0.02, bounty = 12.0, radius = MobSize.radius(MobShape.YIN_YANG), eliteTier = EliteTier.HIGH)
         MobShape.SPIRAL -> MobProfile(30.0, 25.0, 0.025f, Movement.STRAIGHT, shield = 0.5, bounty = 0.0, radius = MobSize.radius(MobShape.SPIRAL))
+        // Hollow Eye: elite-level health (Double octagon is x25 with a x1.5 shield), x8 damage per beam, hovers at range.
+        MobShape.HOLLOW_EYE -> MobProfile(HollowEye.HP_MULT, HollowEye.DAMAGE_MULT, 0.06f, Movement.STRAIGHT, DamageType.RANGED,
+            ranged = true, bounty = 12.0, radius = MobSize.radius(MobShape.HOLLOW_EYE), eliteTier = EliteTier.HIGH)
     }
 }
 
@@ -81,6 +105,7 @@ object MobSize {
         MobShape.CLOVER, MobShape.HEART -> 0.042f
         MobShape.YIN_YANG -> 0.05f
         MobShape.SPIRAL -> 0.11f
+        MobShape.HOLLOW_EYE -> 0.05f
         else -> 0.032f
     }
 
@@ -153,6 +178,7 @@ object WaveRules {
      */
     fun hpScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
+        if (w > HELL_START_WAVE) return hellScale(hpScale(HELL_START_WAVE), w)
         return finite(6.0 * w.toDouble().pow(HP_WAVE_EXPONENT) * HP_GROWTH.pow(w - 1.0))
     }
 
@@ -163,16 +189,72 @@ object WaveRules {
      */
     fun damageScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
+        if (w > HELL_START_WAVE) return hellScale(damageScale(HELL_START_WAVE), w)
         return finite(4.0 * w.toDouble().pow(DAMAGE_WAVE_EXPONENT) * DAMAGE_GROWTH.pow(w - 1.0))
     }
 
+    /** Past this wave, enemy health and damage double every [HELL_DOUBLE_EVERY_WAVES] waves (smooth per wave). */
+    const val HELL_START_WAVE = 20_000
+    /** Waves per doubling of enemy health and damage after [HELL_START_WAVE]. */
+    const val HELL_DOUBLE_EVERY_WAVES = 50.0
+
+    /**
+     * [base] (the wave-20,000 value) x 2^((w - 20,000) / 50), computed in log space so a huge wave gives
+     * [Double.MAX_VALUE] instead of Infinity, and never NaN.
+     */
+    fun hellScale(base: Double, wave: Int): Double {
+        if (!base.isFinite()) return finite(base)
+        val doublings = (wave - HELL_START_WAVE) / HELL_DOUBLE_EVERY_WAVES
+        val log10v = kotlin.math.log10(base) + doublings * kotlin.math.log10(2.0)
+        if (log10v >= kotlin.math.log10(Double.MAX_VALUE)) return Double.MAX_VALUE
+        return finite(base * 2.0.pow(doublings))
+    }
+
+    /** Product of finite or overflowing factors, clamped to [Double.MAX_VALUE]; NaN becomes MAX_VALUE. */
+    /**
+     * Dec 22, 2026 Repulse erosion (mob side only): share of the Workshop part of the Repulse chance that still
+     * applies at [wave]. 1.0 through wave 10,000, falling linearly to 0.2 at wave 50,000, flat after that.
+     */
+    fun repulseWorkshopShare(wave: Int): Double = when {
+        wave <= 10_000 -> 1.0
+        wave >= 50_000 -> 0.2
+        else -> 1.0 - 0.8 * (wave - 10_000) / 40_000.0
+    }
+
+    fun finiteProduct(vararg factors: Double): Double {
+        var p = 1.0
+        for (f in factors) {
+            p *= f
+            // An intermediate overflow would swallow a later factor below 1 (Infinity x 0.12 stays Infinity).
+            if (!p.isFinite()) return logProduct(factors)
+        }
+        return finite(p)
+    }
+
+    /** Product in log space, for when the plain product overflows; clamped to [Double.MAX_VALUE], never NaN. */
+    private fun logProduct(factors: DoubleArray): Double {
+        var lg = 0.0
+        var neg = false
+        for (f in factors) {
+            if (f.isNaN()) return Double.MAX_VALUE
+            if (f == 0.0) return 0.0
+            if (f < 0) neg = !neg
+            lg += kotlin.math.log10(kotlin.math.abs(f))
+        }
+        val v = if (lg >= kotlin.math.log10(Double.MAX_VALUE)) Double.MAX_VALUE else 10.0.pow(lg)
+        return finite(if (neg) -v else v)
+    }
+
+    /** Sum clamped to [Double.MAX_VALUE] (two clamped values can add up past it). */
+    fun finiteSum(a: Double, b: Double): Double = finite(a + b)
+
     /** Boss health at [wave] on a stage with HP multiplier [stageHpMult] (Spiral Boss profile x (1 + w/100)); finite. */
     fun bossHealth(wave: Int, stageHpMult: Double): Double =
-        finite(hpScale(wave) * MobProfiles.of(MobShape.SPIRAL).hp * stageHpMult * (1 + wave / BOSS_HP_WAVE_DIVISOR))
+        finiteProduct(hpScale(wave), MobProfiles.of(MobShape.SPIRAL).hp, stageHpMult, 1 + wave / BOSS_HP_WAVE_DIVISOR)
 
     /** Boss contact damage at [wave] on a stage with damage multiplier [stageDamageMult]; finite. */
     fun bossDamage(wave: Int, stageDamageMult: Double, enemyDamageScale: Double): Double =
-        finite(damageScale(wave) * MobProfiles.of(MobShape.SPIRAL).damage * stageDamageMult * enemyDamageScale)
+        finiteProduct(damageScale(wave), MobProfiles.of(MobShape.SPIRAL).damage, stageDamageMult, enemyDamageScale)
 
     /** Clamp to a finite double: NaN -> MAX_VALUE, +/-Infinity -> +/-MAX_VALUE. */
     fun finite(v: Double): Double = when {
@@ -183,8 +265,7 @@ object WaveRules {
     }
 
     /**
-     * Veteran traits: because dangerous / boss-level shapes stay locked until high
-     * Enhancement, common and mid-tier mobs pick up behaviours as waves climb so late
+     * Veteran traits: common and mid-tier mobs pick up behaviours as waves climb so late
      * waves stay hard regardless of the pool:
      *   wave >= 40  : +shield (grows to +100% HP by wave 440)
          *   wave >= 200 : regeneration +1%/s (+2%/s from wave 600)
@@ -221,9 +302,9 @@ object WaveRules {
         MobTier.ENDGAME to if (wave >= 75) ((wave - 74) * 0.1).coerceAtMost(6.0) else 0.0,
     )
 
-    /** Picks a shape: wave sets the tier mix, Enhancement level ([EnemyPool]) sets which tiers may appear. */
-    fun pickShape(wave: Int, rng: kotlin.random.Random, enhancementLevel: Int = Int.MAX_VALUE): MobShape {
-        val allowed = EnemyPool.allowedTiers(enhancementLevel)
+    /** Picks a shape: the wave sets both the tier mix and which tiers may appear ([EnemyPool]). */
+    fun pickShape(wave: Int, rng: kotlin.random.Random): MobShape {
+        val allowed = EnemyPool.allowedTiers(wave)
         val w = tierWeights(wave).filter { (t, v) -> v > 0 && t in allowed }
             .ifEmpty { mapOf(MobTier.COMMON to 1.0) }
         var roll = rng.nextDouble() * w.values.sum()
@@ -235,24 +316,31 @@ object WaveRules {
 }
 
 /**
- * Which normal-mob tiers can spawn, unlocked by Enhancement level (not by wave).
- * Thresholds are constants so they keep working when ENHANCEMENT_CAP rises past 1000.
- *   level 0..1000    : common + mid
- *   level 1001..5000 : + dangerous
- *   level 5001+      : + boss-level + endgame (yin-yang)
+ * Which normal-mob tiers can spawn, unlocked by wave (the same on every stage). Emberforge level no longer
+ * gates mobs: its cap of 1,000 sat below the old 1,001 / 5,001 thresholds, so 11 shapes could never spawn.
+ *   wave < 500       : common + mid (unchanged mix)
+ *   wave >= 500      : + dangerous (four-point star, six-point star, chevron, dart, chamfered cross)
+ *   wave >= 750      : + boss-level (nonagon, decagon, nested octagons, nested pentagons, nested hexagons)
+ *   wave >= 900      : + endgame elite (double octagon)
+ * The 500 / 750 / 900 steps were chosen so every special mob has appeared by wave 1,000.
  * The Spiral is never in the pool: it only appears as the boss every [BossFrequency]
  * interval waves (10 at research level 0, down to 5 at level 5).
  */
 object EnemyPool {
-    const val DANGEROUS_UNLOCK_LEVEL = 1001
-    const val ALL_UNLOCK_LEVEL = 5001
+    /** First wave on which dangerous-tier mobs can spawn. */
+    const val DANGEROUS_UNLOCK_WAVE = 500
+    /** First wave on which boss-level mobs can spawn. */
+    const val BOSS_LEVEL_UNLOCK_WAVE = 750
+    /** First wave on which the endgame elite (double octagon) can spawn. */
+    const val ENDGAME_UNLOCK_WAVE = 900
 
-    fun allowedTiers(enhancementLevel: Int): Set<MobTier> = buildSet {
+    fun allowedTiers(wave: Int): Set<MobTier> = buildSet {
         add(MobTier.COMMON); add(MobTier.MID)
-        if (enhancementLevel >= DANGEROUS_UNLOCK_LEVEL) add(MobTier.DANGEROUS)
-        if (enhancementLevel >= ALL_UNLOCK_LEVEL) { add(MobTier.BOSS_LEVEL); add(MobTier.ENDGAME) }
+        if (wave >= DANGEROUS_UNLOCK_WAVE) add(MobTier.DANGEROUS)
+        if (wave >= BOSS_LEVEL_UNLOCK_WAVE) add(MobTier.BOSS_LEVEL)
+        if (wave >= ENDGAME_UNLOCK_WAVE) add(MobTier.ENDGAME)
     }
 
-    fun allowedShapes(enhancementLevel: Int): Set<MobShape> =
-        allowedTiers(enhancementLevel).flatMap { MobShape.ofTier(it) }.toSet()
+    fun allowedShapes(wave: Int): Set<MobShape> =
+        allowedTiers(wave).flatMap { MobShape.ofTier(it) }.toSet()
 }

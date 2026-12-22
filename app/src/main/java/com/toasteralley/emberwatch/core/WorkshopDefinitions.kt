@@ -81,15 +81,15 @@ enum class Upgrade(
     DRAIN(WorkshopTab.SHIELD, "Drain", "% of damage dealt heals the tower (Workshop cap 5% at L50; Drain Research adds +0.5% per level up to +5%)", 50, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     REPULSE(WorkshopTab.SHIELD, "Repulse", "Chance a hit pushes the enemy back up (Workshop cap 50% at L50; Repulse Research adds +1% per level up to +10%; bosses resist 80%)", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
     SATELLITES(WorkshopTab.SHIELD, "Satellites", "Orbiting projectiles that damage enemies they touch (up to 4)", 60, 300.0, 1.22, 120.0, 1.24, gateWave = 15),
-    PULSE(WorkshopTab.SHIELD, "Pulse", "Periodic pulse that damages and pushes back nearby enemies", 80, 300.0, 1.21, 120.0, 1.23, gateWave = 18),
+    PULSE(WorkshopTab.SHIELD, "Pulse Rate", "How often the pulse fires: every 12.0 s at L0 down to every 4.0 s at L80", 80, 150.0, 1.21, 60.0, 1.23, gateWave = 18),
     LAST_STAND(WorkshopTab.SHIELD, "Last Stand", "Chance to survive a lethal hit at 1% health (cap 30%)", 60, 500.0, 1.24, 200.0, 1.26, gateWave = 25),
     FORTIFICATION(WorkshopTab.SHIELD, "Fortification", "A fortification above the tower that blocks contact and absorbs damage first (up to 200% of max health)", 40, 150.0, 1.19, 60.0, 1.21, gateWave = 12),
     RECONSTRUCTION(WorkshopTab.SHIELD, "Phoenixwall", "Fortification regenerates, and rebuilds faster after it falls (min 8 s)", 55, 150.0, 1.19, 60.0, 1.21, gateWave = 12),
     CHARGES(WorkshopTab.SHIELD, "Charges", "Periodically lays charges in the lane that explode on contact", 80, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
 
-    IMPACT(WorkshopTab.SHIELD, "Impact", "How far Repulse pushes an enemy", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
+    IMPACT(WorkshopTab.SHIELD, "Impact", "How far Repulse pushes an enemy", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4, retired = true),
     SATELLITE_SPIN(WorkshopTab.SHIELD, "Wisp Whirl", "How fast Satellites orbit the tower", 40, 300.0, 1.22, 120.0, 1.24, gateWave = 15),
-    PULSE_REACH(WorkshopTab.SHIELD, "Pulse Reach", "Radius of the Pulse", 35, 300.0, 1.21, 120.0, 1.23, gateWave = 18),
+    PULSE_REACH(WorkshopTab.SHIELD, "Pulse Distance", "How far the pulse reaches, as a share of the way from the tower to the top edge: 25% at L0, 60% at L35, 100% at L75", 35, 150.0, 1.21, 60.0, 1.23, gateWave = 18),
     CHARGE_DROP(WorkshopTab.SHIELD, "Charge Drop", "Chance a slain enemy leaves a Charge", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
     CHARGE_YIELD(WorkshopTab.SHIELD, "Charge Yield", "Charge explosion damage as a multiple of tower damage", 80, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
     CHARGE_BLAST(WorkshopTab.SHIELD, "Charge Blast", "Charge explosion radius", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
@@ -112,7 +112,10 @@ enum class Upgrade(
     INTEREST_CAP(WorkshopTab.LEDGER, "Interest Cap", "Interest is capped at this many times the wave's base cash", 90, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
     BOSS_PARCEL(WorkshopTab.LEDGER, "Boss Heal Chance", "Chance a boss kill grants an extra recovery heal", 40, 80.0, 1.17, 40.0, 1.20, gateWave = 10),
     ENEMY_FORCE_SKIP(WorkshopTab.LEDGER, "Smokescreen", "Chance a spawning enemy keeps a lower wave's damage", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
-    ENEMY_BULK_SKIP(WorkshopTab.LEDGER, "Firebreak", "Chance a spawning enemy keeps a lower wave's health", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15);
+    ENEMY_BULK_SKIP(WorkshopTab.LEDGER, "Firebreak", "Chance a spawning enemy keeps a lower wave's health", 80, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
+
+    // Dec 22, 2026: Pulse split. Appended so existing ordinals stay stable; shown in the Shield tab.
+    PULSE_DAMAGE(WorkshopTab.SHIELD, "Pulse Damage", "Pulse damage as a multiple of tower damage: x1.0 at L0, +0.2 per level (x33 at L160 with Pulse Damage Research)", 80, 150.0, 1.21, 60.0, 1.23, gateWave = 18);
 
     /**
      * Key this upgrade is stored under in saves. Normally the enum name; D-Wave keeps its legacy key
@@ -298,7 +301,7 @@ enum class Upgrade(
         BURN -> (0.2 * l / 60.0)                                       // DPS as a portion of tower damage; L0 = 0
         IMPACT -> 0.02 + 0.0012 * l                                    // push distance; L0 = Repulse.secondary(0)
         SATELLITE_SPIN -> 2.5 + 0.1 * l                                // rad/s orbit; L0 = current 2.5
-        PULSE_REACH -> 0.5 + 0.02 * l                                  // pulse radius; L0 = current SHOCK_RADIUS
+        PULSE_REACH -> (0.25 + 0.01 * l).coerceAtMost(1.0)             // share of towerY (tower to top edge)
         CHARGE_DROP -> (0.3 * l / 50.0)                                // drop chance; L0 = 0
         CHARGE_YIELD -> 2.0 + 0.3 * l                                  // damage x attack; L0 = Charges.secondary(0)
         CHARGE_BLAST -> 0.12 + 0.004 * l                               // blast radius; L0 = current MINE_SPLASH
@@ -319,6 +322,7 @@ enum class Upgrade(
         REPULSE -> (0.01 * l).coerceAtMost(0.5)
         SATELLITES -> orbCount(l).toDouble()
         PULSE -> if (l == 0) 0.0 else (12.0 - 0.1 * l).coerceAtLeast(4.0)     // seconds between pulses
+        PULSE_DAMAGE -> 1.0 + 0.2 * l                                          // pulse damage x attack
         LAST_STAND -> (0.005 * l).coerceAtMost(0.3)
         FORTIFICATION -> (0.05 * l).coerceAtMost(2.0)                                // x tower max health
         RECONSTRUCTION -> (30.0 - 0.4 * l).coerceAtLeast(8.0)                        // seconds to rebuild
@@ -418,7 +422,7 @@ enum class Upgrade(
             RICOCHET -> "${pct(secondary)} +${primary.toInt()} jumps"
             FIRESTORM -> "%.2fs x%.2f".format(primary, firestormSpeed(l))
             ECHO_REACH -> pct(secondary) + " " + "%.2f".format(primary)
-            PULSE_REACH -> "%.2f".format(primary)
+            PULSE_REACH -> "%.0f%%".format(primary * 100)
             CHARGE_BLAST -> "%.3f".format(primary)
             BARRIER -> "%.2f%%".format(primary * 100)
             CRIT_SURGE, CHARGE_YIELD, SATELLITE_SPIN, INTEREST_CAP -> "x%.2f".format(primary)
@@ -431,7 +435,8 @@ enum class Upgrade(
             CORE_REPAIR -> NumberFormat.compact(primary) + "/s"
             REPULSE -> pct(primary)
             SATELLITES -> "${primary.toInt()} satellites x%.2f".format(secondary)
-            PULSE -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)
+            PULSE -> if (l == 0) "off" else "every %.1fs".format(primary)
+            PULSE_DAMAGE -> "x%.1f".format(primary)
             FORTIFICATION -> if (l == 0) "none" else "${pct(primary)} HP"
             RECONSTRUCTION -> "%.2fs".format(primary) + ", +" + "%.2f%%".format(secondary * 100) + "/s"
             CHARGES -> if (l == 0) "off" else "every %.1fs x%.1f".format(primary, secondary)
@@ -688,6 +693,12 @@ enum class Upgrade(
         const val FIRE_RATE_LATE_COST_GROWTH = 1.00000001
         fun ofTab(t: WorkshopTab): List<Upgrade> {
             val list = entries.filter { it.tab == t && !it.retired }
+            if (t == WorkshopTab.SHIELD) {
+                // Dec 22, 2026: Pulse Damage sits right after Pulse Rate.
+                val rest = list.filter { it != PULSE_DAMAGE }
+                val i = rest.indexOf(PULSE)
+                return if (i < 0) list else rest.take(i + 1) + PULSE_DAMAGE + rest.drop(i + 1)
+            }
             if (t != WorkshopTab.ASSAULT) return list
             // 1.3.64: Strike, Fire Rate, Distance, Firestrike, Chain Barrage, Firestorm, Firestorm Chance,
             // then the remaining Assault upgrades in table order.

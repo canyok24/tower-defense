@@ -19,7 +19,7 @@ class WorkshopLabsTest {
             assertEquals(u, WorkshopLabs.upgradeOf(p))
             assertTrue(WorkshopLabs.isWorkshopResearch(p))
         }
-        assertEquals(Upgrade.entries.size - 1, WorkshopLabs.PROJECTS.size)   // Hull Integrity has no Research Bay line
+        assertEquals(Upgrade.entries.size - 2, WorkshopLabs.PROJECTS.size)   // Hull Integrity and Pulse Rate have no Research Bay line
         assertTrue(Upgrade.HULL_INTEGRITY !in WorkshopLabs.PROJECTS)
         assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.GAME_SPEED))
         assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.LIGHT_SPEED_SHOTS))
@@ -39,7 +39,7 @@ class WorkshopLabsTest {
 
     @Test fun researchRaisesEffectiveCapAndValuePastWorkshopMax() {
         val s = SaveData()
-        for (u in Upgrade.entries) {
+        for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS || !it.retired && it != Upgrade.HULL_INTEGRITY && it != Upgrade.PULSE }) {
             if (WorkshopLabs.isUncapped(u)) {
                 // Damage, Hull Integrity, Fire Rate and Absolute Defense have no max level.
                 assertEquals("${u.name} has no max level", if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
@@ -119,7 +119,7 @@ class WorkshopLabsTest {
         val fresh = TowerStats.resolve(SaveData())
         assertEquals(0.02, fresh.knockbackForce, 1e-9)
         assertEquals(2.5f, fresh.orbSpeed, 1e-6f)
-        assertEquals(0.5f, fresh.shockRadius, 1e-6f)
+        assertEquals(0.25f * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), fresh.shockRadius, 1e-6f)   // Pulse Distance L0: 25% of the way to the top edge
         assertEquals(0.12f, fresh.mineRadius, 1e-6f)
         assertEquals(0.0, fresh.chargeDropChance, 0.0)
         assertEquals(40.0, fresh.interestCapWaveCash, 1e-9)
@@ -132,7 +132,6 @@ class WorkshopLabsTest {
         // Charges interval still off at L0; yield L0 matches the old secondary.
         assertEquals(0.0, Upgrade.CHARGES.value(0), 0.0)
         assertEquals(Upgrade.CHARGES.secondary(0), Upgrade.CHARGE_YIELD.value(0), 0.0)
-        assertEquals(Upgrade.REPULSE.secondary(0), Upgrade.IMPACT.value(0), 1e-9)
     }
 
     @Test fun newStatsApplyOnceLeveled() {
@@ -167,7 +166,7 @@ class WorkshopLabsTest {
         assertTrue(t.splashChance > 0 && t.splashPortion > 0)
         assertTrue(t.trueDamage > 0)
         assertTrue(t.burnDps > 0 && t.burnDuration > 0)
-        assertTrue(t.knockbackForce > 0.02)
+        assertEquals("Impact removed: push distance stays Repulse L0", Upgrade.REPULSE.secondary(0), t.knockbackForce, 1e-12)
         assertTrue(t.orbSpeed > 2.5f)
         assertTrue(t.shockRadius > 0.5f)
         assertTrue(t.chargeDropChance > 0)

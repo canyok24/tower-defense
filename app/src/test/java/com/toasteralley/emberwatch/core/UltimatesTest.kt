@@ -325,7 +325,7 @@ class UltimatesTest {
         val plusRefund = 750L + 1000L
         val expected = unlockRefund + statRefund + plusRefund
         val m = SaveMigrations.migrate(s, 11, LegacyFields())
-        assertEquals(14, SaveData.CURRENT_VERSION)
+        assertEquals(15, SaveData.CURRENT_VERSION)
         assertEquals(SaveData.CURRENT_VERSION, m.version)
         assertEquals(10L + expected, m.mithril)
         assertFalse("SMART_MISSILES" in m.uwUnlockOrder)

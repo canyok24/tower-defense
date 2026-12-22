@@ -18,7 +18,7 @@ class HullIntegrityResearchRemovedTest {
         assertEquals("Hull Integrity Research", ResearchProject.LAB_HEALTH.label)
         assertFalse(ResearchProject.LAB_HEALTH.isRetired)
         // Every other Workshop upgrade keeps its Research Bay line.
-        for (u in Upgrade.entries.filter { it != Upgrade.HULL_INTEGRITY }) {
+        for (u in Upgrade.entries.filter { it != Upgrade.HULL_INTEGRITY && it != Upgrade.PULSE && !it.retired }) {   // Pulse Rate has no Research line
             assertTrue("${u.name} keeps its Research Bay line", u in WorkshopLabs.PROJECTS)
         }
     }

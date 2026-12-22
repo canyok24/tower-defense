@@ -140,8 +140,8 @@ enum class ResearchProject(
         "Raises the Impact workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 4),
     SATELLITE_SPIN_EXT("Wisp Whirl Research",
         "Raises the Wisp Whirl workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 15),
-    PULSE_REACH_EXT("Pulse Reach Research",
-        "Raises the Pulse Reach workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
+    PULSE_REACH_EXT("Pulse Distance Research",
+        "Raises the Pulse Distance workshop cap past its base maximum. Each of 20 levels adds 2 purchasable levels, up to L75 (100% of the way to the top edge).", 20, 18),
     CHARGE_DROP_EXT("Charge Drop Research",
         "Raises the Charge Drop workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 20),
     CHARGE_YIELD_EXT("Charge Yield Research",
@@ -214,6 +214,9 @@ enum class ResearchProject(
     MAGMA_COOLDOWN("Magma Pool Cooldown Research",
         "Cuts 2 s off Magma Pool's Cooldown per level: -30 s at level 15. With the Mithril Cooldown maxed at 40 s, Magma Pool fires every 10 s.", 15, 20),
     /** 10 levels: +2.5% Ashfall coverage per level (+25% at 10), taking the maxed 60% Mithril Coverage to 85% of the field. */
+    // Dec 22, 2026: Pulse split. Old "Pulse Research" levels move here (save key PULSE_EXT kept on the old line).
+    PULSE_DAMAGE_EXT("Pulse Damage Research",
+        "Raises the Pulse Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
     ASHFALL_COVERAGE("Ashfall Coverage Research",
         "Adds +2.5% of the field to Ashfall's Coverage per level: +25% at level 10. With the Mithril Coverage maxed at 60%, Ashfall covers 85% of the field.", 10, 20);
 
@@ -226,7 +229,7 @@ enum class ResearchProject(
     /** True for the 55 Workshop research lines. */
     val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
     val isRetired: Boolean get() = this == BAY_EXPANSION || this == BOUNTY_GAIN_EXT ||
-        this == TRUE_DAMAGE_EXT || (WorkshopLabs.upgradeOf(this)?.retired == true)
+        this == TRUE_DAMAGE_EXT || this == PULSE_EXT || (WorkshopLabs.upgradeOf(this)?.retired == true)
     /** One of the nine Overdrive lines. */
     val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT

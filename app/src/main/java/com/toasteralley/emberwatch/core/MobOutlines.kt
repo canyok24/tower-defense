@@ -49,6 +49,9 @@ object MobOutlines {
         // Elite: double-outline octagon (a second octagon rim tucked inside). Boss: a plain hollow regular octagon outline (1.3.45), nothing inside.
         MobShape.YIN_YANG -> nested(regular(8, 22.5), 0.78)
         MobShape.SPIRAL -> listOf(regular(8, 22.5))   // 1.3.45: plain hollow regular octagon, flat edge toward the tower
+        // Hollow Eye: a sharp pointed lens (vesica of straight edges), point toward the tower. The slit inside is drawn
+        // separately by ShapeRenderer because it opens as the eye charges.
+        MobShape.HOLLOW_EYE -> listOf(poly(0.0, 1.0, .42, .55, .62, 0.0, .42, -.55, 0.0, -1.0, -.42, -.55, -.62, 0.0, -.42, .55))
     }
 
     private fun poly(vararg v: Double): Pts = (0 until v.size / 2).map { v[it * 2] to v[it * 2 + 1] }

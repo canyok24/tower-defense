@@ -23,6 +23,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowInsets
 import com.toasteralley.emberwatch.core.Fx
+import com.toasteralley.emberwatch.core.WaveRules
 import com.toasteralley.emberwatch.core.FxKind
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.BulkTier
@@ -31,6 +32,7 @@ import com.toasteralley.emberwatch.core.HoldRepeater
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.RunShop
 import com.toasteralley.emberwatch.core.MobShape
+import com.toasteralley.emberwatch.core.HollowEye
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.ui.HubTileStyle
@@ -416,6 +418,25 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
                 }
             }
         }
+        // Hollow Eye: a slit across its lens that opens as it charges (about 5 s), and its beam once it fires.
+        stroke.strokeCap = Paint.Cap.ROUND
+        for (m in e.mobs) {
+            if (!m.alive || m.look.shape != MobShape.HOLLOW_EYE) continue
+            val ex = sx(m.x); val ey = sy(m.y); val r = m.radius * scale
+            val ang = ShapeRenderer.headingTo(m.x, m.y, e.towerX, e.towerY)
+            val px = -kotlin.math.sin(ang).toFloat(); val py = kotlin.math.cos(ang).toFloat()   // across the lens
+            val half = r * (0.15f + 0.55f * m.eyeCharge.coerceIn(0f, 1f))
+            stroke.color = if (m.eyeBeam > 0f) Palette.GOLD else Palette.EMBER
+            stroke.alpha = (90 + 165 * m.eyeCharge.coerceIn(0f, 1f)).toInt()
+            stroke.strokeWidth = 2.2f * density
+            c.drawLine(ex - px * half, ey - py * half, ex + px * half, ey + py * half, stroke)
+            if (m.eyeBeam > 0f) {
+                stroke.alpha = (255 * (m.eyeBeam / HollowEye.BEAM_SECONDS).coerceIn(0f, 1f)).toInt()
+                stroke.strokeWidth = 3f * density
+                c.drawLine(ex, ey, sx(e.towerX), sy(e.towerY), stroke)
+            }
+        }
+        stroke.alpha = 255; stroke.strokeCap = Paint.Cap.BUTT
         // shots
         fill.alpha = 255
         for (s in e.shots) {
@@ -618,7 +639,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun drawBossBar(c: Canvas) {
         val e = engine
         var hp = 0.0; var max = 0.0
-        for (m in e.mobs) if (m.alive && m.isBoss) { hp += m.hp.coerceAtLeast(0.0); max += m.maxHp }
+        for (m in e.mobs) if (m.alive && m.isBoss) { hp = WaveRules.finiteSum(hp, m.hp.coerceAtLeast(0.0)); max = WaveRules.finiteSum(max, m.maxHp) }
         if (max <= 0.0) return
         val frac = (hp / max).toFloat().coerceIn(0f, 1f)
         val pct = if (hp > 0.0) Math.round(frac * 100f).coerceAtLeast(1) else 0

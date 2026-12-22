@@ -39,16 +39,16 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
   | Stage | Assault | Shield | Vault | Research Bay (meta projects) |
   |---:|---|---|---|---|
   | 1 | Strike, Strike Rate, Strike Distance | Hull Integrity, Core Repair, Emberplate | Tribute | Game Speed, Mind of the Flame, Research Discount, Starting Cash |
-  | 2 | Firestrike | Barrier, Repulse, Impact | Ember Gain, Tribute Per Wave, Wave Ember, Rekindle | Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Strike / Strike Rate / Strike Distance / Hull / Repair / Tribute Overdrive |
+  | 2 | Firestrike | Barrier, Repulse | Ember Gain, Tribute Per Wave, Wave Ember, Rekindle | Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Strike / Strike Rate / Strike Distance / Hull / Repair / Tribute Overdrive |
   | 3 | Chain Barrage, Firestorm, Firestorm Chance | Counterfire, Drain, Fortification | Rekindle Cap, Extra Heal Chance, Interest Per Wave, Interest Cap | Ember Ledger, Ember Siphon, Multi-Buy, Barrier / Ember Gain / Interest Overdrive |
   | 4 | Ricochet, Echo Reach, Splash | Phoenixwall, Satellites, Wisp Whirl | Free Assault / Shield / Vault, Boss Heal Chance | Boss Frequency, Auto Restart, Ghost Garrison, Wave Tempo |
-  | 5 | Burn, True Damage, Slagmelt, Flashpoint | Pulse, Pulse Reach, Charges, Charge Drop, Charge Yield, Charge Blast, Last Stand | D-Wave, Smokescreen, Firebreak | Chrono Leap, Rift Odds, Watchfire Convergence, Instant Ember, Emberforge Research |
+  | 5 | Burn, True Damage, Slagmelt, Flashpoint | Pulse Rate, Pulse Damage, Pulse Distance, Charges, Charge Drop, Charge Yield, Charge Blast, Last Stand | D-Wave, Smokescreen, Firebreak | Chrono Leap, Rift Odds, Watchfire Convergence, Instant Ember, Emberforge Research |
 
   Each Workshop research line opens at the same stage as its upgrade.
 
 - **No dead upgrade levels** across Assault, Shield and Vault. Research Bay levels past the base cap that were stuck at old caps now keep improving: Barrier past 90%, Counterfire past 200%, Drain past 5%, Repulse past 50% (its push keeps growing past 100% chance), Last Stand past 30%, Phoenixwall past its 8 s / 5%/s floors, Interest Per Wave past 10%, all three Free Assault / Shield / Vault upgrades past 80% (+0.05% each, up to 99%), D-Wave (chance keeps rising to 100% and reaches one more wave back per Research Bay level), Rekindle and Rekindle Cap past their caps, and Boss Heal Chance past 100% (boss heals heal more).
 - **Core Repair** past its 2.8% of max health/s ceiling keeps growing slowly (logarithmic) instead of going flat. **Strike Distance** past L90 (the whole field is already covered) adds +0.25% tower damage per level.
-- **Upgrades that did nothing on a fresh save now work on their own:** Flashpoint brings +0.25% super-crit chance per level; Phoenixwall adds its own fortification (5% + 0.1%/level of max health); Impact brings +0.2% Repulse chance per level; Wisp Whirl brings one satellite; Pulse Reach starts a slow pulse; Charge Yield / Charge Blast lay charges every 12 s and Charge Drop charges detonate without Charges; Charge Yield's bonus now adds on top of Charges; Interest Cap adds +0.02% interest per level; Rekindle Cap adds +0.1% heal per level; Extra Heal Chance and Boss Heal Chance heal at least 10% with Rekindle at 0. Rekindle held below its heal by the cap, and Rekindle Cap past 100%, pay extra wave-end cash. Firestorm keeps its 1.3.59 design (Firestorm Chance is its trigger).
+- **Upgrades that did nothing on a fresh save now work on their own:** Flashpoint brings +0.25% super-crit chance per level; Phoenixwall adds its own fortification (5% + 0.1%/level of max health); Wisp Whirl brings one satellite; Pulse Distance or Pulse Damage starts a slow pulse (every 12.0 s); Charge Yield / Charge Blast lay charges every 12 s and Charge Drop charges detonate without Charges; Charge Yield's bonus now adds on top of Charges; Interest Cap adds +0.02% interest per level; Rekindle Cap adds +0.1% heal per level; Extra Heal Chance and Boss Heal Chance heal at least 10% with Rekindle at 0. Rekindle held below its heal by the cap, and Rekindle Cap past 100%, pay extra wave-end cash. Firestorm keeps its 1.3.59 design (Firestorm Chance is its trigger).
 - New regression test `NoDeadUpgradeLevelsTest` checks every active upgrade at every level up to its research max.
 
 **1.3.65** (versionCode 69)
@@ -441,6 +441,22 @@ Where older changelog entries and sections below describe the earlier curves, ca
 **1.3.8**
 - Main menu: Battle starts the selected stage immediately (no pop-up or wave selection). Stage 1–5 chips sit above Battle; locked stages are dimmed and show their unlock condition. Best wave and multipliers are under the chips, with a Milestones link. The gear opens Settings as a pop-up; a Workshop button under Battle opens the ASSAULT / SHIELD / VAULT pop-up. Both close with X, back, or a tap outside.
 
+## Dec 22, 2026 changes (Hell scaling, special mobs, Hollow Eye, Repulse, Impact, Pulse)
+
+- **Hell scaling.** From wave 20,000 on, on every stage, mob health and damage double every 50 waves on top of the existing curves. Values stay finite and clamp at the largest finite number.
+- **Special mobs unlock by wave.** The 11 special mobs no longer depend on the Emberforge level: the wave-500 group from wave 500, the wave-750 group from wave 750, the Double octagon from wave 900, so all 11 appear by wave 1,000.
+- **Ability mob damage.** Every mob with a special ability has a damage multiplier above x1.0. The ranged Heptagon went from x0.9 to x1.2.
+- **Elite tiers and Repulse.** Low-tier elites (the wave-500 group plus Hexagon, Heptagon, Octagon and Elongated hexagon) negate 5% of Repulse pushes, mid-tier (the wave-750 group) 15%, high-tier (Double octagon and Hollow Eye) 30%. The roll is once per Repulse push. Pulse and other pushes are unchanged.
+- **Hollow Eye.** A high-tier elite from wave 1,000 on every stage, one at a time, in its own slot even when the field is full. It hovers at range, charges for about 5 s (its slit opens as it charges), then fires a beam that goes past the Wall, Barrier and Emberplate straight to Hull Integrity. It dies to regular tower damage. Repulse pushes it, with the 30% high-tier negate. It is yellow-green, and the codex lists 21 shapes.
+- **Repulse erosion (mob side only).** The Workshop part of the Repulse chance keeps its full share through wave 10,000, falls linearly to 0.2 at wave 50,000 and stays flat after. Repulse Research (up to +10%) is added in full and never erodes. Without Research: 50/45/40/35% at waves 10,000/15,000/20,000/25,000 and 10% from 50,000. Maxed: 60/55/50/45% and 20%. It applies on all stages, to all mobs and the boss, and elite negation multiplies on top. The Repulse tile still shows its own number.
+- **Impact removed.** Impact and Impact Research are gone, with no refund. Repulse keeps its own push distance. Old saves with Impact levels, or with Impact Research in progress, still load; the running Impact Research timer is dropped.
+- **Pulse split.** Pulse became three tiles, each at half the old Pulse price:
+  - **Pulse Rate**: max 80, every 12.0 - 0.1 x level s (4.0 s at L80), no Research.
+  - **Pulse Damage**: 1 + 0.2 x level, x33 at L160 with Pulse Damage Research.
+  - **Pulse Distance** (renamed from Pulse Reach): 25% of the way from the tower to the top edge at L0, +1% per level, 60% at L35, 100% at L75. Its Research is 20 levels. Shown as a percent; the ring is drawn at the real reach.
+  - Unlocks: Pulse Rate and Pulse Damage at Stage 4 wave 1,000, Pulse Distance at Stage 4 wave 2,000.
+  - Save v15: an old Pulse level goes to both Pulse Rate (up to 80) and Pulse Damage, and old Pulse Research becomes Pulse Damage Research, including a timer in progress. Saves older than v11 first convert legacy Pulse Research levels to deep levels. Pulse Distance levels above 75 and its Research above 20 are clamped.
+
 ## Features
 
 
@@ -466,15 +482,16 @@ Where older changelog entries and sections below describe the earlier curves, ca
   - boss-level: nonagon, decagon, star, clover, heart
   - endgame: yin-yang, a rare elite from wave 75
   - spiral: Spiral Boss only
-- **Which tiers can spawn depends on your Emberforge level** (`core/MobBehavior.kt → EnemyPool`). The thresholds are constants, so they keep working when the cap rises:
+- **Which tiers can spawn depends on the wave, the same on every stage** (`core/MobBehavior.kt → EnemyPool`). Emberforge level no longer gates mobs. (Before this change the dangerous tier needed Emberforge 1,001 and the boss-level and endgame tiers 5,001, but Emberforge stops at 1,000, so 11 shapes could never spawn.)
 
-  | Emberforge level | Normal-mob pool |
+  | Wave | Normal-mob pool |
   |---|---|
-  | 0 – 1,000 | common + mid |
-  | 1,001 – 3,000 and 3,001 – 5,000 | + dangerous |
-  | 5,001+ | everything, including boss-level and yin-yang |
+  | 1 – 499 | common + mid (unchanged) |
+  | 500 – 749 | + dangerous |
+  | 750 – 899 | + boss-level |
+  | 900+ | everything, including the double octagon elite |
 
-  The Spiral is always the boss (every 10 waves by default, or sooner with Boss Frequency research) and never a normal mob. With today's cap of 1,000, dangerous and higher shapes only show up after a future cap release, or when the debug override sets Emberforge above the cap.
+  The 500 / 750 / 900 steps (`EnemyPool.DANGEROUS_UNLOCK_WAVE`, `BOSS_LEVEL_UNLOCK_WAVE`, `ENDGAME_UNLOCK_WAVE`) are set so every special mob has appeared by wave 1,000, as requested. The Spiral is always the boss (every 10 waves by default, or sooner with Boss Frequency research) and never a normal mob.
 - Within the allowed pool, the wave still shifts the mix toward harder tiers (mid from wave 3, dangerous from 12, boss-level from 30, endgame from 75).
 - **Veteran traits keep late waves hard without the locked shapes.** Common and mid-tier mobs pick up behaviours as waves climb:
   - a shield from wave 40, growing to +100% HP by wave 440
@@ -644,7 +661,7 @@ A hidden developer/admin menu for testing progression without grinding.
 - **Main menu:** press and hold the gear icon (top right) for **at least 2 seconds** and release. Then, within 10 seconds, tap the **EMBERWATCH** title **5 times within 3 seconds**.
 - **In a run:** hold the **II** (pause) button for 2 seconds and release. Then tap the **WAVE** label at top left 5 times within 3 seconds.
 
-**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Emberforge level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Instant Ember; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril (BALANCES rows: whole row tappable, any non-negative value, toast confirmation) and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase). Research Bay debug rows: finish all research slots, unlock all research slots, grant 1,000 Gems.
+**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Emberforge level to anything from 0 to 100,000, even above the cap** (mob tiers unlock by wave, not by Emberforge); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Instant Ember; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril (BALANCES rows: whole row tappable, any non-negative value, toast confirmation) and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase). Research Bay debug rows: finish all research slots, unlock all research slots, grant 1,000 Gems.
 
 **Ultimates override (main menu):** set Mithril; unlock / lock each of the nine playable UWs (free, no Mithril spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
 
@@ -712,14 +729,14 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Drain** | % of damage dealt heals the tower (cap 5%) | `(0.001 * l).coerceAtMost(0.05)` | 50 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
 | **Repulse** | Chance a hit pushes the enemy back up (cap 50%; bosses resist 80%) | `(0.01 * l).coerceAtMost(0.5)` · secondary `(0.02 + 0.0012 * l).coerceAtMost(0.08)` | 50 | 60 × 1.18^L | 35 × 1.20^L | wave 4 |
 | **Satellites** | Orbiting projectiles that damage enemies they touch (up to 4) | `orbCount(l).toDouble()` · secondary `0.5 + 0.05 * l` | 60 | 300 × 1.22^L | 120 × 1.24^L | wave 15 |
-| **Pulse** | Periodic pulse that damages and pushes back nearby enemies | `if (l == 0) 0.0 else (12.0 - 0.1 * l).coerceAtLeast(4.0)` · secondary `1.0 + 0.2 * l` | 80 | 300 × 1.21^L | 120 × 1.23^L | wave 18 |
+| **Pulse Rate** | How often the pulse fires (L0 off; L1 every 11.9 s, down to every 4.0 s at L80; no Research line) | `if (l == 0) 0.0 else (12.0 - 0.1 * l).coerceAtLeast(4.0)` | 80 | 150 × 1.21^L | 60 × 1.23^L | wave 18 |
+| **Pulse Damage** | Pulse damage as a multiple of tower damage (x33 at L160 with Pulse Damage Research) | `1.0 + 0.2 * l` | 80 | 150 × 1.21^L | 60 × 1.23^L | wave 18 |
 | **Last Stand** | Chance to survive a lethal hit at 1% health (cap 30%) | `(0.005 * l).coerceAtMost(0.3)` | 60 | 500 × 1.24^L | 200 × 1.26^L | wave 25 |
 | **Fortification** | A fortification above the tower that blocks contact and absorbs damage first (up to 200% of max health) | `(0.05 * l).coerceAtMost(2.0)` | 40 | 150 × 1.19^L | 60 × 1.21^L | wave 12 |
 | **Phoenixwall** | Fortification regenerates, and rebuilds faster after it falls (min 8 s) | `(30.0 - 0.4 * l).coerceAtLeast(8.0)` · secondary `(0.001 * l).coerceAtMost(0.05)` | 55 | 150 × 1.19^L | 60 × 1.21^L | wave 12 |
 | **Charges** | Periodically lays charges in the lane that explode on contact | `if (l == 0) 0.0 else (10.0 - 0.1 * l).coerceAtLeast(2.0)` · secondary `2.0 + 0.3 * l` | 80 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
-| **Impact** | How far Repulse pushes (L0 = old Repulse secondary) | `0.02 + 0.0012 * l` | 50 | 60 × 1.18^L | 35 × 1.20^L | wave 4 |
 | **Wisp Whirl** | Satellite orbit speed (L0 = 2.5, the old hardcoded rate) | `2.5 + 0.1 * l` | 40 | 300 × 1.22^L | 120 × 1.24^L | wave 15 |
-| **Pulse Reach** | Pulse radius (L0 = 0.5, the old hardcoded radius) | `0.5 + 0.02 * l` | 35 | 300 × 1.21^L | 120 × 1.23^L | wave 18 |
+| **Pulse Distance** | How far the pulse reaches, as a share of the way from the tower to the top edge (25% at L0, 60% at L35, 100% at L75; shown as a percent) | `(0.25 + 0.01 * l).coerceAtMost(1.0)` | 35 | 150 × 1.21^L | 60 × 1.23^L | wave 18 |
 | **Charge Drop** | Chance a slain enemy leaves a Charge (L0 = 0) | `0.3 * l / 50.0` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 | **Charge Yield** | Charge explosion damage × tower damage (L0 = old Charges secondary) | `2.0 + 0.3 * l` | 80 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 | **Charge Blast** | Charge explosion radius (L0 = 0.12, the old hardcoded splash) | `0.12 + 0.004 * l` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
@@ -1058,7 +1075,7 @@ The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **25 
 
 Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) are clamped to Stage 5 on load; per-stage progress above 5 is kept for the later update.
 
-**Per-wave enemy scaling (all stages).** Base HP `6 × w^1.6087 × 1.0015147^(w−1)` (Stage 1 wave 20,000 ≈ 697 quintillion) and base damage `4 × w^0.8946 × 1.0005916^(w−1)` (Stage 1 wave 20,000 ≈ 3.86 billion) (then ×0.12 enemy damage scale), multiplied by the stage's cumulative step: wave 1 of stage N+1 is 85% of stage N at its unlock wave (`StageDefinitions.STAGE_CONTINUITY`), i.e. ×1,629 HP / ×55.5 damage per stage on stages 1–10, ×5,780 / ×109.4 on 11–15, ×12,909 / ×166.8 on 16–20 and ×258,339 / ×741.0 on 21–24. Bosses have ×30 × (1 + w/100) HP (≈ ×6,000 at wave 20,000) with a 50% shield, and ×25 damage. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN.
+**Per-wave enemy scaling (all stages).** Base HP `6 × w^1.6087 × 1.0015147^(w−1)` (Stage 1 wave 20,000 ≈ 697 quintillion) and base damage `4 × w^0.8946 × 1.0005916^(w−1)` (Stage 1 wave 20,000 ≈ 3.86 billion) (then ×0.12 enemy damage scale), multiplied by the stage's cumulative step: wave 1 of stage N+1 is 85% of stage N at its unlock wave (`StageDefinitions.STAGE_CONTINUITY`), i.e. ×1,629 HP / ×55.5 damage per stage on stages 1–10, ×5,780 / ×109.4 on 11–15, ×12,909 / ×166.8 on 16–20 and ×258,339 / ×741.0 on 21–24. Bosses have ×30 × (1 + w/100) HP (≈ ×6,000 at wave 20,000) with a 50% shield, and ×25 damage. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN. **Past wave 20,000, enemy health and damage double every 50 waves** on every stage: `scale(w) = scale(20,000) × 2^((w − 20,000) / 50)`, smooth per wave, replacing the old growth there (`WaveRules.HELL_START_WAVE`, `HELL_DOUBLE_EVERY_WAVES`). Waves 1 to 20,000 are unchanged, the boss keeps its extra ×(1 + w/100) health, and the ×0.12 enemy damage scale, Ember, Cash and the 100-mob cap are unchanged. Because the doubling is so steep, values reach `Double.MAX_VALUE` around waves 65,000–70,000 (Stage 1: boss health at wave 67,024, basic-mob health at 67,739, basic-mob damage at 69,608); products, shields, health + shield sums, Counterfire, Drain and damage stats are clamped the same way.
 
 Anchor (1.3.25 enemies, unchanged): the Stage 25 wave 20,000 boss has about 4.1 quintillion HP (plus the 50% shield) and hits for about 10 trillion. Since 1.3.26 a fully researched tower has about 1.04 trillion damage per shot (the 1.3.24 curve / 200) and ~20.5 quadrillion health, so the boss takes about 6 million uncrit hits, or about **14.5 seconds** at 1,500 shots/s with average crit (×275). It takes about 1/2000 of the tower's health per boss hit before Barrier and Plating. `StageScalingCeilingTest` checks this.
 
@@ -1107,7 +1124,7 @@ Cumulative Stage 1 Mithril: wave 100 = 200, wave 500 = 500, wave 10,000 = 1,500,
 - Gems already earned are kept.
 
 ## Roadmap: Emberforge cap releases
-`Enhancement.ENHANCEMENT_CAP` in `core/Progression.kt` is the only thing that changes per release. The formula and the `EnemyPool` thresholds are defined for every level, so raising the cap needs no save migration.
+`Enhancement.ENHANCEMENT_CAP` in `core/Progression.kt` is the only thing that changes per release. The formula is defined for every level, so raising the cap needs no save migration. Mob tiers unlock by wave, not by Emberforge level.
 
 | Release | Cap | Effect |
 |---------|-----|--------|
@@ -1128,7 +1145,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - 1.3.16: radial seek (spawns on all four sides, straight charge unaffected by scrambled spawn coordinates), contact damage and the 1 s / 1.5 s cooldowns, no kamikaze, radial knockback, Inferno Ring, the splash + split ConcurrentModification regression, Strike Rate curve values and the 1000/s cap, batched fire (no projectile objects, DPS ≈ 1000 × per-shot damage), the 10,000-tick / 200-enemy perf test, Run shop cells at cash 0 / low / rich / maxed (no `+`, no `→`, no cost, `Lv N / max`), `Lv` counting 1, 2, 3 at x1 on every row, hold-to-repeat cadence and stop conditions on a fake clock (250 ms, 20 ms, maxed, broke with one toast, release, drag off, catch-up, haptic throttle), real touch holds on Workshop / Emberforge / Research rows, the Research Bay listing every line on a fresh / reset / mid-progress save, and the Overdrive lines (×100 exactly at L1000, effect only after completion, caps, exact 24 h / 100 d time sums, `addLevels` extending a batch)
 - Ghost Garrison: locked / toggled-off / unlocked gating of the pause, the 30 min to unlimited limits and the pause when they run out, toggle and level persistence (old saves load ON), Research Bay flow and wave-12 gate, the engine advancing while the host owns it (fake clock and a real thread), Auto Restart in the background (same stage, settled once, History), the game screen parking and re-adopting a run, manifest service type and permissions, and the notification
 - the Emberforge formula (2.0 at L10, 100 at L1000, monotonic, milestone jumps), the cap of 1,000, and a cost curve that stays finite and increasing through L6000
-- the enemy pool per Emberforge level at the boundaries 0/1/1000/1001/3000/3001/5000/5001, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
+- the enemy pool per wave at the boundaries 499/500/749/750/899/900, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
 - the Spiral Boss being bigger than the largest normal mob (any size tier), slower and tankier, and its reward going into the banked Ember
 - Research tab (Mastery): locked until all workshop upgrades are maxed at their base cap (with progress text), fake-clock timers and its own 2 slots, Mastery effects applied in the damage / health / crit / Barrier / Plating / Ember / cash / interest / degrade pipelines with ceilings kept, costs monotonic and finite
 - stages: exactly 5 stages with the formula values, saves above Stage 5 clamping to 5, Stage 2 unlocking after clearing 100 (unlock waves 100 / 200 / 300 / 1,000 for all 25 planned stages), every stage completing its rewards at the wave-20,000 final milestone with endless waves after it (no cap), `StageScalingCeilingTest` (Stage 25 wave 20,000 boss takes a fully researched tower about 14.5 s with average crit at 1,500 shots/s; fully researched damage / health / plating / crit / super crit ≈ 1.04e12 / 2.05e16 / 6e12 / ×50 / ×10; finite values at wave 100,000 and beyond), milestones paid once along the way, stage multipliers

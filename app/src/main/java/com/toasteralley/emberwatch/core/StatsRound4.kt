@@ -71,7 +71,7 @@ class ExtraStats {
         bosses += rec
         while (bosses.size > BOSS_LIST_CAP) bosses.removeAt(0)
     }
-    fun bossHurtYou(rec: BossRecord, d: Double) { if (Stats.enabled && d.isFinite() && d > 0) { rec.damageToYou += d; bossDamageToYou += d } }
+    fun bossHurtYou(rec: BossRecord, d: Double) { if (Stats.enabled && d.isFinite() && d > 0) { rec.damageToYou = WaveRules.finiteSum(rec.damageToYou, d); bossDamageToYou = WaveRules.finiteSum(bossDamageToYou, d) } }
     fun bossKilled(rec: BossRecord, now: Float) {
         if (!Stats.enabled) return
         val sec = (now - rec.spawnTime).toDouble().coerceAtLeast(0.0)
@@ -100,7 +100,7 @@ class ExtraStats {
     fun addRun(r: ExtraStats) {
         interestWaves += r.interestWaves; interestCapHits += r.interestCapHits
         for (i in emberBySource.indices) emberBySource[i] += r.emberBySource[i]
-        bossesSpawned += r.bossesSpawned; bossDamageToYou += r.bossDamageToYou
+        bossesSpawned += r.bossesSpawned; bossDamageToYou = WaveRules.finiteSum(bossDamageToYou, r.bossDamageToYou)
         bossKillCount += r.bossKillCount; bossKillSecTotal += r.bossKillSecTotal
         for (i in 0 until Stats.STAGE_COUNT) {
             stageBossKills[i] += r.stageBossKills[i]; stageBossKillSec[i] += r.stageBossKillSec[i]
@@ -108,7 +108,7 @@ class ExtraStats {
             if (f > 0 && (stageBossFastest[i] <= 0 || f < stageBossFastest[i])) stageBossFastest[i] = f
         }
         extraBosses += r.extraBosses; extraBossEmber += r.extraBossEmber; extraBossGems += r.extraBossGems; extraBossCash += r.extraBossCash
-        wallBreaks += r.wallBreaks; wallRebuilds += r.wallRebuilds; wallAbsorbed += r.wallAbsorbed
+        wallBreaks += r.wallBreaks; wallRebuilds += r.wallRebuilds; wallAbsorbed = WaveRules.finiteSum(wallAbsorbed, r.wallAbsorbed)
         minesTriggered += r.minesTriggered; orbHits += r.orbHits; knockbacks += r.knockbacks
         for (i in uwActiveSec.indices) uwActiveSec[i] += r.uwActiveSec[i]
         bgWaves += r.bgWaves; bgEmber += r.bgEmber; bgMs += r.bgMs

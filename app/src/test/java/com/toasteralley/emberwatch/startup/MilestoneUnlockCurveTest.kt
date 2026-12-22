@@ -50,7 +50,7 @@ class MilestoneUnlockCurveTest {
             Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.PLATING, Upgrade.TRIBUTE,
         )
         assertEquals(starters, StageUnlocks.STARTERS)
-        for (u in allUpgrades) {
+        for (u in allUpgrades.filter { !it.retired }) {   // retired upgrades (Impact, Dec 22, 2026) have no gate
             if (u in starters) {
                 assertFalse("${u.label} is a starter", u in StageUnlocks.MILESTONE_GATES)
                 continue
@@ -100,11 +100,12 @@ class MilestoneUnlockCurveTest {
     }
 
     @Test fun laterStageProgressAlsoOpensEarlierStageMilestones() {
-        // Stage 1 wave-2000 Impact: reached by clearing wave 2000 on Stage 3 without replaying Stage 1.
-        val s = SaveData().apply { stageBestWave[1] = 150; stageBestWave[2] = 100; stageBestWave[3] = 1_999 }
-        assertFalse(StageUnlocks.isOpen(Upgrade.IMPACT, s))
-        s.stageBestWave[3] = 2_000
-        assertTrue(StageUnlocks.isOpen(Upgrade.IMPACT, s))
+        // Stage 1 wave-1000 Rekindle: reached by clearing wave 1000 on Stage 3 without replaying Stage 1.
+        // (Impact used to hold this gate; Impact was removed on Dec 22, 2026.)
+        val s = SaveData().apply { stageBestWave[1] = 150; stageBestWave[2] = 100; stageBestWave[3] = 999 }
+        assertFalse(StageUnlocks.isOpen(Upgrade.RECOVERY_AMOUNT, s))
+        s.stageBestWave[3] = 1_000
+        assertTrue(StageUnlocks.isOpen(Upgrade.RECOVERY_AMOUNT, s))
     }
 
     @Test fun completingStage5MilestonesUnlocksEveryWorkshopUpgrade() {
@@ -115,7 +116,7 @@ class MilestoneUnlockCurveTest {
     }
 
     @Test fun pairedResearchBayLinesOpenWithTheirWorkshopUpgrade() {
-        for (u in allUpgrades) {
+        for (u in allUpgrades.filter { !it.retired }) {   // retired upgrades (Impact, Dec 22, 2026) have no gate
             // Hull Integrity has no Research Bay line (removed), so it has nothing paired to check.
             if (u !in WorkshopLabs.PROJECTS) continue
             val p = WorkshopLabs.project(u)

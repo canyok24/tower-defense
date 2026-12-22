@@ -82,7 +82,7 @@ class MilestoneLadder24Test {
             gems = 50; ember = 12.0
         }
         val m = SaveMigrations.migrate(s, 13, LegacyFields())
-        assertEquals(14, m.version)
+        assertEquals(SaveData.CURRENT_VERSION, m.version)
         // New index: milestones up to wave 100 = 10, 20, 35, 50, 75, 100 -> 6.
         assertEquals(6, Stages.claimed(m, 1))
         // Added milestones 10, 35 and 75 are paid now (50 + 125 + 200 Gems, 20,000 + 70,000 + 171,000 Ember).
