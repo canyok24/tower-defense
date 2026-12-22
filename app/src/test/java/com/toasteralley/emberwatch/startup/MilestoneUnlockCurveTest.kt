@@ -131,7 +131,11 @@ class MilestoneUnlockCurveTest {
         val fresh = SaveData()
         assertTrue(StageUnlocks.isOpen(ResearchProject.GAME_SPEED, fresh))
         assertFalse(StageUnlocks.isOpen(ResearchProject.WAVE_TEMPO, fresh))
-        assertTrue(StageUnlocks.isOpen(ResearchProject.WAVE_TEMPO, SaveData().apply { legacyUnlockedStage = 4 }))
+        assertFalse(StageUnlocks.isOpen(ResearchProject.WAVE_TEMPO, SaveData().apply { stageBestWave[1] = 99 }))
+        assertTrue(StageUnlocks.isOpen(ResearchProject.WAVE_TEMPO, SaveData().apply { stageBestWave[1] = 100 }))
+        assertEquals("Unlock at Stage 1 Wave 100", StageUnlocks.longLabel(ResearchProject.WAVE_TEMPO))
+        // Old saves that already own Wave Tempo keep it open whatever their Stage 1 best wave.
+        assertTrue(StageUnlocks.isOpen(ResearchProject.WAVE_TEMPO, SaveData().apply { research[ResearchProject.WAVE_TEMPO.saveKey] = 3 }))
     }
 
     @Test fun existingSavesKeepOwnedUpgradesAndTheirResearchOpen() {
