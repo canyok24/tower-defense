@@ -39,16 +39,16 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
   | Stage | Assault | Shield | Vault | Research Bay (meta projects) |
   |---:|---|---|---|---|
   | 1 | Strike, Strike Rate, Strike Distance | Hull Integrity, Core Repair, Emberplate | Tribute | Game Speed, Mind of the Flame, Research Discount, Starting Cash |
-  | 2 | Firestrike | Barrier, Repulse, Impact | Ember Gain, Tribute Per Wave, Wave Ember, Rekindle | Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Strike / Strike Rate / Strike Distance / Hull / Repair / Tribute Overdrive |
+  | 2 | Firestrike | Barrier, Repulse | Ember Gain, Tribute Per Wave, Wave Ember, Rekindle | Ember Rounds, Hull Integrity Research, Rapid Breech, Projectile Velocity, Strike / Strike Rate / Strike Distance / Hull / Repair / Tribute Overdrive |
   | 3 | Chain Barrage, Firestorm, Firestorm Chance | Counterfire, Drain, Fortification | Rekindle Cap, Extra Heal Chance, Interest Per Wave, Interest Cap | Ember Ledger, Ember Siphon, Multi-Buy, Barrier / Ember Gain / Interest Overdrive |
   | 4 | Ricochet, Echo Reach, Splash | Phoenixwall, Satellites, Wisp Whirl | Free Assault / Shield / Vault, Boss Heal Chance | Boss Frequency, Auto Restart, Ghost Garrison, Wave Tempo |
-  | 5 | Burn, True Damage, Slagmelt, Flashpoint | Pulse, Pulse Reach, Charges, Charge Drop, Charge Yield, Charge Blast, Last Stand | D-Wave, Smokescreen, Firebreak | Chrono Leap, Rift Odds, Watchfire Convergence, Instant Ember, Emberforge Research |
+  | 5 | Burn, True Damage, Slagmelt, Flashpoint | Pulse Rate, Pulse Damage, Pulse Distance, Charges, Charge Drop, Charge Yield, Charge Blast, Last Stand | D-Wave, Smokescreen, Firebreak | Chrono Leap, Rift Odds, Watchfire Convergence, Instant Ember, Emberforge Research |
 
   Each Workshop research line opens at the same stage as its upgrade.
 
 - **No dead upgrade levels** across Assault, Shield and Vault. Research Bay levels past the base cap that were stuck at old caps now keep improving: Barrier past 90%, Counterfire past 200%, Drain past 5%, Repulse past 50% (its push keeps growing past 100% chance), Last Stand past 30%, Phoenixwall past its 8 s / 5%/s floors, Interest Per Wave past 10%, all three Free Assault / Shield / Vault upgrades past 80% (+0.05% each, up to 99%), D-Wave (chance keeps rising to 100% and reaches one more wave back per Research Bay level), Rekindle and Rekindle Cap past their caps, and Boss Heal Chance past 100% (boss heals heal more).
 - **Core Repair** past its 2.8% of max health/s ceiling keeps growing slowly (logarithmic) instead of going flat. **Strike Distance** past L90 (the whole field is already covered) adds +0.25% tower damage per level.
-- **Upgrades that did nothing on a fresh save now work on their own:** Flashpoint brings +0.25% super-crit chance per level; Phoenixwall adds its own fortification (5% + 0.1%/level of max health); Impact brings +0.2% Repulse chance per level; Wisp Whirl brings one satellite; Pulse Reach starts a slow pulse; Charge Yield / Charge Blast lay charges every 12 s and Charge Drop charges detonate without Charges; Charge Yield's bonus now adds on top of Charges; Interest Cap adds +0.02% interest per level; Rekindle Cap adds +0.1% heal per level; Extra Heal Chance and Boss Heal Chance heal at least 10% with Rekindle at 0. Rekindle held below its heal by the cap, and Rekindle Cap past 100%, pay extra wave-end cash. Firestorm keeps its 1.3.59 design (Firestorm Chance is its trigger).
+- **Upgrades that did nothing on a fresh save now work on their own:** Flashpoint brings +0.25% super-crit chance per level; Phoenixwall adds its own fortification (5% + 0.1%/level of max health); Wisp Whirl brings one satellite; Pulse Distance or Pulse Damage starts a slow pulse (every 12.0 s); Charge Yield / Charge Blast lay charges every 12 s and Charge Drop charges detonate without Charges; Charge Yield's bonus now adds on top of Charges; Interest Cap adds +0.02% interest per level; Rekindle Cap adds +0.1% heal per level; Extra Heal Chance and Boss Heal Chance heal at least 10% with Rekindle at 0. Rekindle held below its heal by the cap, and Rekindle Cap past 100%, pay extra wave-end cash. Firestorm keeps its 1.3.59 design (Firestorm Chance is its trigger).
 - New regression test `NoDeadUpgradeLevelsTest` checks every active upgrade at every level up to its research max.
 
 **1.3.65** (versionCode 69)
@@ -441,6 +441,22 @@ Where older changelog entries and sections below describe the earlier curves, ca
 **1.3.8**
 - Main menu: Battle starts the selected stage immediately (no pop-up or wave selection). Stage 1–5 chips sit above Battle; locked stages are dimmed and show their unlock condition. Best wave and multipliers are under the chips, with a Milestones link. The gear opens Settings as a pop-up; a Workshop button under Battle opens the ASSAULT / SHIELD / VAULT pop-up. Both close with X, back, or a tap outside.
 
+## Dec 22, 2026 changes (Hell scaling, special mobs, Hollow Eye, Repulse, Impact, Pulse)
+
+- **Hell scaling.** From wave 20,000 on, on every stage, mob health and damage double every 50 waves on top of the existing curves. Values stay finite and clamp at the largest finite number.
+- **Special mobs unlock by wave.** The 11 special mobs no longer depend on the Emberforge level: the wave-500 group from wave 500, the wave-750 group from wave 750, the Double octagon from wave 900, so all 11 appear by wave 1,000.
+- **Ability mob damage.** Every mob with a special ability has a damage multiplier above x1.0. The ranged Heptagon went from x0.9 to x1.2.
+- **Elite tiers and Repulse.** Low-tier elites (the wave-500 group plus Hexagon, Heptagon, Octagon and Elongated hexagon) negate 5% of Repulse pushes, mid-tier (the wave-750 group) 15%, high-tier (Double octagon and Hollow Eye) 30%. The roll is once per Repulse push. Pulse and other pushes are unchanged.
+- **Hollow Eye.** A high-tier elite from wave 1,000 on every stage, one at a time, in its own slot even when the field is full. It hovers at range, charges for about 5 s (its slit opens as it charges), then fires a beam that goes past the Wall, Barrier and Emberplate straight to Hull Integrity. It dies to regular tower damage. Repulse pushes it, with the 30% high-tier negate. It is yellow-green, and the codex lists 21 shapes.
+- **Repulse erosion (mob side only).** The Workshop part of the Repulse chance keeps its full share through wave 10,000, falls linearly to 0.2 at wave 50,000 and stays flat after. Repulse Research (up to +10%) is added in full and never erodes. Without Research: 50/45/40/35% at waves 10,000/15,000/20,000/25,000 and 10% from 50,000. Maxed: 60/55/50/45% and 20%. It applies on all stages, to all mobs and the boss, and elite negation multiplies on top. The Repulse tile still shows its own number.
+- **Impact removed.** Impact and Impact Research are gone, with no refund. Repulse keeps its own push distance. Old saves with Impact levels, or with Impact Research in progress, still load; the running Impact Research timer is dropped.
+- **Pulse split.** Pulse became three tiles, each at half the old Pulse price:
+  - **Pulse Rate**: max 80, every 12.0 - 0.1 x level s (4.0 s at L80), no Research.
+  - **Pulse Damage**: 1 + 0.2 x level, x33 at L160 with Pulse Damage Research.
+  - **Pulse Distance** (renamed from Pulse Reach): 25% of the way from the tower to the top edge at L0, +1% per level, 60% at L35, 100% at L75. Its Research is 20 levels. Shown as a percent; the ring is drawn at the real reach.
+  - Unlocks: Pulse Rate and Pulse Damage at Stage 4 wave 1,000, Pulse Distance at Stage 4 wave 2,000.
+  - Save v15: an old Pulse level goes to both Pulse Rate (up to 80) and Pulse Damage, and old Pulse Research becomes Pulse Damage Research, including a timer in progress. Saves older than v11 first convert legacy Pulse Research levels to deep levels. Pulse Distance levels above 75 and its Research above 20 are clamped.
+
 ## Features
 
 
@@ -713,14 +729,14 @@ The Workshop is split into three tabs, the same way on the Workshop screen and i
 | **Drain** | % of damage dealt heals the tower (cap 5%) | `(0.001 * l).coerceAtMost(0.05)` | 50 | 150 × 1.20^L | 70 × 1.22^L | wave 10 |
 | **Repulse** | Chance a hit pushes the enemy back up (cap 50%; bosses resist 80%) | `(0.01 * l).coerceAtMost(0.5)` · secondary `(0.02 + 0.0012 * l).coerceAtMost(0.08)` | 50 | 60 × 1.18^L | 35 × 1.20^L | wave 4 |
 | **Satellites** | Orbiting projectiles that damage enemies they touch (up to 4) | `orbCount(l).toDouble()` · secondary `0.5 + 0.05 * l` | 60 | 300 × 1.22^L | 120 × 1.24^L | wave 15 |
-| **Pulse** | Periodic pulse that damages and pushes back nearby enemies | `if (l == 0) 0.0 else (12.0 - 0.1 * l).coerceAtLeast(4.0)` · secondary `1.0 + 0.2 * l` | 80 | 300 × 1.21^L | 120 × 1.23^L | wave 18 |
+| **Pulse Rate** | How often the pulse fires (L0 off; L1 every 11.9 s, down to every 4.0 s at L80; no Research line) | `if (l == 0) 0.0 else (12.0 - 0.1 * l).coerceAtLeast(4.0)` | 80 | 150 × 1.21^L | 60 × 1.23^L | wave 18 |
+| **Pulse Damage** | Pulse damage as a multiple of tower damage (x33 at L160 with Pulse Damage Research) | `1.0 + 0.2 * l` | 80 | 150 × 1.21^L | 60 × 1.23^L | wave 18 |
 | **Last Stand** | Chance to survive a lethal hit at 1% health (cap 30%) | `(0.005 * l).coerceAtMost(0.3)` | 60 | 500 × 1.24^L | 200 × 1.26^L | wave 25 |
 | **Fortification** | A fortification above the tower that blocks contact and absorbs damage first (up to 200% of max health) | `(0.05 * l).coerceAtMost(2.0)` | 40 | 150 × 1.19^L | 60 × 1.21^L | wave 12 |
 | **Phoenixwall** | Fortification regenerates, and rebuilds faster after it falls (min 8 s) | `(30.0 - 0.4 * l).coerceAtLeast(8.0)` · secondary `(0.001 * l).coerceAtMost(0.05)` | 55 | 150 × 1.19^L | 60 × 1.21^L | wave 12 |
 | **Charges** | Periodically lays charges in the lane that explode on contact | `if (l == 0) 0.0 else (10.0 - 0.1 * l).coerceAtLeast(2.0)` · secondary `2.0 + 0.3 * l` | 80 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
-| **Impact** | How far Repulse pushes (L0 = old Repulse secondary) | `0.02 + 0.0012 * l` | 50 | 60 × 1.18^L | 35 × 1.20^L | wave 4 |
 | **Wisp Whirl** | Satellite orbit speed (L0 = 2.5, the old hardcoded rate) | `2.5 + 0.1 * l` | 40 | 300 × 1.22^L | 120 × 1.24^L | wave 15 |
-| **Pulse Reach** | Pulse radius (L0 = 0.5, the old hardcoded radius) | `0.5 + 0.02 * l` | 35 | 300 × 1.21^L | 120 × 1.23^L | wave 18 |
+| **Pulse Distance** | How far the pulse reaches, as a share of the way from the tower to the top edge (25% at L0, 60% at L35, 100% at L75; shown as a percent) | `(0.25 + 0.01 * l).coerceAtMost(1.0)` | 35 | 150 × 1.21^L | 60 × 1.23^L | wave 18 |
 | **Charge Drop** | Chance a slain enemy leaves a Charge (L0 = 0) | `0.3 * l / 50.0` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 | **Charge Yield** | Charge explosion damage × tower damage (L0 = old Charges secondary) | `2.0 + 0.3 * l` | 80 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
 | **Charge Blast** | Charge explosion radius (L0 = 0.12, the old hardcoded splash) | `0.12 + 0.004 * l` | 50 | 250 × 1.21^L | 100 × 1.23^L | wave 20 |
