@@ -13,8 +13,8 @@ class WorkshopTest {
             "Firestrike", "Chain Barrage", "Firestorm", "Firestorm Chance", "Ricochet",
             "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
-            "Satellites", "Pulse", "Last Stand", "Fortification", "Phoenixwall", "Charges",
-            "Impact", "Wisp Whirl", "Pulse Reach", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
+            "Satellites", "Pulse Rate", "Pulse Damage", "Last Stand", "Fortification", "Phoenixwall", "Charges",
+            "Wisp Whirl", "Pulse Distance", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
         assertEquals(listOf("Ember Gain", "Tribute", "Interest Per Wave", "Free Assault", "Free Shield", "Free Vault",
             "D-Wave", "Rekindle", "Rekindle Cap",
             "Tribute Per Wave", "Wave Ember", "Extra Heal Chance", "Interest Cap", "Boss Heal Chance",

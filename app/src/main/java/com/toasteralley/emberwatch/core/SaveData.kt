@@ -91,6 +91,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 14  // v14: 24-milestone stage ladder (realigns stageMilestonesClaimed, credits the new Mithril ladder). v13: speed index shifted for 1.5x (1.3.63). v12: refund Mithril spent on retired Smart Missiles / Inner Land Mines. v11: deep Research Bay lines, Gem slots (replaces Bay Expansion). v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
+        const val CURRENT_VERSION = 15  // v15: Pulse split into Pulse Rate / Pulse Damage / Pulse Distance. v14:  // v14: 24-milestone stage ladder (realigns stageMilestonesClaimed, credits the new Mithril ladder). v13: speed index shifted for 1.5x (1.3.63). v12: refund Mithril spent on retired Smart Missiles / Inner Land Mines. v11: deep Research Bay lines, Gem slots (replaces Bay Expansion). v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
     }
 }

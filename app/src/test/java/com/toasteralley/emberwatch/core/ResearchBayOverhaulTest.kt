@@ -21,10 +21,11 @@ class ResearchBayOverhaulTest {
             assertEquals(WorkshopLabs.lineLevels(u), p.maxLevel)
             if (u == Upgrade.RAPID_FIRE) assertEquals("Firestorm Chance Research depth", 200, p.maxLevel)
             else if (u == Upgrade.REPULSE || u == Upgrade.DRAIN) assertEquals("${u.name} direct-bonus depth", 10, p.maxLevel)
+            else if (u == Upgrade.PULSE_REACH) assertEquals("Pulse Distance Research depth (cut to 20, was 25)", 20, p.maxLevel)
             else assertTrue("${u.name} depth", p.maxLevel in 25..100)
             // Total extra workshop levels are the same as the old 10-level Research Bay lines.
             // Firestorm Chance, Repulse, and Drain Research add direct % bonuses, not Workshop levels.
-            if (u != Upgrade.RAPID_FIRE && u != Upgrade.REPULSE && u != Upgrade.DRAIN)
+            if (u != Upgrade.RAPID_FIRE && u != Upgrade.REPULSE && u != Upgrade.DRAIN && u != Upgrade.PULSE_REACH)
                 assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
             var prev = 0.0
             for (l in 0 until p.maxLevel) {
@@ -35,8 +36,8 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200 - 100 + 44 + 25 - 40, total)   // -40: Repulse/Drain Research are 10-level direct % bonuses (was 30 each)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired Workshop Research Bay lines (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
-        assertEquals(2_310 - 30 + 200 - 40, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // Firestorm Chance 200; Repulse/Drain 10 each
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 150 + 4 + 1 + 200 - 100 + 44 + 25 - 40 - 30 - 5, total)   // Dec 22, 2026: -30 retired Impact Research, -5 Pulse Distance Research cut from 25 to 20 (Pulse Research 40 retired, Pulse Damage Research 40 added)   // -40: Repulse/Drain Research are 10-level direct % bonuses (was 30 each)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain Ext retired (−100); + Watchfire; + nine Overdrives; + Emberforge Ext (100); −270 retired Workshop Research Bay lines (Crit/Factor, Extra Targets, Burst, Jump, Super Crit, Armor Shred); −30 True Damage Ext; + Wave Tempo (150); + Bellows Draw (4)
+        assertEquals(2_310 - 30 + 200 - 40 - 5, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // -5: Pulse Distance Research cut to 20   // Firestorm Chance 200; Repulse/Drain 10 each
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
         assertFalse(ResearchProject.BOUNTY_GAIN_EXT in listed)
@@ -221,6 +222,13 @@ class ResearchBayOverhaulTest {
                     assertEquals("${u.label} cap stays 50; its research adds direct %", 50, WorkshopLabs.effectiveMax(u, s))
                 } else if (WorkshopLabs.isFreeChance(u)) {
                     assertEquals("${u.label} cap stays 85; its research adds direct %", 85, WorkshopLabs.effectiveMax(u, s))
+                } else if (u == Upgrade.PULSE) {
+                    // Dec 22, 2026: Pulse Rate has no Research line; the old Pulse Research now raises Pulse Damage.
+                    assertEquals("Pulse Rate cap stays 80", 80, WorkshopLabs.effectiveMax(u, s))
+                    assertTrue("Pulse Damage L$old", WorkshopLabs.effectiveMax(Upgrade.PULSE_DAMAGE, s) >= 80 + old * 8)
+                } else if (u == Upgrade.PULSE_REACH) {
+                    // Pulse Distance Research is 20 levels: reach up to L75.
+                    assertTrue("Pulse Distance L$old", WorkshopLabs.effectiveMax(u, s) >= minOf(before.getValue(u), 75))
                 } else {
                     assertTrue("${u.name} L$old", WorkshopLabs.effectiveMax(u, s) >= before.getValue(u))
                 }
@@ -250,22 +258,22 @@ class ResearchBayOverhaulTest {
         assertEquals(listOf(0, 1), s.activeResearch.map { it.slot })
         assertEquals(8, s.activeResearch[0].targetLevel)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.CORE_REPAIR, 4), s.activeResearch[1].targetLevel)
-        assertEquals(14, SaveData.CURRENT_VERSION)
+        assertEquals(15, SaveData.CURRENT_VERSION)
     }
 
     /** Every Assault, Shield, Ledger, and Emberforge upgrade has exactly one research line in the matching Bay group. */
     @Test fun everyWorkshopAndEmberforgeUpgradeMapsToExactlyOneResearchGroup() {
         val assigned = mutableMapOf<Upgrade, ResearchTab>()
-        for (u in Upgrade.entries.filter { it != Upgrade.HULL_INTEGRITY }) {
+        for (u in Upgrade.entries.filter { it != Upgrade.HULL_INTEGRITY && it != Upgrade.PULSE }) {   // Pulse Rate has no Research line (Impact keeps its retired line)
             val p = WorkshopLabs.PROJECTS[u]
             assertNotNull("${u.name} (${u.label}, ${u.tab}) has a research counterpart", p)
             val group = p!!.tab
             assertEquals("${u.name} follows its workshop tab ${u.tab}", ResearchTab.valueOf(u.tab.name), group)
             assertNull("${u.name} mapped twice", assigned.put(u, group))
         }
-        assertEquals(Upgrade.entries.size - 1, assigned.size)   // Hull Integrity has no Research Bay line
+        assertEquals(Upgrade.entries.size - 2, assigned.size)   // Hull Integrity and Pulse Rate have no Research Bay line
         val projects = WorkshopLabs.PROJECTS.values
-        assertEquals("one research line per workshop upgrade", Upgrade.entries.size - 1, projects.toSet().size)   // except Hull Integrity
+        assertEquals("one research line per workshop upgrade", Upgrade.entries.size - 2, projects.toSet().size)   // except Hull Integrity
         for (p in projects) {
             assertEquals("${p.name} belongs to exactly one group", 1, ResearchTab.entries.count { it == p.tab })
         }

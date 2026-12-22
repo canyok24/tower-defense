@@ -265,8 +265,12 @@ data class TowerStats(
                 orbs = v(Upgrade.SATELLITES).toInt().let { if (it == 0 && lv(Upgrade.SATELLITE_SPIN) > 0) 1 else it }, orbDamage = dmg * s2(Upgrade.SATELLITES),
                 orbSpeed = v(Upgrade.SATELLITE_SPIN).toFloat(),
                 // 1.3.63: Pulse Reach starts a slow pulse of its own (Pulse L1 period), so radius matters without Pulse.
-                shockPeriod = v(Upgrade.PULSE).let { if (it <= 0.0 && lv(Upgrade.PULSE_REACH) > 0) Upgrade.PULSE.value(1) else it }, shockDamage = dmg * s2(Upgrade.PULSE),
-                shockRadius = v(Upgrade.PULSE_REACH).toFloat(),
+                // Dec 22, 2026 Pulse split: Pulse Rate sets the period, Pulse Damage the damage, Pulse Distance the reach.
+                // Pulse Distance still starts a slow pulse of its own (Pulse Rate L1 period) without Pulse Rate.
+                shockPeriod = v(Upgrade.PULSE).let {
+                    if (it <= 0.0 && (lv(Upgrade.PULSE_REACH) > 0 || lv(Upgrade.PULSE_DAMAGE) > 0)) 12.0 else it },
+                shockDamage = dmg * WorkshopLabs.researchValue(Upgrade.PULSE_DAMAGE, lv(Upgrade.PULSE_DAMAGE)),
+                shockRadius = (v(Upgrade.PULSE_REACH) * (worldH - GameEngine.TOWER_Y_OFFSET)).toFloat(),
                 deathDefy = pastCap(Upgrade.LAST_STAND, chance(v(Upgrade.LAST_STAND), EnhancementCaps.DEATH_DEFY), v(Upgrade.LAST_STAND)).coerceAtMost(1.0),
                 // 1.3.63: Phoenixwall adds its own small fortification (5% + 0.1%/level of max health) so its
                 // regeneration and rebuild matter without Fortification.

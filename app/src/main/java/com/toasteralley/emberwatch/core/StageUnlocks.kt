@@ -69,8 +69,9 @@ object StageUnlocks {
         Upgrade.ECHO_REACH to MilestoneGate(4, 100),          // Echo Reach (Assault)
         Upgrade.BOSS_PARCEL to MilestoneGate(4, 200),         // Boss Heal Chance (Vault)
         Upgrade.SPLASH to MilestoneGate(4, 500),              // Splash (Assault)
-        Upgrade.PULSE to MilestoneGate(4, 1_000),             // Pulse (Shield)
-        Upgrade.PULSE_REACH to MilestoneGate(4, 2_000),       // Pulse Reach (Shield)
+        Upgrade.PULSE to MilestoneGate(4, 1_000),             // Pulse Rate (Shield)
+        Upgrade.PULSE_DAMAGE to MilestoneGate(4, 1_000),      // Pulse Damage (Shield)
+        Upgrade.PULSE_REACH to MilestoneGate(4, 2_000),       // Pulse Distance (Shield)
         Upgrade.CHARGES to MilestoneGate(4, 5_000),           // Charges (Shield)
         // ---------------- Stage 5: endgame powerhouses
         Upgrade.CHARGE_DROP to MilestoneGate(5, 20),          // Charge Drop (Shield)

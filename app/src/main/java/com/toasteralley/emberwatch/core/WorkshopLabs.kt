@@ -67,6 +67,10 @@ object WorkshopLabs {
     fun lineLevels(u: Upgrade): Int = when {
         // Dec 18, 2026: Distance Workshop cap is L200; its Research Bay line keeps the 40 levels it had at cap L90.
         u == Upgrade.RANGE -> 40
+        // Dec 22, 2026: Pulse Distance Research is 20 levels (+2 each): L35 -> L75 = 100% of the way to the top edge.
+        u == Upgrade.PULSE_REACH -> 20
+        // Pulse Rate has no Research line.
+        u == Upgrade.PULSE -> 0
         // 1.3.59: Firestorm Chance Research is a 200-level direct chance bonus, not a cap raise.
         u == Upgrade.RAPID_FIRE -> Upgrade.FIRESTORM_CHANCE_RESEARCH_LEVELS
         // Dec 19, 2026: Tribute Workshop cap is L1000; Tribute Research keeps the 50 levels (+2 each) it had at cap L100.
@@ -236,7 +240,7 @@ object WorkshopLabs {
         Upgrade.DRAIN to ResearchProject.DRAIN_EXT,
         Upgrade.REPULSE to ResearchProject.REPULSE_EXT,
         Upgrade.SATELLITES to ResearchProject.SATELLITES_EXT,
-        Upgrade.PULSE to ResearchProject.PULSE_EXT,
+        Upgrade.PULSE_DAMAGE to ResearchProject.PULSE_DAMAGE_EXT,
         Upgrade.LAST_STAND to ResearchProject.LAST_STAND_EXT,
         Upgrade.FORTIFICATION to ResearchProject.FORTIFICATION_EXT,
         Upgrade.RECONSTRUCTION to ResearchProject.RECONSTRUCTION_EXT,
