@@ -100,7 +100,9 @@ class InRunCashCurve29Test {
             }
         }
         // Permanent Ember prices: original curves (with the Dec 19 early discount) are untouched.
-        for (l in listOf(1000, 5000)) assertEquals(kotlin.math.floor(25 * 1.14.pow(l)), Upgrade.DAMAGE.emberCost(l), 0.0)
+        // Dec 21, 2026: Strike's permanent Ember price follows its own curve from L74 (StrikeEmberPriceTest).
+        assertEquals(23_611_878.0, Upgrade.DAMAGE.emberCost(1000), 23_611_878.0 * 0.0002)
+        assertEquals(1_560_000_000.0, Upgrade.DAMAGE.emberCost(5000), 0.0)
         assertEquals(kotlin.math.floor(20 * 1.13.pow(2500)), Upgrade.HULL_INTEGRITY.emberCost(2500), 0.0)
         for (u in Upgrade.entries) for (l in listOf(0, 1, 10, 49)) {
             assertTrue("${u.name} ember L$l", u.emberCost(l).isFinite() && u.emberCost(l) > 0)

@@ -80,8 +80,10 @@ class WorkshopTest {
         // Damage keeps 25 x 1.14^L bounty (15 x 1.16^L cash) exactly where specified, finite to 10,000.
         // Dec 19, 2026: the Ember price is one tenth through L150 and back on the original curve from L300.
         assertEquals(2.0, Upgrade.DAMAGE.emberCost(0), 0.0)
-        for (l in listOf(100)) assertEquals(kotlin.math.floor(kotlin.math.floor(25 * Math.pow(1.14, l.toDouble())) / 10.0), Upgrade.DAMAGE.emberCost(l), 0.0)
-        for (l in listOf(1000, 5000)) assertEquals(kotlin.math.floor(25 * Math.pow(1.14, l.toDouble())), Upgrade.DAMAGE.emberCost(l), 0.0)
+        // Dec 21, 2026: from L74 Strike follows its own curve, one sixth of 1% under the reference Damage price.
+        assertEquals(88_994.0, Upgrade.DAMAGE.emberCost(100), 88_994.0 * 0.0002)
+        assertEquals(23_611_878.0, Upgrade.DAMAGE.emberCost(1000), 23_611_878.0 * 0.0002)
+        assertEquals(1_560_000_000.0, Upgrade.DAMAGE.emberCost(5000), 0.0)
         // Dec 21, 2026: Strike's in-run Cash curve is the uniform 2.9x curve.
         for (l in listOf(0, 100, 2500)) assertEquals((15 / 2.9) * Math.pow(1.16, l / 2.9), Upgrade.DAMAGE.cashCost(l), (15 / 2.9) * Math.pow(1.16, l / 2.9) * 1e-12)
         assertTrue(Upgrade.DAMAGE.emberCost(10_000).isFinite() && Upgrade.DAMAGE.cashCost(10_000).isFinite())

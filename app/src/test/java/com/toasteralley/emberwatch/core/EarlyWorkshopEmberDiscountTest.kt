@@ -25,14 +25,17 @@ class EarlyWorkshopEmberDiscountTest {
         assertEquals(312_672.0, strikeOriginal(72), 0.0)
         assertEquals(2.0, d.emberCost(0), 0.0)
         assertEquals(31_267.0, d.emberCost(72), 0.0)          // L72 -> 73, about 10x cheaper than 312,672
-        for (l in 16..150) assertEquals("L$l", floor(strikeOriginal(l) / 10.0), d.emberCost(l), 0.0)
+        // Dec 21, 2026: Strike keeps this earlier price through L73; from L74 it follows its own lower curve (StrikeEmberPriceTest).
+        for (l in 16..73) assertEquals("L$l", floor(strikeOriginal(l) / 10.0), d.emberCost(l), 0.0)
+        for (l in 74..150) assertTrue("L$l", d.emberCost(l) < floor(strikeOriginal(l) / 10.0))
         for (l in 151..299) {
             val f = 0.10.pow(1.0 - (l - 150) / 150.0)
-            assertEquals("L$l", floor(strikeOriginal(l) * f), d.emberCost(l), 0.0)
+            assertTrue("L$l", d.emberCost(l) < floor(strikeOriginal(l) * f))
         }
         for (l in listOf(300, 301, 500, 1000, 5000, 5001, 10_000, 10_001, 20_000, 1_000_000)) {
-            assertEquals("L$l", strikeOriginal(l), d.emberCost(l), 0.0)
+            assertTrue("L$l", d.emberCost(l) < strikeOriginal(l))
         }
+        for (l in 1..300) assertTrue("Strike rising L$l", d.emberCost(l) > d.emberCost(l - 1))
     }
 
     @Test fun firstPricesAreOneTenthWhereNoLiftIsNeeded() {

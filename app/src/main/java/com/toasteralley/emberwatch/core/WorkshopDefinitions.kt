@@ -127,7 +127,12 @@ enum class Upgrade(
      * from L13 on ×100 per level. Finite at every level up to the research max L99.
      * In-run Cash cost is unchanged ([cashCost]).
      */
-    fun emberCost(permanentLevel: Int): Double = earlyEmberDiscount(permanentLevel.coerceAtLeast(0), originalEmberCost(permanentLevel))
+    fun emberCost(permanentLevel: Int): Double {
+        val l = permanentLevel.coerceAtLeast(0)
+        val earlier = earlyEmberDiscount(l, originalEmberCost(l))
+        // Dec 21, 2026: Strike follows its own price curve from L74 (see StrikeEmberPrice).
+        return if (this == DAMAGE) StrikeEmberPrice.paid(l, earlier) else earlier
+    }
 
     /** The Workshop Ember curve before the Dec 19, 2026 early-game discount. */
     private fun originalEmberCost(permanentLevel: Int): Double {
