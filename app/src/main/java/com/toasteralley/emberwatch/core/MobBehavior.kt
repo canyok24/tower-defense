@@ -58,7 +58,7 @@ object MobProfiles {
         MobShape.PARALLELOGRAM -> MobProfile(0.8, 0.8, 0.11f, Movement.STRAIGHT, radius = MobSize.radius(MobShape.PARALLELOGRAM))
         MobShape.PENTAGON -> MobProfile(2.2, 1.4, 0.085f, Movement.STRAIGHT, bounty = 1.6, radius = MobSize.radius(MobShape.PENTAGON))
         MobShape.HEXAGON -> MobProfile(2.5, 1.4, 0.07f, Movement.STRAIGHT, shield = 0.6, bounty = 1.8, radius = MobSize.radius(MobShape.HEXAGON), eliteTier = EliteTier.LOW)
-        MobShape.TRAPEZOID -> MobProfile(2.0, 0.9, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 1.8, radius = MobSize.radius(MobShape.TRAPEZOID), eliteTier = EliteTier.LOW)
+        MobShape.TRAPEZOID -> MobProfile(2.0, 1.2, 0.07f, Movement.STRAIGHT, DamageType.RANGED, ranged = true, bounty = 1.8, radius = MobSize.radius(MobShape.TRAPEZOID), eliteTier = EliteTier.LOW)
         MobShape.RING -> MobProfile(2.4, 1.2, 0.08f, Movement.STRAIGHT, splits = true, bounty = 1.7, radius = MobSize.radius(MobShape.RING), eliteTier = EliteTier.LOW)
         MobShape.CRESCENT -> MobProfile(1.6, 1.6, 0.12f, Movement.STRAIGHT, DamageType.PIERCING, bounty = 1.6, radius = MobSize.radius(MobShape.CRESCENT), eliteTier = EliteTier.LOW)
         MobShape.HEPTAGON -> MobProfile(4.0, 2.2, 0.09f, Movement.DASH_PAUSE, bounty = 2.6, radius = MobSize.radius(MobShape.HEPTAGON), eliteTier = EliteTier.LOW)
