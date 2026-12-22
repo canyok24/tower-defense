@@ -707,7 +707,7 @@ class GameEngine(
 
     /** Ordinary non-boss mob-kill Ember and Cash expected for skipped wave [w] (see [RiftLeap.ordinaryMobKillUnits]). */
     private fun grantSkippedMobLoot(w: Int) {
-        val units = RiftLeap.ordinaryMobKillUnits(w, enhancementLevel)
+        val units = RiftLeap.ordinaryMobKillUnits(w)
         if (units <= 0.0) return
         earnEmber(WaveRules.bountyScale(w) * units, EmberSource.KILLS)
         earnCash(WaveRules.cashScale(w) * units)

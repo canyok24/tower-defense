@@ -153,12 +153,13 @@ object RiftLeap {
 
     /**
      * Expected ordinary (non-boss) mob-kill bounty units of wave [w]: the wave's mob count times the
-     * average bounty multiplier of the shapes that wave spawns (wave tier mix, Enhancement [enhancementLevel]
-     * tier pool), counting the two children (30% each) of splitting mobs. Multiplied by the wave's
+     * average bounty multiplier of the shapes that wave spawns (wave tier mix; special tiers
+     * unlock by wave), counting the two children (30% each) of splitting mobs. Multiplied by the wave's
      * bounty scale for Ember and its cash scale for Cash, this is what those mobs pay when killed.
      */
-    fun ordinaryMobKillUnits(w: Int, enhancementLevel: Int): Double {
-        val allowed = EnemyPool.allowedTiers(enhancementLevel)
+    fun ordinaryMobKillUnits(w: Int): Double {
+        // Dec 22, 2026 merge: special mob tiers unlock by wave (EnemyPool), no longer by Emberforge level.
+        val allowed = EnemyPool.allowedTiers(w)
         val weights = WaveRules.tierWeights(w).filter { (t, v) -> v > 0 && t in allowed }
             .ifEmpty { mapOf(MobTier.COMMON to 1.0) }
         val total = weights.values.sum()

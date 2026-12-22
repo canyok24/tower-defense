@@ -342,7 +342,7 @@ class RiftLeapTest {
     private fun skippedLoot(waves: IntRange, emberGain: Double, tribute: Double, enhancement: Int = 0): Pair<Double, Double> {
         var e = 0.0; var c = 0.0
         for (w in waves) {
-            val u = RiftLeap.ordinaryMobKillUnits(w, enhancement)
+            val u = RiftLeap.ordinaryMobKillUnits(w)
             e += WaveRules.bountyScale(w) * u * emberGain
             c += WaveRules.cashScale(w) * u * STAGE1_CASH * tribute
         }
@@ -423,8 +423,8 @@ class RiftLeapTest {
 
     @Test fun ordinaryMobKillUnitsMatchTheSpawnRules() {
         // Wave 1: 6 mobs, all common tier, average bounty (1.0 + 1.3 + 1.0) / 3, no splitters.
-        assertEquals(6 * (1.0 + 1.3 + 1.0) / 3, RiftLeap.ordinaryMobKillUnits(1, 0), 1e-9)
-        for (w in listOf(10, 100, 1000, 19_000)) assertTrue(RiftLeap.ordinaryMobKillUnits(w, 0) > 0.0)
+        assertEquals(6 * (1.0 + 1.3 + 1.0) / 3, RiftLeap.ordinaryMobKillUnits(1), 1e-9)
+        for (w in listOf(10, 100, 1000, 19_000)) assertTrue(RiftLeap.ordinaryMobKillUnits(w) > 0.0)
     }
 
     /** Returns a fixed [0, 1) value so each CDF bin can be targeted. */
