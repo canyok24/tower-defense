@@ -390,7 +390,10 @@ class GameEngine(
     /** Test hook: when non-null, the rolled leap size is this, clamped to 1..max (sticky). */
     internal var testForceLeapSize: Int? = null
     private var pendingRiftLeap = 0
-    fun takeRiftLeap(): Int { val n = pendingRiftLeap; pendingRiftLeap = 0; return n }
+    private val pendingRiftLeapToasts = ArrayList<String>()
+    fun takeRiftLeap(): Int { val n = pendingRiftLeap; pendingRiftLeap = 0; pendingRiftLeapToasts.clear(); return n }
+    /** Toast texts ("RIFT LEAP +N", "RARE RIFT LEAP +N", "LUCKY RIFT LEAP +N") for leaps not yet shown, oldest first. */
+    fun takeRiftLeapToasts(): List<String> { pendingRiftLeap = 0; val t = pendingRiftLeapToasts.toList(); pendingRiftLeapToasts.clear(); return t }
     var bossAlive = false; private set
 
     // ultimates
@@ -668,12 +671,26 @@ class GameEngine(
         val land = RiftLeap.destination(completed, rolled, stageDef.fullRewardWave)
         val jumped = RiftLeap.jumpedCount(completed, land)
         if (jumped <= 0) return next
-        for (w in (completed + 1) until land) settleWave(w)
+        for (w in (completed + 1) until land) {
+            // Skipped waves pay the ordinary non-boss mob-kill Ember and Cash of the mobs they would have spawned,
+            // before the wave-end settle so Interest Per Wave sees that Cash like it would in a played wave.
+            grantSkippedMobLoot(w)
+            settleWave(w)
+        }
         runStats.riftLeaps++
         runStats.wavesLeapt += jumped
         if (jumped > runStats.largestLeap) runStats.largestLeap = jumped
         pendingRiftLeap += jumped
+        pendingRiftLeapToasts += RiftLeap.toast(jumped, rolled)
         return land
+    }
+
+    /** Ordinary non-boss mob-kill Ember and Cash expected for skipped wave [w] (see [RiftLeap.ordinaryMobKillUnits]). */
+    private fun grantSkippedMobLoot(w: Int) {
+        val units = RiftLeap.ordinaryMobKillUnits(w, enhancementLevel)
+        if (units <= 0.0) return
+        earnEmber(WaveRules.bountyScale(w) * units, EmberSource.KILLS)
+        earnCash(WaveRules.cashScale(w) * units)
     }
 
     /** Ember pipeline: base x emberMultiplier (packs, research, enhancement, stage, siphon) x Ember Gain. */

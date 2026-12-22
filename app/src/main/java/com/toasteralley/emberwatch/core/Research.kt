@@ -56,12 +56,12 @@ enum class ResearchProject(
     /** 10 levels (L0 = locked): restart the run on the same stage after the tower falls; see [AutoRestart]. */
     AUTO_RESTART("Auto Restart",
         "Restarts the run on the same stage by itself after the tower falls. Level 1 waits 60 min; level 10 waits 25 s.", 10, 15),
-    /** 100 ranks: maximum waves a rift can jump (L1 = 1 … L100 = 50). See [RiftLeap]. */
+    /** 100 ranks: maximum waves a rift can jump (L1 = 5 … L100 = 150, valid sizes only). See [RiftLeap]. */
     CHRONO_LEAP("Chrono Leap",
-        "The maximum waves a rift can jump when it opens. Rank 1 allows 1 wave; rank 100 allows 50. Each rift rolls a size up to that maximum; short jumps are much more common than long ones.", 100, RiftLeap.GATE_WAVE),
-    /** 100 ranks: chance a rift opens after a cleared wave (0.8% per rank, 80% at 100). See [RiftLeap]. */
+        "The maximum waves a rift can jump when it opens. Rank 1 allows 5 waves; rank 100 allows 150. An opened rift is common (skips 5–15 waves), rare (35–45) or lucky (50–150).", 100, RiftLeap.GATE_WAVE),
+    /** 100 ranks: chance a rift opens after a cleared wave (0.25% per rank, 25% at 100). See [RiftLeap]. */
     RIFT_ODDS("Rift Odds",
-        "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 80%.", 100, RiftLeap.GATE_WAVE),
+        "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 25%: 20% common, 4% rare and 1% lucky leaps at max Chrono Leap.", 100, RiftLeap.GATE_WAVE),
     /** 5 levels (L0 = locked): the run keeps playing after you leave the app, up to a longer time away per level. See [BackgroundPlay]. */
     GHOST_GARRISON("Ghost Garrison",
         "Your garrison keeps fighting while you are away: the run no longer pauses when you leave the app. Level 1 allows 30 min away; level 5 has no limit.", 5, BackgroundPlay.GATE_WAVE),
