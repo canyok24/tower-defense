@@ -108,15 +108,18 @@ object BulkBuy {
     /** True when [q] is a real block that [budget] can pay for in full. */
     fun affordable(q: Quote, budget: Double): Boolean = q.any && q.cost.isFinite() && q.cost <= budget
 
-    /** Stage-locked upgrades (1.3.64) quote nothing, so no tile, pop-up or hold can buy them. */
-    fun workshopGridQuote(u: Upgrade, save: SaveData, tier: BulkTier): Quote {
-        if (u.retired || !Workshop.stageOpen(u, save)) return Quote.NONE
+    /**
+     * Stage-locked upgrades (1.3.64) quote nothing, so no tile, pop-up or hold can buy them. [bypass] is the debug
+     * gate bypass (always false in release builds), the same flag the tile uses to decide whether it looks locked.
+     */
+    fun workshopGridQuote(u: Upgrade, save: SaveData, tier: BulkTier, bypass: Boolean = false): Quote {
+        if (u.retired || !Workshop.stageOpen(u, save, bypass)) return Quote.NONE
         return gridQuote(save.level(u), WorkshopLabs.effectiveMax(u, save), save.ember, tier) { u.emberCost(it) }
     }
 
     /** Tile-grid buy: the whole shown block or nothing (Max = what the balance funds). Returns levels bought. */
-    fun buyWorkshopGrid(u: Upgrade, save: SaveData, tier: BulkTier): Int {
-        val q = workshopGridQuote(u, save, tier)
+    fun buyWorkshopGrid(u: Upgrade, save: SaveData, tier: BulkTier, bypass: Boolean = false): Int {
+        val q = workshopGridQuote(u, save, tier, bypass)
         if (!affordable(q, save.ember)) return 0
         save.ember -= q.cost
         save.workshop[u.saveKey] = save.level(u) + q.levels

@@ -41,11 +41,11 @@ object WorkshopGrid {
         val costText: String? get() = if (maxed) null else costText(quote.cost)
     }
 
-    fun tile(u: Upgrade, save: SaveData, tier: BulkTier): Tile {
+    fun tile(u: Upgrade, save: SaveData, tier: BulkTier, bypass: Boolean = false): Tile {
         val lvl = if (WorkshopLabs.isUncapped(u)) save.level(u) else save.level(u).coerceAtMost(WorkshopLabs.effectiveMax(u, save))
         val enh = Enhancement.multiplier(save)
         val maxed = isMaxed(u, save)
-        val q = if (maxed) BulkBuy.Quote.NONE else BulkBuy.workshopGridQuote(u, save, tier)
+        val q = if (maxed) BulkBuy.Quote.NONE else BulkBuy.workshopGridQuote(u, save, tier, bypass)
         return Tile(
             upgrade = u, level = lvl, levelText = levelLabel(lvl),
             value = u.formatEnhanced(lvl, enh, showBase = false),

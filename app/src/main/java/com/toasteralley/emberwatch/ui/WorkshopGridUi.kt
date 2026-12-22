@@ -126,7 +126,7 @@ object WorkshopGridUi {
 
     fun tile(ctx: Context, u: Upgrade, tier: BulkTier): View {
         val save = EmberwatchApp.instance.save
-        val t = WorkshopGrid.tile(u, save, tier)
+        val t = WorkshopGrid.tile(u, save, tier, EmberwatchApp.instance.bypassGates)
         // 1.3.64: stage-locked tiles stay visible but dimmed, show "Stage X" and cannot be bought on tap or hold.
         val stageLocked = !Workshop.stageOpen(u, save, EmberwatchApp.instance.bypassGates)
         val nameColor = if (t.maxed) WorkshopColors.GOLD else WorkshopColors.CREAM
@@ -169,7 +169,7 @@ object WorkshopGridUi {
     fun refreshTile(tile: View, u: Upgrade, tier: BulkTier) {
         val ctx = tile.context
         val save = EmberwatchApp.instance.save
-        val t = WorkshopGrid.tile(u, save, tier)
+        val t = WorkshopGrid.tile(u, save, tier, EmberwatchApp.instance.bypassGates)
         val g = tile as ViewGroup
         val stageLocked = !Workshop.stageOpen(u, save, EmberwatchApp.instance.bypassGates)
         if (stageLocked) return   // 1.3.66: a stage-locked tile keeps its dimmed "Stage X" look
@@ -250,12 +250,12 @@ fun bindWorkshopTileBuy(tile: View, u: Upgrade, panel: BulkPanel, onHoldStep: ()
     fun toast(msg: String) = android.widget.Toast.makeText(ctx.applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show()
     tile.setOnClickListener {
         if (WorkshopGrid.isMaxed(u, save)) return@setOnClickListener
-        if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel)) == 0) { toast("Not enough Ember"); return@setOnClickListener }
+        if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel), EmberwatchApp.instance.bypassGates) == 0) { toast("Not enough Ember"); return@setOnClickListener }
         afterBuy()
     }
     val hold = Hold("Ember", {
         if (WorkshopGrid.isMaxed(u, save)) HoldStep.MAXED
-        else if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel)) == 0) HoldStep.BROKE
+        else if (BulkBuy.buyWorkshopGrid(u, save, save.bulkTier(panel), EmberwatchApp.instance.bypassGates) == 0) HoldStep.BROKE
         else if (WorkshopGrid.isMaxed(u, save)) HoldStep.MAXED else HoldStep.CONTINUE
     }, { RowSpec(u.label, "", null, true) })
     tile.setOnTouchListener(HoldTouch(tile, hold, { WorkshopGridUi.refreshTile(tile, u, save.bulkTier(panel)) }, onHoldStep, afterBuy, ::toast))
