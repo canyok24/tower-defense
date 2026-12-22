@@ -47,6 +47,8 @@ class Mob(
     /** True while this boss is in contact and its Counterfire tick clock is running. */
     var counterfireContact = false
     var slowedCounted = false
+    var bounceMark = 0             // Ricochet chain stamp (see bounce)
+    var chainMark = 0              // Firechain chain stamp (see chainLightning)
     /** Set on bosses: per-boss stats for this run. */
     var bossRec: BossRecord? = null
 }
@@ -1207,14 +1209,39 @@ class GameEngine(
         m.engaged = false
     }
 
+    // Ricochet / Firechain scratch marks: a mob already struck in the current chain carries that chain's stamp.
+    // Each chain takes a new stamp, so nothing is cleared between chains and no per-jump list is built.
+    private var bounceStamp = 0
+    private var chainStamp = 0
+
+    /**
+     * Nearest live mob to ([px], [py]) strictly closer than [range] that is not yet stamped with [stamp]
+     * ([bounce] selects the Ricochet stamp, otherwise the Firechain stamp). One pass, no allocation.
+     * Same choice as the old "filter then minByOrNull": on equal distances the earlier mob in [mobs] wins.
+     */
+    private fun nearestUnstamped(px: Float, py: Float, range: Float, stamp: Int, bounce: Boolean): Mob? {
+        var best: Mob? = null
+        var bestD = Float.POSITIVE_INFINITY
+        val list = mobs
+        for (i in list.indices) {
+            val o = list[i]
+            if (!o.alive) continue
+            if ((if (bounce) o.bounceMark else o.chainMark) == stamp) continue
+            val d = hypot(o.x - px, o.y - py)
+            if (d < range && (best == null || d < bestD)) { best = o; bestD = d }
+        }
+        return best
+    }
+
     private fun bounce(from: Mob, dmg: Double) {
         var px = from.x; var py = from.y
-        val hitSet = arrayListOf(from)
+        if (bounceStamp == Int.MAX_VALUE) { bounceStamp = 0; for (o in mobs) o.bounceMark = 0 }
+        val stamp = ++bounceStamp
+        from.bounceMark = stamp
         repeat(stats.bounces) {
-            val next = mobs.filter { it.alive && it !in hitSet && hypot(it.x - px, it.y - py) < stats.bounceRange }
-                .minByOrNull { hypot(it.x - px, it.y - py) } ?: return
+            val next = nearestUnstamped(px, py, stats.bounceRange, stamp, bounce = true) ?: return
             addFx(Fx(FxKind.CHAIN, px, py, next.x, next.y, 0.2f))
-            hitSet += next; px = next.x; py = next.y
+            next.bounceMark = stamp; px = next.x; py = next.y
             runStats.ricochetHops++; hit(next, dmg, HitSource.BOUNCE, DamageKind.BOUNCE)
         }
     }
@@ -1480,12 +1507,13 @@ class GameEngine(
         if (events == 0) return
         val dmg = effectiveDamage * uv(Ultimate.CHAIN_LIGHTNING, 0) * (if (plus) 2.0 else 1.0) * events
         var px = from.x; var py = from.y
-        val hitSet = hashSetOf(from)
+        if (chainStamp == Int.MAX_VALUE) { chainStamp = 0; for (o in mobs) o.chainMark = 0 }
+        val stamp = ++chainStamp
+        from.chainMark = stamp
         repeat(uv(Ultimate.CHAIN_LIGHTNING, 1).toInt()) {
-            val next = mobs.filter { it.alive && it !in hitSet && hypot(it.x - px, it.y - py) < CHAIN_RANGE }
-                .minByOrNull { hypot(it.x - px, it.y - py) } ?: return
+            val next = nearestUnstamped(px, py, CHAIN_RANGE, stamp, bounce = false) ?: return
             addFx(Fx(FxKind.FIRECHAIN, px, py, next.x, next.y, 0.32f))
-            hitSet += next; px = next.x; py = next.y
+            next.chainMark = stamp; px = next.x; py = next.y
             hit(next, dmg, HitSource.OTHER, DamageKind.CHAIN_LIGHTNING)
         }
     }
