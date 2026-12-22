@@ -45,20 +45,19 @@ class EarlyWorkshopEmberDiscountTest {
         assertEquals(10.0, Upgrade.BOUNTY_GAIN.emberCost(0), 0.0)     // 100 before
         assertEquals(6.0, Upgrade.TRIBUTE.emberCost(0), 0.0)          // 60 before
         assertEquals(200.0, Upgrade.CHAIN_BARRAGE.emberCost(0), 0.0)  // 2,000 before
-        // Chain Barrage L5 and L6 were both 250,000; the flat step stays flat at 25,000.
-        assertEquals(25_000.0, Upgrade.CHAIN_BARRAGE.emberCost(4), 0.0)
-        assertEquals(Upgrade.CHAIN_BARRAGE.emberCost(4), Upgrade.CHAIN_BARRAGE.emberCost(5), 0.0)
+        // Dec 22, 2026: Chain Barrage has its own curve; L5 is 665 and every level rises.
+        assertEquals(665.0, Upgrade.CHAIN_BARRAGE.emberCost(4), 0.0)
+        assertTrue(Upgrade.CHAIN_BARRAGE.emberCost(5) > Upgrade.CHAIN_BARRAGE.emberCost(4))
     }
 
-    @Test fun emberPricesNeverDropAndOnlyChainBarrageKeepsItsFlatStep() {
+    @Test fun emberPricesNeverDropAndAlwaysRise() {
         for (u in Upgrade.entries) {
             var prev = u.emberCost(0)
             val last = if (u.uncapped || u.maxLevel >= 10_000 || u == Upgrade.ATTACK_SPEED) 12_000 else if (u == Upgrade.CHAIN_BARRAGE) 110 else u.maxLevel + 200
             for (l in 1..last) {
                 val c = u.emberCost(l)
                 assertTrue(u.name + " finite L" + l, c.isFinite())
-                if (u == Upgrade.CHAIN_BARRAGE && l == 5) assertEquals(prev, c, 0.0)
-                else assertTrue(u.name + " rising L" + l + ": " + prev + " -> " + c, c > prev)
+                assertTrue(u.name + " rising L" + l + ": " + prev + " -> " + c, c > prev)
                 prev = c
             }
             // Strike, Strike Rate and Emberplate have late tails that stay finite forever; check those.
@@ -74,9 +73,9 @@ class EarlyWorkshopEmberDiscountTest {
     @Test fun blendIsSmoothAtBothEnds() {
         for (u in Upgrade.entries) {
             for (l in listOf(150, 151, 299, 300)) {
-                if (!u.emberCost(l).isFinite()) continue   // Chain Barrage's x100 table is already past Double range here
+                
                 val step = u.emberCost(l) / u.emberCost(l - 1)
-                val hi = if (u == Upgrade.CHAIN_BARRAGE) 101.0 else 1.5   // Chain Barrage's own table jumps x100
+                val hi = 1.5
                 assertTrue(u.name + " step into L" + l + " = " + step, step > 1.0 && step < hi + 1.0)
             }
         }

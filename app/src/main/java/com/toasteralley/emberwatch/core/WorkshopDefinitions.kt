@@ -122,9 +122,8 @@ enum class Upgrade(
 
     /**
      * Workshop Ember cost at the current permanent level (price of the next level).
-     * Chain Barrage (1.3.64) uses its own Ember price table: L1 2,000; L2 10,000; L3 40,000; L4 100,000;
-     * L5 250,000; L6 250,000; L7 500,000; L8 1,000,000; L9 10,000,000; L10 1B; L11 100B; L12 10T;
-     * from L13 on ×100 per level. Finite at every level up to the research max L99.
+     * Chain Barrage uses its own Ember price table (Dec 22, 2026): gentle L1-L20 (paid L1 200 ... L20 60,000),
+     * smoothly steeper L21-L49, and a gentler tail L50-L99 opened by Chain Barrage Research. Finite at every level.
      * In-run Cash cost is unchanged ([cashCost]).
      */
     fun emberCost(permanentLevel: Int): Double {
@@ -163,11 +162,27 @@ enum class Upgrade(
         val ramped = atGentleEnd * FREE_CHANCE_LATE_GROWTH.pow(l - (FREE_CHANCE_GENTLE_UNTIL - 1))
         return if (ramped.isFinite()) floor(ramped) else Double.MAX_VALUE
     }
-    /** 1.3.64 Chain Barrage Ember price of the next level ([permanentLevel] 0 buys L1). */
+    /**
+     * Dec 22, 2026 Chain Barrage Ember price of the next level ([permanentLevel] 0 buys L1), before the early-game
+     * discount (which divides by 10, so the paid price is a tenth of this). L1-L99 come from
+     * [CHAIN_BARRAGE_EMBER_PRICES]. Past L99 the price keeps the L50-L99 tail: the step ratio eases from the
+     * L49 ratio toward 1, ratio(n) = 1 + (ratio(L49) - 1) x e^(-(n - 49) / 8), and the price is rounded to a
+     * whole paid Ember and kept at least 1 paid Ember above the previous level. Finite at every Int level.
+     */
     private fun chainBarrageEmberCost(permanentLevel: Int): Double {
         val p = permanentLevel.coerceAtLeast(0)
         if (p < CHAIN_BARRAGE_EMBER_PRICES.size) return CHAIN_BARRAGE_EMBER_PRICES[p]
-        return CHAIN_BARRAGE_EMBER_PRICES.last() * CHAIN_BARRAGE_LATE_GROWTH.pow(p - (CHAIN_BARRAGE_EMBER_PRICES.size - 1))
+        val r49 = CHAIN_BARRAGE_EMBER_PRICES[48] / CHAIN_BARRAGE_EMBER_PRICES[47]
+        var paid = CHAIN_BARRAGE_EMBER_PRICES.last() / 10.0
+        val last = p.coerceAtMost(CHAIN_BARRAGE_TAIL_LIMIT)
+        for (k in CHAIN_BARRAGE_EMBER_PRICES.size until last + 1) {
+            val n = k + 1   // level bought
+            val ratio = 1.0 + (r49 - 1.0) * kotlin.math.exp(-(n - 49) / CHAIN_BARRAGE_TAIL_DECAY)
+            paid = maxOf(kotlin.math.round(paid * ratio), paid + 1.0)
+        }
+        // Past the limit the tail adds well under 1 paid Ember per level; keep rising by 1 paid Ember per level.
+        if (p > CHAIN_BARRAGE_TAIL_LIMIT) paid = CHAIN_BARRAGE_TAIL_LIMIT_PAID + (p - CHAIN_BARRAGE_TAIL_LIMIT)
+        return paid * 10.0
     }
 
     /**
@@ -443,14 +458,38 @@ enum class Upgrade(
     companion object {
         /** Research Bay max levels (base max + full Research Bay line) used to spread the 1.3.58 curves. */
         const val CHAIN_BARRAGE_TOP = 99
-        /** Chain Barrage Ember cost multiplier per level from level 10 on. */
-        /** 1.3.64 Chain Barrage Ember prices for L1..L12 (index = permanent level). */
+        /**
+         * Dec 22, 2026 Chain Barrage Ember prices for L1..L99 (index = permanent level), before the early-game
+         * discount, so the paid price is each value / 10. L1-L20 rise gently (about x1.35 per level, L1 200 paid,
+         * L20 60,000 paid). L21-L49 rise by a multiple that grows smoothly from about x1.345 at L21 to about
+         * x1.53 at L49; L1-L49 together cost about 5.53 billion paid Ember. L50-L99 keep easing toward smaller
+         * steps, and every level stays under 1 trillion paid Ember (L99 about 66.2 billion paid).
+         */
         val CHAIN_BARRAGE_EMBER_PRICES = doubleArrayOf(
-            2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
-            500_000.0, 1_000_000.0, 10_000_000.0, 1_000_000_000.0, 100_000_000_000.0, 10_000_000_000_000.0,
+            2_000.0, 2_700.0, 3_650.0, 4_920.0, 6_650.0, 8_970.0,
+            12_110.0, 16_360.0, 22_080.0, 29_810.0, 40_250.0, 54_340.0,
+            73_370.0, 99_060.0, 133_740.0, 180_570.0, 243_800.0, 329_160.0,
+            444_400.0, 600_000.0, 806_930.0, 1_089_270.0, 1_475_980.0, 2_007_720.0,
+            2_741_800.0, 3_759_290.0, 5_175_440.0, 7_154_660.0, 9_932_560.0, 13_848_190.0,
+            19_391_580.0, 27_274_100.0, 38_533_020.0, 54_687_560.0, 77_973_020.0, 111_693_340.0,
+            160_754_740.0, 232_476_970.0, 337_832_430.0, 493_347_830.0, 724_036_330.0, 1_067_940_680.0,
+            1_583_206_180.0, 2_359_146_640.0, 3_533_642_610.0, 5_320_632_140.0, 8_053_766_850.0, 12_256_090_240.0,
+            18_751_818_070.0, 27_522_481_400.0, 38_882_782_330.0, 53_046_353_630.0, 70_098_700_750.0, 89_984_900_030.0,
+            112_513_004_250.0, 137_371_275_290.0, 164_155_391_320.0, 192_400_921_320.0, 221_616_528_360.0, 251_314_248_100.0,
+            281_034_415_960.0, 310_364_063_510.0, 338_948_652_740.0, 366_497_766_220.0, 392_785_808_090.0, 417_648_942_810.0,
+            440_979_476_410.0, 462_718_741_210.0, 482_849_342_840.0, 501_387_412_060.0, 518_375_303_250.0, 533_875_011_960.0,
+            547_962_449_970.0, 560_722_618_560.0, 572_245_653_500.0, 582_623_673_320.0, 591_948_339_860.0, 600_309_030_990.0,
+            607_791_526_060.0, 614_477_110_730.0, 620_442_017_380.0, 625_757_128_320.0, 630_487_879_720.0, 634_694_315_410.0,
+            638_431_248_400.0, 641_748_497_050.0, 644_691_169_620.0, 647_299_976_860.0, 649_611_557_520.0, 651_658_805_220.0,
+            653_471_188_760.0, 655_075_059_900.0, 656_493_945_180.0, 657_748_819_220.0, 658_858_358_490.0, 659_839_175_180.0,
+            660_706_031_410.0, 661_472_034_350.0, 662_148_813_310.0,
         )
-        /** From L13 on, each Chain Barrage level costs ×100 the previous price. */
-        const val CHAIN_BARRAGE_LATE_GROWTH = 100.0
+        /** L50-L99 tail: how fast the step ratio eases back toward 1 (levels). */
+        const val CHAIN_BARRAGE_TAIL_DECAY = 8.0
+        /** Past this level the tail ratio is within 1e-4 of 1, so later levels just add 1 paid Ember each. */
+        const val CHAIN_BARRAGE_TAIL_LIMIT = 400
+        /** Paid Ember price of the level bought at permanent level [CHAIN_BARRAGE_TAIL_LIMIT] (L401). */
+        const val CHAIN_BARRAGE_TAIL_LIMIT_PAID = 66_725_527_544.0
         const val FIRESTORM_TOP = 85
         /** 1.3.59 Firestorm Chance: +0.5% per Workshop level, exactly 30% at the base cap L60. */
         /** 1.3.63 Firestorm Chance: 0% at L0, 5% at L1, linear to exactly 50% at the base cap L85. */

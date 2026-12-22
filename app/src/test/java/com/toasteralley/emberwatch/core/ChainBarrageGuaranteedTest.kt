@@ -8,8 +8,8 @@ import org.junit.Test
 /**
  * 1.3.64: Chain Barrage is one Assault upgrade (right after Firestrike) whose extra shots are guaranteed:
  * extra shots = level (L0 none, L1 +1, L2 +2, ...), fired on every shot with no chance roll. The retired legacy
- * extra-target line stays retired and no longer adds chance or targets. Chain Barrage Ember prices use the new
- * table (L1 2,000 ... L12 10T, then x100 per level).
+ * extra-target line stays retired and no longer adds chance or targets. Chain Barrage Ember prices use the
+ * Dec 22, 2026 curve (gentle L1-L20, smoothly steeper L21-L49, gentler L50-L99).
  */
 class ChainBarrageGuaranteedTest {
 
@@ -80,17 +80,14 @@ class ChainBarrageGuaranteedTest {
         assertTrue(cb.description.contains("Guaranteed"))
     }
 
-    @Test fun emberPricesMatchTheNewTableAndGrowByHundredAfterL12() {
-        val table = doubleArrayOf(
-            2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
-            500_000.0, 1_000_000.0, 10_000_000.0, 1_000_000_000.0, 100_000_000_000.0, 10_000_000_000_000.0,
-        )
-        // Dec 19, 2026: Workshop Ember prices are one tenth of the original through L150 (early-game discount).
-        for (p in table.indices) assertEquals("price of L${p + 1}", table[p], cb.emberCost(p) * 10.0, 0.0)
-        assertEquals(1e14, cb.emberCost(12), 1.0)   // L13 (1e15 before the early-game discount)
-        assertEquals(1e16, cb.emberCost(13), 1e3)   // L14 (1e17 before the early-game discount)
-        for (p in 12..98) {
-            assertEquals("x100 L${p + 1}", 100.0, cb.emberCost(p) / cb.emberCost(p - 1), 1e-9)
+    @Test fun emberPricesFollowTheDec22Curve() {
+        // Dec 22, 2026: gentle L1-L20, smoothly steeper L21-L49, gentler L50-L99 (see ChainBarrageEmberPriceTest).
+        assertEquals(200.0, cb.emberCost(0), 0.0)
+        assertEquals(60_000.0, cb.emberCost(19), 0.0)
+        assertEquals(80_693.0, cb.emberCost(20), 0.0)
+        for (p in 1..120) {
+            assertTrue("rising L${p + 1}", cb.emberCost(p) > cb.emberCost(p - 1))
+            assertTrue("step L${p + 1}", cb.emberCost(p) / cb.emberCost(p - 1) < 2.0)
             assertTrue(cb.emberCost(p).isFinite() && cb.emberCost(p) > 0)
         }
         // Buying with Ember follows the table.
@@ -98,7 +95,7 @@ class ChainBarrageGuaranteedTest {
         assertTrue(Workshop.buy(cb, s, true))
         assertEquals(0.0, s.ember, 1e-9)
         assertEquals(1, s.level(cb))
-        assertFalse(Workshop.buy(cb, s.apply { ember = 999.0 }, true))
+        assertFalse(Workshop.buy(cb, s.apply { ember = 269.0 }, true))   // L2 costs 270
     }
 
     /** Counts enemy projectiles per tower volley in real combat against a ring of tanky enemies. */
