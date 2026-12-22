@@ -45,7 +45,6 @@ object StageUnlocks {
         Upgrade.FIRESTRIKE to MilestoneGate(1, 200),          // Firestrike (Assault): Stage 1 wave 200
         Upgrade.WAVE_STIPEND to MilestoneGate(1, 500),        // Tribute Per Wave (Vault)
         Upgrade.RECOVERY_AMOUNT to MilestoneGate(1, 1_000),   // Rekindle (Vault)
-        Upgrade.IMPACT to MilestoneGate(1, 2_000),            // Impact (Shield)
         // ---------------- Stage 2: early foundations
         Upgrade.WAVE_BOUNTY to MilestoneGate(2, 20),          // Wave Ember (Vault)
         Upgrade.COUNTERFIRE to MilestoneGate(2, 50),          // Counterfire (Shield)

@@ -87,7 +87,7 @@ enum class Upgrade(
     RECONSTRUCTION(WorkshopTab.SHIELD, "Phoenixwall", "Fortification regenerates, and rebuilds faster after it falls (min 8 s)", 55, 150.0, 1.19, 60.0, 1.21, gateWave = 12),
     CHARGES(WorkshopTab.SHIELD, "Charges", "Periodically lays charges in the lane that explode on contact", 80, 250.0, 1.21, 100.0, 1.23, gateWave = 20),
 
-    IMPACT(WorkshopTab.SHIELD, "Impact", "How far Repulse pushes an enemy", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4),
+    IMPACT(WorkshopTab.SHIELD, "Impact", "How far Repulse pushes an enemy", 50, 60.0, 1.18, 35.0, 1.20, gateWave = 4, retired = true),
     SATELLITE_SPIN(WorkshopTab.SHIELD, "Wisp Whirl", "How fast Satellites orbit the tower", 40, 300.0, 1.22, 120.0, 1.24, gateWave = 15),
     PULSE_REACH(WorkshopTab.SHIELD, "Pulse Reach", "Radius of the Pulse", 35, 300.0, 1.21, 120.0, 1.23, gateWave = 18),
     CHARGE_DROP(WorkshopTab.SHIELD, "Charge Drop", "Chance a slain enemy leaves a Charge", 50, 250.0, 1.21, 100.0, 1.23, gateWave = 20),

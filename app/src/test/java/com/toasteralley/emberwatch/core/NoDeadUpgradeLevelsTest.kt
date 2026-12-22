@@ -145,7 +145,8 @@ class NoDeadUpgradeLevelsTest {
         assertTrue(TowerStats.resolve(SaveData().apply { workshop[Upgrade.PULSE_REACH.saveKey] = 1 }).shockPeriod > 0)
         for (u in listOf(Upgrade.CHARGE_DROP, Upgrade.CHARGE_YIELD, Upgrade.CHARGE_BLAST))
             assertTrue("${u.label} L1 activates charges", TowerStats.resolve(SaveData().apply { workshop[u.saveKey] = 1 }).mineInterval > 0)
-        assertTrue(TowerStats.resolve(SaveData().apply { workshop[Upgrade.IMPACT.saveKey] = 1 }).knockbackChance > 0)
+        assertEquals("Impact removed: old Impact levels do nothing", 0.0, TowerStats.resolve(SaveData().apply { workshop[Upgrade.IMPACT.saveKey] = 50 }).knockbackChance, 0.0)
+        assertTrue(Upgrade.IMPACT.retired)
         assertTrue(TowerStats.resolve(SaveData().apply { workshop[Upgrade.CRIT_SURGE.saveKey] = 1 }).superCritChance > 0)
         // Phoenixwall: the wall exists and regenerates.
         val e = engine(Upgrade.RECONSTRUCTION, 1)

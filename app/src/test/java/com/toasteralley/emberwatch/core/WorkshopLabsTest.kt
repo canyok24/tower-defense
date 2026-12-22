@@ -132,7 +132,6 @@ class WorkshopLabsTest {
         // Charges interval still off at L0; yield L0 matches the old secondary.
         assertEquals(0.0, Upgrade.CHARGES.value(0), 0.0)
         assertEquals(Upgrade.CHARGES.secondary(0), Upgrade.CHARGE_YIELD.value(0), 0.0)
-        assertEquals(Upgrade.REPULSE.secondary(0), Upgrade.IMPACT.value(0), 1e-9)
     }
 
     @Test fun newStatsApplyOnceLeveled() {
@@ -167,7 +166,7 @@ class WorkshopLabsTest {
         assertTrue(t.splashChance > 0 && t.splashPortion > 0)
         assertTrue(t.trueDamage > 0)
         assertTrue(t.burnDps > 0 && t.burnDuration > 0)
-        assertTrue(t.knockbackForce > 0.02)
+        assertEquals("Impact removed: push distance stays Repulse L0", Upgrade.REPULSE.secondary(0), t.knockbackForce, 1e-12)
         assertTrue(t.orbSpeed > 2.5f)
         assertTrue(t.shockRadius > 0.5f)
         assertTrue(t.chargeDropChance > 0)
