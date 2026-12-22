@@ -24,7 +24,7 @@ object Enhancement {
     /**
      * Current max level. Staged releases raise this constant only:
      * 1000 (now) -> 2000 -> 3000 -> ... toward 100,000 via periodic updates.
-     * The formula (and EnemyPool thresholds) are defined for any level, so raising
+     * The formula is defined for any level, so raising
      * the cap needs no migration.
      */
     const val ENHANCEMENT_CAP = 1000

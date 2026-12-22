@@ -204,7 +204,7 @@ class DpsWindow(val windowSec: Float = 5f, private val buckets: Int = 50) {
     private val binSec = windowSec / buckets
     var peak = 0.0
         private set
-    fun record(amount: Double) { if (Stats.enabled) acc += amount }
+    fun record(amount: Double) { if (Stats.enabled) acc = WaveRules.finiteSum(acc, amount) }
     fun tick(dt: Float) {
         if (!Stats.enabled) return
         t += dt
@@ -402,14 +402,14 @@ class RunStats {
 
     fun recordHit(dealt: Double, over: Double, kind: DamageKind, crit: Int, trueAmt: Double, gameTime: Float) {
         if (!Stats.enabled) return
-        damageDealt += dealt
-        waveDamage += dealt
-        damageByKind[kind.ordinal] += dealt
+        damageDealt = WaveRules.finiteSum(damageDealt, dealt)
+        waveDamage = WaveRules.finiteSum(waveDamage, dealt)
+        damageByKind[kind.ordinal] = WaveRules.finiteSum(damageByKind[kind.ordinal], dealt)
         if (dealt > highestHit) highestHit = dealt
-        overkill += over
-        trueDamage += trueAmt
-        if (crit == 1) { crits++; critDamage += dealt }
-        if (crit == 2) { superCrits++; superCritDamage += dealt }
+        overkill = WaveRules.finiteSum(overkill, over)
+        trueDamage = WaveRules.finiteSum(trueDamage, trueAmt)
+        if (crit == 1) { crits++; critDamage = WaveRules.finiteSum(critDamage, dealt) }
+        if (crit == 2) { superCrits++; superCritDamage = WaveRules.finiteSum(superCritDamage, dealt) }
         dps.record(dealt)
     }
 
@@ -653,11 +653,11 @@ class LifetimeStats {
         markPlayed()
         runsPlayed++
         if (died) deaths++ else quits++
-        damageDealt += run.damageDealt; kills += run.kills
+        damageDealt = WaveRules.finiteSum(damageDealt, run.damageDealt); kills += run.kills
         emberEarned += run.emberEarned; gemsEarned += run.gemsEarned; mithrilEarned += run.mithrilEarned
-        for (i in damageByKind.indices) damageByKind[i] += run.damageByKind[i]
-        critDamage += run.critDamage; superCritDamage += run.superCritDamage
-        trueDamage += run.trueDamage; overkill += run.overkill
+        for (i in damageByKind.indices) damageByKind[i] = WaveRules.finiteSum(damageByKind[i], run.damageByKind[i])
+        critDamage = WaveRules.finiteSum(critDamage, run.critDamage); superCritDamage = WaveRules.finiteSum(superCritDamage, run.superCritDamage)
+        trueDamage = WaveRules.finiteSum(trueDamage, run.trueDamage); overkill = WaveRules.finiteSum(overkill, run.overkill)
         if (run.highestHit > highestHit) highestHit = run.highestHit
         crits += run.crits; superCrits += run.superCrits
         shotsFired += run.shotsFired; shotsAttempted += run.shotsAttempted; shotsHit += run.shotsHit
@@ -669,14 +669,14 @@ class LifetimeStats {
         if (run.bestKillStreak > bestKillStreak) bestKillStreak = run.bestKillStreak
         for (i in killsByShape.indices) {
             killsByShape[i] += run.killsByShape[i]
-            damageToPlayerByShape[i] += run.damageToPlayerByShape[i]
+            damageToPlayerByShape[i] = WaveRules.finiteSum(damageToPlayerByShape[i], run.damageToPlayerByShape[i])
         }
         bossesKilled += run.bossesKilled; childrenKilled += run.childrenKilled; elitesKilled += run.elitesKilled
         enemiesReached += run.enemiesReached; enemiesSlowed += run.enemiesSlowed; enemiesStunned += run.enemiesStunned; enemiesDegraded += run.enemiesDegraded
         if (run.closestApproach < closestApproach) closestApproach = run.closestApproach
         if (run.fastestBossSec < fastestBossSec) fastestBossSec = run.fastestBossSec
-        damageTaken += run.damageTaken; damageBlocked += run.damageBlocked
-        healRegen += run.healRegen; healDrain += run.healDrain; healParcels += run.healParcels
+        damageTaken = WaveRules.finiteSum(damageTaken, run.damageTaken); damageBlocked = WaveRules.finiteSum(damageBlocked, run.damageBlocked)
+        healRegen += run.healRegen; healDrain = WaveRules.finiteSum(healDrain, run.healDrain); healParcels += run.healParcels
         parcels += run.parcels; lastStandSaves += run.lastStandSaves; nearMisses += run.nearMisses
         if (run.lowestHealth < lowestHealth) lowestHealth = run.lowestHealth
         if (run.lowestHealthPct < lowestHealthPct) lowestHealthPct = run.lowestHealthPct
@@ -691,7 +691,7 @@ class LifetimeStats {
         for (i in timeAtSpeedMs.indices) timeAtSpeedMs[i] += run.timeAtSpeedMs[i]
         for (u in Ultimate.entries) {
             uwActivations[u.ordinal] += run.uwActivations[u.ordinal]
-            uwDamage[u.ordinal] += run.damageByKind[DamageKind.ofUltimate(u).ordinal]
+            uwDamage[u.ordinal] = WaveRules.finiteSum(uwDamage[u.ordinal], run.damageByKind[DamageKind.ofUltimate(u).ordinal])
         }
         if (run.timeToWave100Ms > 0 && (fastestTo100Ms == 0L || run.timeToWave100Ms < fastestTo100Ms)) {
             fastestTo100Ms = run.timeToWave100Ms; fastestTo100Game = run.timeToWave100Game
@@ -727,7 +727,7 @@ class LifetimeStats {
     }
     fun noteCodexDamage(shape: MobShape, amount: Double) {
         val e = codex.getOrNull(shape.ordinal) ?: return
-        e.damageToPlayer += amount
+        e.damageToPlayer = WaveRules.finiteSum(e.damageToPlayer, amount)
     }
 
     fun toJson(): JSONObject = JSONObject().apply {

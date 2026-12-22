@@ -153,6 +153,7 @@ object WaveRules {
      */
     fun hpScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
+        if (w > HELL_START_WAVE) return hellScale(hpScale(HELL_START_WAVE), w)
         return finite(6.0 * w.toDouble().pow(HP_WAVE_EXPONENT) * HP_GROWTH.pow(w - 1.0))
     }
 
@@ -163,16 +164,62 @@ object WaveRules {
      */
     fun damageScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
+        if (w > HELL_START_WAVE) return hellScale(damageScale(HELL_START_WAVE), w)
         return finite(4.0 * w.toDouble().pow(DAMAGE_WAVE_EXPONENT) * DAMAGE_GROWTH.pow(w - 1.0))
     }
 
+    /** Past this wave, enemy health and damage double every [HELL_DOUBLE_EVERY_WAVES] waves (smooth per wave). */
+    const val HELL_START_WAVE = 20_000
+    /** Waves per doubling of enemy health and damage after [HELL_START_WAVE]. */
+    const val HELL_DOUBLE_EVERY_WAVES = 50.0
+
+    /**
+     * [base] (the wave-20,000 value) x 2^((w - 20,000) / 50), computed in log space so a huge wave gives
+     * [Double.MAX_VALUE] instead of Infinity, and never NaN.
+     */
+    fun hellScale(base: Double, wave: Int): Double {
+        if (!base.isFinite()) return finite(base)
+        val doublings = (wave - HELL_START_WAVE) / HELL_DOUBLE_EVERY_WAVES
+        val log10v = kotlin.math.log10(base) + doublings * kotlin.math.log10(2.0)
+        if (log10v >= kotlin.math.log10(Double.MAX_VALUE)) return Double.MAX_VALUE
+        return finite(base * 2.0.pow(doublings))
+    }
+
+    /** Product of finite or overflowing factors, clamped to [Double.MAX_VALUE]; NaN becomes MAX_VALUE. */
+    fun finiteProduct(vararg factors: Double): Double {
+        var p = 1.0
+        for (f in factors) {
+            p *= f
+            // An intermediate overflow would swallow a later factor below 1 (Infinity x 0.12 stays Infinity).
+            if (!p.isFinite()) return logProduct(factors)
+        }
+        return finite(p)
+    }
+
+    /** Product in log space, for when the plain product overflows; clamped to [Double.MAX_VALUE], never NaN. */
+    private fun logProduct(factors: DoubleArray): Double {
+        var lg = 0.0
+        var neg = false
+        for (f in factors) {
+            if (f.isNaN()) return Double.MAX_VALUE
+            if (f == 0.0) return 0.0
+            if (f < 0) neg = !neg
+            lg += kotlin.math.log10(kotlin.math.abs(f))
+        }
+        val v = if (lg >= kotlin.math.log10(Double.MAX_VALUE)) Double.MAX_VALUE else 10.0.pow(lg)
+        return finite(if (neg) -v else v)
+    }
+
+    /** Sum clamped to [Double.MAX_VALUE] (two clamped values can add up past it). */
+    fun finiteSum(a: Double, b: Double): Double = finite(a + b)
+
     /** Boss health at [wave] on a stage with HP multiplier [stageHpMult] (Spiral Boss profile x (1 + w/100)); finite. */
     fun bossHealth(wave: Int, stageHpMult: Double): Double =
-        finite(hpScale(wave) * MobProfiles.of(MobShape.SPIRAL).hp * stageHpMult * (1 + wave / BOSS_HP_WAVE_DIVISOR))
+        finiteProduct(hpScale(wave), MobProfiles.of(MobShape.SPIRAL).hp, stageHpMult, 1 + wave / BOSS_HP_WAVE_DIVISOR)
 
     /** Boss contact damage at [wave] on a stage with damage multiplier [stageDamageMult]; finite. */
     fun bossDamage(wave: Int, stageDamageMult: Double, enemyDamageScale: Double): Double =
-        finite(damageScale(wave) * MobProfiles.of(MobShape.SPIRAL).damage * stageDamageMult * enemyDamageScale)
+        finiteProduct(damageScale(wave), MobProfiles.of(MobShape.SPIRAL).damage, stageDamageMult, enemyDamageScale)
 
     /** Clamp to a finite double: NaN -> MAX_VALUE, +/-Infinity -> +/-MAX_VALUE. */
     fun finite(v: Double): Double = when {
@@ -183,8 +230,7 @@ object WaveRules {
     }
 
     /**
-     * Veteran traits: because dangerous / boss-level shapes stay locked until high
-     * Enhancement, common and mid-tier mobs pick up behaviours as waves climb so late
+     * Veteran traits: common and mid-tier mobs pick up behaviours as waves climb so late
      * waves stay hard regardless of the pool:
      *   wave >= 40  : +shield (grows to +100% HP by wave 440)
          *   wave >= 200 : regeneration +1%/s (+2%/s from wave 600)
@@ -221,9 +267,9 @@ object WaveRules {
         MobTier.ENDGAME to if (wave >= 75) ((wave - 74) * 0.1).coerceAtMost(6.0) else 0.0,
     )
 
-    /** Picks a shape: wave sets the tier mix, Enhancement level ([EnemyPool]) sets which tiers may appear. */
-    fun pickShape(wave: Int, rng: kotlin.random.Random, enhancementLevel: Int = Int.MAX_VALUE): MobShape {
-        val allowed = EnemyPool.allowedTiers(enhancementLevel)
+    /** Picks a shape: the wave sets both the tier mix and which tiers may appear ([EnemyPool]). */
+    fun pickShape(wave: Int, rng: kotlin.random.Random): MobShape {
+        val allowed = EnemyPool.allowedTiers(wave)
         val w = tierWeights(wave).filter { (t, v) -> v > 0 && t in allowed }
             .ifEmpty { mapOf(MobTier.COMMON to 1.0) }
         var roll = rng.nextDouble() * w.values.sum()
@@ -235,24 +281,31 @@ object WaveRules {
 }
 
 /**
- * Which normal-mob tiers can spawn, unlocked by Enhancement level (not by wave).
- * Thresholds are constants so they keep working when ENHANCEMENT_CAP rises past 1000.
- *   level 0..1000    : common + mid
- *   level 1001..5000 : + dangerous
- *   level 5001+      : + boss-level + endgame (yin-yang)
+ * Which normal-mob tiers can spawn, unlocked by wave (the same on every stage). Emberforge level no longer
+ * gates mobs: its cap of 1,000 sat below the old 1,001 / 5,001 thresholds, so 11 shapes could never spawn.
+ *   wave < 500       : common + mid (unchanged mix)
+ *   wave >= 500      : + dangerous (four-point star, six-point star, chevron, dart, chamfered cross)
+ *   wave >= 750      : + boss-level (nonagon, decagon, nested octagons, nested pentagons, nested hexagons)
+ *   wave >= 900      : + endgame elite (double octagon)
+ * The 500 / 750 / 900 steps were chosen so every special mob has appeared by wave 1,000.
  * The Spiral is never in the pool: it only appears as the boss every [BossFrequency]
  * interval waves (10 at research level 0, down to 5 at level 5).
  */
 object EnemyPool {
-    const val DANGEROUS_UNLOCK_LEVEL = 1001
-    const val ALL_UNLOCK_LEVEL = 5001
+    /** First wave on which dangerous-tier mobs can spawn. */
+    const val DANGEROUS_UNLOCK_WAVE = 500
+    /** First wave on which boss-level mobs can spawn. */
+    const val BOSS_LEVEL_UNLOCK_WAVE = 750
+    /** First wave on which the endgame elite (double octagon) can spawn. */
+    const val ENDGAME_UNLOCK_WAVE = 900
 
-    fun allowedTiers(enhancementLevel: Int): Set<MobTier> = buildSet {
+    fun allowedTiers(wave: Int): Set<MobTier> = buildSet {
         add(MobTier.COMMON); add(MobTier.MID)
-        if (enhancementLevel >= DANGEROUS_UNLOCK_LEVEL) add(MobTier.DANGEROUS)
-        if (enhancementLevel >= ALL_UNLOCK_LEVEL) { add(MobTier.BOSS_LEVEL); add(MobTier.ENDGAME) }
+        if (wave >= DANGEROUS_UNLOCK_WAVE) add(MobTier.DANGEROUS)
+        if (wave >= BOSS_LEVEL_UNLOCK_WAVE) add(MobTier.BOSS_LEVEL)
+        if (wave >= ENDGAME_UNLOCK_WAVE) add(MobTier.ENDGAME)
     }
 
-    fun allowedShapes(enhancementLevel: Int): Set<MobShape> =
-        allowedTiers(enhancementLevel).flatMap { MobShape.ofTier(it) }.toSet()
+    fun allowedShapes(wave: Int): Set<MobShape> =
+        allowedTiers(wave).flatMap { MobShape.ofTier(it) }.toSet()
 }

@@ -8,7 +8,6 @@ import com.toasteralley.emberwatch.core.ResearchBay
 import com.toasteralley.emberwatch.core.GameSpeeds
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.Products
-import com.toasteralley.emberwatch.core.EnemyPool
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.StageDefinitions
 import com.toasteralley.emberwatch.core.Stages
@@ -74,8 +73,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Bypass progression gates", "Opens every menu, research gate and stage", if (save.debugBypassGates) "ON" else "OFF") {
             save.debugBypassGates = !save.debugBypassGates
         }
-        addRow("Emberforge level", "${save.enhancement} (cap ${Enhancement.ENHANCEMENT_CAP}; may exceed cap to test enemy pools: " +
-            "${EnemyPool.DANGEROUS_UNLOCK_LEVEL}+ dangerous, ${EnemyPool.ALL_UNLOCK_LEVEL}+ all)", "Set") {
+        addRow("Emberforge level", "${save.enhancement} (cap ${Enhancement.ENHANCEMENT_CAP}; may exceed cap; mob tiers unlock by wave, not by Emberforge)", "Set") {
             DebugTools.askNumber(this, "Emberforge level (0-100000)") { save.enhancement = it.toInt().coerceIn(0, 100_000); app.persist(); build() }
         }
         addRow("Stage ${save.selectedStage} best cleared wave", "${Stages.best(save, save.selectedStage)} (pays milestones up to it)", "Set") {

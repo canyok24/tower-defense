@@ -9,7 +9,6 @@ import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.BulkPanel
 import com.toasteralley.emberwatch.core.EmberMultipliers
 import com.toasteralley.emberwatch.core.DiamondPerk
-import com.toasteralley.emberwatch.core.EnemyPool
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.Gates
 import com.toasteralley.emberwatch.core.NumberFormat

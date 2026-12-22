@@ -23,6 +23,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowInsets
 import com.toasteralley.emberwatch.core.Fx
+import com.toasteralley.emberwatch.core.WaveRules
 import com.toasteralley.emberwatch.core.FxKind
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.BulkTier
@@ -618,7 +619,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun drawBossBar(c: Canvas) {
         val e = engine
         var hp = 0.0; var max = 0.0
-        for (m in e.mobs) if (m.alive && m.isBoss) { hp += m.hp.coerceAtLeast(0.0); max += m.maxHp }
+        for (m in e.mobs) if (m.alive && m.isBoss) { hp = WaveRules.finiteSum(hp, m.hp.coerceAtLeast(0.0)); max = WaveRules.finiteSum(max, m.maxHp) }
         if (max <= 0.0) return
         val frac = (hp / max).toFloat().coerceIn(0f, 1f)
         val pct = if (hp > 0.0) Math.round(frac * 100f).coerceAtLeast(1) else 0

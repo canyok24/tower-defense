@@ -57,7 +57,8 @@ class MobTest {
     @Test fun earlyWavesOnlyCommon_lateWavesMixed() {
         val rng = Random(1)
         repeat(200) { assertEquals(MobTier.COMMON, WaveRules.pickShape(1, rng).tier) }
-        val late = (1..3000).map { WaveRules.pickShape(150, rng).tier }.toSet()
+        // Mob tiers unlock by wave: every tier is in the pool from wave 900.
+        val late = (1..3000).map { WaveRules.pickShape(1000, rng).tier }.toSet()
         assertTrue(late.containsAll(MobTier.entries))
     }
 

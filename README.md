@@ -466,15 +466,16 @@ Where older changelog entries and sections below describe the earlier curves, ca
   - boss-level: nonagon, decagon, star, clover, heart
   - endgame: yin-yang, a rare elite from wave 75
   - spiral: Spiral Boss only
-- **Which tiers can spawn depends on your Emberforge level** (`core/MobBehavior.kt → EnemyPool`). The thresholds are constants, so they keep working when the cap rises:
+- **Which tiers can spawn depends on the wave, the same on every stage** (`core/MobBehavior.kt → EnemyPool`). Emberforge level no longer gates mobs. (Before this change the dangerous tier needed Emberforge 1,001 and the boss-level and endgame tiers 5,001, but Emberforge stops at 1,000, so 11 shapes could never spawn.)
 
-  | Emberforge level | Normal-mob pool |
+  | Wave | Normal-mob pool |
   |---|---|
-  | 0 – 1,000 | common + mid |
-  | 1,001 – 3,000 and 3,001 – 5,000 | + dangerous |
-  | 5,001+ | everything, including boss-level and yin-yang |
+  | 1 – 499 | common + mid (unchanged) |
+  | 500 – 749 | + dangerous |
+  | 750 – 899 | + boss-level |
+  | 900+ | everything, including the double octagon elite |
 
-  The Spiral is always the boss (every 10 waves by default, or sooner with Boss Frequency research) and never a normal mob. With today's cap of 1,000, dangerous and higher shapes only show up after a future cap release, or when the debug override sets Emberforge above the cap.
+  The 500 / 750 / 900 steps (`EnemyPool.DANGEROUS_UNLOCK_WAVE`, `BOSS_LEVEL_UNLOCK_WAVE`, `ENDGAME_UNLOCK_WAVE`) are set so every special mob has appeared by wave 1,000, as requested. The Spiral is always the boss (every 10 waves by default, or sooner with Boss Frequency research) and never a normal mob.
 - Within the allowed pool, the wave still shifts the mix toward harder tiers (mid from wave 3, dangerous from 12, boss-level from 30, endgame from 75).
 - **Veteran traits keep late waves hard without the locked shapes.** Common and mid-tier mobs pick up behaviours as waves climb:
   - a shield from wave 40, growing to +100% HP by wave 440
@@ -644,7 +645,7 @@ A hidden developer/admin menu for testing progression without grinding.
 - **Main menu:** press and hold the gear icon (top right) for **at least 2 seconds** and release. Then, within 10 seconds, tap the **EMBERWATCH** title **5 times within 3 seconds**.
 - **In a run:** hold the **II** (pause) button for 2 seconds and release. Then tap the **WAVE** label at top left 5 times within 3 seconds.
 
-**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Emberforge level to anything from 0 to 100,000, even above the cap**, to test the enemy pools (for example 1500 adds dangerous shapes, 6000 adds everything); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Instant Ember; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril (BALANCES rows: whole row tappable, any non-negative value, toast confirmation) and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase). Research Bay debug rows: finish all research slots, unlock all research slots, grant 1,000 Gems.
+**Main-menu override:** bypass all progression gates (menus, research gates, stages); unlock all 5 stages (access only, no rewards); **set the Emberforge level to anything from 0 to 100,000, even above the cap** (mob tiers unlock by wave, not by Emberforge); set the selected stage's best cleared wave (this pays its milestones); max all research (includes Game Speed at level 14), unlock all game speeds (sets Game Speed to level 14; toasts 'All game speeds unlocked'), or unlock only Instant Ember; max all Gem Perks; complete running research timers now; set Ember, Gems, Mithril (BALANCES rows: whole row tappable, any non-negative value, toast confirmation) and best wave; start the next run at wave N; god mode; locally grant or revoke any store pack (not a real purchase). Research Bay debug rows: finish all research slots, unlock all research slots, grant 1,000 Gems.
 
 **Ultimates override (main menu):** set Mithril; unlock / lock each of the nine playable UWs (free, no Mithril spent); unlock all nine; set any UW stat level; max all UW stats; unlock all nine Plus abilities; reset Ultimates.
 
@@ -1058,7 +1059,7 @@ The initial build ships **5 stages** (`StageDefinitions.STAGE_COUNT = 5`). **25 
 
 Saves that selected or unlocked a stage above 5 (from the 24-stage 1.2.0 build) are clamped to Stage 5 on load; per-stage progress above 5 is kept for the later update.
 
-**Per-wave enemy scaling (all stages).** Base HP `6 × w^1.6087 × 1.0015147^(w−1)` (Stage 1 wave 20,000 ≈ 697 quintillion) and base damage `4 × w^0.8946 × 1.0005916^(w−1)` (Stage 1 wave 20,000 ≈ 3.86 billion) (then ×0.12 enemy damage scale), multiplied by the stage's cumulative step: wave 1 of stage N+1 is 85% of stage N at its unlock wave (`StageDefinitions.STAGE_CONTINUITY`), i.e. ×1,629 HP / ×55.5 damage per stage on stages 1–10, ×5,780 / ×109.4 on 11–15, ×12,909 / ×166.8 on 16–20 and ×258,339 / ×741.0 on 21–24. Bosses have ×30 × (1 + w/100) HP (≈ ×6,000 at wave 20,000) with a 50% shield, and ×25 damage. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN.
+**Per-wave enemy scaling (all stages).** Base HP `6 × w^1.6087 × 1.0015147^(w−1)` (Stage 1 wave 20,000 ≈ 697 quintillion) and base damage `4 × w^0.8946 × 1.0005916^(w−1)` (Stage 1 wave 20,000 ≈ 3.86 billion) (then ×0.12 enemy damage scale), multiplied by the stage's cumulative step: wave 1 of stage N+1 is 85% of stage N at its unlock wave (`StageDefinitions.STAGE_CONTINUITY`), i.e. ×1,629 HP / ×55.5 damage per stage on stages 1–10, ×5,780 / ×109.4 on 11–15, ×12,909 / ×166.8 on 16–20 and ×258,339 / ×741.0 on 21–24. Bosses have ×30 × (1 + w/100) HP (≈ ×6,000 at wave 20,000) with a 50% shield, and ×25 damage. There is no wave cap; values are clamped to `Double.MAX_VALUE` so they never become Infinity or NaN. **Past wave 20,000, enemy health and damage double every 50 waves** on every stage: `scale(w) = scale(20,000) × 2^((w − 20,000) / 50)`, smooth per wave, replacing the old growth there (`WaveRules.HELL_START_WAVE`, `HELL_DOUBLE_EVERY_WAVES`). Waves 1 to 20,000 are unchanged, the boss keeps its extra ×(1 + w/100) health, and the ×0.12 enemy damage scale, Ember, Cash and the 100-mob cap are unchanged. Because the doubling is so steep, values reach `Double.MAX_VALUE` around waves 65,000–70,000 (Stage 1: boss health at wave 67,024, basic-mob health at 67,739, basic-mob damage at 69,608); products, shields, health + shield sums, Counterfire, Drain and damage stats are clamped the same way.
 
 Anchor (1.3.25 enemies, unchanged): the Stage 25 wave 20,000 boss has about 4.1 quintillion HP (plus the 50% shield) and hits for about 10 trillion. Since 1.3.26 a fully researched tower has about 1.04 trillion damage per shot (the 1.3.24 curve / 200) and ~20.5 quadrillion health, so the boss takes about 6 million uncrit hits, or about **14.5 seconds** at 1,500 shots/s with average crit (×275). It takes about 1/2000 of the tower's health per boss hit before Barrier and Plating. `StageScalingCeilingTest` checks this.
 
@@ -1107,7 +1108,7 @@ Cumulative Stage 1 Mithril: wave 100 = 200, wave 500 = 500, wave 10,000 = 1,500,
 - Gems already earned are kept.
 
 ## Roadmap: Emberforge cap releases
-`Enhancement.ENHANCEMENT_CAP` in `core/Progression.kt` is the only thing that changes per release. The formula and the `EnemyPool` thresholds are defined for every level, so raising the cap needs no save migration.
+`Enhancement.ENHANCEMENT_CAP` in `core/Progression.kt` is the only thing that changes per release. The formula is defined for every level, so raising the cap needs no save migration. Mob tiers unlock by wave, not by Emberforge level.
 
 | Release | Cap | Effect |
 |---------|-----|--------|
@@ -1128,7 +1129,7 @@ Before each cap bump, re-check the cost curve (`Enhancement.cost`) against the E
 - 1.3.16: radial seek (spawns on all four sides, straight charge unaffected by scrambled spawn coordinates), contact damage and the 1 s / 1.5 s cooldowns, no kamikaze, radial knockback, Inferno Ring, the splash + split ConcurrentModification regression, Strike Rate curve values and the 1000/s cap, batched fire (no projectile objects, DPS ≈ 1000 × per-shot damage), the 10,000-tick / 200-enemy perf test, Run shop cells at cash 0 / low / rich / maxed (no `+`, no `→`, no cost, `Lv N / max`), `Lv` counting 1, 2, 3 at x1 on every row, hold-to-repeat cadence and stop conditions on a fake clock (250 ms, 20 ms, maxed, broke with one toast, release, drag off, catch-up, haptic throttle), real touch holds on Workshop / Emberforge / Research rows, the Research Bay listing every line on a fresh / reset / mid-progress save, and the Overdrive lines (×100 exactly at L1000, effect only after completion, caps, exact 24 h / 100 d time sums, `addLevels` extending a batch)
 - Ghost Garrison: locked / toggled-off / unlocked gating of the pause, the 30 min to unlimited limits and the pause when they run out, toggle and level persistence (old saves load ON), Research Bay flow and wave-12 gate, the engine advancing while the host owns it (fake clock and a real thread), Auto Restart in the background (same stage, settled once, History), the game screen parking and re-adopting a run, manifest service type and permissions, and the notification
 - the Emberforge formula (2.0 at L10, 100 at L1000, monotonic, milestone jumps), the cap of 1,000, and a cost curve that stays finite and increasing through L6000
-- the enemy pool per Emberforge level at the boundaries 0/1/1000/1001/3000/3001/5000/5001, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
+- the enemy pool per wave at the boundaries 499/500/749/750/899/900, Spiral never in the pool, the engine honouring the pool, veteran traits, and finite HP at stage 24's last wave
 - the Spiral Boss being bigger than the largest normal mob (any size tier), slower and tankier, and its reward going into the banked Ember
 - Research tab (Mastery): locked until all workshop upgrades are maxed at their base cap (with progress text), fake-clock timers and its own 2 slots, Mastery effects applied in the damage / health / crit / Barrier / Plating / Ember / cash / interest / degrade pipelines with ceilings kept, costs monotonic and finite
 - stages: exactly 5 stages with the formula values, saves above Stage 5 clamping to 5, Stage 2 unlocking after clearing 100 (unlock waves 100 / 200 / 300 / 1,000 for all 25 planned stages), every stage completing its rewards at the wave-20,000 final milestone with endless waves after it (no cap), `StageScalingCeilingTest` (Stage 25 wave 20,000 boss takes a fully researched tower about 14.5 s with average crit at 1,500 shots/s; fully researched damage / health / plating / crit / super crit ≈ 1.04e12 / 2.05e16 / 6e12 / ×50 / ×10; finite values at wave 100,000 and beyond), milestones paid once along the way, stage multipliers
