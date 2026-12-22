@@ -211,17 +211,16 @@ class AssaultFiveDeadStatsFixTest {
 
     // ------------------------------------------------------------------ Chain Barrage Ember prices (1.3.64)
 
-    @Test fun chainBarrageEmberPricesFollowTheNewTableThenGrowByHundred() {
+    @Test fun chainBarrageEmberPricesFollowTheDec22Curve() {
         val u = Upgrade.CHAIN_BARRAGE
-        val table = doubleArrayOf(
-            2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
-            500_000.0, 1_000_000.0, 10_000_000.0, 1e9, 1e11, 1e13,
-        )
-        // Dec 19, 2026: Workshop Ember prices are one tenth of the original through L150 (early-game discount).
-        for (p in table.indices) assertEquals("price of L\${p + 1}", table[p], u.emberCost(p) * 10.0, 0.0)
-        for (p in 12..98) {
-            assertEquals("x100 at price index $p", 100.0, u.emberCost(p) / u.emberCost(p - 1), 1e-9)
-            assertTrue("finite at L\${p + 1}", u.emberCost(p).isFinite() && u.emberCost(p) > 0)
+        // Dec 22, 2026: gentle L1-L20, smoothly steeper L21-L49, gentler L50-L99 (see ChainBarrageEmberPriceTest).
+        assertEquals(200.0, u.emberCost(0), 0.0)
+        assertEquals(665.0, u.emberCost(4), 0.0)
+        assertEquals(60_000.0, u.emberCost(19), 0.0)
+        for (p in 1..98) {
+            assertTrue("rising at price index $p", u.emberCost(p) > u.emberCost(p - 1))
+            assertTrue("no x100 step at price index $p", u.emberCost(p) / u.emberCost(p - 1) < 2.0)
+            assertTrue("finite at L${p + 1}", u.emberCost(p).isFinite() && u.emberCost(p) > 0)
         }
         for (l in 0..99) assertEquals(l.toDouble(), u.value(l), 0.0)
     }

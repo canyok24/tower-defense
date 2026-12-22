@@ -8,6 +8,10 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 ## Changelog
 
+**Chain Barrage Workshop Ember price rework** (Dec 22, 2026, local only)
+
+- **Chain Barrage Ember prices rebuilt.** Levels 1-20 are gentle and rise about x1.35 per level: L1 200; L5 665; L10 2,981; L15 13,374; L20 60,000 Ember. From level 21 each level costs a multiple of the one before that grows smoothly, from about x1.345 at L21 to about x1.53 at L49, with no jump at L21: L21 80,693; L30 1,384,819; L40 49,334,783; L49 1,875,181,807. Levels 50-99, opened by Chain Barrage Research, continue from L49 without a jump but with steps that ease smaller: L50 2,752,248,140; L75 57,224,565,350; L99 66,214,881,331, so every level stays under 1 trillion Ember. Totals: L1-20 230,794; L1-49 5,525,454,411 (about 5.5 billion); L1-99 about 2.345 trillion. The 5.5 billion total is about a tenth of the higher rough estimate (about 0.8 billion to 55 billion, depending on how the simulated player picked stages) of the Ember a free player has earned in total by Stage 5 Wave 1,000, so maxing the Workshop lands around there. No level costs more than before. All prices are whole Ember and rise every level. The old x100 steps from level 13 are gone. Existing saves keep their Chain Barrage levels, with no refunds. The Stage 3 Wave 20 unlock, the in-run Cash price and Chain Barrage Research prices are unchanged. Bulk buys (x10/x25/x50/x100/Max) sum the same per-level prices.
+
 **1.3.68** (versionCode 72)
 
 - **Six finished feature streams merged:** Burnished Gold bottom bar, centred hub and compact right-edge sidebar level with EMBER BONUS; Assault rename to Strike Rate / Strike Distance; Workshop Strike Distance cap L200 (25% of the way to the top at L0, 100% at L200); in-run tower lock (the upgrade panel overlays the battlefield, slightly transparent, and the tower stays put); Gilded Flame renamed **Ember Boost** (first stat **Ember Multiplier**); **Requisition** and **Hive** Ultimates (nine playable).

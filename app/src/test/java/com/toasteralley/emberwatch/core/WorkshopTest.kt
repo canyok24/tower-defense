@@ -467,16 +467,14 @@ class WorkshopTest {
         }
     }
 
-    @Test fun chainBarrageWorkshopEmberPricesUseTheNewTable() {
+    @Test fun chainBarrageWorkshopEmberPricesUseTheDec22Curve() {
         val u = Upgrade.CHAIN_BARRAGE
-        val table = doubleArrayOf(
-            2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
-            500_000.0, 1_000_000.0, 10_000_000.0, 1e9, 1e11, 1e13,
-        )
-        // Dec 19, 2026: Workshop Ember prices are one tenth of the original through L150 (early-game discount).
-        for (p in table.indices) assertEquals("ember price of L\${p + 1}", table[p], u.emberCost(p) * 10.0, 0.0)
-        for (p in 12..98) assertEquals("x100 at L\${p + 1}", 100.0, u.emberCost(p) / u.emberCost(p - 1), 1e-12)
-        for (p in 0..98) assertTrue("finite L\${p + 1}", u.emberCost(p).isFinite())
+        // Dec 22, 2026: gentle L1-L20, smoothly steeper L21-L49, gentler L50-L99 (see ChainBarrageEmberPriceTest).
+        assertEquals(200.0, u.emberCost(0), 0.0)
+        assertEquals(2_981.0, u.emberCost(9), 0.0)
+        assertEquals(60_000.0, u.emberCost(19), 0.0)
+        for (p in 1..98) assertTrue("rising at L${p + 1}", u.emberCost(p) > u.emberCost(p - 1))
+        for (p in 0..98) assertTrue("finite L${p + 1}", u.emberCost(p).isFinite())
         // Bulk-buy quotes the same emberCost function
         val save = SaveData().apply { ember = 1e18; workshop[u.saveKey] = 8 }
         val quote = BulkBuy.quote(8, u.maxLevel, save.ember, BulkTier.X10) { u.emberCost(it) }
