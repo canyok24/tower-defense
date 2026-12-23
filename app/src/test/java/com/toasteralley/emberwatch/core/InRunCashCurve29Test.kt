@@ -34,8 +34,9 @@ class InRunCashCurve29Test {
         assertEquals(10604.0, Upgrade.DAMAGE.cashCost(149), 1.0)
         assertEquals(34031.0, Upgrade.ATTACK_SPEED.cashCost(149), 1.0)
         assertEquals(34031.0, Upgrade.CORE_REPAIR.cashCost(149), 1.0)
-        assertEquals(42539.0, Upgrade.PLATING.cashCost(149), 1.0)
-        for (u in deep) {
+        // Dec 22, 2026: Emberplate in-run Cash follows the reference Defense Absolute cash curve instead.
+        assertEquals(10419.0 * 0.99994, Upgrade.PLATING.cashCost(149), 1.0)
+        for (u in deep.filter { it != Upgrade.PLATING }) {
             var prev = 0.0
             for (l in 0..10_000) {
                 val c = u.cashCost(l)

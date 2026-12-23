@@ -132,8 +132,11 @@ class WorkshopCurveTest {
         for (u in listOf(Upgrade.PLATING)) {
             val cap = u.value(10_000)
             assertEquals(u.name, 10_000 + WorkshopLabs.extraLevels(u, WorkshopLabs.lineLevels(u)), 11_000)
-            assertEquals(u.name, 2.0 * cap, WorkshopLabs.researchValue(u, 11_000), cap * 1e-9)
-            assertTrue(WorkshopLabs.researchValue(u, 10_500) > cap && WorkshopLabs.researchValue(u, 10_500) < 2 * cap)
+            // Dec 22, 2026: Emberplate's base block is the reference Defense Absolute curve with a slow power ramp past
+            // L5,000; the old x2 Research Bay step at L11,000 is gone and the same curve continues.
+            assertEquals(u.name, u.value(11_000), WorkshopLabs.researchValue(u, 11_000), 0.0)
+            assertEquals(u.name, cap * Math.pow(1.1, EmberplateCurves.VALUE_TAIL_POWER), u.value(11_000), u.value(11_000) * 1e-9)
+            assertTrue(WorkshopLabs.researchValue(u, 10_500) > cap && WorkshopLabs.researchValue(u, 10_500) < u.value(11_000))
         }
         val h = Upgrade.HULL_INTEGRITY
         assertTrue(h.value(10_500) > h.value(10_000) && h.value(11_000) > h.value(10_500))
@@ -144,17 +147,19 @@ class WorkshopCurveTest {
     @Test fun platingIsSmoothAndReachesTenBillionAtTheCap() {
         val u = Upgrade.PLATING
         assertEquals(0.0, u.value(0), 0.0)
-        assertEquals(1e10, u.value(10_000), 1e10 * 1e-9)
+        // Dec 22, 2026: reference Defense Absolute value curve (0.006% higher), slow power ramp past L5,000.
+        assertEquals(80_214_388.0521576 * 1.00006, u.value(5_000), 80_214_388.0 * 1e-4)
+        assertEquals(u.value(5_000) * Math.pow(2.0, EmberplateCurves.VALUE_TAIL_POWER), u.value(10_000), u.value(10_000) * 1e-9)
         var prev = -1.0
         for (l in 0..11_000) { val v = WorkshopLabs.researchValue(u, l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
-        // Fully researched (Research Bay x2, Plating Mastery x2, Emberforge x150) is about 6 trillion.
+        // Fully researched (Emberplate Research, Emberplate Mastery, Emberforge) on the Dec 22, 2026 base curve.
         val s = SaveData().apply {
             workshop[u.saveKey] = 11_000; research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             masteries[Mastery.PLATING_MASTERY.saveKey] = Mastery.PLATING_MASTERY.maxLevel
             enhancement = Enhancement.ENHANCEMENT_CAP; research[ResearchProject.EMBERFORGE_EXT.saveKey] = ResearchProject.EMBERFORGE_EXT.maxLevel
         }
         val abs = TowerStats.resolve(s).defenseAbs
-        assertTrue("plating $abs", abs > 5.5e12 && abs < 6.5e12)
+        assertTrue("plating $abs", abs > 3.4e11 && abs < 4.0e11)
     }
 
     @Test fun inRunLevelsUseTheSameValueFunction() {

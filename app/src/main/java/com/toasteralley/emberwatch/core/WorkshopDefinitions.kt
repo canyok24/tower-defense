@@ -133,7 +133,11 @@ enum class Upgrade(
         val l = permanentLevel.coerceAtLeast(0)
         val earlier = earlyEmberDiscount(l, originalEmberCost(l))
         // Dec 21, 2026: Strike follows its own price curve from L74 (see StrikeEmberPrice).
-        return if (this == DAMAGE) StrikeEmberPrice.paid(l, earlier) else earlier
+        if (this == DAMAGE) return StrikeEmberPrice.paid(l, earlier)
+        // Dec 22, 2026: Emberplate follows the reference Defense Absolute coin curve scaled to 78,597,346 at L5,000,
+        // keeping the earlier price wherever that is cheaper (see EmberplateCurves).
+        if (this == PLATING) return EmberplateCurves.emberPrice(l, earlier)
+        return earlier
     }
 
     /** The Workshop Ember curve before the Dec 19, 2026 early-game discount. */
@@ -198,6 +202,9 @@ enum class Upgrade(
      * Permanent Workshop Ember prices ([emberCost]) are not affected.
      */
     fun cashCost(runLevel: Int): Double {
+        // Dec 22, 2026: Emberplate follows the reference Defense Absolute cash curve 0.006% cheaper, keeping the
+        // earlier price wherever that is cheaper (see EmberplateCurves).
+        if (this == PLATING) return EmberplateCurves.cashPrice(runLevel, deepMainCashCost(runLevel))
         if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(cashBase, runLevel)
         if (this == FREE_ASSAULT || this == FREE_SHIELD || this == FREE_LEDGER) return freeChanceCost(cashBase, cashGrowth, runLevel)
         if (this in DEEP_MAIN_CASH_STATS) return deepMainCashCost(runLevel)
@@ -623,6 +630,13 @@ enum class Upgrade(
          * Research Bay levels: x2 at L11,000. Fully researched (x2 Mastery, x150 Emberforge) ~6e12.
          */
         fun plating(l: Int): Double {
+            // Dec 22, 2026: base block follows the reference Defense Absolute value curve 0.006% higher through L5,000,
+            // then a slow power ramp with the same slope, forever (see EmberplateCurves).
+            return EmberplateCurves.blockValue(l)
+        }
+
+        /** Emberplate base block before Dec 22, 2026 (kept for reference and tests of the old curve). */
+        fun platingBeforeDec22(l: Int): Double {
             if (l <= 0) return 0.0
             if (l > ABSOLUTE_DEFENSE_TAIL_FROM) {
                 // Uncapped tail: cubic continuation of the L11,000 value (x2 the L10,000 value), finite forever.

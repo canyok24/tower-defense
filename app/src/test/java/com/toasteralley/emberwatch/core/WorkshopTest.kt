@@ -218,16 +218,22 @@ class WorkshopTest {
         val u = Upgrade.PLATING
         assertEquals(10_000, u.maxLevel)
         assertEquals(0.0, u.value(0), 0.0)
-        assertEquals(8.5e6, u.value(6000), 8.5e6 * 0.05)
-        assertEquals(1e10, u.value(10_000), 1e10 * 1e-9)
+        // Dec 22, 2026: reference Defense Absolute value curve (0.006% higher), slow power ramp past L5,000.
+        assertEquals(80_214_388.0521576 * 1.00006, u.value(5_000), 80_214_388.0 * 1e-4)
+        assertEquals(u.value(5_000) * Math.pow(1.2, EmberplateCurves.VALUE_TAIL_POWER), u.value(6000), u.value(6000) * 1e-9)
+        assertEquals(u.value(5_000) * Math.pow(2.0, EmberplateCurves.VALUE_TAIL_POWER), u.value(10_000), u.value(10_000) * 1e-9)
         var prev = -1.0
         for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
         fun rel(l: Int) = u.value(l + 1) / u.value(l)
-        assertTrue(rel(100) > rel(1000)); assertTrue(rel(1000) > rel(4900)); assertTrue(rel(8000) > rel(5000))
+        assertTrue(rel(100) > rel(1000)); assertTrue(rel(1000) > rel(4900))
+        // Slow power ramp: relative gain per level keeps shrinking past L5,000.
+        assertTrue(rel(8000) < rel(5001))
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
-        assertEquals(kotlin.math.floor(35 * Math.pow(1.15, 4500.0)), u.emberCost(4500), 0.0)
-        // Dec 21, 2026: Emberplate's in-run Cash curve is the uniform 2.9x curve (soft point L2500 -> L7250).
-        assertEquals((25 / 2.9) * Math.pow(1.18, 2500.0 / 2.9), u.cashCost(2500), (25 / 2.9) * Math.pow(1.18, 2500.0 / 2.9) * 1e-12)
+        // Dec 22, 2026: Emberplate Ember is the reference Defense Absolute coin curve scaled to 78,597,346 at L5,000.
+        assertEquals(78_597_346.0, u.emberCost(5000), 0.0)
+        assertTrue(u.emberCost(4500) < u.emberCost(5000))
+        // Dec 22, 2026: Emberplate in-run Cash is the reference Defense Absolute cash curve 0.006% cheaper.
+        assertEquals(4_000_515.0 * 0.99994, u.cashCost(2500), 2.0)
     }
 
     @Test fun permanentAndRunLevelsStack() {

@@ -38,9 +38,9 @@ class EmberplateTotalBlockTest {
     }
 
     @Test fun thirtyHitsOfThreeHundredInOneBurstBlockOnlyThePoolOnce() {
-        val e = engine(24)                                   // Emberplate L24 = 29.14 (about the "30" example)
+        val e = engine(24)                                   // Emberplate L24 = 42.61 on the Dec 22, 2026 curve (was 29.14)
         val b = block(e)
-        assertTrue(b in 25.0..35.0)
+        assertTrue("$b", b in 38.0..48.0)
         repeat(30) { e.hurtTower(300.0, piercing = false) }  // 9,000 total in one burst
         // Scaled example: 30 hits x 300 = 9,000 incoming, Emberplate ~29.14 blocks ~29.14 total -> ~8,970.86 through.
         assertEquals(9_000.0 - b, taken(e), 1e-6)
@@ -99,7 +99,7 @@ class EmberplateTotalBlockTest {
         assertEquals(0.0, e.platingBudget, 1e-9)
         // half a second refills half the block
         repeat(30) { e.mobs.clear(); e.enemyShots.clear(); e.step() }
-        assertEquals(b * 0.5, e.platingBudget, 1e-6)
+        assertEquals(b * 0.5, e.platingBudget, b * 1e-7)   // 30 float steps of 1/60 s are 0.5 s + 2.6e-8 s
         val t = taken(e)
         e.hurtTower(b * 0.25, piercing = false)
         assertEquals(t, taken(e), 1e-9)

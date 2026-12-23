@@ -95,7 +95,8 @@ class StageScalingCeilingTest {
         assertEquals(log10(1.512e17), log10(t.damage), 0.05)
         // Health curve rewrite: Hull Integrity is 120B at L10,000 and keeps growing (L11,000 ~160B), so ~1.65e18 here.
         assertEquals(log10(1.65e18), log10(t.maxHealth), 0.1)
-        assertEquals(log10(6e12), log10(t.defenseAbs), 0.05)
+        // Dec 22, 2026: Emberplate base block follows the reference Defense Absolute value curve, so ~3.7e11 fully researched.
+        assertEquals(log10(3.672e11), log10(t.defenseAbs), 0.05)
         assertEquals(50.0, t.critFactor, 1.0)
         assertEquals(10.0, t.superCritFactor, 0.5)
     }

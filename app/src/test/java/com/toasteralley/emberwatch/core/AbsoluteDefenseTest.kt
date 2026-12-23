@@ -28,10 +28,11 @@ class AbsoluteDefenseTest {
             assertTrue("L$l $v", v.isFinite() && v > 0.0)
         }
         assertTrue("L1 small", u.value(1) > 0.0 && u.value(1) < 5.0)
-        assertEquals(1e10, u.value(10_000), 1.0)
-        assertEquals(2e10, u.value(11_000), 2.0)
-        // Cubic tail: 2e10 x (20000/11000)^3
-        assertEquals(2e10 * Math.pow(20_000.0 / 11_000.0, 3.0), u.value(20_000), u.value(20_000) * 1e-12)
+        // Dec 22, 2026: base block follows the reference Defense Absolute value 0.006% higher through L5,000, then a
+        // slow power ramp (power 3.4437) forever.
+        assertEquals(80_214_388.0521576 * 1.00006, u.value(5_000), 80_214_388.0 * 1e-4)
+        assertEquals(u.value(5_000) * Math.pow(2.0, EmberplateCurves.VALUE_TAIL_POWER), u.value(10_000), u.value(10_000) * 1e-12)
+        assertEquals(u.value(5_000) * Math.pow(4.0, EmberplateCurves.VALUE_TAIL_POWER), u.value(20_000), u.value(20_000) * 1e-12)
         var prev = -1.0
         for (l in 0..25_000) {
             val v = WorkshopLabs.researchValue(u, l)
@@ -99,10 +100,10 @@ class AbsoluteDefenseTest {
                 println("Emberplate $name cost at L$l = $c")
                 assertTrue("$name L$l $c", c > prev && c.isFinite()); prev = c
             }
-            // Dec 21, 2026: the in-run Cash curve is stretched 2.9x (growth 1.18 -> 1.18^(1/2.9)), so L100 -> L200
-            // rises about x301 instead of the old x15 million. The Ember curve is unchanged.
-            if (name == "Ember") assertTrue("$name steep", cost(200) / cost(100) > 1_000.0)
-            else assertTrue("$name steep", cost(200) / cost(100) > 250.0)
+            // Dec 22, 2026: Emberplate costs follow the reference Defense Absolute curves, which rise gently:
+            // Ember L100 -> L200 about x7.2 (L0-L40 keep the earlier cheaper price), Cash about x4.2.
+            if (name == "Ember") assertTrue("$name gentle", cost(200) / cost(100) in 6.0..8.5)
+            else assertTrue("$name gentle", cost(400) / cost(200) in 3.5..5.0)   // L3-L114 keep the earlier cheaper Cash price
         }
     }
 
