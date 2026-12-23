@@ -366,7 +366,7 @@ class FrameBudgetTest {
         assertTrue(e.time - t1 >= GameEngine.STEP)
         // With no budget the carried combat time is run too, so total game time equals the real time x 15.
         repeat(10) { e.advance(0.1f) }
-        assertEquals((0.2f + GameEngine.STEP) * 15f, e.time - t0, 2 * GameEngine.STEP)
+        assertEquals((1.1f + GameEngine.STEP) * 15f, e.time - t0, 2 * GameEngine.STEP)
     }
     @Test(timeout = 20_000) fun everyFrameOfAMaxedRunAtMaxSpeedFinishesQuickly() {
         val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
