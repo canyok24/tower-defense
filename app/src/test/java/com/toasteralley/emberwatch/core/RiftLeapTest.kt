@@ -16,17 +16,25 @@ class RiftLeapTest {
 
     @Test fun tablesAtKeyRanks() {
         assertEquals(0, RiftLeap.maxWaves(0))
-        assertEquals(5, RiftLeap.maxWaves(1))
-        assertEquals(15, RiftLeap.maxWaves(9))
-        assertEquals(35, RiftLeap.maxWaves(10))
-        assertEquals(45, RiftLeap.maxWaves(18))
-        assertEquals(50, RiftLeap.maxWaves(19))
-        assertEquals(88, RiftLeap.maxWaves(50))
+        assertEquals(15, RiftLeap.maxWaves(1))
+        assertEquals(20, RiftLeap.maxWaves(9))
+        assertEquals(20, RiftLeap.maxWaves(10))
+        assertEquals(25, RiftLeap.maxWaves(19))
+        assertEquals(45, RiftLeap.maxWaves(20))
+        assertEquals(48, RiftLeap.maxWaves(25))
+        assertEquals(62, RiftLeap.maxWaves(50))
+        assertEquals(65, RiftLeap.maxWaves(55))
+        assertEquals(125, RiftLeap.maxWaves(56))
+        assertEquals(136, RiftLeap.maxWaves(75))
         assertEquals(150, RiftLeap.maxWaves(100))
         assertEquals(0.0, RiftLeap.chance(0), 0.0)
-        assertEquals(0.0025, RiftLeap.chance(1), 1e-12)
-        assertEquals(0.125, RiftLeap.chance(50), 1e-12)
-        assertEquals(0.25, RiftLeap.chance(100), 1e-12)
+        assertEquals(23.0 / 3000, RiftLeap.chance(1), 1e-12)
+        assertEquals(23.0 / 120, RiftLeap.chance(25), 1e-12)
+        assertEquals(23.0 / 60, RiftLeap.chance(50), 1e-12)
+        assertEquals(0.575, RiftLeap.chance(75), 1e-12)
+        assertEquals(23.0 / 30, RiftLeap.chance(100), 1e-12)
+        // Linear shape kept: equal steps per rank.
+        for (l in 1..100) assertEquals(l / 100.0 * 23.0 / 30, RiftLeap.chance(l), 1e-12)
         assertEquals(HOUR, RiftLeap.durationMs(0))
         assertEquals(100 * DAY, RiftLeap.durationMs(99))
         assertEquals(HOUR, ResearchProject.CHRONO_LEAP.durationMs(0))
@@ -51,18 +59,22 @@ class RiftLeapTest {
         }
     }
 
-    @Test fun chronoLeapMaximumRisesEveryLevelThroughValidSizesOnly() {
-        assertEquals(5, RiftLeap.maxWaves(1))
+    @Test fun chronoLeapMaximumNeverFallsAndUsesValidSizesOnly() {
+        assertEquals(15, RiftLeap.maxWaves(1))
         assertEquals(150, RiftLeap.maxWaves(100))
+        assertEquals(58, RiftLeap.VALID_SIZES.size)
+        for (l in 1..100) assertTrue("L$l max must be a valid size", RiftLeap.isValidSize(RiftLeap.maxWaves(l)))
         for (l in 2..100) {
             val m = RiftLeap.maxWaves(l)
-            assertTrue("L$l max $m must exceed L${l - 1} max ${RiftLeap.maxWaves(l - 1)}", m > RiftLeap.maxWaves(l - 1))
+            assertTrue("L$l max $m must not fall below L${l - 1} max ${RiftLeap.maxWaves(l - 1)}", m >= RiftLeap.maxWaves(l - 1))
             assertTrue("L$l max $m must be a valid size", RiftLeap.isValidSize(m))
-            assertFalse("L$l max $m is in a gap", m in 1..4 || m in 16..34 || m in 46..49)
+            assertFalse("L$l max $m is in a gap", m in 1..14 || m in 26..44 || m in 66..124)
         }
-        // Rare first possible at L10, lucky first possible at L19.
-        assertEquals(10, (1..100).first { RiftLeap.maxWaves(it) >= RiftLeap.RARE_MIN })
-        assertEquals(19, (1..100).first { RiftLeap.maxWaves(it) >= RiftLeap.LUCKY_MIN })
+        // Every valid size is the maximum at some rank.
+        assertEquals(RiftLeap.VALID_SIZES.toList(), (1..100).map { RiftLeap.maxWaves(it) }.distinct())
+        // Rare first possible at L20, lucky first possible at L56.
+        assertEquals(20, (1..100).first { RiftLeap.maxWaves(it) >= RiftLeap.RARE_MIN })
+        assertEquals(56, (1..100).first { RiftLeap.maxWaves(it) >= RiftLeap.LUCKY_MIN })
     }
 
     @Test fun existingSavesKeepTheirChronoLeapAndRiftOddsLevels() {
@@ -74,7 +86,11 @@ class RiftLeapTest {
         assertEquals(100, back.level(ResearchProject.CHRONO_LEAP))
         assertEquals(60, back.level(ResearchProject.RIFT_ODDS))
         assertEquals(150, RiftLeap.maxWaves(back.level(ResearchProject.CHRONO_LEAP)))
-        assertEquals(0.15, RiftLeap.chance(back.level(ResearchProject.RIFT_ODDS)), 1e-12)
+        // A stored mid rank keeps its level; only the derived maximum follows the new sizes.
+        val midSave = SaveStore.fromJson(SaveData().apply { research[ResearchProject.CHRONO_LEAP.saveKey] = 50 }.let { SaveStore.toJson(it) })
+        assertEquals(50, midSave.level(ResearchProject.CHRONO_LEAP))
+        assertEquals(62, RiftLeap.maxWaves(midSave.level(ResearchProject.CHRONO_LEAP)))
+        assertEquals(60 * 23.0 / 3000, RiftLeap.chance(back.level(ResearchProject.RIFT_ODDS)), 1e-12)
         val low = SaveStore.fromJson(SaveData().apply { research[ResearchProject.CHRONO_LEAP.saveKey] = 30 }.let { SaveStore.toJson(it) })
         assertEquals(30, low.level(ResearchProject.CHRONO_LEAP))
     }
@@ -120,40 +136,54 @@ class RiftLeapTest {
 
     @Test fun tierSharesAtFullResearch() {
         val shares = RiftLeap.tierShares(150)
-        assertEquals(0.80, shares[RiftLeap.Tier.COMMON]!!, 1e-12)
-        assertEquals(0.16, shares[RiftLeap.Tier.RARE]!!, 1e-12)
-        assertEquals(0.04, shares[RiftLeap.Tier.LUCKY]!!, 1e-12)
-        // Per wave actually played at max Rift Odds (25%) and max Chrono Leap.
-        fun tierChance(t: RiftLeap.Tier) = (1..150).filter { RiftLeap.tierOf(it) == t }.sumOf { RiftLeap.probability(it, 150) } * 0.25
-        assertEquals(0.20, tierChance(RiftLeap.Tier.COMMON), 1e-12)
-        assertEquals(0.04, tierChance(RiftLeap.Tier.RARE), 1e-12)
-        assertEquals(0.01, tierChance(RiftLeap.Tier.LUCKY), 1e-12)
+        assertEquals(15.0 / 23, shares[RiftLeap.Tier.COMMON]!!, 1e-12)
+        assertEquals(5.0 / 23, shares[RiftLeap.Tier.RARE]!!, 1e-12)
+        assertEquals(3.0 / 23, shares[RiftLeap.Tier.LUCKY]!!, 1e-12)
+        // Per wave actually played at max Rift Odds (23/30) and max Chrono Leap: 1 in 2, 1 in 6, 1 in 10.
+        fun tierChance(t: RiftLeap.Tier) = (1..150).filter { RiftLeap.tierOf(it) == t }.sumOf { RiftLeap.probability(it, 150) } * RiftLeap.chance(100)
+        assertEquals(1.0 / 2, tierChance(RiftLeap.Tier.COMMON), 1e-12)
+        assertEquals(1.0 / 6, tierChance(RiftLeap.Tier.RARE), 1e-12)
+        assertEquals(1.0 / 10, tierChance(RiftLeap.Tier.LUCKY), 1e-12)
+        assertEquals(7.0 / 30, 1.0 - RiftLeap.chance(100), 1e-12)
+        // The 15 : 5 : 3 ratio holds at every Rift Odds rank.
+        for (l in 1..100) {
+            assertEquals(l / 200.0, tierChance(RiftLeap.Tier.COMMON) * RiftLeap.chance(l) / RiftLeap.chance(100), 1e-12)
+            assertEquals(l / 600.0, tierChance(RiftLeap.Tier.RARE) * RiftLeap.chance(l) / RiftLeap.chance(100), 1e-12)
+            assertEquals(l / 1000.0, tierChance(RiftLeap.Tier.LUCKY) * RiftLeap.chance(l) / RiftLeap.chance(100), 1e-12)
+        }
         // Even sizes inside each tier.
-        for (k in 5..15) assertEquals(0.80 / 11, RiftLeap.probability(k, 150), 1e-12)
-        for (k in 35..45) assertEquals(0.16 / 11, RiftLeap.probability(k, 150), 1e-12)
-        for (k in 50..150) assertEquals(0.04 / 101, RiftLeap.probability(k, 150), 1e-12)
-        assertEquals(4.6, RiftLeap.expectedWavesGainedPerPlayed(), 1e-12)
+        for (k in 15..25) assertEquals(15.0 / 23 / 11, RiftLeap.probability(k, 150), 1e-12)
+        for (k in 45..65) assertEquals(5.0 / 23 / 21, RiftLeap.probability(k, 150), 1e-12)
+        for (k in 125..150) assertEquals(3.0 / 23 / 26, RiftLeap.probability(k, 150), 1e-12)
+        // New sizes: means 20, 55, 137.5. 1/2 x 20 + 1/6 x 55 + 1/10 x 137.5 = 32.9167 (was 4.6).
+        assertEquals(20.0, (15..25).average(), 1e-12)
+        assertEquals(55.0, (45..65).average(), 1e-12)
+        assertEquals(137.5, (125..150).average(), 1e-12)
+        assertEquals(0.5 * 20 + 55.0 / 6 + 13.75, RiftLeap.expectedWavesGainedPerPlayed(), 1e-12)
     }
 
     @Test fun unreachedTiersGiveTheirShareToCommonAndPartialTiersRollReachedSizes() {
-        // Max 15 (L9): only common, all of the rift.
-        assertEquals(1.0, RiftLeap.tierShares(15)[RiftLeap.Tier.COMMON]!!, 1e-12)
-        for (k in 5..15) assertEquals(1.0 / 11, RiftLeap.probability(k, 15), 1e-12)
-        // Max 5 (L1): only size 5.
-        assertEquals(1.0, RiftLeap.probability(5, 5), 1e-12)
-        // Max 10: common partly reached, 5..10 evenly.
-        for (k in 5..10) assertEquals(1.0 / 6, RiftLeap.probability(k, 10), 1e-12)
-        assertEquals(0.0, RiftLeap.probability(11, 10), 0.0)
-        // Max 40 (rare partly reached): rare keeps 16%, sizes 35..40 evenly.
-        assertEquals(0.84, RiftLeap.tierShares(40)[RiftLeap.Tier.COMMON]!!, 1e-12)
-        for (k in 35..40) assertEquals(0.16 / 6, RiftLeap.probability(k, 40), 1e-12)
-        assertEquals(0.0, RiftLeap.probability(41, 40), 0.0)
-        // Max 45: lucky not reached, its 4% goes to common.
-        assertEquals(0.84, RiftLeap.tierShares(45)[RiftLeap.Tier.COMMON]!!, 1e-12)
-        assertEquals(0.0, RiftLeap.tierShares(45)[RiftLeap.Tier.LUCKY]!!, 0.0)
-        // Max 60: lucky partly reached, 50..60 evenly.
-        for (k in 50..60) assertEquals(0.04 / 11, RiftLeap.probability(k, 60), 1e-12)
-        assertEquals(0.0, RiftLeap.probability(61, 60), 0.0)
+        // Max 25 (L19): only common, all of the rift.
+        assertEquals(1.0, RiftLeap.tierShares(25)[RiftLeap.Tier.COMMON]!!, 1e-12)
+        for (k in 15..25) assertEquals(1.0 / 11, RiftLeap.probability(k, 25), 1e-12)
+        // Max 15 (L1): only size 15.
+        assertEquals(1.0, RiftLeap.probability(15, 15), 1e-12)
+        // Max 20: common partly reached, 15..20 evenly.
+        for (k in 15..20) assertEquals(1.0 / 6, RiftLeap.probability(k, 20), 1e-12)
+        assertEquals(0.0, RiftLeap.probability(21, 20), 0.0)
+        // Max 50 (rare partly reached): rare keeps 5/23, sizes 45..50 evenly.
+        assertEquals(18.0 / 23, RiftLeap.tierShares(50)[RiftLeap.Tier.COMMON]!!, 1e-12)
+        for (k in 45..50) assertEquals(5.0 / 23 / 6, RiftLeap.probability(k, 50), 1e-12)
+        assertEquals(0.0, RiftLeap.probability(51, 50), 0.0)
+        // Max 65: lucky not reached, its 3/23 goes to common.
+        assertEquals(18.0 / 23, RiftLeap.tierShares(65)[RiftLeap.Tier.COMMON]!!, 1e-12)
+        assertEquals(5.0 / 23, RiftLeap.tierShares(65)[RiftLeap.Tier.RARE]!!, 1e-12)
+        assertEquals(0.0, RiftLeap.tierShares(65)[RiftLeap.Tier.LUCKY]!!, 0.0)
+        // Max 135: lucky partly reached, 125..135 evenly.
+        for (k in 125..135) assertEquals(3.0 / 23 / 11, RiftLeap.probability(k, 135), 1e-12)
+        assertEquals(0.0, RiftLeap.probability(136, 135), 0.0)
+        // Gap sizes are never rolled at full max.
+        for (k in (1..14) + (26..44) + (66..124)) assertEquals("gap $k", 0.0, RiftLeap.probability(k, 150), 0.0)
         for (l in 1..100) {
             val m = RiftLeap.maxWaves(l)
             assertEquals("L$l", 1.0, RiftLeap.probabilities(m).sum(), 1e-12)
@@ -184,10 +214,10 @@ class RiftLeapTest {
             val se = kotlin.math.sqrt(p * (1 - p) / n)
             assertTrue("$name empirical $emp vs $p (se $se)", abs(emp - p) < 6 * se)
         }
-        check("none", none, 0.75)
-        check("common", common, 0.20)
-        check("rare", rare, 0.04)
-        check("lucky", lucky, 0.01)
+        check("none", none, 7.0 / 30)
+        check("common", common, 1.0 / 2)
+        check("rare", rare, 1.0 / 6)
+        check("lucky", lucky, 1.0 / 10)
         for (k in RiftLeap.VALID_SIZES) assertTrue("size $k never rolled", seen[k])
     }
 
@@ -197,7 +227,7 @@ class RiftLeapTest {
             val rng = Random(l.toLong())
             repeat(20_000) {
                 val k = RiftLeap.rollSize(m, rng)
-                assertTrue("L$l rolled $k with max $m", k in 5..m && RiftLeap.isValidSize(k))
+                assertTrue("L$l rolled $k with max $m", k in 15..m && RiftLeap.isValidSize(k))
             }
         }
     }
@@ -206,18 +236,18 @@ class RiftLeapTest {
         val a = (1..20).map { RiftLeap.rollSize(50, Random(42)) }
         val b = (1..20).map { RiftLeap.rollSize(50, Random(42)) }
         assertEquals(a, b)
-        assertTrue(a.all { it in 5..150 && RiftLeap.isValidSize(it) })
-        assertEquals(listOf(5), (1..12).map { RiftLeap.rollSize(5, Random(it.toLong())) }.distinct())
+        assertTrue(a.all { it in 15..150 && RiftLeap.isValidSize(it) })
+        assertEquals(listOf(15), (1..12).map { RiftLeap.rollSize(15, Random(it.toLong())) }.distinct())
     }
 
     @Test fun toastLabel() {
-        assertEquals("RIFT LEAP +5", RiftLeap.toast(5))
-        assertEquals("RIFT LEAP +12", RiftLeap.toast(12, 12))
-        assertEquals("RARE RIFT LEAP +40", RiftLeap.toast(40, 40))
-        assertEquals("LUCKY RIFT LEAP +120", RiftLeap.toast(120, 120))
+        assertEquals("RIFT LEAP +15", RiftLeap.toast(15))
+        assertEquals("RIFT LEAP +22", RiftLeap.toast(22, 22))
+        assertEquals("RARE RIFT LEAP +50", RiftLeap.toast(50, 50))
+        assertEquals("LUCKY RIFT LEAP +130", RiftLeap.toast(130, 130))
         // Tier from the size rolled, number from the waves actually jumped (clamped at wave 20,000).
-        assertEquals("LUCKY RIFT LEAP +9", RiftLeap.toast(9, 80))
-        assertEquals("RARE RIFT LEAP +3", RiftLeap.toast(3, 37))
+        assertEquals("LUCKY RIFT LEAP +9", RiftLeap.toast(9, 140))
+        assertEquals("RARE RIFT LEAP +3", RiftLeap.toast(3, 47))
     }
 
     private fun engine(unlocked: Boolean, start: Int, forceLeap: Boolean?, forceSize: Int? = null, setup: SaveData.() -> Unit = {}): GameEngine {
@@ -364,7 +394,7 @@ class RiftLeapTest {
         val tribute = Upgrade.TRIBUTE.value(tributeL)
         val emberGain = Upgrade.BOUNTY_GAIN.value(emberGainL)
         assertTrue(tribute > 1.0 && emberGain > 1.0)
-        for (size in listOf(10, 40, 100)) {
+        for (size in listOf(20, 55, 140)) {
             val start = 300
             val plain = engine(unlocked = true, start = start, forceLeap = true, forceSize = size)
             val boosted = engine(unlocked = true, start = start, forceLeap = true, forceSize = size) {
@@ -407,14 +437,14 @@ class RiftLeapTest {
         val common = engine(unlocked = true, start = 100, forceLeap = true, forceSize = 10)
         common.debugFinishWave()
         assertEquals(listOf("RIFT LEAP +10"), common.takeRiftLeapToasts())
-        val rare = engine(unlocked = true, start = 100, forceLeap = true, forceSize = 40)
+        val rare = engine(unlocked = true, start = 100, forceLeap = true, forceSize = 50)
         rare.debugFinishWave()
-        assertEquals(listOf("RARE RIFT LEAP +40"), rare.takeRiftLeapToasts())
-        val lucky = engine(unlocked = true, start = 100, forceLeap = true, forceSize = 100)
+        assertEquals(listOf("RARE RIFT LEAP +50"), rare.takeRiftLeapToasts())
+        val lucky = engine(unlocked = true, start = 100, forceLeap = true, forceSize = 140)
         lucky.debugFinishWave()
-        assertEquals(listOf("LUCKY RIFT LEAP +100"), lucky.takeRiftLeapToasts())
-        // Clamped at wave 20,000: rolled 100 (lucky) but only jumped 19951..19999 = 49.
-        val clamp = engine(unlocked = true, start = 19_950, forceLeap = true, forceSize = 100)
+        assertEquals(listOf("LUCKY RIFT LEAP +140"), lucky.takeRiftLeapToasts())
+        // Clamped at wave 20,000: rolled 140 (lucky) but only jumped 19951..19999 = 49.
+        val clamp = engine(unlocked = true, start = 19_950, forceLeap = true, forceSize = 140)
         clamp.debugFinishWave()
         assertEquals(20_000, clamp.wave)
         assertEquals(listOf("LUCKY RIFT LEAP +49"), clamp.takeRiftLeapToasts())

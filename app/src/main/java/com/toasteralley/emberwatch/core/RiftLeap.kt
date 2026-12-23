@@ -10,13 +10,18 @@ import kotlin.random.Random
  * A leap only triggers when both lines are at least rank 1, after a wave is actually played and
  * cleared (jumped waves do not roll again). One roll decides the outcome, and the outcomes are exclusive.
  *
- * Rift Odds is the total chance a rift opens: [CHANCE_PER_LEVEL] per rank, 25% at rank 100.
- * When a rift opens at full Chrono Leap the tiers split 20 : 4 : 1, so at max Rift Odds:
- * common 20% (skips 5–15 waves), rare 4% (35–45), lucky 1% (50–150), no leap 75%.
- * Sizes inside a tier are equally likely. Sizes 1–4, 16–34 and 46–49 are never rolled.
+ * Rift Odds is the total chance a rift opens: [CHANCE_PER_LEVEL] per rank, 23/30 (about 76.7%) at rank 100
+ * (odds update Dec 22, 2026; was 0.25% per rank, 25% at rank 100).
+ * When a rift opens at full Chrono Leap the tiers split 15 : 5 : 3, so at max Rift Odds:
+ * common 1 in 2 = 50% (skips 15–25 waves), rare 1 in 6 (about 16.7%, 45–65), lucky 1 in 10 = 10% (125–150),
+ * no leap about 23.3%.
+ * Sizes inside a tier are equally likely. Sizes 1–14, 26–44 and 66–124 are never rolled.
+ * Skip sizes updated Dec 22, 2026 (were 5–15, 35–45, 50–150).
  *
- * Chrono Leap is the *maximum* jump: its maximum runs through the valid sizes only, L1 = 5 to
- * L100 = 150, strictly rising every rank. Rolls never exceed the current maximum. A tier the
+ * Chrono Leap is the *maximum* jump: its maximum runs through the valid sizes only, L1 = 15 to
+ * L100 = 150. There are 58 valid sizes for 99 rank steps, so it never falls but some neighbouring
+ * ranks share a maximum (it cannot rise strictly every rank). Rare first possible at L20, lucky at L56.
+ * Rolls never exceed the current maximum. A tier the
  * maximum has not reached yet gives its share to common; a partly reached tier rolls evenly
  * across its reached sizes.
  *
@@ -37,20 +42,20 @@ object RiftLeap {
     const val GATE_WAVE = 20
     /** Maximum leap size at rank 100. */
     const val MAX_LEAP = 150
-    /** Total rift chance per Rift Odds rank (25% at rank 100). */
-    const val CHANCE_PER_LEVEL = 0.0025
+    /** Total rift chance per Rift Odds rank (23/30, about 76.7%, at rank 100). */
+    const val CHANCE_PER_LEVEL = 23.0 / 3000.0
 
-    const val COMMON_MIN = 5
-    const val COMMON_MAX = 15
-    const val RARE_MIN = 35
-    const val RARE_MAX = 45
-    const val LUCKY_MIN = 50
+    const val COMMON_MIN = 15
+    const val COMMON_MAX = 25
+    const val RARE_MIN = 45
+    const val RARE_MAX = 65
+    const val LUCKY_MIN = 125
     const val LUCKY_MAX = 150
 
-    /** Tier split of an opened rift at full Chrono Leap: 20 : 4 : 1. */
-    const val COMMON_SHARE = 20.0 / 25.0
-    const val RARE_SHARE = 4.0 / 25.0
-    const val LUCKY_SHARE = 1.0 / 25.0
+    /** Tier split of an opened rift at full Chrono Leap: common : rare : lucky = 15 : 5 : 3. */
+    const val COMMON_SHARE = 15.0 / 23.0
+    const val RARE_SHARE = 5.0 / 23.0
+    const val LUCKY_SHARE = 3.0 / 23.0
 
     const val FIRST_EMBER = 750_000.0
     const val LAST_EMBER = 6_000_000_000.0
@@ -62,7 +67,7 @@ object RiftLeap {
 
     enum class Tier { COMMON, RARE, LUCKY }
 
-    /** Every size a rift can roll, ascending: 5–15, 35–45, 50–150. */
+    /** Every size a rift can roll, ascending: 15–25, 45–65, 125–150. */
     val VALID_SIZES: IntArray = ((COMMON_MIN..COMMON_MAX) + (RARE_MIN..RARE_MAX) + (LUCKY_MIN..LUCKY_MAX)).toIntArray()
 
     fun tierOf(k: Int): Tier = when {
@@ -73,7 +78,7 @@ object RiftLeap {
 
     fun isValidSize(k: Int): Boolean = VALID_SIZES.contains(k)
 
-    /** Maximum waves a rift can jump at this Chrono Leap rank. L0 = 0, L1 = 5, L100 = 150; valid sizes only, strictly rising. */
+    /** Maximum waves a rift can jump at this Chrono Leap rank. L0 = 0, L1 = 15, L100 = 150; valid sizes only, never falling. */
     fun maxWaves(level: Int): Int {
         val l = level.coerceIn(0, MAX)
         if (l <= 0) return 0
@@ -81,7 +86,7 @@ object RiftLeap {
         return VALID_SIZES[idx.coerceIn(0, VALID_SIZES.size - 1)]
     }
 
-    /** Chance a rift opens after a cleared wave. L0 = 0, L1 = 0.25%, L50 = 12.5%, L100 = 25%. */
+    /** Chance a rift opens after a cleared wave. L0 = 0, L1 about 0.77%, L50 about 38.3%, L100 = 23/30 (about 76.7%). */
     fun chance(level: Int): Double {
         val l = level.coerceIn(0, MAX)
         if (l <= 0) return 0.0
@@ -219,9 +224,9 @@ object RiftLeap {
     fun rowDescription(project: ResearchProject, level: Int): String = when (project) {
         ResearchProject.CHRONO_LEAP -> {
             val n = maxWaves(level)
-            val tiers = "An opened rift is common (skips 5–15 waves), rare (35–45) or lucky (50–150); sizes a tier has not reached yet are never rolled, and an unreached tier's share goes to common."
+            val tiers = "An opened rift is common (skips 15–25 waves), rare (45–65) or lucky (125–150); sizes a tier has not reached yet are never rolled, and an unreached tier's share goes to common."
             val current = if (level <= 0) {
-                "The maximum waves a rift can jump when it opens. Rank 1 allows 5 waves; rank 100 allows 150. $tiers"
+                "The maximum waves a rift can jump when it opens. Rank 1 allows 15 waves; rank 100 allows 150. $tiers"
             } else {
                 "A rift can jump up to $n waves (rank 100 allows 150). $tiers"
             }
@@ -229,9 +234,9 @@ object RiftLeap {
         }
         ResearchProject.RIFT_ODDS -> {
             val current = if (level <= 0) {
-                "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 25%: 20% common, 4% rare and 1% lucky leaps at max Chrono Leap."
+                "Chance, after a wave is cleared, that a Chrono Leap rift opens. Rank 100 reaches 76.7%: 1 in 2 (50%) common, 1 in 6 (about 16.7%) rare and 1 in 10 (10%) lucky leaps at max Chrono Leap."
             } else {
-                "${percent(chance(level))} chance after a wave is cleared that a Chrono Leap rift opens (25% at rank 100: 20% common, 4% rare and 1% lucky leaps at max Chrono Leap)."
+                "${percent(chance(level))} chance after a wave is cleared that a Chrono Leap rift opens (76.7% at rank 100: 1 in 2 (50%) common, 1 in 6 (about 16.7%) rare and 1 in 10 (10%) lucky leaps at max Chrono Leap)."
             }
             current + unlockNote()
         }
