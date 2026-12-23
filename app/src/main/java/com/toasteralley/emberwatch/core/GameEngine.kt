@@ -3,7 +3,7 @@ package com.toasteralley.emberwatch.core
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.hypot
+import kotlin.math.sqrt
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
@@ -144,6 +144,10 @@ class GameEngine(
         val SPEEDS = GameSpeeds.SPEEDS
         /** Ceiling so a 0.1 s hitch at 15x (90 steps) still catches up. Fixed dt stays 1/60 s. */
         const val MAX_STEPS_PER_FRAME = 120
+        /** Largest real frame time accepted, against a stalled or jumping clock. */
+        const val MAX_FRAME_DT = 1f
+        /** Most combat time kept owed before the excess goes to the wave schedule only. */
+        const val MAX_COMBAT_BACKLOG_SECONDS = 1f
         /**
          * Safe ceiling on live mobs on screen. The live limit in a run follows the wave length
          * (see [WaveTempo.liveMobCapacity] and [liveMobCap]); this is the most it can ever be.
@@ -206,7 +210,7 @@ class GameEngine(
         /** Farthest reach needed to cover the top spawn edge and upper side corners. */
         fun fieldCoverRange(worldH: Float): Double {
             val towerY = worldH - TOWER_Y_OFFSET
-            return hypot(0.5 + SPAWN_MARGIN, (towerY + SPAWN_MARGIN).toDouble()).toDouble()
+            return sqrt((0.5 + SPAWN_MARGIN) * (0.5 + SPAWN_MARGIN) + (towerY + SPAWN_MARGIN).toDouble() * (towerY + SPAWN_MARGIN).toDouble())
                 .coerceAtLeast((worldH - TOWER_Y_OFFSET).toDouble())
         }
         /**
@@ -476,29 +480,64 @@ class GameEngine(
 
     // ------------------------------------------------------------------ stepping
     /**
-     * Advances the fixed-step simulation by [frameDt] x speed. At most [MAX_STEPS_PER_FRAME] steps run, and when
-     * [budgetNanos] is set the loop also stops once that much wall time has been spent (after at least one step)
-     * and drops the remaining backlog. A slow device therefore plays in slow motion instead of falling into a
-     * spiral where each frame owes more steps than the last, which would hold the engine lock and freeze the UI.
+     * Advances the fixed-step simulation by [frameDt] x speed. The real frame time is used as measured (capped only
+     * at [MAX_FRAME_DT] against a stalled clock), so no owed game time is lost to a slow frame.
+     *
+     * Combat runs in fixed 1/60 s steps while the wall-clock [budgetNanos] and [MAX_STEPS_PER_FRAME] allow. Time the
+     * combat steps could not run stays owed in [accumulator] and is carried to the next frames (bounded by
+     * [MAX_COMBAT_BACKLOG_SECONDS]). Once that bound is passed, or once at least one whole wave of combat is owed, the
+     * excess goes to the wave schedule only ([advanceWaveSchedule]): waves, wave rewards and spawns keep the pace of
+     * the selected speed even when a full field makes combat too slow to keep up. Combat itself then runs behind,
+     * but no wave and no wave reward is dropped.
      */
     fun advance(frameDt: Float, budgetNanos: Long = Long.MAX_VALUE) {
         if (paused || gameOver) { accumulator = 0f; return }
-        val capped = frameDt.coerceAtMost(0.1f)
+        val dt = if (frameDt.isFinite()) frameDt.coerceIn(0f, MAX_FRAME_DT) else 0f
         if (Stats.enabled) {
-            val ms = (capped * 1000).toLong()
+            val ms = (dt * 1000).toLong()
             runStats.activeRealMs += ms
             val si = GameSpeeds.statsBucket(speed)
             runStats.timeAtSpeedMs[si] += ms
         }
-        accumulator += capped * speed
+        accumulator += dt * speed
         var n = 0
         val t0 = if (budgetNanos == Long.MAX_VALUE) 0L else System.nanoTime()
-        while (accumulator >= STEP && n < MAX_STEPS_PER_FRAME) {
+        while (accumulator >= STEP && n < MAX_STEPS_PER_FRAME && !gameOver) {
             step(); accumulator -= STEP; n++
-            if (budgetNanos != Long.MAX_VALUE && System.nanoTime() - t0 >= budgetNanos) { accumulator = 0f; return }
+            if (budgetNanos != Long.MAX_VALUE && System.nanoTime() - t0 >= budgetNanos) break
         }
-        if (n == MAX_STEPS_PER_FRAME) accumulator = 0f
+        if (gameOver) { accumulator = 0f; return }
+        // Wave schedule catch-up for combat time that cannot be run: keep at most [waveLimit] owed for combat and
+        // hand the rest to the wave schedule, in whole steps.
+        val waveLimit = minOf(MAX_COMBAT_BACKLOG_SECONDS, waveSpawnSeconds)
+        if (accumulator > waveLimit) {
+            val owed = kotlin.math.floor((accumulator - waveLimit) / STEP) * STEP
+            if (owed >= STEP) {
+                accumulator -= owed
+                advanceWaveSchedule(owed)
+            }
+        }
     }
+
+    /**
+     * Advances only the wave schedule (wave timer, wave-end rewards, free upgrades, Rift Leap, spawns) by [seconds]
+     * of game time, in 1/60 s slices like normal steps. Used for game time that combat could not simulate in time.
+     */
+    private fun advanceWaveSchedule(seconds: Float) {
+        var left = seconds
+        while (left >= STEP && !gameOver) {
+            time += STEP
+            if (Stats.enabled) runStats.gameSec = time.toDouble()
+            platingBudget = minOf(stats.defenseAbs, platingBudget + stats.defenseAbs * STEP.toDouble())
+            updateWave(STEP)
+            mobs.removeAll { !it.alive }
+            left -= STEP
+        }
+        waveScheduleCatchUpSeconds += seconds - left
+    }
+
+    /** Game seconds the wave schedule was advanced without combat because combat fell behind (tests / stats). */
+    var waveScheduleCatchUpSeconds = 0f; private set
 
     fun step() {
         if (gameOver) return
@@ -822,15 +861,18 @@ class GameEngine(
 
     // ------------------------------------------------------------------ mobs
     private fun updateMobs(dt: Float) {
-        // Snapshot: kills (burn ticks) can add split children to [mobs] mid-loop.
-        for (m in mobs.toList()) {
+        // Snapshot by index: kills (burn ticks) can add split children to [mobs] mid-loop; they are appended,
+        // and dead mobs are only removed at the end of the step, so indices below the starting size stay valid.
+        val mobCount = mobs.size
+        for (mi in 0 until mobCount) {
+            val m = mobs[mi]
             if (!m.alive) continue
             m.age += dt
             if (Stats.enabled) {
-                val dist = hypot(m.x - towerX, m.y - towerY)
+                val dist = len(m.x - towerX, m.y - towerY)
                 if (dist < runStats.closestApproach) runStats.closestApproach = dist
                 if (!m.slowedCounted) {
-                    val held = blackHoleTimer > 0f && hypot(m.x - blackHoleX, m.y - blackHoleY) < 0.4f
+                    val held = blackHoleTimer > 0f && len(m.x - blackHoleX, m.y - blackHoleY) < 0.4f
                     if (held) { m.slowedCounted = true; runStats.enemiesStunned++ }
                     else if (inChrono(m) || inSwamp(m)) { m.slowedCounted = true; runStats.enemiesSlowed++ }
                 }
@@ -847,7 +889,7 @@ class GameEngine(
             // Radial seek: every mob heads straight for the tower centre. It stops when its circle touches the
             // tower (or the Wall ring while the Wall stands); ranged mobs stop at a standoff distance and shoot.
             val dx = towerX - m.x; val dy = towerY - m.y
-            val dist = hypot(dx, dy)
+            val dist = len(dx, dy)
             val stopDist = if (m.profile.ranged) rangedStopDistance(m.radius) else (if (wallUp) wallRadius else TOWER_RADIUS) + m.radius
             // Knocked back (or the Wall fell): a mob that is no longer at its stop distance resumes its charge.
             // Ranged mobs included, so a knockback can never leave a shooter parked outside tower range.
@@ -991,17 +1033,63 @@ class GameEngine(
     /** Firestrike: bonus damage by enemy distance from the tower, capped at the Firestrike value (L0 = 0). */
     fun firestrikeDamage(base: Double, mx: Float, my: Float): Double {
         if (stats.damagePerMeter <= 0) return base
-        val dist = hypot(mx - towerX, my - towerY).toDouble()
+        val dist = len(mx - towerX, my - towerY).toDouble()
         return base * (1.0 + stats.damagePerMeter * dist.coerceAtMost(1.0))
     }
     val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0)
 
-    private fun distToTower(m: Mob) = hypot(m.x - towerX, m.y - towerY)
-    private fun inRange(m: Mob) = hypot(m.x - towerX, m.y - towerY) <= attackRange + m.radius
+    /**
+     * Euclidean length, sqrt(dx*dx + dy*dy). Used instead of Math.hypot, whose overflow-safe algorithm is many
+     * times slower; field coordinates are a few units at most, so the two agree to float rounding.
+     */
+    private fun len(dx: Float, dy: Float): Float = sqrt(dx * dx + dy * dy)
+    private fun len2(dx: Float, dy: Float): Float = dx * dx + dy * dy
+    /** len(dx, dy) < r, without the square root (r >= 0). */
+    private fun within(dx: Float, dy: Float, r: Float): Boolean = dx * dx + dy * dy < r * r
+
+    /** Scratch list for area hits (reused; never nested). */
+    private val scratchMobs = ArrayList<Mob>()
+
+    /** Nearest live mob to ([x], [y]); ties go to the earlier mob, like filter{alive}.minByOrNull. */
+    private fun nearestAlive(x: Float, y: Float): Mob? {
+        var best: Mob? = null
+        var bestD2 = Float.POSITIVE_INFINITY
+        for (i in mobs.indices) {
+            val m = mobs[i]
+            if (!m.alive) continue
+            val d2 = len2(m.x - x, m.y - y)
+            if (best == null || d2 < bestD2) { best = m; bestD2 = d2 }
+        }
+        return best
+    }
+
+    private fun boltTargets(m: Mob): Boolean {
+        for (i in hiveBolts.indices) { val b = hiveBolts[i]; if (b.alive && b.target === m) return true }
+        return false
+    }
+
+    private fun distToTower(m: Mob) = len(m.x - towerX, m.y - towerY)
+    private fun inRange(m: Mob): Boolean {
+        val reach = attackRange + m.radius
+        return len2(m.x - towerX, m.y - towerY) <= reach * reach
+    }
 
     private fun pickTarget(exclude: Collection<Mob> = emptyList()): Mob? {
         var best: Mob? = null
-        for (m in mobs) if (m.alive && onField(m) && inRange(m) && m !in exclude && (best == null || distToTower(m) < distToTower(best))) best = m
+        var bestD2 = Float.POSITIVE_INFINITY
+        val hasExclude = exclude.isNotEmpty()
+        val list = mobs
+        for (i in list.indices) {
+            val m = list[i]
+            if (!m.alive || !onField(m)) continue
+            val dx = m.x - towerX; val dy = m.y - towerY
+            val d2 = dx * dx + dy * dy
+            val reach = attackRange + m.radius
+            if (d2 > reach * reach) continue
+            if (hasExclude && m in exclude) continue
+            // Nearest to the tower; on equal distances the earlier mob in [mobs] wins (strict <), as before.
+            if (best == null || d2 < bestD2) { best = m; bestD2 = d2 }
+        }
         return best
     }
 
@@ -1165,7 +1253,7 @@ class GameEngine(
             val t = s.target
             if (t != null && t.alive) {
                 val dx = t.x - s.x; val dy = t.y - s.y
-                val d = hypot(dx, dy)
+                val d = len(dx, dy)
                 if (d <= sp * dt + t.radius) {
                     if (inRange(t)) hit(t, s.damage, HitSource.TOWER, s.kind, s.crit)
                     s.alive = false; continue
@@ -1173,12 +1261,16 @@ class GameEngine(
                 s.vx = dx / d; s.vy = dy / d
             } else {
                 s.target = null
-                for (m in mobs.toList()) if (m.alive && inRange(m) && abs(m.x - s.x) < m.radius && abs(m.y - s.y) < m.radius) {
-                    hit(m, s.damage, HitSource.TOWER, s.kind, s.crit); s.alive = false; break
+                val mobCount = mobs.size
+                for (mi in 0 until mobCount) {
+                    val m = mobs[mi]
+                    if (m.alive && inRange(m) && abs(m.x - s.x) < m.radius && abs(m.y - s.y) < m.radius) {
+                        hit(m, s.damage, HitSource.TOWER, s.kind, s.crit); s.alive = false; break
+                    }
                 }
             }
             s.x += s.vx * sp * dt; s.y += s.vy * sp * dt
-            val travelled = hypot(s.x - towerX, s.y - towerY)
+            val travelled = len(s.x - towerX, s.y - towerY)
             if (travelled > attackRange || s.y < -0.2f || s.y > worldH + 0.2f || s.x < -0.1f || s.x > 1.1f) s.alive = false
         }
         shots.removeAll { !it.alive }
@@ -1187,7 +1279,7 @@ class GameEngine(
     private fun updateEnemyShots(dt: Float) {
         for (e in enemyShots) {
             e.x += e.vx * dt; e.y += e.vy * dt
-            val ed = hypot(e.x - towerX, e.y - towerY)
+            val ed = len(e.x - towerX, e.y - towerY)
             val hitWall = wallUp && ed <= wallRadius
             if (hitWall || ed < TOWER_RADIUS) { hurtTower(e.damage, e.piercing, e.source); e.alive = false }
             else if (e.y > worldH + 0.1f || e.y < -0.2f || e.x < -0.2f || e.x > 1.2f) e.alive = false
@@ -1256,9 +1348,13 @@ class GameEngine(
             splashEvents > 0 && stats.splashPortion > 0) {
             val r = stats.splashRadius
             val splash = dmg / shots * splashEvents * stats.splashPortion
-            // Snapshot: a splash kill can split a mob, which adds children to [mobs] (was a ConcurrentModificationException).
-            for (o in mobs.toList()) if (o.alive && o !== m && hypot(o.x - m.x, o.y - m.y) < r + o.radius) {
-                runStats.splashHits++; hit(o, splash, HitSource.OTHER, DamageKind.SPLASH)
+            // Snapshot by index: a splash kill can split a mob, which adds children to [mobs] (was a ConcurrentModificationException).
+            val mobCount = mobs.size
+            for (oi in 0 until mobCount) {
+                val o = mobs[oi]
+                if (o.alive && o !== m && within(o.x - m.x, o.y - m.y, r + o.radius)) {
+                    runStats.splashHits++; hit(o, splash, HitSource.OTHER, DamageKind.SPLASH)
+                }
             }
         }
     }
@@ -1281,7 +1377,7 @@ class GameEngine(
     internal fun knockBack(m: Mob, force: Float) {
         if (Stats.enabled) runStats.r4.knockbacks++
         // Repulse pushes the mob straight away from the tower.
-        val dx = m.x - towerX; val dy = m.y - towerY; val d = hypot(dx, dy)
+        val dx = m.x - towerX; val dy = m.y - towerY; val d = len(dx, dy)
         val push = if (m.isBoss) force * 0.2f else force
         if (d > 1e-4f) { m.x += dx / d * push; m.y += dy / d * push } else m.y -= push
         m.engaged = false
@@ -1305,8 +1401,8 @@ class GameEngine(
             val o = list[i]
             if (!o.alive) continue
             if ((if (bounce) o.bounceMark else o.chainMark) == stamp) continue
-            val d = hypot(o.x - px, o.y - py)
-            if (d < range && (best == null || d < bestD)) { best = o; bestD = d }
+            val d = len2(o.x - px, o.y - py)
+            if (d < range * range && (best == null || d < bestD)) { best = o; bestD = d }
         }
         return best
     }
@@ -1417,20 +1513,31 @@ class GameEngine(
         // Orbs
         for (i in 0 until stats.orbs) {
             val (ox, oy) = orbPosition(i)
-            for (m in mobs.toList()) if (m.alive && m.orbCooldown <= 0 && hypot(m.x - ox, m.y - oy) < m.radius + ORB_RADIUS) {
+            val mobCount = mobs.size
+            for (mi in 0 until mobCount) {
+                val m = mobs[mi]
+                if (m.alive && m.orbCooldown <= 0 && within(m.x - ox, m.y - oy, m.radius + ORB_RADIUS)) {
                 m.orbCooldown = 0.4f; if (Stats.enabled) runStats.r4.orbHits++
                 hit(m, stats.orbDamage, HitSource.OTHER, DamageKind.SATELLITE)
+                }
             }
         }
         // Shockwave
         if (stats.shockPeriod > 0) {
             shockTimer -= dt
             if (shockTimer <= 0) {
-                val near = mobs.filter { it.alive && hypot(it.x - towerX, it.y - towerY) < stats.shockRadius + it.radius }
+                // Same set and order as the old filter snapshot (split children are appended past mobCount).
+                val near = scratchMobs
+                near.clear()
+                val mobCount = mobs.size
+                for (mi in 0 until mobCount) {
+                    val m = mobs[mi]
+                    if (m.alive && within(m.x - towerX, m.y - towerY, stats.shockRadius + m.radius)) near += m
+                }
                 if (near.isNotEmpty()) {
                     shockTimer = stats.shockPeriod.toFloat()
                     addFx(Fx(FxKind.SHOCK, towerX, towerY, stats.shockRadius, 0f, 0.4f))
-                    near.forEach { hit(it, stats.shockDamage, HitSource.OTHER, DamageKind.PULSE); if (it.alive) knockBack(it, 0.06f) }
+                    for (ni in near.indices) { val m = near[ni]; hit(m, stats.shockDamage, HitSource.OTHER, DamageKind.PULSE); if (m.alive) knockBack(m, 0.06f) }
                 } else shockTimer = 0f
             }
         }
@@ -1441,14 +1548,21 @@ class GameEngine(
                 mineTimer = stats.mineInterval.toFloat()
                 if (mines.size < MAX_MINES) mines += Mine(0.1f + rng.nextFloat() * 0.8f, worldH * (0.35f + rng.nextFloat() * 0.3f))
             }
-            for (mine in mines.toList()) {   // snapshot: a kill inside this loop can lay a new mine
+            val mineCount = mines.size   // snapshot by index: a kill inside this loop can lay a new mine
+            for (mineIdx in 0 until mineCount) {
+                val mine = mines[mineIdx]
                 if (!mine.alive) continue
-                if (mobs.any { it.alive && hypot(it.x - mine.x, it.y - mine.y) < it.radius + MINE_RADIUS }) {
+                var triggered = false
+                for (mi in mobs.indices) { val m = mobs[mi]; if (m.alive && within(m.x - mine.x, m.y - mine.y, m.radius + MINE_RADIUS)) { triggered = true; break } }
+                if (triggered) {
                     mine.alive = false
                     if (Stats.enabled) runStats.r4.minesTriggered++
                     addFx(Fx(FxKind.NOVA, mine.x, mine.y, stats.mineRadius, 0f, 0.3f))
-                    mobs.filter { it.alive && hypot(it.x - mine.x, it.y - mine.y) < stats.mineRadius + it.radius }
-                        .forEach { hit(it, stats.mineDamage, HitSource.OTHER, DamageKind.CHARGE) }
+                    val hitList = scratchMobs
+                    hitList.clear()
+                    val mobCount = mobs.size
+                    for (mi in 0 until mobCount) { val m = mobs[mi]; if (m.alive && within(m.x - mine.x, m.y - mine.y, stats.mineRadius + m.radius)) hitList += m }
+                    for (hi in hitList.indices) hit(hitList[hi], stats.mineDamage, HitSource.OTHER, DamageKind.CHARGE)
                 }
             }
         }
@@ -1601,7 +1715,8 @@ class GameEngine(
         if (chronoTimer > 0) chronoTimer -= dt
         if (requisitionTimer > 0) requisitionTimer = (requisitionTimer - dt).coerceAtLeast(0f)
         updateHive(dt)
-        val anyMob = mobs.any { it.alive && onField(it) }
+        var anyMob = false
+        for (mi in mobs.indices) { val m = mobs[mi]; if (m.alive && onField(m)) { anyMob = true; break } }
         for (uw in ultimates.unlocked) {
             if (uw.isRetired) continue
             val full = cooldownOf(uw) ?: continue
@@ -1616,9 +1731,11 @@ class GameEngine(
             blackHoleTimer -= dt
             val r = uv(Ultimate.BLACK_HOLE, 0).toFloat()
             val plus = ultimates.plus(Ultimate.BLACK_HOLE)
-            for (m in mobs.toList()) {
+            val mobCount = mobs.size
+            for (mi in 0 until mobCount) {
+                val m = mobs[mi]
                 if (!m.alive || (m.isBoss && !plus)) continue
-                val dx = blackHoleX - m.x; val dy = blackHoleY - m.y; val d = hypot(dx, dy)
+                val dx = blackHoleX - m.x; val dy = blackHoleY - m.y; val d = len(dx, dy)
                 if (d > r + m.radius) continue
                 if (d > 0.005f) { val pull = minOf(d, BLACK_HOLE_PULL * dt); m.x += dx / d * pull; m.y += dy / d * pull }
                 m.engaged = false
@@ -1634,26 +1751,34 @@ class GameEngine(
             // Inferno Ring is an expanding ring centred on the tower (it used to sweep up the lane).
             w.r += DEATH_WAVE_SPEED * worldH * dt
             val dmg = effectiveDamage * uv(Ultimate.DEATH_WAVE, 0)
-            for (m in mobs.toList()) if (m.alive && m !in w.hit && abs(distToTower(m) - w.r) < m.radius + 0.02f) {
+            val mobCount = mobs.size
+            for (mi in 0 until mobCount) {
+              val m = mobs[mi]
+              if (m.alive && m !in w.hit && abs(distToTower(m) - w.r) < m.radius + 0.02f) {
                 w.hit += m
                 hit(m, dmg + w.stored, HitSource.OTHER, DamageKind.DEATH_WAVE)
                 if (!m.alive) w.stored = minOf(Ultimates.MAX_MULT, w.stored + m.maxHp * DEATH_WAVE_STORE * (if (ultimates.plus(Ultimate.DEATH_WAVE)) 3.0 else 1.0))
             }
-            if (w.r > hypot(1f, worldH) + 0.1f) w.alive = false
+            }
+            if (w.r > len(1f, worldH) + 0.1f) w.alive = false
         }
         deathWaves.removeAll { !it.alive }
         // Ember Seekers
         val msp = MISSILE_SPEED * worldH
         for (ms in missiles) {
-            val t = ms.target?.takeIf { it.alive } ?: mobs.filter { it.alive }.minByOrNull { hypot(it.x - ms.x, it.y - ms.y) }
+            val t = ms.target?.takeIf { it.alive } ?: nearestAlive(ms.x, ms.y)
             ms.target = t
             if (t == null) { ms.alive = false; continue }
-            val dx = t.x - ms.x; val dy = t.y - ms.y; val d = hypot(dx, dy)
+            val dx = t.x - ms.x; val dy = t.y - ms.y; val d = len(dx, dy)
             if (d <= msp * dt + t.radius) {
                 ms.alive = false
                 if (ultimates.plus(Ultimate.SMART_MISSILES)) {
                     addFx(Fx(FxKind.NOVA, t.x, t.y, MISSILE_SPLASH, 0f, 0.25f))
-                    mobs.filter { it.alive && hypot(it.x - t.x, it.y - t.y) < MISSILE_SPLASH + it.radius }.forEach { hit(it, ms.damage, HitSource.OTHER, DamageKind.SMART_MISSILES) }
+                    val hitList = scratchMobs
+                    hitList.clear()
+                    val mobCount = mobs.size
+                    for (mi in 0 until mobCount) { val m = mobs[mi]; if (m.alive && within(m.x - t.x, m.y - t.y, MISSILE_SPLASH + m.radius)) hitList += m }
+                    for (hi in hitList.indices) hit(hitList[hi], ms.damage, HitSource.OTHER, DamageKind.SMART_MISSILES)
                 } else hit(t, ms.damage, HitSource.OTHER, DamageKind.SMART_MISSILES)
                 continue
             }
@@ -1664,11 +1789,17 @@ class GameEngine(
         // Cinder Traps
         for (mine in uwMines) {
             if (!mine.alive) continue
-            val trig = mobs.firstOrNull { it.alive && hypot(it.x - mine.x, it.y - mine.y) < UW_MINE_RADIUS + it.radius } ?: continue
+            var trig: Mob? = null
+            for (mi in mobs.indices) { val m = mobs[mi]; if (m.alive && within(m.x - mine.x, m.y - mine.y, UW_MINE_RADIUS + m.radius)) { trig = m; break } }
+            if (trig == null) continue
             if (Stats.enabled) runStats.r4.minesTriggered++
             addFx(Fx(FxKind.NOVA, mine.x, mine.y, UW_MINE_SPLASH, 0f, 0.3f))
             val dmg = effectiveDamage * uv(Ultimate.INNER_LAND_MINES, 0)
-            mobs.filter { it.alive && hypot(it.x - mine.x, it.y - mine.y) < UW_MINE_SPLASH + it.radius }.forEach { hit(it, dmg, HitSource.OTHER, DamageKind.INNER_LAND_MINES) }
+            val hitList = scratchMobs
+            hitList.clear()
+            val uwCount = mobs.size
+            for (mi in 0 until uwCount) { val m = mobs[mi]; if (m.alive && within(m.x - mine.x, m.y - mine.y, UW_MINE_SPLASH + m.radius)) hitList += m }
+            for (hi in hitList.indices) hit(hitList[hi], dmg, HitSource.OTHER, DamageKind.INNER_LAND_MINES)
             if (trig.alive) knockBack(trig, 0.02f)
             if (--mine.charges <= 0) mine.alive = false
         }
@@ -1693,16 +1824,24 @@ class GameEngine(
                 if (d.shotTimer > 0f) continue
                 d.shotTimer += HIVE_SHOT_INTERVAL
                 // Random non-boss enemy not already targeted by a bolt in flight.
-                val pool = mobs.filter { hiveTargetable(it) && hiveBolts.none { b -> b.alive && b.target === it } }
-                if (pool.isEmpty()) continue
-                hiveBolts += HiveBolt(d.x, d.y, pool[rng.nextInt(pool.size)])
+                // Same pool and order as the old filter: pick the rng.nextInt(count)-th eligible mob without a list.
+                var poolCount = 0
+                for (mi in mobs.indices) { val m = mobs[mi]; if (hiveTargetable(m) && !boltTargets(m)) poolCount++ }
+                if (poolCount == 0) continue
+                var pick = rng.nextInt(poolCount)
+                var chosen: Mob? = null
+                for (mi in mobs.indices) {
+                    val m = mobs[mi]
+                    if (hiveTargetable(m) && !boltTargets(m)) { if (pick == 0) { chosen = m; break }; pick-- }
+                }
+                hiveBolts += HiveBolt(d.x, d.y, chosen!!)
             }
         }
         for (b in hiveBolts) {
             if (!b.alive) continue
             val t = b.target
             if (!hiveTargetable(t)) { b.alive = false; continue }
-            val dx = t.x - b.x; val dy = t.y - b.y; val dist = hypot(dx, dy)
+            val dx = t.x - b.x; val dy = t.y - b.y; val dist = len(dx, dy)
             val step = HIVE_BOLT_SPEED * dt
             if (dist <= step + t.radius) { b.alive = false; convertToAlly(t) }
             else { b.x += dx / dist * step; b.y += dy / dist * step }
@@ -1728,9 +1867,9 @@ class GameEngine(
             if (!a.alive) continue
             a.hitCooldown -= dt
             var t = a.target?.takeIf { it.alive }
-            if (t == null) { t = mobs.filter { it.alive }.minByOrNull { hypot(it.x - a.x, it.y - a.y) }; a.target = t }
+            if (t == null) { t = nearestAlive(a.x, a.y); a.target = t }
             if (t == null) continue
-            val dx = t.x - a.x; val dy = t.y - a.y; val dist = hypot(dx, dy)
+            val dx = t.x - a.x; val dy = t.y - a.y; val dist = len(dx, dy)
             val touch = t.radius + a.radius
             // Contact tolerance: chasing a moving mob settles at dist == touch, where float rounding can leave
             // dist a hair above touch forever; treat that as contact so the friendly unit actually strikes.
@@ -1745,8 +1884,12 @@ class GameEngine(
                     a.alive = false
                     if (plus) {
                         addFx(Fx(FxKind.NOVA, a.x, a.y, HIVE_PLUS_SPLASH, 0f, 0.3f))
-                        for (o in mobs.toList()) if (o.alive && hypot(o.x - a.x, o.y - a.y) < HIVE_PLUS_SPLASH + o.radius) {
-                            hit(o, a.damage * HIVE_PLUS_SPLASH_MULT, HitSource.OTHER, DamageKind.HIVE)
+                        val mobCount = mobs.size
+                        for (oi in 0 until mobCount) {
+                            val o = mobs[oi]
+                            if (o.alive && within(o.x - a.x, o.y - a.y, HIVE_PLUS_SPLASH + o.radius)) {
+                                hit(o, a.damage * HIVE_PLUS_SPLASH_MULT, HitSource.OTHER, DamageKind.HIVE)
+                            }
                         }
                     }
                 }
@@ -1758,7 +1901,12 @@ class GameEngine(
     /** Fires a cooldown-based ultimate weapon now. Returns false if it had nothing to do. */
     fun trigger(uw: Ultimate): Boolean {
         if (uw.isRetired || !has(uw)) return false
-        val front = mobs.filter { it.alive && onField(it) }.minByOrNull { distToTower(it) }
+        var front: Mob? = null
+        var frontD = Float.POSITIVE_INFINITY
+        for (mi in mobs.indices) {
+            val m = mobs[mi]
+            if (m.alive && onField(m)) { val dd = distToTower(m); if (front == null || dd < frontD) { front = m; frontD = dd } }
+        }
         when (uw) {
             Ultimate.GOLDEN_TOWER -> { goldenTimer = uv(uw, 1).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
             Ultimate.BLACK_HOLE -> {
