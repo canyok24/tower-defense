@@ -187,7 +187,7 @@ class Merge1380InteractionTest {
         assertEquals(63, s.level(ResearchProject.RIFT_ODDS))
         assertEquals(41, s.level(ResearchProject.CHRONO_LEAP))
         assertTrue(RiftLeap.unlocked(s))
-        assertEquals(RiftLeap.chance(63), 63 * 0.0025, 1e-12)
+        assertEquals(RiftLeap.chance(63), 63 * 23.0 / 3000, 1e-12)
         assertTrue(RiftLeap.isValidSize(RiftLeap.maxWaves(41)))
         // Chain Barrage levels kept; new price applies only to future buys
         assertEquals(45, s.level(Upgrade.CHAIN_BARRAGE))
