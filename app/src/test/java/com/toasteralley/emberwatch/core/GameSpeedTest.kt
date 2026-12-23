@@ -352,18 +352,21 @@ class GameSpeedCycleTest {
 }
 
 class FrameBudgetTest {
-    @Test(timeout = 10_000) fun budgetBoundsWorkPerFrameInsteadOfSpiralling() {
+    @Test(timeout = 10_000) fun budgetBoundsWorkPerFrameAndKeepsOwedTime() {
+        // Dec 22, 2026: a tiny budget still limits combat steps per frame, but owed game time is no longer dropped:
+        // it is carried forward, and past the combat backlog bound the wave schedule is advanced on its own.
         val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
         val t0 = e.time
         e.advance(0.1f, budgetNanos = 1L)
-        assertEquals(GameEngine.STEP, e.time - t0, 1e-6f)
+        // 0.1 s x 15 = 1.5 s owed: one combat step runs, up to 1 s stays owed for combat, the rest moves the wave clock.
+        assertTrue("wave clock kept pace: ${e.time - t0}", e.time - t0 >= 0.45f)
         val t1 = e.time
         e.advance(GameEngine.STEP, budgetNanos = 1L)
-        assertEquals(GameEngine.STEP, e.time - t1, 1e-6f)
-        val t2 = e.time
-        e.advance(0.1f)
-        assertEquals(90 * GameEngine.STEP, e.time - t2, 1e-4f)
+        assertTrue(e.time - t1 >= GameEngine.STEP)
+        // With no budget the carried combat time is run too, so total game time equals the real time x 15.
+        repeat(10) { e.advance(0.1f) }
+        assertEquals((0.2f + GameEngine.STEP) * 15f, e.time - t0, 2 * GameEngine.STEP)
     }
     @Test(timeout = 20_000) fun everyFrameOfAMaxedRunAtMaxSpeedFinishesQuickly() {
         val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
