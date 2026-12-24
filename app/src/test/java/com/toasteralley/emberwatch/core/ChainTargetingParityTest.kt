@@ -11,8 +11,10 @@ import java.security.MessageDigest
  * Each fingerprint hashes the wave, kills, Cash, Ember, tower health, shots, and every mob's shape, position,
  * HP, shield and state, after 600, 1200, 1800 and 2400 steps.
  */
-/** Fingerprints re-recorded after the Dec 23, 2026 Momentum + mass scaling (mobs at wave 20,001 are heavier, and survivors speed up and resist Repulse more),
- *  which moves mobs differently; the Ricochet / Firechain targeting code is unchanged. Previously re-recorded after the Dec 22, 2026 distance speedup (sqrt instead of Math.hypot, squared range checks),
+/** Fingerprints re-recorded on the merged 1.3.83 code (Dec 23, 2026 Momentum + mass scaling, and the Strike Rate
+ *  and Firestorm redesign: Workshop Strike Rate max L200 = 50/s, Firestorm burst x4, chance up to 28%),
+ *  which moves mobs differently and changes the firing rate; the Ricochet / Firechain targeting code is unchanged.
+ *  Previously re-recorded after the Dec 22, 2026 distance speedup (sqrt instead of Math.hypot, squared range checks),
  *  which changes only float rounding. Previously re-recorded on the merged 1.3.80 code (Hell Mode, Hollow Eye, 4 s / 2 s waves and the Rift Leap rework
  *  change the field versus 661db60); the Ricochet / Firechain targeting code is unchanged from e09b1cc. */
 class ChainTargetingParityTest {
@@ -77,17 +79,17 @@ class ChainTargetingParityTest {
     private data class Case(val uw: Boolean, val n: Int, val seed: Long, val want: List<String>)
 
     private val cases = listOf(
-        Case(false, 60, 3L, listOf("3be5654ffe832c5b", "8415bb55d2eab8b0", "2095c1d0d7f73707", "3c9d9112bea1b095")),
-        Case(false, 60, 11L, listOf("1b008ea11320fcfb", "ed8ff9d6aa526235", "572a6031c58ec119", "de0ecaf363aca7c8")),
-        Case(false, 150, 3L, listOf("b101001107f95a29", "a9f68cf01156b4a6", "194ca25c94669973", "7283ef2c8822ce13")),
-        Case(false, 150, 11L, listOf("0ddb49b891fe0caa", "4683113bdb71ea4e", "41bde366b092d4f5", "4d616f7663cc92ba")),
-        Case(false, 300, 3L, listOf("929cdfa3815c5df1", "5569659a6058ab10", "dde9c514c03c7032", "81be19d31c233a38")),
-        Case(false, 300, 11L, listOf("505dad576e412845", "314ee35c7ac5cba8", "78222d907eda470b", "abe0e086d0dbeb9b")),
-        Case(true, 60, 3L, listOf("7ee37e7e6d81ba76", "d7f4f457a6a0c602", "d52ce902f9da9d65", "cc23e0d765cdcca8")),
-        Case(true, 60, 11L, listOf("5b2fed81f8071cca", "2e7e74e60281d1b4", "3e31478f1ee9ec40", "d3b9892aa8362a6b")),
-        Case(true, 150, 3L, listOf("14dc84d9c3e9c722", "3882879110fe4dbd", "483cf805063e7faa", "ded0a4c0a6f72897")),
-        Case(true, 150, 11L, listOf("8842869d23623ab1", "a8624a8eb688ef26", "6ecdb18d850c4fcc", "fa70fd978578a1b4")),
-        Case(true, 300, 3L, listOf("ffff19a252be2f0c", "e4aeaf9acecc3b8b", "c14cd1e1b3407aba", "6ba4fc35d7649ce3")),
-        Case(true, 300, 11L, listOf("18418377834f6f54", "e538db8af21450a7", "4f79589556e8be40", "695c9d9ea95053c8")),
+        Case(false, 60, 3L, listOf("8b4ed88601def010", "c185c73b10e9998a", "4231b9f8236b40d4", "7af430c58b1a0216")),
+        Case(false, 60, 11L, listOf("27f6b0d5064105d8", "e798dce2f857406a", "fb870f84d863026f", "6c1d3b665190ac9b")),
+        Case(false, 150, 3L, listOf("f2724a1c8db176fc", "b2adb15fc35d4f53", "2d3c2bacfba434ae", "b52a39689dc36440")),
+        Case(false, 150, 11L, listOf("595a592063de7a23", "75028b48e97f5073", "a2cf3740244d2f4c", "30ee2ba9f2901e99")),
+        Case(false, 300, 3L, listOf("a89fc90cf48497de", "27ab9336536120dc", "3f1c0da27fa6d977", "f6ccb559f56c70e0")),
+        Case(false, 300, 11L, listOf("3da521c5fa716694", "83898a38a29c6540", "4c7a992ddf1cb362", "f2cf05360c5e6367")),
+        Case(true, 60, 3L, listOf("42c8c2db998fac61", "d882dbd69eda8f8d", "cf1492ef55f8cf59", "4d7901fb441476b5")),
+        Case(true, 60, 11L, listOf("b5687296ea5d5e34", "9f787d2870698c87", "b1438aa5ae27b78e", "0078c432695f171e")),
+        Case(true, 150, 3L, listOf("a1df96ad67a9d618", "a23cb9ca77a06c9b", "96f9918902bab392", "7b28a919f99feb6d")),
+        Case(true, 150, 11L, listOf("a7d2b6a69b3f2ab3", "7a9e2a2b223f845f", "52272309f50321ee", "aa72b3d6c5bac939")),
+        Case(true, 300, 3L, listOf("a139fe8588e046b0", "82ce87f2d3621476", "4e102338bf4b56b7", "7d86b500e4688ade")),
+        Case(true, 300, 11L, listOf("e92a8ce77c8175df", "155835a5b98de3c0", "e183961bc37bb8dd", "ed850d2eefda8bfd")),
     )
 }

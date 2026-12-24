@@ -46,21 +46,21 @@ enum class Upgrade(
     // ------------------------------------------------------------------ ASSAULT
     DAMAGE(WorkshopTab.ASSAULT, "Strike", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    ATTACK_SPEED(WorkshopTab.ASSAULT, "Strike Rate", "Shots per second (0.75/s at L0, 12/s at L125, then keeps growing with no max level)", 1000, 30.0, 1.15, 20.0, 1.18,
+    ATTACK_SPEED(WorkshopTab.ASSAULT, "Strike Rate", "Shots per second (0.75/s at L0, 12/s at L125, 50/s at the max level L200)", 200, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
     RANGE(WorkshopTab.ASSAULT, "Strike Distance", "Targeting distance from the tower (25% of the way to the top edge at L0, reaches 85% of the way to the top edge at L200; Strike Distance Research raises it to 95%)", 200, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
-    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: +1% per level, 0% at L0 up to exactly 85% at level 85, where it caps; Emberforge does not raise it, and the total trigger chance never goes above 85%", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, rising evenly up to exactly 28% at level 85, where it caps; Emberforge does not raise it, and the total trigger chance never goes above 28%", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Legacy Jump Shot", "Chance a hit jumps to nearby enemies (cap 50%, up to 3 jumps)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
     SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25, retired = true),
     REND_ARMOR(WorkshopTab.ASSAULT, "Legacy Armor Shred", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
     CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Guaranteed extra shots on every shot, with no chance roll: +1 extra shot per level (L0 none, L1 +1 extra, L2 +2 extra, ...)", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
-    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a Firestorm burst lasts and how fast it fires; Firestorm Chance sets how often a burst starts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a Firestorm burst lasts: 2.00 s at L0 up to 5.55 s at L85. While active the burst fires x4 as fast. A burst cannot restart while it runs; Firestorm Chance sets how often a burst starts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "Chance a hit jumps to another enemy, and how many times it can jump", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "Chance a hit jumps to another enemy, and how far each jump can reach", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     CRIT_SURGE(WorkshopTab.ASSAULT, "Flashpoint", "Super-crit damage multiplier", 80, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
@@ -312,7 +312,7 @@ enum class Upgrade(
         REND_ARMOR -> (0.2 * l / 60.0).coerceAtMost(0.2)
         FIRESTRIKE -> 0.80 * l / 100.0                                 // bonus multiplier at distance 1, 0 at L0
         CHAIN_BARRAGE -> l.coerceAtLeast(0).toDouble()                 // 1.3.64: guaranteed extra shots = level; L0 = 0, +1 per level
-        FIRESTORM -> 2.0 + 0.1 * l                                     // burst seconds; L0 = 2
+        FIRESTORM -> firestormDuration(l)                              // burst seconds; 2.00 at L0, 5.55 at L85
         RICOCHET -> (1 + l).toDouble()                                 // bounces; L0 = 1
         ECHO_REACH -> 0.35 + 0.01 * l                                  // bounce range; L0 = current BOUNCE_RANGE
         CRIT_SURGE -> 1.0 + 0.0125 * l                                 // super-crit factor; L0 = 1, L80 = x2
@@ -506,15 +506,16 @@ enum class Upgrade(
         /** 1.3.59 Firestorm Chance: +0.5% per Workshop level, exactly 30% at the base cap L60. */
         /** 1.3.63 Firestorm Chance: 0% at L0, 5% at L1, linear to exactly 50% at the base cap L85. */
         /** Dec 20, 2026 Firestorm Chance: +1% per Workshop level, 0% at L0, exactly 85% at the base cap L85. */
-        const val FIRESTORM_CHANCE_PER_LEVEL = 0.01
-        const val FIRESTORM_CHANCE_BASE_MAX = 0.85
+        /** Dec 23, 2026 redesign: 0% at L0, rising evenly to exactly 28% at the base cap L85. */
+        const val FIRESTORM_CHANCE_BASE_MAX = 0.28
+        const val FIRESTORM_CHANCE_PER_LEVEL = FIRESTORM_CHANCE_BASE_MAX / 85
         const val FIRESTORM_CHANCE_BASE_CAP = 85
         fun firestormChance(l: Int): Double =
             FIRESTORM_CHANCE_PER_LEVEL * l.coerceIn(0, FIRESTORM_CHANCE_BASE_CAP)
         /** Firestorm Chance Research: 200 levels, +0.1% each (+20% at L200); total trigger chance hard-capped at 85% (Dec 20, 2026). */
         const val FIRESTORM_CHANCE_RESEARCH_LEVELS = 200
         const val FIRESTORM_CHANCE_RESEARCH_PER_LEVEL = 0.001
-        const val FIRESTORM_CHANCE_COMBINED_MAX = 0.85
+        const val FIRESTORM_CHANCE_COMBINED_MAX = 0.28
         const val RICOCHET_TOP = 58
         const val ECHO_REACH_TOP = 110
         const val SHRED_ARMOR_TOP = 120
@@ -523,8 +524,15 @@ enum class Upgrade(
         fun assaultRamp(l: Int, top: Int, atOne: Double, atTop: Double): Double =
             if (l <= 0) 0.0 else atOne + (atTop - atOne) * (l - 1) / (top - 1).toDouble()
 
-        /** Firestorm burst fire-rate multiplier: x2 at L0, +0.02 per level, never capped. */
-        fun firestormSpeed(l: Int): Double = 2.0 + 0.02 * l.coerceAtLeast(0)
+        /** Firestorm burst fire-rate multiplier: x4 at every level (Dec 23, 2026 redesign). */
+        fun firestormSpeed(l: Int): Double = StrikeRate.FIRESTORM_MULT
+        /** Firestorm max total level (Workshop L35 + Firestorm Research). */
+        const val FIRESTORM_MAX_LEVEL = 85
+        const val FIRESTORM_DURATION_MIN = 2.0
+        const val FIRESTORM_DURATION_MAX = 5.55
+        /** Firestorm burst seconds: 2.00 at L0, rising evenly to 5.55 at L85. */
+        fun firestormDuration(l: Int): Double = FIRESTORM_DURATION_MIN +
+            (FIRESTORM_DURATION_MAX - FIRESTORM_DURATION_MIN) * l.coerceIn(0, FIRESTORM_MAX_LEVEL) / FIRESTORM_MAX_LEVEL
 
         // ------------------------------------------------------------------ 1.3.63 dead-level fixes
         /** Flashpoint's own super-crit chance: +0.25% per level (40% at its research max L160). */
@@ -733,7 +741,7 @@ enum class Upgrade(
             return floor(c)
         }
 
-        /** Workshop Fire Rate at L1000 on the selected curve (Steady ~23.7/s, Blaze 150/s). Past L1000 it keeps growing (no cap). */
+        /** Workshop Strike Rate at its max level L200 on the selected curve: 50/s on both curves (Dec 23, 2026). */
         val MAX_WORKSHOP_FIRE_RATE: Double get() = fireRateAt(1000)
         /** Level where both Fire Rate curves reach exactly 12/s. */
         const val FIRE_RATE_KNEE = FireRateCurve.KNEE

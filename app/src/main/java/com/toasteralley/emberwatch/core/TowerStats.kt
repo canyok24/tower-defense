@@ -84,7 +84,7 @@ data class TowerStats(
         const val BOSS_PARCEL_FULL_LEVEL = 80
         const val BASE_PROJECTILE_SPEED = 1.1
         const val RAPID_FIRE_SECONDS = 2f
-        /** Former tower fire-rate ceiling (1500/s); no longer applied, Fire Rate has no cap. Kept for reference. */
+        /** Former tower fire-rate ceiling (1500/s). Since the Dec 23, 2026 redesign the sustained Strike Rate cap is StrikeRate.SUSTAINED_CAP (198/s). */
         const val MAX_FIRE_RATE = 1500.0
         /**
          * 1.3.24 crit tuning (Emberforge no longer scales crit factors). Fully researched:
@@ -182,7 +182,7 @@ data class TowerStats(
             val wsSuperFactor = mx(legacySurge, critSurge)
             val lightSpeed = r(ResearchProject.LIGHT_SPEED_SHOTS) > 0
             val velocityLvl = r(ResearchProject.PROJECTILE_VELOCITY)
-            val velocityToRate = if (lightSpeed) 1 + 0.03 * velocityLvl else 1.0
+            val velocityToRate = if (lightSpeed) StrikeRate.velocityToRate(velocityLvl) else 1.0
             val fireRate = WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, lv(Upgrade.ATTACK_SPEED)) *
                 WorkshopLabs.uncappedResearchMultiplier(Upgrade.ATTACK_SPEED, save) *
                 ResearchProject.LAB_ATTACK_SPEED.effect(r(ResearchProject.LAB_ATTACK_SPEED)) * velocityToRate *
@@ -208,7 +208,7 @@ data class TowerStats(
                     v(Upgrade.BARRIER)),
                 defenseAbs = mag(v(Upgrade.PLATING) * WorkshopLabs.uncappedResearchMultiplier(Upgrade.PLATING, save) *
                     (1 + m(Mastery.PLATING_MASTERY)) * (1.0 + 0.0001 * barrierOdOverflow) + barrierOdOverflow * 0.01),
-                fireRate = fireRate,   // no tower fire-rate ceiling: Fire Rate upgrades forever
+                fireRate = StrikeRate.clampSustained(fireRate),   // Dec 23, 2026: sustained Strike Rate hard cap 198/s
                 critChance = rawCritChance,   // Dec 20, 2026: chance, not Emberforge-scaled
                 critFactor = softCritFactor,
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance) * (1 - flashChance),
@@ -231,7 +231,7 @@ data class TowerStats(
                 // 0% at L0, 5% at L1 up to 50% at L85 (1.3.63), plus +0.1% per Firestorm Chance Research level (up to +20%), capped at 50%.
                 // Dec 20, 2026: +1% per level (1% at L1, 85% at L85), not scaled by Emberforge; research adds on top, total hard-capped at 85%.
                 rapidChance = rawRapidChance.coerceIn(0.0, rapidCap),
-                rapidMult = Upgrade.firestormSpeed(lv(Upgrade.FIRESTORM)) + rapidOverflow,
+                rapidMult = StrikeRate.FIRESTORM_MULT,   // Dec 23, 2026 redesign: Firestorm always quadruples Strike Rate
                 rapidDuration = v(Upgrade.FIRESTORM).toFloat(),
                 bounceChance = Upgrade.combineChances(
                     Upgrade.combineChances(chance(v(Upgrade.BOUNCE_SHOT), EnhancementCaps.BOUNCE_CHANCE), chance(s2(Upgrade.RICOCHET), 1.0)),

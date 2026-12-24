@@ -58,12 +58,13 @@ class WorkshopTest {
     }
 
     @Test fun assaultMaxLevelsAndCaps() {
-        val expect = mapOf(Upgrade.DAMAGE to 10_000, Upgrade.ATTACK_SPEED to 1000, Upgrade.CRIT_CHANCE to 90, Upgrade.CRIT_FACTOR to 175,
+        val expect = mapOf(Upgrade.DAMAGE to 10_000, Upgrade.ATTACK_SPEED to 200, Upgrade.CRIT_CHANCE to 90, Upgrade.CRIT_FACTOR to 175,
             Upgrade.RANGE to 200, Upgrade.MULTISHOT to 110, Upgrade.RAPID_FIRE to 85, Upgrade.BOUNCE_SHOT to 60,
             Upgrade.SUPER_CRIT to 95, Upgrade.REND_ARMOR to 60)
         for ((u, m) in expect) assertEquals(u.name, m, u.maxLevel)
         assertEquals(Upgrade.fireRateAt(1000), Upgrade.ATTACK_SPEED.value(1000), 1e-9)
-        assertEquals(12.0 * Math.pow(500 / 125.0, Math.log(12.5) / Math.log(8.0)), Upgrade.ATTACK_SPEED.value(500), 1e-9)   // Blaze (default) power tail
+        assertEquals(12.0 * Math.pow(175 / 125.0, Math.log(50.0 / 12.0) / Math.log(200.0 / 125.0)), Upgrade.ATTACK_SPEED.value(175), 1e-9)   // Blaze (default) power tail to 50/s at L200
+        assertEquals(50.0, Upgrade.ATTACK_SPEED.value(200), 1e-12)
         assertEquals(0.90, Upgrade.CRIT_CHANCE.value(90), 1e-9); assertEquals(0.89, Upgrade.CRIT_CHANCE.value(89), 1e-9)
         assertEquals(1.5 + 0.08 * 175, Upgrade.CRIT_FACTOR.value(175), 1e-9)
         assertEquals(GameEngine.RANGE_BASE_FRAC * (GameEngine.DEFAULT_WORLD_H - GameEngine.TOWER_Y_OFFSET), Upgrade.RANGE.value(0), 1e-12)
@@ -73,7 +74,7 @@ class WorkshopTest {
 
         assertEquals(0.5, Upgrade.MULTISHOT.value(110), 1e-9); assertEquals(3.0, Upgrade.MULTISHOT.secondary(110), 0.0)
         assertTrue(Upgrade.MULTISHOT.value(109) < 0.5)
-        assertEquals(0.85, Upgrade.RAPID_FIRE.value(85), 1e-9); assertEquals(0.01, Upgrade.RAPID_FIRE.value(1), 1e-9);   // Dec 20, 2026 Firestorm Chance: +1% per level, 1% at L1, 85% at L85 assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
+        assertEquals(0.28, Upgrade.RAPID_FIRE.value(85), 1e-9); assertEquals(0.28 / 85, Upgrade.RAPID_FIRE.value(1), 1e-9);   // Dec 20, 2026 Firestorm Chance: +1% per level, 1% at L1, 85% at L85 assertEquals(3.0, Upgrade.RAPID_FIRE.secondary(60), 1e-9)
         assertEquals(0.5, Upgrade.BOUNCE_SHOT.value(60), 1e-9); assertEquals(3.0, Upgrade.BOUNCE_SHOT.secondary(60), 0.0)
         assertEquals(0.4, Upgrade.SUPER_CRIT.value(95), 1e-9); assertTrue(Upgrade.SUPER_CRIT.value(94) < 0.4)
         assertEquals(0.2, Upgrade.REND_ARMOR.value(60), 1e-9); assertEquals(2.0, Upgrade.REND_ARMOR.secondary(60), 1e-9)
@@ -143,20 +144,20 @@ class WorkshopTest {
     }
 
     @Test fun highFireRateFiresSeveralShotsPerStep() {
-        // L1000 on Blaze (default) is 150/s after the dial-back; full Fire Rate Overdrive (x100) takes it to 25,000/s, batched per tick
-        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; workshop[Upgrade.DAMAGE.saveKey] = 0; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
+        // L200 is 50/s; full Strike Rate Overdrive (x1.25) takes it to 62.5/s, batched per tick
+        val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 200; workshop[Upgrade.DAMAGE.saveKey] = 0; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
         val rate = TowerStats.resolve(s).fireRate
-        assertEquals(Upgrade.fireRateAt(1000) * 100.0, rate, 1e-6)
+        assertEquals(Upgrade.fireRateAt(200) * 1.25, rate, 1e-6)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e300
         repeat(600) { e.step() }                               // 10 s
         // batches (floor(accum) per tick): rate x 10 shots in 10 s
         assertEquals(rate * 10, e.shotsFired.toDouble(), rate * 10 * 0.01)
         // with research on top the rate is no longer held by the old tower ceiling
-        val r = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.LAB_ATTACK_SPEED.saveKey] = ResearchProject.LAB_ATTACK_SPEED.maxLevel }
+        val r = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 200; research[ResearchProject.LAB_ATTACK_SPEED.saveKey] = ResearchProject.LAB_ATTACK_SPEED.maxLevel }
         val lab = ResearchProject.LAB_ATTACK_SPEED
-        assertEquals(Upgrade.fireRateAt(1000) * lab.effect(lab.maxLevel), TowerStats.resolve(r).fireRate, 1e-6)
-        assertEquals(1.9, lab.effect(lab.maxLevel), 1e-12)
+        assertEquals(Upgrade.fireRateAt(200) * lab.effect(lab.maxLevel), TowerStats.resolve(r).fireRate, 1e-6)
+        assertEquals(StrikeRate.BREECH_MAX, lab.effect(lab.maxLevel), 1e-12)
     }
 
     @Test fun hullIntegrityCurve() {

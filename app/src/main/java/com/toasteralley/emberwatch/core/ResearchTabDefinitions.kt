@@ -30,7 +30,7 @@ enum class Mastery(
     DAMAGE_MASTERY(ResearchCategory.ASSAULT, "Strike Mastery",
         "+2% to how much each Strike level adds (per mastery level)", 50, 0.02, 1e15, 1.45, 4.0, 1.10),
     ATTACK_SPEED_MASTERY(ResearchCategory.ASSAULT, "Strike Rate Mastery",
-        "+1% fire rate per level (x1.3 at level 30; Strike Rate has no ceiling)", 30, 0.01, 8e14, 1.45, 4.0, 1.12),
+        "+" + StrikeRate.pctText((StrikeRate.MASTERY_MAX - 1) / 30) + " Strike Rate per level (x" + StrikeRate.multText(StrikeRate.MASTERY_MAX) + " at level 30; sustained Strike Rate tops out at 198/s)", 30, 0.01, 8e14, 1.45, 4.0, 1.12),
     CRIT_CHANCE_MASTERY(ResearchCategory.ASSAULT, "Crit Chance Mastery",
         "+0.5% crit chance per level", 20, 0.005, 8e14, 1.50, 6.0, 1.12),
     CRIT_FACTOR_MASTERY(ResearchCategory.ASSAULT, "Crit Factor Mastery",
@@ -72,7 +72,8 @@ enum class Mastery(
         (baseHours * hoursGrowth.pow(level) * HOUR_MS).toLong().coerceAtMost(MAX_DURATION_MS)
 
     /** Total effect at [level]: fraction for %-style masteries, waves for D_WAVE_MASTERY. */
-    fun effect(level: Int): Double = perLevel * level.coerceIn(0, maxLevel)
+    fun effect(level: Int): Double =
+        if (this == ATTACK_SPEED_MASTERY) StrikeRate.masteryBonus(level) else perLevel * level.coerceIn(0, maxLevel)
 
     fun format(level: Int): String = when (this) {
         D_WAVE_MASTERY -> "+${effect(level).toInt()} waves"

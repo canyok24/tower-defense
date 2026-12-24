@@ -84,7 +84,7 @@ class WorkshopMigrationTest {
         SaveMigrations.migrate(s, 2, LegacyFields())
         assertEquals(SaveData.CURRENT_VERSION, s.version)
         assertEquals(30, s.level(Upgrade.DAMAGE))
-        assertEquals(290, s.level(Upgrade.ATTACK_SPEED))
+        assertEquals(200, s.level(Upgrade.ATTACK_SPEED))   // Dec 23, 2026 redesign: Workshop Strike Rate max L200
         assertEquals(9, s.level(Upgrade.CRIT_CHANCE))
         assertEquals(4, s.level(Upgrade.CRIT_FACTOR))
         assertEquals(12, s.level(Upgrade.HULL_INTEGRITY))

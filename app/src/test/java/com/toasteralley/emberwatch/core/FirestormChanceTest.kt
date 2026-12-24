@@ -55,14 +55,15 @@ class FirestormChanceTest {
 
     // ------------------------------------------------------------------ Firestorm Chance curve
 
-    private fun curve(l: Int) = 0.01 * l.coerceIn(0, 85)
+    /** Dec 23, 2026 redesign: 0% at L0 rising evenly to exactly 28% at L85. */
+    private fun curve(l: Int) = 0.28 * l.coerceIn(0, 85) / 85.0
 
     @Test fun chanceRisesEveryLevelFromFivePercentAtOneToExactFiftyAtBaseCap() {
         assertEquals(85, fc.maxLevel)
         assertEquals(0.0, fc.value(0), 0.0)
-        assertEquals(0.01, fc.value(1), 1e-12)
-        assertEquals(0.33, fc.value(33), 1e-12)
-        assertEquals(0.85, fc.value(85), 1e-12)
+        assertEquals(0.28 / 85, fc.value(1), 1e-12)
+        assertEquals(0.28 * 33 / 85, fc.value(33), 1e-12)
+        assertEquals(0.28, fc.value(85), 1e-12)
         for (l in 1..85) {
             assertTrue("L$l", fc.value(l) > fc.value(l - 1))
             assertEquals("curve L$l", curve(l), fc.value(l), 1e-12)
@@ -75,7 +76,7 @@ class FirestormChanceTest {
             assertEquals(curve(l), cur, 1e-12)
             prev = cur
         }
-        assertEquals(0.85, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
+        assertEquals(0.28, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
     }
 
     @Test fun chanceTileShowsPercentAndChangesEveryLevel() {
@@ -85,9 +86,9 @@ class FirestormChanceTest {
             assertTrue("tile L$l '$cur' vs '$prev'", cur != prev && cur.contains("%"))
             prev = cur
         }
-        assertEquals("1.0%", fc.format(1))
-        assertEquals("33.0%", fc.format(33))
-        assertEquals("85.0%", fc.format(85))
+        assertEquals("0.3%", fc.format(1))
+        assertEquals("10.9%", fc.format(33))
+        assertEquals("28.0%", fc.format(85))
     }
 
     @Test fun emberAndCashCostsAreFiniteAndMatchFirestorm() {
@@ -111,7 +112,7 @@ class FirestormChanceTest {
         while (Workshop.buy(fc, s, true)) bought++
         assertEquals(85, bought)
         assertEquals(85, s.level(fc))
-        assertEquals(0.85, TowerStats.resolve(s).rapidChance, 1e-12)
+        assertEquals(0.28, TowerStats.resolve(s).rapidChance, 1e-12)
     }
 
     // ------------------------------------------------------------------ research
@@ -139,33 +140,33 @@ class FirestormChanceTest {
             prev = cur
         }
         assertEquals(0.20, prev, 1e-12)
-        // Research works on top of Workshop levels while below the 85% cap.
+        // Research works on top of Workshop levels while below the 28% cap.
         val w20 = curve(20)
         assertEquals(w20 + 0.05, TowerStats.resolve(save(chance = 20, research = 50)).rapidChance, 1e-12)
-        assertEquals(0.60 + 0.20, TowerStats.resolve(save(chance = 60, research = 200)).rapidChance, 1e-12)
-        // Below the base cap, research that would pass 85% is cut at 85% (L70 + 20% = 90%).
-        assertEquals(0.85, TowerStats.resolve(save(chance = 70, research = 200)).rapidChance, 1e-12)
-        // At the base cap the Workshop already gives 85%, so research cannot push past 85%.
-        assertEquals(0.85, TowerStats.resolve(save(chance = 85, research = 200)).rapidChance, 1e-12)
+        // Research that would pass 28% is cut at 28%.
+        assertEquals(0.28, TowerStats.resolve(save(chance = 60, research = 200)).rapidChance, 1e-12)
+        assertEquals(0.28, TowerStats.resolve(save(chance = 70, research = 200)).rapidChance, 1e-12)
+        // At the base cap the Workshop already gives 28%, so research cannot push past 28%.
+        assertEquals(0.28, TowerStats.resolve(save(chance = 85, research = 200)).rapidChance, 1e-12)
     }
 
     @Test fun combinedMaxIsExactlyEightyFivePercentAndNotClampedBelow() {
         assertEquals(0.85, EnhancementCaps.RAPID_CHANCE, 0.0)
-        assertEquals(0.85, Upgrade.FIRESTORM_CHANCE_COMBINED_MAX, 0.0)
+        assertEquals(0.28, Upgrade.FIRESTORM_CHANCE_COMBINED_MAX, 0.0)
         val s = save(chance = 85, firestorm = 85, research = 200)
-        assertEquals(0.85, TowerStats.resolve(s).rapidChance, 1e-12)
+        assertEquals(0.28, TowerStats.resolve(s).rapidChance, 1e-12)
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
-        assertEquals(0.85, e.stats.rapidChance, 1e-12)
+        assertEquals(0.28, e.stats.rapidChance, 1e-12)
     }
 
     // ------------------------------------------------------------------ Emberforge (Dec 20, 2026)
 
     @Test fun firestormChanceIsOnePercentPerLevelAtL0L1L33AndL85() {
         assertEquals(0.0, TowerStats.resolve(save(chance = 0)).rapidChance, 0.0)
-        assertEquals(0.01, TowerStats.resolve(save(chance = 1)).rapidChance, 1e-12)
-        assertEquals(0.33, TowerStats.resolve(save(chance = 33)).rapidChance, 1e-12)
-        assertEquals(0.85, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
-        for (l in 0..85) assertEquals("L$l", 0.01 * l, TowerStats.resolve(save(chance = l)).rapidChance, 1e-12)
+        assertEquals(0.28 / 85, TowerStats.resolve(save(chance = 1)).rapidChance, 1e-12)
+        assertEquals(0.28 * 33 / 85, TowerStats.resolve(save(chance = 33)).rapidChance, 1e-12)
+        assertEquals(0.28, TowerStats.resolve(save(chance = 85)).rapidChance, 1e-12)
+        for (l in 0..85) assertEquals("L$l", curve(l), TowerStats.resolve(save(chance = l)).rapidChance, 1e-12)
     }
 
     @Test fun highEmberforgeDoesNotInflateFirestormChance() {
@@ -174,28 +175,28 @@ class FirestormChanceTest {
             for (l in listOf(0, 1, 10, 33, 50, 84, 85)) {
                 val s = save(chance = l).apply { enhancement = enhLevel }
                 assertTrue("enhancement $enhLevel gives a multiplier above 1", TowerStats.resolve(s).enhancement >= 1.0)
-                assertEquals("Emberforge L$enhLevel, Firestorm Chance L$l", 0.01 * l, TowerStats.resolve(s).rapidChance, 1e-12)
+                assertEquals("Emberforge L$enhLevel, Firestorm Chance L$l", curve(l), TowerStats.resolve(s).rapidChance, 1e-12)
                 assertEquals("tile Emberforge L$enhLevel, L$l", fc.format(l), fc.formatEnhanced(l, TowerStats.resolve(s).enhancement, showBase = false))
             }
         }
         // The reported case: level 33 with a high Emberforge multiplier used to show and roll 100%.
         val s33 = save(chance = 33).apply { enhancement = 1000 }
         assertTrue(TowerStats.resolve(s33).enhancement > 1.0)
-        assertEquals(0.33, TowerStats.resolve(s33).rapidChance, 1e-12)
-        assertEquals("33.0%", fc.formatEnhanced(33, TowerStats.resolve(s33).enhancement))
+        assertEquals(curve(33), TowerStats.resolve(s33).rapidChance, 1e-12)
+        assertEquals("10.9%", fc.formatEnhanced(33, TowerStats.resolve(s33).enhancement))
     }
 
     @Test fun maxEmberforgeAndMaxResearchNeverPushFirestormChanceAboveEightyFivePercent() {
         for (l in 0..85) {
             val s = save(chance = l, research = 200).apply { enhancement = 1000 }
             val c = TowerStats.resolve(s).rapidChance
-            assertTrue("L$l with max research and max Emberforge: $c", c <= 0.85 + 1e-12)
-            assertEquals("L$l", minOf(0.85, 0.01 * l + 0.20), c, 1e-12)
+            assertTrue("L$l with max research and max Emberforge: $c", c <= 0.28 + 1e-12)
+            assertEquals("L$l", minOf(0.28, curve(l) + 0.20), c, 1e-12)
         }
         val e = GameEngine(save(chance = 33, research = 200).apply { enhancement = 1000 }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
-        assertEquals(0.53, e.stats.rapidChance, 1e-12)
+        assertEquals(minOf(0.28, curve(33) + 0.20), e.stats.rapidChance, 1e-12)
         val top = GameEngine(save(chance = 85, research = 200).apply { enhancement = 1000 }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
-        assertEquals(0.85, top.stats.rapidChance, 1e-12)
+        assertEquals(0.28, top.stats.rapidChance, 1e-12)
     }
 
     // ------------------------------------------------------------------ Firestorm itself
@@ -205,12 +206,12 @@ class FirestormChanceTest {
         var prevD = Upgrade.FIRESTORM.value(0)
         var prevS = Upgrade.firestormSpeed(0)
         assertEquals(2.0, prevD, 0.0)
-        assertEquals(2.0, prevS, 0.0)
+        assertEquals(4.0, prevS, 0.0)
         for (l in 1..top) {
             val d = Upgrade.FIRESTORM.value(l)
             val sp = Upgrade.firestormSpeed(l)
             assertTrue("duration L$l", d > prevD)
-            assertTrue("speed L$l", sp > prevS)
+            assertEquals("speed L$l is x4", 4.0, sp, 0.0)
             prevD = d; prevS = sp
             val t = TowerStats.resolve(save(firestorm = l))
             assertEquals("Firestorm L$l grants no trigger chance", 0.0, t.rapidChance, 0.0)
@@ -218,13 +219,14 @@ class FirestormChanceTest {
             assertEquals(sp, t.rapidMult, 1e-12)
             assertFalse(Upgrade.FIRESTORM.format(l).contains("%"))
         }
-        assertEquals(2.0 + 0.1 * 10, Upgrade.FIRESTORM.value(10), 1e-12)
-        assertEquals(2.0 + 0.02 * 10, Upgrade.firestormSpeed(10), 1e-12)
+        assertEquals(2.0 + 3.55 * 10 / 85, Upgrade.FIRESTORM.value(10), 1e-12)
+        assertEquals(5.55, Upgrade.FIRESTORM.value(85), 1e-12)
+        assertEquals(4.0, Upgrade.firestormSpeed(10), 0.0)
     }
 
     @Test fun burstSpeedComesOnlyFromFirestorm() {
-        assertEquals(2.0, TowerStats.resolve(save(chance = 85)).rapidMult, 1e-12)
-        assertEquals(2.2, TowerStats.resolve(save(chance = 85, firestorm = 10)).rapidMult, 1e-12)
+        assertEquals(4.0, TowerStats.resolve(save(chance = 85)).rapidMult, 1e-12)
+        assertEquals(4.0, TowerStats.resolve(save(chance = 85, firestorm = 10)).rapidMult, 1e-12)
     }
 
     // ------------------------------------------------------------------ real combat
@@ -271,18 +273,18 @@ class FirestormChanceTest {
     }
 
     @Test fun firestormChanceAboveZeroBurstsAndUsesFirestormDurationAndSpeed() {
-        // Firestorm L0: base 2.0 s burst at x2.0 speed.
+        // Firestorm L0: base 2.0 s burst at x4 speed.
         val a0 = measure(save(chance = 4, firestorm = 0, fireRate = 60))
         assertTrue("chance L4 bursts with Firestorm L0", a0.started)
         assertEquals(2.0 * 60, a0.steps.toDouble(), 2.0)
-        // Firestorm L10: 3.0 s burst at x2.2.
+        // Firestorm L10: 2.42 s burst at x4.
         val a10 = measure(save(chance = 4, firestorm = 10, fireRate = 60))
         assertTrue(a10.started)
-        assertEquals(3.0 * 60, a10.steps.toDouble(), 2.0)
+        assertEquals(Upgrade.firestormDuration(10) * 60, a10.steps.toDouble(), 2.0)
         assertTrue("burst longer at Firestorm L10: ${a0.steps} -> ${a10.steps}", a10.steps > a0.steps)
         val rate0 = a0.burstShots.toDouble() / a0.steps
         val rate10 = a10.burstShots.toDouble() / a10.steps
-        assertTrue("burst shot rate L0=$rate0 L10=$rate10", rate10 > rate0 * 1.03)
+        assertEquals("burst shot rate L0=$rate0 L10=$rate10 (both x4)", rate0, rate10, rate0 * 0.05)
         assertTrue("burst faster than normal fire", rate10 > a10.normalShotsPerStep * 1.5)
         // Research alone can also trigger bursts.
         assertTrue(measure(save(chance = 0, firestorm = 10, research = 200)).started)
@@ -302,7 +304,7 @@ class FirestormChanceTest {
             assertTrue("run L$l $prev -> $cur", cur > prev)
             prev = cur
         }
-        assertEquals(0.85, e.stats.rapidChance, 1e-12)
+        assertEquals(0.28, e.stats.rapidChance, 1e-12)
         assertEquals(BuyResult.MAXED, e.buyRunUpgrade(fc))
     }
 }

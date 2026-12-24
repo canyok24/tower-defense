@@ -18,8 +18,10 @@ import kotlin.math.pow
 class FireRateUnboundedTest {
     private val u = Upgrade.ATTACK_SPEED
     private val curves = FireRateCurve.entries
-    private fun steady(l: Int) = if (l <= 125) 0.75 + 0.09 * l else 12.0 + 4.0 * ln(1.0 + (l - 125) / 50.0)
-    private fun blaze(l: Int) = if (l <= 125) 0.75 + 0.09 * l else 12.0 * (l / 125.0).pow(ln(12.5) / ln(8.0))
+    // Dec 23, 2026 redesign: both curves reach exactly 50/s at the Workshop max level L200 and stay there after it.
+    private val blazeQ = ln(50.0 / 12.0) / ln(200.0 / 125.0)
+    private fun steady(l: Int) = if (l <= 125) 0.75 + 0.09 * l else if (l >= 200) 50.0 else 12.0 + 6.75 * (l - 125) / 75.0 + 31.25 * ((l - 125) / 75.0) * ((l - 125) / 75.0)
+    private fun blaze(l: Int) = if (l <= 125) 0.75 + 0.09 * l else if (l >= 200) 50.0 else 12.0 * (l / 125.0).pow(blazeQ)
     private fun ref(c: FireRateCurve, l: Int) = if (c == FireRateCurve.STEADY) steady(l) else blaze(l)
     private fun <T> on(c: FireRateCurve, block: () -> T): T {
         val old = FireRateCurves.selected
@@ -61,16 +63,17 @@ class FireRateUnboundedTest {
         }
     }
 
-    @Test fun l1000Values() {
-        assertEquals(23.6711, FireRateCurve.STEADY.at(1000), 0.0001)
-        assertEquals(150.0, FireRateCurve.BLAZE.at(1000), 1e-9)
-        assertTrue(FireRateCurve.BLAZE.at(1000) > 6 * FireRateCurve.STEADY.at(1000))   // 150 vs ~23.67 (dial-back)
+    @Test fun l200Values() {
+        assertEquals(50.0, FireRateCurve.STEADY.at(200), 1e-9)
+        assertEquals(50.0, FireRateCurve.BLAZE.at(200), 1e-9)
     }
 
     @Test fun readmeTableValues() {
         val levels = listOf(1, 10, 25, 50, 100, 125, 150, 200, 300, 500, 750, 1000, 2000, 5000)
-        val st = listOf(0.84, 1.65, 3.00, 5.25, 9.75, 12.0, 13.6219, 15.6652, 18.0163, 20.5603, 22.4108, 23.6711, 26.6026, 30.3602)
-        val bl = listOf(0.84, 1.65, 3.00, 5.25, 9.75, 12.0, 14.9746, 21.2378, 34.7531, 64.633, 105.7641, 150.0, 348.1192, 1059.4326)
+        val levels2 = listOf(1, 10, 25, 50, 100, 125, 150, 200, 300, 500, 750, 1000, 2000, 5000)
+        assertEquals(levels2, levels)
+        val st = levels.map { steady(it) }
+        val bl = levels.map { blaze(it) }
         for (i in levels.indices) {
             assertEquals("Steady L" + levels[i], st[i], FireRateCurve.STEADY.at(levels[i]), 0.0001)
             assertEquals("Blaze L" + levels[i], bl[i], FireRateCurve.BLAZE.at(levels[i]), 0.0001)
@@ -82,41 +85,42 @@ class FireRateUnboundedTest {
         for (c in curves) for (l in 0..20_000) assertEquals(c.name + " L" + l, ref(c, l), c.at(l), 1e-9)
         for (c in curves) {
             assertEquals(c.name + " continuous at L125", c.at(125), c.at(126) - (c.at(126) - c.at(125)), 1e-12)
-            assertTrue(c.name + " no jump at L125", c.at(126) - c.at(125) < 0.25)
+            assertTrue(c.name + " no jump at L125", c.at(126) - c.at(125) < 0.35)   // Blaze step at L126 is ~0.29 on the L200 curve
         }
     }
 
-    @Test fun strictlyIncreasingAndUncappedOnBothCurves() {
+    @Test fun strictlyIncreasingUpToL200AndCappedOnBothCurves() {
         val s = SaveData()
         for (c in curves) on(c) {
             var prev = 0.0
             for (l in 0..200_000) {
                 val v = u.value(l)
-                assertTrue(c.name + " monotonic at " + l, v > prev || l == 0); prev = v
+                if (l <= 200) assertTrue(c.name + " monotonic at " + l, v > prev || l == 0) else assertEquals(50.0, v, 1e-12)
+                prev = v
             }
-            assertTrue(WorkshopLabs.isUnbounded(u))
-            assertTrue(WorkshopLabs.isUncapped(u))
-            assertEquals(Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
-            assertTrue(u.value(1_000_000) > u.value(10_000))
+            assertFalse(WorkshopLabs.isUnbounded(u))
+            assertFalse(WorkshopLabs.isUncapped(u))
+            assertEquals(200, WorkshopLabs.effectiveMax(u, s))
+            assertEquals(50.0, u.value(1_000_000), 1e-12)
             assertTrue(u.value(Int.MAX_VALUE - 1).isFinite())
-            assertEquals(u.value(1000), Upgrade.MAX_WORKSHOP_FIRE_RATE, 0.0)
+            assertEquals(u.value(200), Upgrade.MAX_WORKSHOP_FIRE_RATE, 0.0)
             val saved = SaveData().apply { workshop[u.saveKey] = 7500; workshop[Upgrade.RANGE.saveKey] = 5000 }
             SaveMigrations.clampWorkshop(saved)
-            assertEquals(7500, saved.level(u)); assertEquals(SaveMigrations.highestResearchMax(Upgrade.RANGE), saved.level(Upgrade.RANGE))  // absurd 5000 -> full Research max 280
+            assertEquals(200, saved.level(u)); assertEquals(SaveMigrations.highestResearchMax(Upgrade.RANGE), saved.level(Upgrade.RANGE))  // absurd 5000 -> full Research max 280
         }
     }
 
-    @Test fun buyingPastL1000WorksOnBothCurves() {
+    @Test fun buyingStopsAtL200OnBothCurves() {
         for (c in curves) on(c) {
-            val s = SaveData().apply { workshop[u.saveKey] = 1000; ember = Double.MAX_VALUE }
+            val s = SaveData().apply { workshop[u.saveKey] = 199; ember = Double.MAX_VALUE }
             assertTrue(Workshop.buy(u, s, false))
-            assertEquals(1001, s.level(u))
+            assertEquals(200, s.level(u))
+            assertFalse("L200 is the max", Workshop.buy(u, s, false))
+            assertEquals(200, s.level(u))
             val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
             e.debugAddCash(1e15)
-            val before = e.totalLevel(u)
-            assertFalse(e.isRunUpgradeMaxed(u))
-            assertEquals(BuyResult.BOUGHT, e.buyRunUpgrade(u))
-            assertEquals(before + 1, e.totalLevel(u))
+            assertTrue(e.isRunUpgradeMaxed(u))
+            assertEquals(200, e.totalLevel(u))
         }
     }
 
@@ -138,13 +142,13 @@ class FireRateUnboundedTest {
         on(FireRateCurve.STEADY) {
             assertEquals("0.84/s", u.format(1))
             assertEquals("12.00/s", u.format(125))
-            assertEquals("23.671/s", u.format(1000))
-            for (l in 0 until 40_000) assertFalse("Steady L" + l + " and L" + (l + 1) + " look the same", u.format(l) == u.format(l + 1))
+            assertEquals("50.00/s", u.format(200))
+            for (l in 0 until 200) assertFalse("Steady L" + l + " and L" + (l + 1) + " look the same", u.format(l) == u.format(l + 1))
         }
         on(FireRateCurve.BLAZE) {
             assertEquals("0.84/s", u.format(1))
-            assertEquals("150.00/s", u.format(1000))
-            for (l in 0 until 5_000) assertFalse("Blaze L" + l + " and L" + (l + 1) + " look the same", u.format(l) == u.format(l + 1))
+            assertEquals("50.00/s", u.format(200))
+            for (l in 0 until 200) assertFalse("Blaze L" + l + " and L" + (l + 1) + " look the same", u.format(l) == u.format(l + 1))
         }
         for (c in curves) on(c) {
             assertFalse(u.format(1_000_000).contains("E"))
@@ -154,10 +158,11 @@ class FireRateUnboundedTest {
 
     @Test fun towerRateAppliesTheUnchangedMultipliersOnBothCurves() {
         for (c in curves) on(c) {
-            val base = TowerStats.resolve(SaveData().apply { workshop[u.saveKey] = 1000 }).fireRate
+            val base = TowerStats.resolve(SaveData().apply { workshop[u.saveKey] = 200 }).fireRate
             assertEquals(c.name, c.at(1000), base, 1e-9)
             val od = TowerStats.resolve(withOverdrive(1000)).fireRate
-            assertEquals(c.name, base * 100.0, od, base * 1e-6)
+            // Strike Rate Overdrive is x1.25 at L1000 since Dec 23, 2026 (was x100).
+            assertEquals(c.name, base * 1.25, od, base * 1e-6)
         }
     }
 
@@ -187,7 +192,7 @@ class FireRateUnboundedTest {
     @Test(timeout = 120_000) fun highRateWithManyEnemiesStaysFastOnBothCurves() {
         for (c in curves) on(c) {
             val e = GameEngine(withOverdrive(1_000_000), UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
-            assertTrue(e.stats.fireRate > 3000.0)
+            assertTrue(e.stats.fireRate > GameEngine.BATCH_FIRE_RATE)
             repeat(200) {
                 val a = it * 0.6283f
                 val m = e.spawnMob(MobShape.ELLIPSE, 0.5f + kotlin.math.cos(a) * (0.1f + (it % 5) * 0.08f), e.towerY + kotlin.math.sin(a) * (0.1f + (it % 5) * 0.08f))
@@ -212,15 +217,21 @@ class FireRateUnboundedTest {
             assertEquals("L25", 3.00, u.value(25), 1e-12)
             assertEquals("L50", 5.25, u.value(50), 1e-12)
             assertEquals("L99", 9.66, u.value(99), 1e-12)
-            assertEquals("L1000", 150.0, u.value(1000), 1e-9)
+            assertEquals("L200", 50.0, u.value(200), 1e-9)   // Dec 23, 2026 redesign: Workshop max 50/s at L200
             // early/mid levels are 34-40% lower than before; from L125 on exactly 40% lower (60% of old)
             for (l in 10..124) {
                 val ratio = u.value(l) / oldBlaze(l)
                 assertTrue("L$l ratio $ratio", ratio in 0.50..0.66)
             }
-            for (l in listOf(125, 200, 500, 1000, 5000, 100_000)) assertEquals("L$l is 60% of old", 0.6 * oldBlaze(l), u.value(l), 1e-9)
+            assertEquals("L125 is 60% of old", 0.6 * oldBlaze(125), u.value(125), 1e-9)
+            // Dec 23, 2026: past L125 the tail now climbs to 160/s at the max level L1000 and stays there.
+            // Dec 23, 2026 redesign: past L125 the tail climbs to 50/s at the max level L200 and stays there.
             var prev = u.value(0)
-            for (l in 1..200_000) { val v = u.value(l); assertTrue("strictly increasing at L$l", v > prev); prev = v }
+            for (l in 1..200_000) {
+                val v = u.value(l)
+                if (l <= 200) assertTrue("strictly increasing at L$l", v > prev) else assertEquals(50.0, v, 1e-12)
+                prev = v
+            }
             assertEquals("0.75/s", u.format(0))
             assertEquals("9.66/s", u.format(99))
         }

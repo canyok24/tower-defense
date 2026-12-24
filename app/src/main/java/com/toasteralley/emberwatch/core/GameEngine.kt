@@ -1044,6 +1044,7 @@ class GameEngine(
         val dist = len(mx - towerX, my - towerY).toDouble()
         return base * (1.0 + stats.damagePerMeter * dist.coerceAtMost(1.0))
     }
+    /** Shots/s right now: the sustained Strike Rate (capped at 198/s), quadrupled during a Firestorm burst (not clipped). */
     val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0)
 
     /**

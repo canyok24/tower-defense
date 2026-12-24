@@ -61,7 +61,7 @@ class AssaultFiveDeadStatsFixTest {
                 // Firestorm L1 raises burst duration and speed; the trigger comes from Firestorm Chance.
                 val t0 = TowerStats.resolve(fresh(u, 0))
                 assertTrue("Firestorm L1 duration", t.rapidDuration > t0.rapidDuration)
-                assertTrue("Firestorm L1 speed", t.rapidMult > t0.rapidMult)
+                assertEquals("Firestorm L1 speed stays x4", 4.0, t.rapidMult, 0.0)
                 assertEquals("Firestorm alone grants no trigger chance", 0.0, t.rapidChance, 0.0)
                 continue
             }
@@ -89,7 +89,10 @@ class AssaultFiveDeadStatsFixTest {
             var prev = substats(u, TowerStats.resolve(fresh(u, 0)))
             for (l in 1..top) {
                 val cur = substats(u, TowerStats.resolve(fresh(u, l)))
-                for (i in cur.indices) assertTrue("\${u.label} substat $i L\${l - 1}=\${prev[i]} -> L$l=\${cur[i]}", cur[i] > prev[i])
+                for (i in cur.indices) {
+                    if (u == Upgrade.FIRESTORM && i == 1) assertEquals("Firestorm speed stays x4 at L$l", 4.0, cur[i], 0.0)
+                    else assertTrue("\${u.label} substat $i L\${l - 1}=\${prev[i]} -> L$l=\${cur[i]}", cur[i] > prev[i])
+                }
                 prev = cur
             }
         }
@@ -110,9 +113,12 @@ class AssaultFiveDeadStatsFixTest {
                 var prev = substats(u, TowerStats.resolve(fresh(u, 0, legacy to legacyLevel)))
                 for (l in 1..top) {
                     val cur = substats(u, TowerStats.resolve(fresh(u, l, legacy to legacyLevel)))
-                    for (i in cur.indices) assertTrue(
-                        "\${u.label} with legacy \${legacy.label} L$legacyLevel substat $i L\${l - 1}=\${prev[i]} -> L$l=\${cur[i]}",
-                        cur[i] > prev[i])
+                    for (i in cur.indices) {
+                        if (u == Upgrade.FIRESTORM && i == 1) assertEquals("Firestorm speed stays x4 at L$l", 4.0, cur[i], 0.0)
+                        else assertTrue(
+                            "\${u.label} with legacy \${legacy.label} L$legacyLevel substat $i L\${l - 1}=\${prev[i]} -> L$l=\${cur[i]}",
+                            cur[i] > prev[i])
+                    }
                     prev = cur
                 }
             }

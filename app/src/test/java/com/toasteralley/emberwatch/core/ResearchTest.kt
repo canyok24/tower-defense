@@ -57,7 +57,7 @@ class ResearchTest {
         val after = TowerStats.resolve(s)
         assertTrue(after.lightSpeed)
         assertTrue(after.projectileSpeed.isInfinite())
-        assertEquals(before.fireRate * 1.3, after.fireRate, 1e-9)
+        assertEquals(before.fireRate * StrikeRate.VELOCITY_MAX, after.fireRate, 1e-9)
     }
 
     @Test fun lightSpeedHitsInstantly() {
