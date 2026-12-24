@@ -185,6 +185,7 @@ class WaveTempoTest {
             var total = 0f
             repeat(steps) {
                 m.hp = 1e300
+                m.inheritedSpawnWave = e.wave + 1   // pin Momentum (wave advances before mobs move) (tested in MomentumMassTest) so only the spawn pause is measured
                 val x0 = m.x; val y0 = m.y
                 e.step()
                 total += hypot(m.x - x0, m.y - y0)

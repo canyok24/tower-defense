@@ -26,7 +26,8 @@ class FastWavesTest {
             e.mobs.clear()
             val m = e.spawnMob(shape)
             var steps = 0
-            while (!m.engaged && steps < 60 * 120) { m.hp = 1e300; e.step(); steps++ }
+            // Pin the spawn wave so Momentum's speed ramp (tested in MomentumMassTest) does not change this Wave Tempo timing.
+            while (!m.engaged && steps < 60 * 120) { m.hp = 1e300; m.inheritedSpawnWave = e.wave + 1; e.step(); steps++ }
             return steps
         }
         for (shape in listOf(MobShape.NONAGON, MobShape.ELLIPSE, MobShape.OCTAGON)) {
