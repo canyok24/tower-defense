@@ -163,7 +163,9 @@ class FullLevelingAuditTest {
                                 assertTrue("${u.tab}/${u.label} fell at L$l", cur[i] >= prev[i] - 1e-12)
                                 if (cur[i] > prev[i] + 1e-15) rose = true
                             }
-                            assertTrue("${u.tab}/${u.label} dead L${l-1}->L$l (maxRes=$maxRes others=$othersMaxed enh=$enhLvl)", rose)
+                            // Dec 23, 2026 redesign: Firestorm Chance tops out at 28% total, so once the 28% cap is reached (for example with max Firestorm Chance Research) later levels hold at 28%.
+                            val cappedChance = u == Upgrade.RAPID_FIRE && cur[0] >= Upgrade.FIRESTORM_CHANCE_COMBINED_MAX - 1e-12 && prev[0] >= Upgrade.FIRESTORM_CHANCE_COMBINED_MAX - 1e-12
+                            assertTrue("${u.tab}/${u.label} dead L${l-1}->L$l (maxRes=$maxRes others=$othersMaxed enh=$enhLvl)", rose || cappedChance)
                             prev = cur
                         }
                     }
@@ -199,8 +201,10 @@ class FullLevelingAuditTest {
                 val afterTile = WorkshopGrid.tile(u, s, BulkTier.X1)
                 assertTrue("${u.label} maxed after final level", afterTile.maxed)
                 val afterOut = outputs(u, TowerStats.resolve(s))
+                // Dec 23, 2026 redesign: Firestorm Chance tops out at 28% total, so once the 28% cap is reached (for example with max Firestorm Chance Research) later levels hold at 28%.
+                val cappedChance = u == Upgrade.RAPID_FIRE && maxRes && afterOut[0] >= Upgrade.FIRESTORM_CHANCE_COMBINED_MAX - 1e-12
                 assertTrue("${u.label} final level strictly improved stat",
-                    afterOut.indices.any { afterOut[it] > beforeOut[it] + 1e-15 })
+                    cappedChance || afterOut.indices.any { afterOut[it] > beforeOut[it] + 1e-15 })
                 if (cap <= 1000) {
                     assertNotEquals("${u.label} UI text changed on final level L${cap-1}->L$cap",
                         u.formatEnhanced(cap - 1, 1.0, showBase = false),
@@ -222,7 +226,9 @@ class FullLevelingAuditTest {
                     val out0 = outputs(u, TowerStats.resolve(s0))
                     val out1 = outputs(u, TowerStats.resolve(s1))
                     val statRose = out0.indices.any { out1[it] > out0[it] + 1e-15 }
-                    assertTrue("Research ${rp.name} dead at L$l", capRose || statRose)
+                    // Dec 23, 2026 redesign: at Workshop L85 Firestorm Chance is already 28%, the total cap, so its research cannot add more there.
+                    val cappedChance = rp == ResearchProject.RAPID_FIRE_EXT && out0[0] >= Upgrade.FIRESTORM_CHANCE_COMBINED_MAX - 1e-12
+                    assertTrue("Research ${rp.name} dead at L$l", capRose || statRose || cappedChance)
                 }
             } else if (rp.isOverdrive) {
                 for (l in 1..rp.maxLevel) {

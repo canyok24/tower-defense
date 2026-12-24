@@ -30,7 +30,7 @@ enum class Mastery(
     DAMAGE_MASTERY(ResearchCategory.ASSAULT, "Strike Mastery",
         "+2% to how much each Strike level adds (per mastery level)", 50, 0.02, 1e15, 1.45, 4.0, 1.10),
     ATTACK_SPEED_MASTERY(ResearchCategory.ASSAULT, "Strike Rate Mastery",
-        "+" + StrikeRate.pctText((StrikeRate.MASTERY_MAX - 1) / 30) + " Strike Rate per level (x" + StrikeRate.multText(StrikeRate.MASTERY_MAX) + " at level 30; the tower never fires faster than 473/s)", 30, 0.01, 8e14, 1.45, 4.0, 1.12),
+        "+" + StrikeRate.pctText((StrikeRate.MASTERY_MAX - 1) / 30) + " Strike Rate per level (x" + StrikeRate.multText(StrikeRate.MASTERY_MAX) + " at level 30; sustained Strike Rate tops out at 198/s)", 30, 0.01, 8e14, 1.45, 4.0, 1.12),
     CRIT_CHANCE_MASTERY(ResearchCategory.ASSAULT, "Crit Chance Mastery",
         "+0.5% crit chance per level", 20, 0.005, 8e14, 1.50, 6.0, 1.12),
     CRIT_FACTOR_MASTERY(ResearchCategory.ASSAULT, "Crit Factor Mastery",

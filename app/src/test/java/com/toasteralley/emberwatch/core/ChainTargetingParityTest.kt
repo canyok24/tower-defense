@@ -14,7 +14,8 @@ import java.security.MessageDigest
 /** Fingerprints re-recorded after the Dec 22, 2026 distance speedup (sqrt instead of Math.hypot, squared range checks),
  *  which changes only float rounding. Re-recorded again for the Dec 23, 2026 Strike Rate ceiling: the heavy
  *  loadout's Workshop Strike Rate L1000 is now 160/s (was 150/s), so the tower fires slightly faster; the
- *  Ricochet / Firechain targeting code itself is unchanged. Previously re-recorded on the merged 1.3.80 code (Hell Mode, Hollow Eye, 4 s / 2 s waves and the Rift Leap rework
+ *  Ricochet / Firechain targeting code itself is unchanged. Re-recorded again for the Dec 23, 2026 Strike Rate
+ *  and Firestorm redesign (Workshop Strike Rate max L200 = 50/s, Firestorm burst x4, chance up to 28%). Previously re-recorded on the merged 1.3.80 code (Hell Mode, Hollow Eye, 4 s / 2 s waves and the Rift Leap rework
  *  change the field versus 661db60); the Ricochet / Firechain targeting code is unchanged from e09b1cc. */
 class ChainTargetingParityTest {
     private fun heavySave() = SaveData().apply {
@@ -78,17 +79,17 @@ class ChainTargetingParityTest {
     private data class Case(val uw: Boolean, val n: Int, val seed: Long, val want: List<String>)
 
     private val cases = listOf(
-        Case(false, 60, 3L, listOf("1369762e75237829", "daf1b288e97dfd50", "6b51c05164604e08", "1eb602f21580678e")),
-        Case(false, 60, 11L, listOf("acfccf02090f5c7e", "4d6ca0b74e1db598", "8012747a1f58fd41", "0cf285d63b8347db")),
-        Case(false, 150, 3L, listOf("2695dbd4c0bade82", "217f406656b213f0", "bf9c31691af3d017", "90bc34c67f4d1144")),
-        Case(false, 150, 11L, listOf("d7b4deeb27ac0bef", "c98ca31d7981bb17", "966851125d846e5f", "3502ce7d1688fb81")),
-        Case(false, 300, 3L, listOf("ac106189c521f8be", "469ace77b9b183e1", "dc01ede1bcdffe54", "8d920d667945bd7c")),
-        Case(false, 300, 11L, listOf("f31989f8024c7d14", "f65d26e0cc8da845", "0f51e0c69e7ec146", "84383d15bc72163c")),
-        Case(true, 60, 3L, listOf("b8ef5d371a907dd4", "790534324287374c", "706a11dbd833c1eb", "b5190e1cbabfc921")),
-        Case(true, 60, 11L, listOf("79449e7c1aa2206f", "968333bbec5cdc79", "300da4c72a90472b", "b893ec2b99102a20")),
-        Case(true, 150, 3L, listOf("3648d62fd3425180", "a443db8bbf3b95a6", "22554dc62d37fd81", "35ba745f94842fc0")),
-        Case(true, 150, 11L, listOf("9c791608f0eb1a2e", "f3afb9578dc20aff", "fb2dc7d92a5de7bf", "6e8208681762548d")),
-        Case(true, 300, 3L, listOf("49911b1d31d3046b", "d5c5cf583c8cc855", "de4a003af2ec11b2", "ff14fa8ce14e544d")),
-        Case(true, 300, 11L, listOf("844fb597014f49b1", "9af452d3df821008", "d4938c54c65329e3", "5b53ff4d42258e68")),
+        Case(false, 60, 3L, listOf("effdd2a7843c3317", "36897a72084034d7", "18951dcda11ddbe7", "5623705bb9802b96")),
+        Case(false, 60, 11L, listOf("6a747ea742ec858f", "cea48a153f710049", "c92638834ceab47c", "e16c151a31a80655")),
+        Case(false, 150, 3L, listOf("4138a8bcc6db5c12", "4b576b790c57615a", "719268b68590d14a", "a58144bbc2535888")),
+        Case(false, 150, 11L, listOf("30ef3ae3d2593b92", "6264e54033249bfa", "53732c46a73a7a17", "6fb45d4d7f6915d5")),
+        Case(false, 300, 3L, listOf("1af9bf5c9245c271", "c76c24bf9563fce7", "a18c5485a6440a23", "8f8ebd84c10b3525")),
+        Case(false, 300, 11L, listOf("8bd8072ba22926ed", "d3629b60ddf07668", "7f33481c59536e8e", "034ebcf70f9b832a")),
+        Case(true, 60, 3L, listOf("fd080d279edefb57", "ebfb8fe88550413b", "b98300ea6297f9e4", "ff077c42db114909")),
+        Case(true, 60, 11L, listOf("5f35f99154528d7c", "06b600f984ef8c7c", "1b599efbbec23788", "c7e8e7f2f5ec827b")),
+        Case(true, 150, 3L, listOf("527aea081c658c18", "d57230138ac2ba7d", "0bad85cc7a1b3f8f", "df0f955864364182")),
+        Case(true, 150, 11L, listOf("adde226f4975f830", "e538ab0dd3194c28", "51c6eff44d62cf54", "acb86ccd8b7f0bdb")),
+        Case(true, 300, 3L, listOf("6a175beae1d70835", "2c3d949f10c74e40", "71e9918600433c7c", "bf7306679c41c872")),
+        Case(true, 300, 11L, listOf("8bc52fd93390eae3", "b32c6749a8cb6571", "dcff18b0e1dce82e", "4b4a8a21db18a385")),
     )
 }

@@ -82,10 +82,10 @@ class WorkshopLabsTest {
         val dmg = SaveData().apply { research[ResearchProject.DAMAGE_EXT.saveKey] = 10 }
         val dCap = WorkshopLabs.effectiveMax(Upgrade.DAMAGE, dmg)
         assertTrue(WorkshopLabs.researchValue(Upgrade.DAMAGE, dCap) > Upgrade.DAMAGE.value(10_000))
-        // Dec 23, 2026: Workshop Strike Rate maxes at L1000; Strike Rate Research multiplies instead of raising the cap.
+        // Dec 23, 2026 redesign: Workshop Strike Rate maxes at L200; Strike Rate Research multiplies instead of raising the cap.
         val spd = SaveData().apply { research[ResearchProject.ATTACK_SPEED_EXT.saveKey] = 1 }
-        assertEquals(1000, WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd))
-        assertEquals(160.0, WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, 1001), 1e-12)
+        assertEquals(200, WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd))
+        assertEquals(50.0, WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, 1001), 1e-12)
         assertTrue(WorkshopLabs.uncappedResearchMultiplier(Upgrade.ATTACK_SPEED, 1) > 1.0)
         assertTrue(WorkshopLabs.researchValue(Upgrade.CRIT_CHANCE, 91) > 0.90)
     }
@@ -161,7 +161,7 @@ class WorkshopLabsTest {
         val t = TowerStats.resolve(s)
         assertTrue(t.damagePerMeter > 0)
         assertEquals(4, t.multishotTargets)   // 1.3.64: extra shots = Chain Barrage level
-        assertEquals(3.0f, t.rapidDuration, 1e-5f)
+        assertEquals(Upgrade.firestormDuration(10).toFloat(), t.rapidDuration, 1e-5f)   // 2.00 s + 3.55 s x 10/85
         assertEquals(4, t.bounces)
         assertTrue(t.bounceRange > 0.35f)
         assertTrue(t.superCritFactor > 1.0)

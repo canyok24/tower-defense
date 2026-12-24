@@ -85,7 +85,7 @@ enum class ResearchProject(
     MULTISHOT_EXT("Legacy Extra Targets Research",
         "Retired workshop research line.", 10, 8),
     RAPID_FIRE_EXT("Firestorm Chance Research",
-        "Adds +0.1% Firestorm trigger chance per level (+20% at level 200) toward the 85% trigger cap; overflow past 85% adds directly to Firestorm burst fire-rate multiplier.", 200, 10),
+        "Adds +0.1% Firestorm trigger chance per level (+20% at level 200) toward the 28% trigger cap.", 200, 10),
     BOUNCE_SHOT_EXT("Legacy Jump Shot Research",
         "Retired workshop research line.", 10, 12),
     SUPER_CRIT_EXT("Super Crit Research",
@@ -183,7 +183,7 @@ enum class ResearchProject(
 
     // Overdrive lines (1.3.16): nine always-open lines, 1,000 levels each, ×100 to the stat at L1000 (see [Overdrive]).
     OD_DAMAGE("Strike Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
-    OD_FIRE_RATE("Strike Rate Overdrive", "Multiplies shots per second. ×" + StrikeRate.multText(StrikeRate.OVERDRIVE_MAX) + " at level 1000. The tower never fires faster than 473 shots per second.", 1000, 0),
+    OD_FIRE_RATE("Strike Rate Overdrive", "Multiplies shots per second. ×" + StrikeRate.multText(StrikeRate.OVERDRIVE_MAX) + " at level 1000. Sustained Strike Rate tops out at 198 shots per second; Firestorm bursts go above that.", 1000, 0),
     OD_RANGE("Strike Distance Overdrive", "Multiplies tower Strike Distance (stops growing at 95% of the way to the top edge). ×100 at level 1000.", 1000, 0),
     OD_HULL("Hull Overdrive", "Multiplies Hull Integrity (max health). ×100 at level 1000.", 1000, 0),
     OD_REPAIR("Repair Overdrive", "Multiplies Core Repair (hull per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),

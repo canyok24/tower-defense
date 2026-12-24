@@ -25,7 +25,8 @@ class ResearchBayOverhaulTest {
             else assertTrue("${u.name} depth", p.maxLevel in 25..100)
             // Total extra workshop levels are the same as the old 10-level Research Bay lines.
             // Firestorm Chance, Repulse, and Drain Research add direct % bonuses, not Workshop levels.
-            if (u != Upgrade.RAPID_FIRE && u != Upgrade.REPULSE && u != Upgrade.DRAIN && u != Upgrade.PULSE_REACH)
+            // Strike Rate Research is a direct multiplier too, and its depth stays 100 after the L200 Workshop max.
+            if (u != Upgrade.RAPID_FIRE && u != Upgrade.REPULSE && u != Upgrade.DRAIN && u != Upgrade.PULSE_REACH && u != Upgrade.ATTACK_SPEED)
                 assertEquals(u.name, 10 * WorkshopLabs.legacyExtrasPerLevel(u), p.maxLevel * WorkshopLabs.extrasPerLevel(u))
             var prev = 0.0
             for (l in 0 until p.maxLevel) {
@@ -223,8 +224,8 @@ class ResearchBayOverhaulTest {
                 } else if (WorkshopLabs.isFreeChance(u)) {
                     assertEquals("${u.label} cap stays 85; its research adds direct %", 85, WorkshopLabs.effectiveMax(u, s))
                 } else if (u == Upgrade.ATTACK_SPEED) {
-                    // Dec 23, 2026: Workshop Strike Rate maxes at L1000; Strike Rate Research is a direct multiplier.
-                    assertEquals("Strike Rate cap stays 1000", 1000, WorkshopLabs.effectiveMax(u, s))
+                    // Dec 23, 2026 redesign: Workshop Strike Rate maxes at L200; Strike Rate Research is a direct multiplier.
+                    assertEquals("Strike Rate cap stays 200", 200, WorkshopLabs.effectiveMax(u, s))
                 } else if (u == Upgrade.PULSE) {
                     // Dec 22, 2026: Pulse Rate has no Research line; the old Pulse Research now raises Pulse Damage.
                     assertEquals("Pulse Rate cap stays 80", 80, WorkshopLabs.effectiveMax(u, s))

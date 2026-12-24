@@ -101,7 +101,9 @@ class NoDeadUpgradeLevelsTest {
                 assertTrue("${u.tab} ${u.label} othersMaxed=$othersMaxed output $i fell L${l - 1}=${prev[i]} -> L$l=${cur[i]}", cur[i] >= prev[i] - 1e-12)
                 if (cur[i] > prev[i] + 1e-15) rose = true
             }
-            assertTrue("${u.tab} ${u.label} othersMaxed=$othersMaxed dead level L${l - 1} -> L$l: $prev -> $cur", rose)
+            // Dec 23, 2026 redesign: Firestorm Chance tops out at 28% total, so once the 28% cap is reached (for example with max Firestorm Chance Research) later levels hold at 28%.
+            val cappedChance = u == Upgrade.RAPID_FIRE && cur[0] >= Upgrade.FIRESTORM_CHANCE_COMBINED_MAX - 1e-12 && prev[0] >= Upgrade.FIRESTORM_CHANCE_COMBINED_MAX - 1e-12
+            assertTrue("${u.tab} ${u.label} othersMaxed=$othersMaxed dead level L${l - 1} -> L$l: $prev -> $cur", rose || cappedChance)
             prev = cur
         }
     }

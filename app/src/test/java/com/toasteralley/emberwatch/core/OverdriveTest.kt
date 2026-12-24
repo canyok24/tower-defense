@@ -121,8 +121,8 @@ class OverdriveTest {
         assertTrue(o.effectiveRegen() > oCeil)
         assertEquals("Strike Distance Overdrive stops at the 95% ceiling", GameEngine.strikeDistanceCap(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
         assertTrue(x.range > base.range)
-        // Dec 23, 2026: Strike Rate Overdrive is x1.25 at L1000 on the L1000 Workshop rate (160/s): 200/s
-        val hi = fresh().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
+        // Dec 23, 2026 redesign: Strike Rate Overdrive is x1.25 at L1000 on the L200 Workshop rate (50/s): 62.5/s
+        val hi = fresh().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 200; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
         assertEquals(Upgrade.fireRateAt(1000) * 1.25, TowerStats.resolve(hi).fireRate, 1e-6)
         assertEquals(100.0, Overdrive.mult(1000), 1e-9)
     }
