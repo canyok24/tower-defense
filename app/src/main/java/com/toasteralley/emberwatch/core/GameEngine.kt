@@ -23,6 +23,8 @@ class Mob(
     val isChild: Boolean = false,
     /** Wave whose stats this mob uses (lower than the current wave when degraded). */
     val statWave: Int = 0,
+    /** Wave this mob spawned on, for Momentum. 0 = unset (older in-memory states), treated as just spawned. */
+    val spawnWave: Int = 0,
 ) {
     var hp = maxHp
     var shield = WaveRules.finite(maxHp * profile.shield)
@@ -55,6 +57,10 @@ class Mob(
     var chainMark = 0              // Firechain chain stamp (see chainLightning)
     /** Set on bosses: per-boss stats for this run. */
     var bossRec: BossRecord? = null
+    /** Split children inherit the parent's spawn wave so Momentum carries over; 0 = use [spawnWave]. */
+    var inheritedSpawnWave = 0
+    /** Spawn wave used for Momentum: the inherited one for split children, otherwise [spawnWave]. */
+    val momentumSpawnWave: Int get() = if (inheritedSpawnWave > 0) inheritedSpawnWave else spawnWave
 }
 
 class Shot(var x: Float, var y: Float, var target: Mob?, val damage: Double, val crit: Int, val kind: DamageKind = DamageKind.TOWER) {
@@ -832,6 +838,7 @@ class GameEngine(
             cash = WaveRules.cashScale(wave) * prof.bounty * (if (child) 0.3 else 1.0),
             isChild = child,
             statWave = sw,
+            spawnWave = wave,
         )
         m.age = rng.nextFloat() * 10f
         mobs += m
@@ -848,6 +855,7 @@ class GameEngine(
             look, prof, hp, WaveRules.bossDamage(wave, stageDef.damageMult, ENEMY_DAMAGE_SCALE),
             x = bx, y = by, speed = prof.speed * worldH, radius = prof.radius,
             bounty = WaveRules.bossReward(wave), cash = WaveRules.cashScale(wave) * 25, isBoss = true, statWave = wave,
+            spawnWave = wave,
         )
         mobs += m
         bossAlive = true
@@ -895,7 +903,7 @@ class GameEngine(
             // Ranged mobs included, so a knockback can never leave a shooter parked outside tower range.
             if (m.engaged && dist > stopDist + 0.005f) m.engaged = false
             if (!m.engaged) {
-                var v = m.speed * slowFactor(m) * walkSpeedMultiplier
+                var v = m.speed * slowFactor(m) * walkSpeedMultiplier * momentumSpeedFactor(m)
                 if (m.profile.movement == Movement.DASH_PAUSE) v *= if ((m.age % 1.2f) < 0.6f) 2.2f else 0.05f
                 val step = minOf(v * dt, (dist - stopDist).coerceAtLeast(0f))
                 if (dist > 1e-5f) { m.x += dx / dist * step; m.y += dy / dist * step }
@@ -1322,7 +1330,7 @@ class GameEngine(
             val repulseChance = repulseChanceAtWave()
             if (repulseChance > 0 && m.hp > 0 && rng.nextDouble() < (if (shots == 1) repulseChance else 1.0 - (1.0 - repulseChance).pow(shots)) &&
                 !repulseNegated(m)
-            ) knockBack(m, stats.knockbackForce.toFloat())
+            ) knockBack(m, (stats.knockbackForce * repulseMomentumMassScale(m)).toFloat())
             if (stats.burnDps > 0 && stats.burnDuration > 0f) {
                 m.burnDps = stats.burnDps * stats.damage
                 m.burnLeft = stats.burnDuration
@@ -1374,6 +1382,15 @@ class GameEngine(
         return negate > 0.0 && rng.nextDouble() < negate
     }
 
+    /** Momentum + mass multiplier on a Repulse push for [m] at the current wave (Dec 23, 2026). */
+    internal fun repulseMomentumMassScale(m: Mob): Double =
+        MomentumMass.repulsePushScale(wave, m.momentumSpawnWave, m.look.shape, m.isBoss)
+
+    /** Momentum forward-speed multiplier for [m] at the current wave: +3% per wave alive, capped at 3x. */
+    internal fun momentumSpeedFactor(m: Mob): Float =
+        MomentumMass.momentumSpeedFactor(MomentumMass.wavesAlive(wave, m.momentumSpawnWave)).toFloat()
+
+    /** Pushes [m] away from the tower. The Repulse hit path passes a force already scaled by Momentum and mass. */
     internal fun knockBack(m: Mob, force: Float) {
         if (Stats.enabled) runStats.r4.knockbacks++
         // Repulse pushes the mob straight away from the tower.
@@ -1489,6 +1506,8 @@ class GameEngine(
         if (m.profile.splits && !m.isChild && mobs.size + 2 <= liveMobCap) {
             for (s in listOf(-1, 1)) {
                 val c = spawnMob(m.look.shape, (m.x + s * 0.04f).coerceIn(0.05f, 0.95f), m.y, child = true)
+                // Split children carry the parent's spawn wave, so splitting does not reset Momentum.
+                if (m.momentumSpawnWave > 0) c.inheritedSpawnWave = m.momentumSpawnWave
                 c.spawnX = c.x; c.spawnY = c.y
             }
         }
