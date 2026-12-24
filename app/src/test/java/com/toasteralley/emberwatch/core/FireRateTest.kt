@@ -12,9 +12,11 @@ class FireRateTest {
                 FireRateCurves.selected = c
                 assertEquals(0.75, Upgrade.ATTACK_SPEED.value(0), 1e-12)
                 var prev = 0.0
+                // Dec 23, 2026: strictly rising up to the max level L1000 (160/s), flat after it.
                 for (l in 0..5000) {
                     val v = Upgrade.ATTACK_SPEED.value(l)
-                    assertTrue(c.name + " monotonic at $l", v > prev || l == 0); prev = v
+                    if (l <= 1000) assertTrue(c.name + " monotonic at $l", v > prev || l == 0) else assertEquals(c.name + " flat at $l", 160.0, v, 1e-12)
+                    prev = v
                     if (l <= 125) assertEquals(0.75 + 0.09 * l, v, 1e-9)
                 }
                 assertEquals(c.name, 12.0, Upgrade.ATTACK_SPEED.value(125), 1e-12)

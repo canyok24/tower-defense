@@ -84,7 +84,7 @@ data class TowerStats(
         const val BOSS_PARCEL_FULL_LEVEL = 80
         const val BASE_PROJECTILE_SPEED = 1.1
         const val RAPID_FIRE_SECONDS = 2f
-        /** Former tower fire-rate ceiling (1500/s); no longer applied, Fire Rate has no cap. Kept for reference. */
+        /** Former tower fire-rate ceiling (1500/s). Since Dec 23, 2026 the Strike Rate hard cap is StrikeRate.HARD_CAP (473/s). */
         const val MAX_FIRE_RATE = 1500.0
         /**
          * 1.3.24 crit tuning (Emberforge no longer scales crit factors). Fully researched:
@@ -182,7 +182,7 @@ data class TowerStats(
             val wsSuperFactor = mx(legacySurge, critSurge)
             val lightSpeed = r(ResearchProject.LIGHT_SPEED_SHOTS) > 0
             val velocityLvl = r(ResearchProject.PROJECTILE_VELOCITY)
-            val velocityToRate = if (lightSpeed) 1 + 0.03 * velocityLvl else 1.0
+            val velocityToRate = if (lightSpeed) StrikeRate.velocityToRate(velocityLvl) else 1.0
             val fireRate = WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, lv(Upgrade.ATTACK_SPEED)) *
                 WorkshopLabs.uncappedResearchMultiplier(Upgrade.ATTACK_SPEED, save) *
                 ResearchProject.LAB_ATTACK_SPEED.effect(r(ResearchProject.LAB_ATTACK_SPEED)) * velocityToRate *
@@ -208,7 +208,7 @@ data class TowerStats(
                     v(Upgrade.BARRIER)),
                 defenseAbs = mag(v(Upgrade.PLATING) * WorkshopLabs.uncappedResearchMultiplier(Upgrade.PLATING, save) *
                     (1 + m(Mastery.PLATING_MASTERY)) * (1.0 + 0.0001 * barrierOdOverflow) + barrierOdOverflow * 0.01),
-                fireRate = fireRate,   // no tower fire-rate ceiling: Fire Rate upgrades forever
+                fireRate = StrikeRate.clamp(fireRate),   // Dec 23, 2026: Strike Rate hard cap 473/s
                 critChance = rawCritChance,   // Dec 20, 2026: chance, not Emberforge-scaled
                 critFactor = softCritFactor,
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance) * (1 - flashChance),

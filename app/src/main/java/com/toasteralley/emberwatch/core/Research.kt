@@ -35,8 +35,8 @@ enum class ResearchProject(
     STARTING_CASH("Starting Cash", "+30 opening run cash per level", 25, 0),
     LAB_DAMAGE("Ember Rounds", "+6% damage per level", 40, 3),
     LAB_HEALTH("Hull Integrity Research", "+6% hull integrity (max health) per level", 40, 3),
-    LAB_ATTACK_SPEED("Rapid Breech", "+3% fire rate per level", 30, 5),
-    PROJECTILE_VELOCITY("Projectile Velocity", "+12% shot speed per level (after Instant Ember: +3% fire rate per level)", 10, 4),
+    LAB_ATTACK_SPEED("Rapid Breech", "+" + StrikeRate.pctText((StrikeRate.BREECH_MAX - 1) / 30) + " Strike Rate per level (x" + StrikeRate.multText(StrikeRate.BREECH_MAX) + " at level 30)", 30, 5),
+    PROJECTILE_VELOCITY("Projectile Velocity", "+12% shot speed per level (after Instant Ember: +" + StrikeRate.pctText((StrikeRate.VELOCITY_MAX - 1) / 10) + " Strike Rate per level, x" + StrikeRate.multText(StrikeRate.VELOCITY_MAX) + " at level 10)", 10, 4),
     BOUNTY_BONUS("Ember Ledger", "+4% Ember per level (multiplies all Ember income)", 30, 8),
     CORE_YIELD("Ember Siphon", "+10% Ember per level", 20, 12),
     /** Retired in v11 (slots are bought with Gems). Kept so old saves parse; v11 turns its levels into slots. */
@@ -183,7 +183,7 @@ enum class ResearchProject(
 
     // Overdrive lines (1.3.16): nine always-open lines, 1,000 levels each, ×100 to the stat at L1000 (see [Overdrive]).
     OD_DAMAGE("Strike Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
-    OD_FIRE_RATE("Strike Rate Overdrive", "Multiplies shots per second (no fire-rate ceiling). ×100 at level 1000.", 1000, 0),
+    OD_FIRE_RATE("Strike Rate Overdrive", "Multiplies shots per second. ×" + StrikeRate.multText(StrikeRate.OVERDRIVE_MAX) + " at level 1000. The tower never fires faster than 473 shots per second.", 1000, 0),
     OD_RANGE("Strike Distance Overdrive", "Multiplies tower Strike Distance (stops growing at 95% of the way to the top edge). ×100 at level 1000.", 1000, 0),
     OD_HULL("Hull Overdrive", "Multiplies Hull Integrity (max health). ×100 at level 1000.", 1000, 0),
     OD_REPAIR("Repair Overdrive", "Multiplies Core Repair (hull per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),
@@ -391,7 +391,7 @@ enum class ResearchProject(
         LIGHT_SPEED_SHOTS, WATCHFIRE_CONVERGENCE -> if (level > 0) 1.0 else 0.0
         STARTING_CASH -> 30.0 * level
         LAB_DAMAGE, LAB_HEALTH -> 1 + 0.06 * level
-        LAB_ATTACK_SPEED -> 1 + 0.03 * level
+        LAB_ATTACK_SPEED -> StrikeRate.breech(level)
         PROJECTILE_VELOCITY -> 1 + 0.12 * level
         BOUNTY_BONUS -> 1 + 0.04 * level
         CORE_YIELD -> 1 + 0.10 * level
@@ -403,7 +403,8 @@ enum class ResearchProject(
         CHRONO_LEAP -> RiftLeap.maxWaves(level).toDouble()
         RIFT_ODDS -> RiftLeap.chance(level)
         WAVE_TEMPO -> WaveTempo.waveSeconds(level).toDouble()    // continuous wave length in seconds at 1x
-        OD_DAMAGE, OD_FIRE_RATE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
+        OD_FIRE_RATE -> StrikeRate.overdrive(level)
+        OD_DAMAGE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
         EMBERFORGE_EXT -> EmberforgeLabs.effect(EmberforgeUpgrade.EMBERFORGE, level)
         else -> level.toDouble()               // Workshop Research Bay level
     }
@@ -665,8 +666,9 @@ object Overdrive {
     fun emberCost(level: Int): Double = floor(FIRST_EMBER * (LAST_EMBER / FIRST_EMBER).pow(frac(level)))
     /** Base time of level [level] -> [level] + 1 (0-based), before Mind of the Flame. */
     fun durationMs(level: Int): Long = if (level.coerceAtLeast(0) < EARLY_LEVELS) EARLY_LEVEL_MS else LATE_LEVEL_MS
-    /** Multiplier of one line for a save (completed levels only). */
-    fun of(save: SaveData, p: ResearchProject): Double = mult(save.level(p))
+    /** Multiplier of one line for a save (completed levels only). Strike Rate Overdrive uses its own smaller curve (Dec 23, 2026). */
+    fun of(save: SaveData, p: ResearchProject): Double =
+        if (p == ResearchProject.OD_FIRE_RATE) StrikeRate.overdrive(save.level(p)) else mult(save.level(p))
 }
 
 private fun shortUpgradeLabel(label: String) = when (label) {

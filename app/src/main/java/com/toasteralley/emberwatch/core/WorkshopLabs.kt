@@ -121,17 +121,21 @@ object WorkshopLabs {
 
     fun extraLevels(u: Upgrade, researchLevel: Int): Int =
         if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE ||
-            u == Upgrade.REPULSE || u == Upgrade.DRAIN || isFreeChance(u)) 0
+            u == Upgrade.REPULSE || u == Upgrade.DRAIN || isFreeChance(u) ||
+        // Dec 23, 2026: Strike Rate Research is a direct multiplier; Workshop Strike Rate stops at L1000.
+        u == Upgrade.ATTACK_SPEED) 0
         else researchLevel.coerceIn(0, lineLevels(u)) * extrasPerLevel(u)
 
     fun extraLevels(u: Upgrade, save: SaveData): Int = if (u in PROJECTS) extraLevels(u, save.level(project(u))) else 0
 
     /**
-     * Highest purchasable total level. Damage, Hull Integrity and Fire Rate have no max level: they can be bought
+     * Highest purchasable total level. Damage and Hull Integrity have no max level (Strike Rate maxes at L1000 since Dec 23, 2026): they can be bought
      * forever, and their curves keep growing past their old caps. Absolute Defense (Plating) is uncapped too, up to a
      * practical ceiling far beyond reach. Every other upgrade keeps its base max + Research Bay levels.
      */
     fun effectiveMax(u: Upgrade, save: SaveData): Int = when {
+        // Dec 23, 2026: Workshop Strike Rate maxes at L1000 (160/s).
+        u == Upgrade.ATTACK_SPEED -> StrikeRate.WORKSHOP_MAX_LEVEL
         u.uncapped -> Upgrade.UNCAPPED_LEVEL_CEILING
         isUncapped(u) -> DAMAGE_NO_CAP
         else -> u.maxLevel + extraLevels(u, save)
@@ -146,10 +150,10 @@ object WorkshopLabs {
     const val FREE_CHANCE_RESEARCH_PER_LEVEL = 0.0005
 
     /** True for upgrades that can be bought without any level limit (Damage, Hull Integrity, Fire Rate, Absolute Defense). */
-    fun isUncapped(u: Upgrade): Boolean = u == Upgrade.DAMAGE || u == Upgrade.HULL_INTEGRITY || u == Upgrade.ATTACK_SPEED || u.uncapped
+    fun isUncapped(u: Upgrade): Boolean = u == Upgrade.DAMAGE || u == Upgrade.HULL_INTEGRITY || u.uncapped
 
-    /** Fire Rate has no max level: it can be bought forever. */
-    fun isUnbounded(u: Upgrade) = u == Upgrade.ATTACK_SPEED
+    /** Strike Rate is no longer unbounded: Workshop Strike Rate maxes at L1000 (Dec 23, 2026). */
+    fun isUnbounded(u: Upgrade) = false
 
     fun isWorkshopResearch(p: ResearchProject): Boolean = p in PROJECTS.values
 

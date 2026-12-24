@@ -46,7 +46,7 @@ enum class Upgrade(
     // ------------------------------------------------------------------ ASSAULT
     DAMAGE(WorkshopTab.ASSAULT, "Strike", "Damage per shot", 10_000, 25.0, 1.14, 15.0, 1.16,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    ATTACK_SPEED(WorkshopTab.ASSAULT, "Strike Rate", "Shots per second (0.75/s at L0, 12/s at L125, then keeps growing with no max level)", 1000, 30.0, 1.15, 20.0, 1.18,
+    ATTACK_SPEED(WorkshopTab.ASSAULT, "Strike Rate", "Shots per second (0.75/s at L0, 12/s at L125, 160/s at the max level L1000)", 1000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 300, bountySoftGrowth = 1.05, cashSoftFrom = 300, cashSoftGrowth = 1.06),
     CRIT_CHANCE(WorkshopTab.ASSAULT, "Crit Chance", "Chance for a critical hit (cap 90%)", 90, 60.0, 1.18, 40.0, 1.20, gateWave = 5, retired = true),
     CRIT_FACTOR(WorkshopTab.ASSAULT, "Crit Factor", "Critical damage multiplier", 175, 50.0, 1.16, 30.0, 1.18, gateWave = 5, retired = true),
@@ -733,7 +733,7 @@ enum class Upgrade(
             return floor(c)
         }
 
-        /** Workshop Fire Rate at L1000 on the selected curve (Steady ~23.7/s, Blaze 150/s). Past L1000 it keeps growing (no cap). */
+        /** Workshop Strike Rate at its max level L1000 on the selected curve: 160/s on both curves (Dec 23, 2026). */
         val MAX_WORKSHOP_FIRE_RATE: Double get() = fireRateAt(1000)
         /** Level where both Fire Rate curves reach exactly 12/s. */
         const val FIRE_RATE_KNEE = FireRateCurve.KNEE

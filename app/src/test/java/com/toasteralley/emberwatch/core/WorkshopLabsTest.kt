@@ -55,7 +55,8 @@ class WorkshopLabsTest {
             s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             val cap = WorkshopLabs.effectiveMax(u, s)
             if (u == Upgrade.BOUNTY_GAIN || u == Upgrade.TRUE_DAMAGE || u == Upgrade.RAPID_FIRE ||
-                u == Upgrade.REPULSE || u == Upgrade.DRAIN || WorkshopLabs.isFreeChance(u)) {
+                u == Upgrade.REPULSE || u == Upgrade.DRAIN || WorkshopLabs.isFreeChance(u) ||
+                u == Upgrade.ATTACK_SPEED) {   // Dec 23, 2026: Strike Rate maxes at L1000; its research multiplies
                 assertEquals("${u.label} keeps its Workshop cap; Research adds a direct bonus", u.maxLevel, cap)
                 s.research.remove(WorkshopLabs.project(u).name)
                 continue
@@ -81,9 +82,11 @@ class WorkshopLabsTest {
         val dmg = SaveData().apply { research[ResearchProject.DAMAGE_EXT.saveKey] = 10 }
         val dCap = WorkshopLabs.effectiveMax(Upgrade.DAMAGE, dmg)
         assertTrue(WorkshopLabs.researchValue(Upgrade.DAMAGE, dCap) > Upgrade.DAMAGE.value(10_000))
+        // Dec 23, 2026: Workshop Strike Rate maxes at L1000; Strike Rate Research multiplies instead of raising the cap.
         val spd = SaveData().apply { research[ResearchProject.ATTACK_SPEED_EXT.saveKey] = 1 }
-        assertTrue(WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd) > 1000)
-        assertTrue(WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, 1001) > Upgrade.fireRateAt(1000))
+        assertEquals(1000, WorkshopLabs.effectiveMax(Upgrade.ATTACK_SPEED, spd))
+        assertEquals(160.0, WorkshopLabs.researchValue(Upgrade.ATTACK_SPEED, 1001), 1e-12)
+        assertTrue(WorkshopLabs.uncappedResearchMultiplier(Upgrade.ATTACK_SPEED, 1) > 1.0)
         assertTrue(WorkshopLabs.researchValue(Upgrade.CRIT_CHANCE, 91) > 0.90)
     }
 

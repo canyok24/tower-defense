@@ -222,6 +222,9 @@ class ResearchBayOverhaulTest {
                     assertEquals("${u.label} cap stays 50; its research adds direct %", 50, WorkshopLabs.effectiveMax(u, s))
                 } else if (WorkshopLabs.isFreeChance(u)) {
                     assertEquals("${u.label} cap stays 85; its research adds direct %", 85, WorkshopLabs.effectiveMax(u, s))
+                } else if (u == Upgrade.ATTACK_SPEED) {
+                    // Dec 23, 2026: Workshop Strike Rate maxes at L1000; Strike Rate Research is a direct multiplier.
+                    assertEquals("Strike Rate cap stays 1000", 1000, WorkshopLabs.effectiveMax(u, s))
                 } else if (u == Upgrade.PULSE) {
                     // Dec 22, 2026: Pulse Rate has no Research line; the old Pulse Research now raises Pulse Damage.
                     assertEquals("Pulse Rate cap stays 80", 80, WorkshopLabs.effectiveMax(u, s))

@@ -4,15 +4,15 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 /**
- * The two Fire Rate curves. Since 1.3.57 the game uses [BLAZE]; [STEADY] stays available behind the
+ * The two Strike Rate curves. Since 1.3.57 the game uses [BLAZE]; [STEADY] stays available behind the
  * debug-menu curve switch. Both share the early climb 0.75 + 0.09 L up to L125,
- * where both reach exactly 12 shots/s, and both are uncapped and strictly increasing forever.
- *  - [STEADY]: past L125 a slow logarithmic tail, 12 + 4 ln(1 + (L - 125) / 50): L1000 ~23.7/s.
- *  - [BLAZE]:  past L125 a power curve, 12 (L / 125)^p with p = ln(12.5) / ln(8): L1000 = 150/s.
+ * where both reach exactly 12 shots/s. Since Dec 23, 2026 Workshop Strike Rate has a max level,
+ * L1000, where both curves reach exactly 160 shots/s, and later levels stay at 160.
+ *  - [STEADY]: past L125 a quadratic in x = (L - 125) / 875, 12 + 78.75 x + 69.25 x^2, whose slope at L125
+ *    matches the early climb (0.09/s per level) and which reaches 160/s at L1000.
+ *  - [BLAZE]:  past L125 a power curve, 12 (L / 125)^q with q = ln(160 / 12) / ln(8): L1000 = 160/s.
  *
- * Dialed back from the 1.3.52 climb 1 + 0.152 L (20/s at L125, Blaze 250/s at L1000): the base rate
- * drops from 1/s to 0.75/s and each early level adds 0.09/s instead of 0.152/s, so Blaze sits at about
- * 60-66% of its old value from L10 on and at exactly 60% past L125.
+ * Before the ceiling, Blaze reached 150/s at L1000 and kept growing without a max level.
  */
 enum class FireRateCurve(val label: String) {
     STEADY("Steady"),
@@ -22,8 +22,12 @@ enum class FireRateCurve(val label: String) {
     fun at(l: Int): Double {
         val level = l.coerceAtLeast(0)
         if (level <= KNEE) return BASE + PER_LEVEL * level
+        if (level >= MAX_LEVEL) return AT_MAX
         return when (this) {
-            STEADY -> AT_KNEE + STEADY_TAIL_A * ln(1.0 + (level - KNEE) / STEADY_TAIL_B)
+            STEADY -> {
+                val x = (level - KNEE) / (MAX_LEVEL - KNEE).toDouble()
+                AT_KNEE + STEADY_LINEAR * x + STEADY_QUAD * x * x
+            }
             BLAZE -> AT_KNEE * (level.toDouble() / KNEE).pow(BLAZE_EXPONENT)
         }
     }
@@ -31,15 +35,15 @@ enum class FireRateCurve(val label: String) {
     /** Decimals used to show a value of this curve at [l], so neighbouring levels look different. */
     fun decimals(l: Int): Int = when (this) {
         // Steady gains shrink to ~0.001/level near L4,000 and ~0.0001/level near L40,000.
-        STEADY -> when { l <= KNEE -> 2; l <= 4_000 -> 3; else -> 4 }
-        // Blaze gains past L125 stay above ~0.1/level for a very long time.
+        STEADY -> 2
+        // Blaze gains past L125 stay above ~0.09/level up to the max level.
         BLAZE -> 2
     }
 
     /** Player-facing one-line description of the Fire Rate upgrade on this curve (never names the curve). */
     val upgradeDescription: String get() = when (this) {
-        STEADY -> "Shots per second (0.75/s at L0, 12/s at L125, about 23.7/s at L1000, then keeps growing slowly with no max level)"
-        BLAZE -> "Shots per second (0.75/s at L0, 12/s at L125, 150/s at L1000, then keeps growing with no max level)"
+        STEADY -> "Shots per second (0.75/s at L0, 12/s at L125, 160/s at the max level L1000). Research raises it further; the tower never fires faster than 473/s"
+        BLAZE -> "Shots per second (0.75/s at L0, 12/s at L125, 160/s at the max level L1000). Research raises it further; the tower never fires faster than 473/s"
     }
 
     companion object {
@@ -49,10 +53,16 @@ enum class FireRateCurve(val label: String) {
         const val BASE = 0.75
         const val PER_LEVEL = 0.09
         const val AT_KNEE = 12.0
-        const val STEADY_TAIL_A = 4.0
-        const val STEADY_TAIL_B = 50.0
-        /** p = ln(12.5) / ln(8), so 12 x (1000 / 125)^p = 150 exactly. */
-        val BLAZE_EXPONENT = ln(12.5) / ln(8.0)
+        /** Workshop Strike Rate max level (Dec 23, 2026). */
+        const val MAX_LEVEL = StrikeRate.WORKSHOP_MAX_LEVEL
+        /** Shots/s at the max level on both curves. */
+        const val AT_MAX = StrikeRate.WORKSHOP_MAX
+        /** 0.09/s per level over the 875 levels from L125 to L1000: the Steady slope stays continuous at L125. */
+        const val STEADY_LINEAR = PER_LEVEL * (MAX_LEVEL - KNEE)
+        /** Remainder so Steady reaches exactly 160/s at L1000: 160 - 12 - 78.75 = 69.25. */
+        const val STEADY_QUAD = AT_MAX - AT_KNEE - STEADY_LINEAR
+        /** q = ln(160 / 12) / ln(8), so 12 x (1000 / 125)^q = 160 exactly. */
+        val BLAZE_EXPONENT = ln(AT_MAX / AT_KNEE) / ln(MAX_LEVEL.toDouble() / KNEE)
     }
 }
 

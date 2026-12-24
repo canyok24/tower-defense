@@ -1036,7 +1036,8 @@ class GameEngine(
         val dist = len(mx - towerX, my - towerY).toDouble()
         return base * (1.0 + stats.damagePerMeter * dist.coerceAtMost(1.0))
     }
-    val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0)
+    /** Shots/s right now, Firestorm burst included, never above the 473/s Strike Rate hard cap. */
+    val effectiveFireRate get() = StrikeRate.clamp(stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0))
 
     /**
      * Euclidean length, sqrt(dx*dx + dy*dy). Used instead of Math.hypot, whose overflow-safe algorithm is many

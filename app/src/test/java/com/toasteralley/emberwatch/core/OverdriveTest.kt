@@ -101,7 +101,7 @@ class OverdriveTest {
         // uncapped stats: exactly x100
         assertEquals(base.damage * 100, x.damage, base.damage * 1e-9)
         assertEquals(base.maxHealth * 100, x.maxHealth, base.maxHealth * 1e-9)
-        assertEquals(base.fireRate * 100, x.fireRate, base.fireRate * 1e-9)          // well under the ceiling
+        assertEquals(base.fireRate * 1.25, x.fireRate, base.fireRate * 1e-9)        // Strike Rate Overdrive x1.25 at L1000 (Dec 23, 2026)
         assertEquals(Upgrade.BOUNTY_GAIN.value(4) * 100, x.emberGain, 1e-9)
         assertEquals(Upgrade.TRIBUTE.value(4) * 100, x.tribute, 1e-9)
         // capped stats clamp at their existing caps
@@ -121,9 +121,9 @@ class OverdriveTest {
         assertTrue(o.effectiveRegen() > oCeil)
         assertEquals("Strike Distance Overdrive stops at the 95% ceiling", GameEngine.strikeDistanceCap(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
         assertTrue(x.range > base.range)
-        // fire rate has no tower ceiling: Overdrive x100 on the L1000 rate (~17.95/s) gives ~1795/s
+        // Dec 23, 2026: Strike Rate Overdrive is x1.25 at L1000 on the L1000 Workshop rate (160/s): 200/s
         val hi = fresh().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
-        assertEquals(Upgrade.fireRateAt(1000) * Overdrive.mult(1000), TowerStats.resolve(hi).fireRate, 1e-6)
+        assertEquals(Upgrade.fireRateAt(1000) * 1.25, TowerStats.resolve(hi).fireRate, 1e-6)
         assertEquals(100.0, Overdrive.mult(1000), 1e-9)
     }
 
