@@ -90,6 +90,7 @@ object ProgressionReset {
         save.runeSlotsUnlocked = fresh.runeSlotsUnlocked
         save.runeTempered.clear()
         save.runePresets.clear()
+        save.runeActivePreset = 0
         save.liveStats = fresh.liveStats
         save.pendingLifetime = fresh.pendingLifetime
         save.debugGodMode = fresh.debugGodMode
