@@ -262,7 +262,7 @@ class ProgressionUiTest {
             if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
         walk(panel)
-        assertEquals(listOf("Resume", "Abandon Run"), buttons.map { it.text.toString() })
+        assertEquals(listOf("Resume", "Emberwatch", "Abandon Run"), buttons.map { it.text.toString() })
         assertTrue(synchronized(engine) { engine.paused })
     }
 

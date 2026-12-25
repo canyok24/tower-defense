@@ -90,6 +90,7 @@ class SaveStore(context: Context) {
             put("runePresets", JSONArray(d.runePresets))
             put("crucibleBans", org.json.JSONArray(d.crucibleBans))
             put("crucibleAutoPick", d.crucibleAutoPick)
+            d.pausedRunSnapshot?.let { put("pausedRunSnapshot", it) }
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -172,6 +173,7 @@ class SaveStore(context: Context) {
             j.optJSONArray("runePresets")?.let { arr -> for (i in 0 until arr.length()) runePresets += arr.getString(i) }
             j.optJSONArray("crucibleBans")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { crucibleBans += it } }
             crucibleAutoPick = j.optBoolean("crucibleAutoPick", true)
+            pausedRunSnapshot = j.optString("pausedRunSnapshot", "").takeIf { it.isNotEmpty() }
         }
     }
 }

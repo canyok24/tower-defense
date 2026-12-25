@@ -2197,4 +2197,41 @@ class GameEngine(
     /** Ember earned so far that the host hasn't banked yet. */
     private var banked = 0.0
     fun takeUnbankedEmber(): Double { val d = runEmber - banked; banked = runEmber; return d }
+
+    // ------------------------------------------------------------------ mid-run pause-to-hub (JSON fallback)
+
+    /** Seconds elapsed inside the current wave (the wave timer's progress). */
+    val waveTimerSeconds: Float get() = waveElapsed
+
+    /**
+     * Rebuilds a paused run from its explicit [PausedRunSnapshot] after a process restart: jumps to the saved
+     * wave (fresh spawns for that wave), then restores the wave timer, in-run upgrade levels, Crucible Boons,
+     * cash, tower HP ratio, wall, run earnings and run stats on top of the CURRENT [save], so permanent
+     * Workshop / Research Bay / Cinder Runes / Forge Heirlooms upgrades bought on the hub apply.
+     */
+    fun restorePausedSnapshot(s: PausedRunSnapshot) {
+        if (s.wave != wave) debugJumpToWave(s.wave)
+        mobs.clear(); shots.clear(); enemyShots.clear()
+        for (i in runLevels.indices) runLevels[i] = s.runLevels.getOrElse(i) { 0 }.coerceAtLeast(0)
+        if (s.boons.isNotEmpty()) restoreBoons(s.boons)
+        boonEffects = CrucibleBoons.effects(boons, save)
+        refreshFromSave()
+        waveElapsed = s.waveTimer.coerceIn(0f, waveSpawnSeconds)
+        cash = s.cash.coerceAtLeast(0.0)
+        health = (maxHealth * s.healthRatio).coerceIn(maxHealth * 0.01, maxHealth)
+        if (stats.wallMaxHp > 0) wallHp = (stats.wallMaxHp * s.wallRatio).coerceIn(0.0, stats.wallMaxHp)
+        platingBudget = stats.defenseAbs * s.platingRatio.coerceIn(0.0, 1.0)
+        runEmber = s.runEmber
+        banked = s.runEmber            // already banked into the save when the run was paused
+        runGems = s.runGems
+        kills = s.kills
+        bossKills = s.bossKills
+        time = s.time
+        speedIndex = s.speedIndex
+        deathDefies = s.deathDefies
+        PausedRunSnapshot.restoreStats(runStats, s.stats)
+        for ((name, cd) in s.uwCooldowns) Ultimate.entries.firstOrNull { it.name == name }?.let { uwCooldown[it] = cd }
+        gameOver = false
+        paused = true
+    }
 }

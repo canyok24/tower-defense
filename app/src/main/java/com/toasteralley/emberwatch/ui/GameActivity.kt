@@ -111,7 +111,15 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         val parked = RunRegistry.reclaim()
         val adopt = parked?.takeIf { it.engine.stage == save.selectedStage }
         if (parked != null && adopt == null) abandonParked(parked)
-        engine = adopt?.engine ?: newEngine(save.selectedStage)
+        // Mid-run pause-to-hub: "RESUME RUN" on the Main Menu brings the paused run back (exact live engine in
+        // the same process, or rebuilt from the saved JSON snapshot after a process restart).
+        val resumedPaused = if (adopt == null && intent?.getBooleanExtra(EXTRA_RESUME_PAUSED, false) == true)
+            com.toasteralley.emberwatch.core.PausedRunManager.takeForResume(save, { st -> app.newEngine(st) }, app.emberMultiplier()) else null
+        engine = adopt?.engine ?: resumedPaused ?: newEngine(save.selectedStage)
+        if (resumedPaused == null && adopt == null && com.toasteralley.emberwatch.core.PausedRunManager.hasPausedRun(save)) {
+            // A fresh run started some other way replaces any stale paused run.
+            com.toasteralley.emberwatch.core.PausedRunManager.clear(save)
+        }
         RunRegistry.liveEngine = engine
         view = GameView(this, engine).also { it.listener = this }
         pausePanel = buildPausePanel()
@@ -168,6 +176,9 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             addView(label("PAUSED", 28f, Palette.EMBER, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
             addView(emberButton("Resume") { resumeRun() }.apply { tag = "Resume"; textSize = 16f },
                 LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            // Mid-run pause-to-hub: pause and keep this run, go to the Main Menu (Workshop, Research Bay, ...).
+            addView(emberButton("Emberwatch") { pauseToHub() }.apply { tag = "Emberwatch"; textSize = 16f },
+                LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
             addView(emberButton("Abandon Run") { onQuit() }.apply { tag = "Abandon Run"; textSize = 16f },
                 LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
         }
@@ -211,7 +222,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
     override fun onStop() {
         super.onStop()
         bank()
-        if (!finished) snapshotRun()
+        if (!finished && !suspendedToHub) snapshotRun()
         persist()
         isStopped = true
         startHeadlessIfBackgrounded()
@@ -219,6 +230,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
 
     /** Live stats ON + app backgrounded + run in progress: step the run headless and tally what it earns. */
     private fun startHeadlessIfBackgrounded() {
+        if (suspendedToHub) return   // parked with "Emberwatch": the run stays paused on the hub
         if (BackgroundPlay.isActive(save)) { parkInGarrison(); return }
         val over = synchronized(engine) { engine.gameOver }
         if (!finished && !over && !LiveStatsPolicy.pauseWhenBackgrounded(save.liveStats)) {
@@ -372,8 +384,29 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         if (n > 0) { persist(); android.widget.Toast.makeText(this, "Mithril +$n", android.widget.Toast.LENGTH_SHORT).show() }
     }
 
+    /** True once this run was parked with the "Emberwatch" button; it must not be settled or snapshotted again. */
+    private var suspendedToHub = false
+
+    /**
+     * "Emberwatch" in the pause menu: banks earnings, parks the live run (in memory + JSON fallback in the save)
+     * and returns to the Main Menu WITHOUT ending or abandoning the run.
+     */
+    fun pauseToHub() {
+        if (finished || suspendedToHub) return
+        if (synchronized(engine) { engine.gameOver }) { onReturnToMenu(); return }
+        cancelAutoRestart()
+        stopHeadless()
+        bank()
+        com.toasteralley.emberwatch.core.PausedRunManager.pauseToHub(save, engine)
+        suspendedToHub = true
+        persist()
+        finish()
+    }
+
     private fun endRun() {
         if (finished) return
+        // The run is over (fell or abandoned): any paused-run snapshot is stale.
+        com.toasteralley.emberwatch.core.PausedRunManager.clear(save)
         drainStoneEvents()                    // in-run Mithril counts toward this run's stats
         finished = true
         stopHeadless()
@@ -501,5 +534,10 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             override fun ultimateNames() = Ultimate.active.map { it.label }
             override fun triggerUltimate(index: Int) = synchronized(engine) { engine.debugTrigger(Ultimate.active[index], forceUnlock = true) }
         })
+    }
+
+    companion object {
+        /** Intent extra set by the Main Menu "RESUME RUN" button. */
+        const val EXTRA_RESUME_PAUSED = "resumePausedRun"
     }
 }

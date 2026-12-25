@@ -99,6 +99,8 @@ object ProgressionReset {
         save.forgeHeirlooms.clear()
         save.crucibleBans.clear()
         save.crucibleAutoPick = fresh.crucibleAutoPick
+        save.pausedRunSnapshot = fresh.pausedRunSnapshot
+        PausedRunManager.clear(save)
     }
 
     /**
