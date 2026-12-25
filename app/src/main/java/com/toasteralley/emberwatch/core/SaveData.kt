@@ -94,6 +94,11 @@ class SaveData {
     var pendingLifetime: String? = null
     /** Crucible Boons: banned boon names (enum names of [CrucibleBoon]). Additive key "crucibleBans". */
     val crucibleBans: MutableList<String> = mutableListOf()
+    /**
+     * Mid-run pause-to-hub: explicit JSON snapshot of the run paused with the in-run "Emberwatch" button,
+     * or null when no run is paused. Additive key "pausedRunSnapshot".
+     */
+    var pausedRunSnapshot: String? = null
     /** Crucible Boons: Auto-Pick toggle (only matters once Auto-Pick Boons is researched). Additive key "crucibleAutoPick". */
     var crucibleAutoPick: Boolean = true
 

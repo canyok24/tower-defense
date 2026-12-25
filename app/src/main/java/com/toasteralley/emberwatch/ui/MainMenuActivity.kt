@@ -198,8 +198,17 @@ class MainMenuActivity : AppCompatActivity() {
             contentDescription = if (unlocked) getString(R.string.battle) else "Battle, locked"
             setTextColor(if (unlocked) HubTileStyle.INK else Palette.DARK_TEXT)
             background = battleTileBg(unlocked)
+            applyPausedRunLook(this)
         }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), dp(60)).apply { topMargin = dp(16) })
         // Cinder Runes loadout (hub entry, Burnished Gold).
+        // Mid-run pause-to-hub: a paused run can be abandoned on purpose from here.
+        if (com.toasteralley.emberwatch.core.PausedRunManager.hasPausedRun(save)) {
+            homeBlock.addView(label("Abandon Paused Run", 13f, Palette.TEXT_DIM, bold = true).apply {
+                gravity = Gravity.CENTER; tag = "abandonPausedRun"; contentDescription = "Abandon Paused Run"
+                setPadding(dp(12), dp(8), dp(12), dp(4))
+                setOnClickListener { confirmAbandonPausedRun() }
+            }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
+        }
         homeBlock.addView(label("CINDER RUNES ›", 14f, HubTileStyle.GOLD_RIM_MID, bold = true).apply {
             gravity = Gravity.CENTER; tag = "cinderRunes"; contentDescription = "Cinder Runes"
             letterSpacing = 0.08f
@@ -240,6 +249,50 @@ class MainMenuActivity : AppCompatActivity() {
         val root = findViewById<View>(android.R.id.content) ?: return
         (root.findViewWithTag<TextView>("hubEmber"))?.text = "Ember " + NumberFormat.compact(save.ember)
         (root.findViewWithTag<TextView>("hubGems"))?.text = "Gems " + save.gems
+    }
+
+    /** While a run is paused with the in-run "Emberwatch" button, Battle reads "RESUME RUN" + "Stage X · Wave Y". */
+    private fun applyPausedRunLook(b: android.widget.Button) {
+        val info = com.toasteralley.emberwatch.core.PausedRunManager.pausedInfo(save) ?: return
+        val title = "RESUME RUN"
+        val sub = "Stage " + info.first + " · Wave " + NumberFormat.compact(info.second.toDouble())
+        val text = android.text.SpannableString(title + "\n" + sub)
+        text.setSpan(android.text.style.RelativeSizeSpan(0.62f), title.length + 1, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        b.text = text
+        b.isEnabled = true
+        b.contentDescription = title + ", " + sub
+        b.setTextColor(HubTileStyle.INK)
+        b.background = battleTileBg(true)
+        b.setOnClickListener { resumePausedRun() }
+    }
+
+    private fun resumePausedRun() {
+        if (!com.toasteralley.emberwatch.core.PausedRunManager.hasPausedRun(save)) { build(); return }
+        startActivity(Intent(this, GameActivity::class.java).putExtra(GameActivity.EXTRA_RESUME_PAUSED, true))
+    }
+
+    /** "Abandon Paused Run": asks first, then settles the paused run as an abandoned run and clears it. */
+    private fun confirmAbandonPausedRun() {
+        val info = com.toasteralley.emberwatch.core.PausedRunManager.pausedInfo(save) ?: return
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Abandon Paused Run")
+            .setMessage("End the paused run on Stage " + info.first + " · Wave " + info.second + "? Its rewards are kept.")
+            .setNegativeButton("Keep", null)
+            .setPositiveButton("Abandon") { _, _ -> abandonPausedRun(); build() }
+            .show()
+    }
+
+    private fun abandonPausedRun() {
+        val mgr = com.toasteralley.emberwatch.core.PausedRunManager
+        if (!mgr.hasPausedRun(save)) return
+        val live = mgr.liveEngine(save)
+        val engine = live ?: run {
+            val snap = com.toasteralley.emberwatch.core.PausedRunSnapshot.fromJson(save.pausedRunSnapshot) ?: return
+            app.newEngine(snap.stage).also { it.restorePausedSnapshot(snap) }
+        }
+        com.toasteralley.emberwatch.core.RunSettlement.settle(save, engine, System.currentTimeMillis())
+        mgr.clear(save)
+        app.persist()
     }
 
     /** Battle starts the selected unlocked stage at once: no dialog, no stage or wave sheet. */
@@ -408,6 +461,7 @@ class MainMenuActivity : AppCompatActivity() {
             b.setTextColor(if (unlocked) HubTileStyle.INK else Palette.DARK_TEXT)
             b.background = battleTileBg(unlocked)
             b.setOnClickListener { battle() }
+            applyPausedRunLook(b)
         }
     }
 

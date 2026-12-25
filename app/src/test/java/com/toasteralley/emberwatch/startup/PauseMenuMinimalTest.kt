@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** 1.3.60: the in-game pause menu shows only the PAUSED title plus Resume and Abandon Run. */
+/** 1.3.60: the in-game pause menu shows only the PAUSED title plus Resume, Emberwatch and Abandon Run. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class PauseMenuMinimalTest {
@@ -48,10 +48,10 @@ class PauseMenuMinimalTest {
 
         val all = walk(p)
         val buttons = all.filterIsInstance<Button>()
-        assertEquals(buttons.joinToString { it.text.toString() }, listOf("Resume", "Abandon Run"), buttons.map { it.text.toString() })
+        assertEquals(buttons.joinToString { it.text.toString() }, listOf("Resume", "Emberwatch", "Abandon Run"), buttons.map { it.text.toString() })
         assertTrue("both buttons visible", buttons.all { it.visibility == View.VISIBLE })
         val texts = all.filterIsInstance<TextView>().map { it.text.toString() }.filter { it.isNotBlank() }
-        assertEquals("only the title and the two buttons carry text: $texts", listOf("PAUSED", "Resume", "Abandon Run"), texts)
+        assertEquals("only the title and the three buttons carry text: $texts", listOf("PAUSED", "Resume", "Emberwatch", "Abandon Run"), texts)
         for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "Emberforge", "Store", "Settings"))
             assertEquals("$gone removed", null, p.findViewWithTag<View>(gone))
         assertEquals("bottom tab bar removed", null, p.findViewWithTag<View>("nav:ASSAULT"))
