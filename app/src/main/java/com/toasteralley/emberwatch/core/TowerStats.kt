@@ -208,7 +208,7 @@ data class TowerStats(
                 else MAX_SUPER_CRIT_FACTOR + 0.01 * (rawSuperCritFactor - MAX_SUPER_CRIT_FACTOR)
             // Forge Heirlooms: permanent passive collection; same-stat bonuses stack multiplicatively.
             val heirlooms = ForgeHeirlooms.bonuses(save)
-            return TowerStats(
+            val resolved = TowerStats(
                 maxHealth = health * heirlooms.hull,
                 damage = dmg * heirlooms.strike,
                 defense = pastCap(Upgrade.BARRIER, chance(barrierWithOd, EnhancementCaps.BARRIER),
@@ -338,6 +338,8 @@ data class TowerStats(
                     (WorkshopLabs.researchValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
                 heirloomUltimateMult = heirlooms.superCrit,
             )
+            // Cinder Runes: equipped rune bonuses (identity when none are equipped).
+            return CinderRunes.applyToStats(resolved, CinderRunes.bonuses(save), rangeCap)
         }
     }
 }

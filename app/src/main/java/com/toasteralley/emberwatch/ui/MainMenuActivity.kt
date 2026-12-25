@@ -199,6 +199,13 @@ class MainMenuActivity : AppCompatActivity() {
             setTextColor(if (unlocked) HubTileStyle.INK else Palette.DARK_TEXT)
             background = battleTileBg(unlocked)
         }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), dp(60)).apply { topMargin = dp(16) })
+        // Cinder Runes loadout (hub entry, Burnished Gold).
+        homeBlock.addView(label("CINDER RUNES ›", 14f, HubTileStyle.GOLD_RIM_MID, bold = true).apply {
+            gravity = Gravity.CENTER; tag = "cinderRunes"; contentDescription = "Cinder Runes"
+            letterSpacing = 0.08f
+            setPadding(dp(12), dp(10), dp(12), dp(6))
+            setOnClickListener { startActivity(Intent(this@MainMenuActivity, CinderRunesActivity::class.java)) }
+        }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         content.post { layoutHomeBlock() }
     }
 
