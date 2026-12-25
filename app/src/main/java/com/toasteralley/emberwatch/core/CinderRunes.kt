@@ -21,42 +21,44 @@ enum class CinderRune(
     val rarity: RuneRarity,
     val atRank1: Double,
     val atRank7: Double,
+    /** Stage the player must reach before this rune can be drawn (stage unlock ladder, Stages 1-10). */
+    val unlockStage: Int,
 ) {
     // Common (12)
-    MIGHT("might", "Rune of Might", RuneRarity.COMMON, 0.05, 0.50),
-    CADENCE("cadence", "Rune of Cadence", RuneRarity.COMMON, 0.03, 0.30),
-    PRECISION("precision", "Rune of Precision", RuneRarity.COMMON, 0.01, 0.08),
-    IRON("iron", "Rune of Iron", RuneRarity.COMMON, 0.05, 0.50),
-    MENDING("mending", "Rune of Mending", RuneRarity.COMMON, 0.05, 0.50),
-    AEGIS("aegis", "Rune of Aegis", RuneRarity.COMMON, 0.01, 0.08),
-    BASTION("bastion", "Rune of Bastion", RuneRarity.COMMON, 0.05, 0.50),
-    SIGHT("sight", "Rune of Sight", RuneRarity.COMMON, 0.02, 0.15),
-    MIRE("mire", "Rune of Mire", RuneRarity.COMMON, 0.02, 0.15),
-    TRIBUTE("tribute", "Rune of Tribute", RuneRarity.COMMON, 0.05, 0.40),
-    EMBERS("embers", "Rune of Embers", RuneRarity.COMMON, 0.05, 0.40),
-    SWARM("swarm", "Rune of Swarm", RuneRarity.COMMON, 0.03, 0.25),
+    MIGHT("might", "Rune of Might", RuneRarity.COMMON, 0.05, 0.50, 1),
+    CADENCE("cadence", "Rune of Cadence", RuneRarity.COMMON, 0.03, 0.30, 1),
+    PRECISION("precision", "Rune of Precision", RuneRarity.COMMON, 0.01, 0.08, 3),
+    IRON("iron", "Rune of Iron", RuneRarity.COMMON, 0.05, 0.50, 1),
+    MENDING("mending", "Rune of Mending", RuneRarity.COMMON, 0.05, 0.50, 2),
+    AEGIS("aegis", "Rune of Aegis", RuneRarity.COMMON, 0.01, 0.08, 2),
+    BASTION("bastion", "Rune of Bastion", RuneRarity.COMMON, 0.05, 0.50, 2),
+    SIGHT("sight", "Rune of Sight", RuneRarity.COMMON, 0.02, 0.15, 3),
+    MIRE("mire", "Rune of Mire", RuneRarity.COMMON, 0.02, 0.15, 3),
+    TRIBUTE("tribute", "Rune of Tribute", RuneRarity.COMMON, 0.05, 0.40, 2),
+    EMBERS("embers", "Rune of Embers", RuneRarity.COMMON, 0.05, 0.40, 1),
+    SWARM("swarm", "Rune of Swarm", RuneRarity.COMMON, 0.03, 0.25, 3),
     // Rare (9)
-    RIFT("rift", "Rune of the Rift", RuneRarity.RARE, 0.05, 0.40),
-    FIRST_SURGE("first_surge", "Rune of First Surge", RuneRarity.RARE, 0.10, 1.00),
-    FORTUNE("fortune", "Rune of Fortune", RuneRarity.RARE, 0.02, 0.15),
-    SPOILS("spoils", "Rune of Spoils", RuneRarity.RARE, 0.05, 0.40),
-    ORBIT("orbit", "Rune of Orbit", RuneRarity.RARE, 0.05, 0.40),
-    SUNDERING("sundering", "Rune of Sundering", RuneRarity.RARE, 0.05, 0.35),
-    REKINDLING("rekindling", "Rune of Rekindling", RuneRarity.RARE, 0.05, 0.40),
-    CINDERTRAP("cindertrap", "Rune of Cindertrap", RuneRarity.RARE, 0.08, 0.60),
-    ESSENCE("essence", "Rune of Essence", RuneRarity.RARE, 0.03, 0.20),
+    RIFT("rift", "Rune of the Rift", RuneRarity.RARE, 0.05, 0.40, 5),
+    FIRST_SURGE("first_surge", "Rune of First Surge", RuneRarity.RARE, 0.10, 1.00, 4),
+    FORTUNE("fortune", "Rune of Fortune", RuneRarity.RARE, 0.02, 0.15, 4),
+    SPOILS("spoils", "Rune of Spoils", RuneRarity.RARE, 0.05, 0.40, 4),
+    ORBIT("orbit", "Rune of Orbit", RuneRarity.RARE, 0.05, 0.40, 5),
+    SUNDERING("sundering", "Rune of Sundering", RuneRarity.RARE, 0.05, 0.35, 5),
+    REKINDLING("rekindling", "Rune of Rekindling", RuneRarity.RARE, 0.05, 0.40, 6),
+    CINDERTRAP("cindertrap", "Rune of Cindertrap", RuneRarity.RARE, 0.08, 0.60, 6),
+    ESSENCE("essence", "Rune of Essence", RuneRarity.RARE, 0.03, 0.20, 6),
     // Epic (11)
-    INCINERATION("incineration", "Rune of Incineration", RuneRarity.EPIC, 0.10, 0.80),
-    CATACLYSM("cataclysm", "Rune of Cataclysm", RuneRarity.EPIC, 0.10, 0.75),
-    CHAINS("chains", "Rune of Chains", RuneRarity.EPIC, 1.0, 7.0),
-    OVERHEAT("overheat", "Rune of Overheat", RuneRarity.EPIC, 0.02, 0.12),
-    TEMPO("tempo", "Rune of Tempo", RuneRarity.EPIC, 0.02, 0.15),
-    PHOENIX("phoenix", "Rune of the Phoenix", RuneRarity.EPIC, 0.20, 0.80),
-    HELLFIRE("hellfire", "Rune of Hellfire", RuneRarity.EPIC, 0.10, 0.60),
-    WARD("ward", "Rune of the Ward", RuneRarity.EPIC, 1.0, 7.0),
-    VENGEANCE("vengeance", "Rune of Vengeance", RuneRarity.EPIC, 0.02, 0.15),
-    APEX_SPARK("apex_spark", "Rune of Apex Spark", RuneRarity.EPIC, 0.01, 0.08),
-    CONFLAGRATION("conflagration", "Rune of Conflagration", RuneRarity.EPIC, 0.05, 0.50);
+    INCINERATION("incineration", "Rune of Incineration", RuneRarity.EPIC, 0.10, 0.80, 6),
+    CATACLYSM("cataclysm", "Rune of Cataclysm", RuneRarity.EPIC, 0.10, 0.75, 9),
+    CHAINS("chains", "Rune of Chains", RuneRarity.EPIC, 1.0, 7.0, 6),
+    OVERHEAT("overheat", "Rune of Overheat", RuneRarity.EPIC, 0.02, 0.12, 7),
+    TEMPO("tempo", "Rune of Tempo", RuneRarity.EPIC, 0.02, 0.15, 8),
+    PHOENIX("phoenix", "Rune of the Phoenix", RuneRarity.EPIC, 0.20, 0.80, 10),
+    HELLFIRE("hellfire", "Rune of Hellfire", RuneRarity.EPIC, 0.10, 0.60, 9),
+    WARD("ward", "Rune of the Ward", RuneRarity.EPIC, 1.0, 7.0, 7),
+    VENGEANCE("vengeance", "Rune of Vengeance", RuneRarity.EPIC, 0.02, 0.15, 8),
+    APEX_SPARK("apex_spark", "Rune of Apex Spark", RuneRarity.EPIC, 0.01, 0.08, 10),
+    CONFLAGRATION("conflagration", "Rune of Conflagration", RuneRarity.EPIC, 0.05, 0.50, 10);
 
     companion object {
         fun byId(id: String): CinderRune? = entries.firstOrNull { it.id == id }
@@ -159,10 +161,110 @@ object CinderRunes {
 
     fun describe(save: SaveData, r: CinderRune): String = describe(r, rank(save, r), isTempered(save, r))
 
-    // ------------------------------------------------------------------ draws
-    fun drawPool(save: SaveData): List<CinderRune> = CinderRune.entries.filter { !isMaxed(save, it) }
+    private fun mult2(x: Double) = "×" + "%.2f".format(x)
 
-    /** One weighted random rune from the pool (rarity weight split evenly inside the rarity); null if all maxed. */
+    /**
+     * Brief card-back text for [r] at [rank] (with Runic Tempering), one or two short lines. Multiplier runes read
+     * as a clean multiplier ("Attack Damage ×1.50"); other runes get a punchy 3-6 word effect with the live value.
+     * An unowned rune shows its Rank 1 value.
+     */
+    fun briefBack(r: CinderRune, rank: Int, tempered: Boolean = false): List<String> {
+        val vv = if (rank <= 0) valueAt(r, 1) else valueAt(r, rank, tempered)
+        val shown = rank.coerceAtLeast(1)
+        return when (r) {
+            CinderRune.MIGHT -> listOf("Attack Damage " + mult2(1 + vv))
+            CinderRune.CADENCE -> listOf("Strike Speed " + mult2(1 + vv))
+            CinderRune.PRECISION -> listOf("Crit Chance +" + pct(vv))
+            CinderRune.IRON -> listOf("Health " + mult2(1 + vv))
+            CinderRune.MENDING -> listOf("Health Regen " + mult2(1 + vv))
+            CinderRune.AEGIS -> listOf("Barrier Defense +" + pct(vv))
+            CinderRune.BASTION -> listOf("Emberplate " + mult2(1 + vv))
+            CinderRune.SIGHT -> listOf("Strike Distance " + mult2(1 + vv))
+            CinderRune.MIRE -> listOf("Slows enemies by " + pct(vv))
+            CinderRune.TRIBUTE -> listOf("Tribute " + mult2(1 + vv))
+            CinderRune.EMBERS -> listOf("Ember Gain " + mult2(1 + vv))
+            CinderRune.SWARM -> listOf("Enemy swarms +" + pct(vv) + " denser")
+            CinderRune.RIFT -> listOf("Rift Leap chance +" + pct(vv))
+            CinderRune.FIRST_SURGE -> listOf("Starting Cash " + mult2(1 + vv))
+            CinderRune.FORTUNE -> listOf("Critical Ember chance " + pct(vv))
+            CinderRune.SPOILS -> listOf("Kill Rewards " + mult2(1 + vv))
+            CinderRune.ORBIT -> if (shown >= 4) listOf("Satellite Speed " + mult2(1 + vv), "+1 Satellite") else listOf("Satellite Speed " + mult2(1 + vv))
+            CinderRune.SUNDERING -> listOf("Crit Damage " + mult2(1 + vv))
+            CinderRune.REKINDLING -> listOf("Rekindle " + mult2(1 + vv))
+            CinderRune.CINDERTRAP -> listOf("Charge Damage " + mult2(1 + vv), "Charge Radius " + mult2(1 + vv / 2))
+            CinderRune.ESSENCE -> listOf("Research time −" + pct(vv))
+            CinderRune.INCINERATION -> listOf("Ultimate Damage " + mult2(1 + vv))
+            CinderRune.CATACLYSM -> listOf("Boss Damage " + mult2(1 + vv))
+            CinderRune.CHAINS -> listOf("Chain Barrage +" + whole(vv), "Ricochet +" + pct(vv * 0.03))
+            CinderRune.OVERHEAT -> listOf("Firestorm Chance +" + pct(vv))
+            CinderRune.TEMPO -> listOf("Waves " + pct(vv) + " faster")
+            CinderRune.PHOENIX -> listOf("Revives once at", pct(vv) + " Health")
+            CinderRune.HELLFIRE -> listOf("Boss burst " + pct(vv), "of Attack Damage")
+            CinderRune.WARD -> listOf(whole(vv) + " Ward charges")
+            CinderRune.VENGEANCE -> listOf("Counterfire +" + pct(vv))
+            CinderRune.APEX_SPARK -> listOf("Super Crit +" + pct(vv))
+            CinderRune.CONFLAGRATION -> listOf("All Damage " + mult2(1 + vv))
+        }
+    }
+
+    fun briefBack(save: SaveData, r: CinderRune): List<String> = briefBack(r, rank(save, r), isTempered(save, r))
+
+    // ------------------------------------------------------------------ stage unlock ladder
+    const val PRESETS_UNLOCK_STAGE = 14
+    /** Last stage of the rune unlock ladder: every rune is unlocked once this stage is reached. */
+    const val LAST_RUNE_UNLOCK_STAGE = 10
+    const val PRESETS_LOCKED_HINT = "Presets unlock at Stage 14"
+
+    /**
+     * Highest stage the player has reached. [Stages.highestUnlocked] stops at the released stage count, so this
+     * walks the same unlock rule (best cleared wave of the previous stage, or the legacy unlock) across every
+     * planned stage; it equals [Stages.highestUnlocked] while the reached stage is released.
+     */
+    fun highestStageReached(save: SaveData): Int {
+        var h = 1
+        while (h < StageDefinitions.PLANNED_STAGE_COUNT) {
+            val next = h + 1
+            val open = next <= save.legacyUnlockedStage ||
+                (save.stageBestWave[h] ?: 0) >= StageDefinitions.planned(next).unlockWave
+            if (!open) break
+            h = next
+        }
+        return maxOf(h, Stages.highestUnlocked(save))
+    }
+
+    /** A rune is unlocked once its stage is reached, or if the player already owns copies (older saves). */
+    fun isRuneUnlocked(r: CinderRune, save: SaveData): Boolean =
+        highestStageReached(save) >= r.unlockStage || copies(save, r) > 0
+
+    fun unlockedRunes(save: SaveData): List<CinderRune> = CinderRune.entries.filter { isRuneUnlocked(it, save) }
+
+    /** Next stage that unlocks a rune the player has not unlocked yet, or null when all 32 are unlocked. */
+    fun nextRuneUnlockStage(save: SaveData): Int? =
+        CinderRune.entries.filter { !isRuneUnlocked(it, save) }.minOfOrNull { it.unlockStage }
+
+    /** Preset switching (Presets 2 and 3) opens at Stage [PRESETS_UNLOCK_STAGE]. Preset 1 is the default loadout. */
+    fun isPresetsUnlocked(save: SaveData): Boolean = highestStageReached(save) >= PRESETS_UNLOCK_STAGE
+
+    /** Preset 1 is always usable; Presets 2 and 3 need Stage [PRESETS_UNLOCK_STAGE]. */
+    fun isPresetAvailable(save: SaveData, index: Int): Boolean =
+        index in 0 until PRESET_COUNT && (index == 0 || isPresetsUnlocked(save))
+
+    // ------------------------------------------------------------------ draws
+    /** Unlocked runes (stage reached or already owned) that are not maxed. */
+    fun drawPool(save: SaveData): List<CinderRune> = CinderRune.entries.filter { isRuneUnlocked(it, save) && !isMaxed(save, it) }
+
+    /** Why a draw cannot happen right now, or null when the pool has runes. */
+    fun drawBlockedReason(save: SaveData): String? {
+        if (drawPool(save).isNotEmpty()) return null
+        val next = nextRuneUnlockStage(save)
+        return if (next != null) "All unlocked runes are maxed — reach Stage " + next + " to unlock more"
+        else "Every Cinder Rune is maxed"
+    }
+
+    /**
+     * One weighted random rune from the unlocked pool (rarity weight split evenly inside the rarity); null if every
+     * unlocked rune is maxed. Rarities with no eligible unlocked rune drop out and the remaining weights re-normalize.
+     */
     fun rollOne(save: SaveData, rng: Random): CinderRune? {
         val pool = drawPool(save)
         if (pool.isEmpty()) return null
@@ -180,10 +282,10 @@ object CinderRunes {
         data class Blocked(val reason: String) : DrawResult
     }
 
-    /** Draws [count] runes for [cost] Gems. Fails without spending when Gems are short or every rune is maxed. */
+    /** Draws [count] runes for [cost] Gems. Fails without spending when Gems are short or every unlocked rune is maxed. */
     fun draw(save: SaveData, count: Int, rng: Random = Random.Default): DrawResult {
         val cost = if (count >= 10) DRAW10_COST else DRAW_COST * count
-        if (drawPool(save).isEmpty()) return DrawResult.Blocked("Every Cinder Rune is maxed")
+        drawBlockedReason(save)?.let { return DrawResult.Blocked(it) }
         if (save.gems < cost) return DrawResult.Blocked("Need $cost Gems")
         save.gems -= cost
         val drawn = ArrayList<CinderRune>()
@@ -229,6 +331,7 @@ object CinderRunes {
             cur += r
         }
         save.runeEquipped.clear(); save.runeEquipped.addAll(cur.map { it.id })
+        autoSaveActivePreset(save)
         return true
     }
 
@@ -238,13 +341,43 @@ object CinderRunes {
         save.runePresets[index] = equipped(save).joinToString(",") { it.id }
     }
 
+    /** Preset the loadout currently shows (0 = Preset 1). Falls back to Preset 1 while Presets 2/3 are locked. */
+    fun activePreset(save: SaveData): Int {
+        val i = save.runeActivePreset
+        return if (isPresetAvailable(save, i)) i else 0
+    }
+
+    /**
+     * Older saves (before preset auto-save) may hold a loadout that was never stored in a preset. When no preset
+     * has been stored yet, Preset 1 takes the current loadout so switching away and back never loses it.
+     */
+    fun seedPresets(save: SaveData) {
+        if (save.runePresets.isEmpty() && save.runeEquipped.isNotEmpty()) savePreset(save, 0)
+    }
+
+    /** Auto-save: the current loadout is written into the active preset after every equip or unequip. */
+    fun autoSaveActivePreset(save: SaveData) {
+        val i = activePreset(save)
+        save.runeActivePreset = i
+        savePreset(save, i)
+    }
+
     fun preset(save: SaveData, index: Int): List<CinderRune> {
         val raw = save.runePresets.getOrNull(index) ?: return emptyList()
         return raw.split(",").mapNotNull { CinderRune.byId(it) }.filter { copies(save, it) > 0 }.distinct().take(slotsUnlocked(save))
     }
 
-    fun applyPreset(save: SaveData, index: Int) {
+    /**
+     * Switches the loadout to preset [index] and makes it the active preset (later equips auto-save into it).
+     * The outgoing preset is auto-saved first. Returns false (and changes nothing) for Presets 2/3 before Stage 14.
+     */
+    fun applyPreset(save: SaveData, index: Int): Boolean {
+        if (!isPresetAvailable(save, index)) return false
+        seedPresets(save)
+        autoSaveActivePreset(save)
+        save.runeActivePreset = index
         save.runeEquipped.clear(); save.runeEquipped.addAll(preset(save, index).map { it.id })
+        return true
     }
 
     // ------------------------------------------------------------------ Runic Tempering

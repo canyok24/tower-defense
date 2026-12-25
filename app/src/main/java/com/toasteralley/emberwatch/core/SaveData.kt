@@ -80,6 +80,8 @@ class SaveData {
     val runeTempered: MutableSet<String> = mutableSetOf()
     /** Saved loadout presets (comma-joined rune ids), up to 3. */
     val runePresets: MutableList<String> = mutableListOf()
+    /** Preset (0..2) the Cinder Runes loadout currently shows; equips auto-save into it. */
+    var runeActivePreset: Int = 0
     fun bulkTier(p: BulkPanel): BulkTier = BulkTier.parse(bulkTiers[p.name])
     fun setBulkTier(p: BulkPanel, t: BulkTier) { bulkTiers[p.name] = t.name }
     /** Settings → Live stats. ON (default): the run keeps going behind the Stats panel and while backgrounded. */

@@ -13,6 +13,11 @@ import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 class CinderRunesTest {
+    /** Marks every stage before [stage] as cleared past its unlock wave, so the player has reached [stage]. */
+    private fun reachStage(save: SaveData, stage: Int) {
+        for (n in 1 until stage) save.stageBestWave[n] = 1_000
+    }
+
     private fun equip(save: SaveData, r: CinderRune, copies: Int = 1, tempered: Boolean = false) {
         save.runeCopies[r.id] = copies
         save.runeEquipped.add(r.id)
@@ -62,7 +67,8 @@ class CinderRunesTest {
         assertEquals(11, save.runeCopies.values.sum())
         // Rarity weighting: Common most frequent, Epic least, over many rolls.
         val counts = HashMap<RuneRarity, Int>()
-        val fresh = SaveData()
+        // Full rarity weights need every rune unlocked (Stage 10 of the unlock ladder).
+        val fresh = SaveData().also { reachStage(it, 10) }
         val r2 = Random(42)
         repeat(20000) { val r = CinderRunes.rollOne(fresh, r2)!!; counts[r.rarity] = (counts[r.rarity] ?: 0) + 1 }
         assertTrue(counts[RuneRarity.COMMON]!! > counts[RuneRarity.RARE]!!)
@@ -77,6 +83,7 @@ class CinderRunesTest {
 
     @Test fun maxedRunesLeaveTheDrawPool() {
         val save = SaveData().apply { gems = 100000 }
+        reachStage(save, 10)
         for (r in CinderRune.entries) if (r != CinderRune.WARD) save.runeCopies[r.id] = 80
         assertEquals(listOf(CinderRune.WARD), CinderRunes.drawPool(save))
         val rng = Random(3)
@@ -88,6 +95,7 @@ class CinderRunesTest {
         assertEquals(before, save.gems)
         // A 10x draw that crosses the last copies never pushes past 80.
         val s2 = SaveData().apply { gems = 1000 }
+        reachStage(s2, 10)
         for (r in CinderRune.entries) s2.runeCopies[r.id] = 80
         s2.runeCopies[CinderRune.MIGHT.id] = 75
         CinderRunes.draw(s2, 10, rng)
@@ -111,13 +119,14 @@ class CinderRunesTest {
         assertEquals(16, CinderRunes.slotsUnlocked(save))
         assertFalse(CinderRunes.buySlot(save))
         assertTrue(CinderRunes.MAX_SLOTS >= 15)
-        // Presets
-        CinderRunes.savePreset(save, 0)
+        // Presets auto-save: every equip / unequip writes the active preset (Preset 1 by default).
         val saved = CinderRunes.equipped(save)
+        assertEquals(saved.map { it.id }.joinToString(","), save.runePresets[0])
         CinderRunes.toggleEquip(save, runes[5])
         assertNotEquals(saved, CinderRunes.equipped(save))
+        assertEquals(CinderRunes.equipped(save).map { it.id }.joinToString(","), save.runePresets[0])
         CinderRunes.applyPreset(save, 0)
-        assertEquals(saved, CinderRunes.equipped(save))
+        assertEquals(saved + runes[5], CinderRunes.equipped(save))
     }
 
     @Test fun oneLineTooltipPerRank() {

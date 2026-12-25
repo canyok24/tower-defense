@@ -32,6 +32,8 @@ class CinderRunesActivity : AppCompatActivity() {
     private lateinit var content: LinearLayout
     private var selected: CinderRune? = null
     private lateinit var reveal: RuneRevealOverlay
+    /** Card tags currently flipped to their info back (kept across rebuilds). */
+    private val flipped = HashSet<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,7 +58,11 @@ class CinderRunesActivity : AppCompatActivity() {
         })
     }
 
-    override fun onResume() { super.onResume(); build() }
+    override fun onResume() {
+        super.onResume()
+        CinderRunes.seedPresets(save)
+        build()
+    }
     override fun onPause() { super.onPause(); app.persist() }
 
     private fun gold(light: Boolean = false) = if (light) HubTileStyle.GOLD_RIM_LIGHT else HubTileStyle.GOLD_RIM_MID
@@ -112,20 +118,31 @@ class CinderRunesActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         }
 
-        // Presets
+        // Presets: one clean box per preset on a single line; tapping switches and the active preset auto-saves.
+        val presetsOpen = CinderRunes.isPresetsUnlocked(save)
+        val activePreset = CinderRunes.activePreset(save)
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            for (i in 0 until CinderRunes.PRESET_COUNT) {
-                addView(button("Preset " + (i + 1), "runePreset" + i) { CinderRunes.applyPreset(save, i) }, rowLp())
-                addView(button("Save " + (i + 1), "runePresetSave" + i) { CinderRunes.savePreset(save, i) }, rowLp())
-            }
+            tag = "runePresetRow"
+            for (i in 0 until CinderRunes.PRESET_COUNT) addView(presetBox(i, activePreset), rowLp())
         })
+        if (!presetsOpen) {
+            content.addView(label(CinderRunes.PRESETS_LOCKED_HINT, 11f, HubTileStyle.GOLD_RIM_DARK, bold = true).apply {
+                tag = "runePresetLockHint"; gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0)
+            })
+        }
 
         // One-line live description of the selected rune
         val sel = selected
+        val selLocked = sel != null && !CinderRunes.isRuneUnlocked(sel, save)
         content.addView(label(
-            if (sel == null) "Tap or hold a rune to see its effect." else sel.runeName + " · " + CinderRunes.describe(save, sel),
-            14f, Palette.TEXT,
+            when {
+                sel == null -> "Tap a loadout rune to unequip it · hold it or tap a collection rune to see its effect."
+                selLocked -> sel.runeName + " · Unlocks at Stage " + sel.unlockStage + " · " +
+                    CinderRunes.describe(sel, CinderRunes.rank(save, sel), false).removePrefix("Not owned · ")
+                else -> sel.runeName + " · " + CinderRunes.describe(save, sel)
+            },
+            14f, if (selLocked) HubTileStyle.GOLD_RIM_LIGHT else Palette.TEXT,
         ).apply {
             tag = "runeTooltip"; gravity = Gravity.CENTER; maxLines = 2
             background = box(gold(), BLACK); setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -135,7 +152,7 @@ class CinderRunesActivity : AppCompatActivity() {
             val equipped = CinderRunes.isEquipped(save, sel)
             content.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(button(if (equipped) "Unequip" else "Equip", "runeEquipToggle", owned && (equipped || eq.size < slots)) {
+                addView(button(if (equipped) "Unequip" else "Equip", "runeEquipToggle", owned && !selLocked && (equipped || eq.size < slots)) {
                     CinderRunes.toggleEquip(save, sel)
                 }, rowLp())
                 val maxed = CinderRunes.isMaxed(save, sel)
@@ -162,6 +179,41 @@ class CinderRunesActivity : AppCompatActivity() {
         }
     }
 
+    /** One preset box. The active preset has a bright Burnished Gold rim; locked Presets 2/3 are muted ash with a lock. */
+    private fun presetBox(i: Int, active: Int): TextView {
+        val available = CinderRunes.isPresetAvailable(save, i)
+        val isActive = available && i == active
+        val text = "Preset " + (i + 1)
+        return label(text, 13f, when {
+            !available -> HubTileStyle.GOLD_RIM_DARK
+            isActive -> gold(true)
+            else -> gold()
+        }, bold = true).apply {
+            tag = "runePreset" + i
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            maxLines = 1
+            setPadding(dp(4), dp(9), dp(4), dp(9))
+            background = GradientDrawable().apply {
+                setColor(if (isActive) HubTileStyle.GOLD_FILL_BOTTOM else BLACK)
+                setStroke(dp(if (isActive) 2 else 1).coerceAtLeast(1), when {
+                    !available -> HubTileStyle.GOLD_RIM_DARK
+                    isActive -> gold(true)
+                    else -> gold()
+                })
+                cornerRadius = dp(8).toFloat()
+            }
+            setOnClickListener {
+                if (!available) {
+                    Toast.makeText(this@CinderRunesActivity, CinderRunes.PRESETS_LOCKED_HINT, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                CinderRunes.applyPreset(save, i)
+                app.persist(); build()
+            }
+        }
+    }
+
     private fun section(text: String) = label(text, 12f, gold(), bold = true).apply {
         letterSpacing = 0.1f; setPadding(0, dp(14), 0, dp(4))
     }
@@ -172,8 +224,14 @@ class CinderRunesActivity : AppCompatActivity() {
         setMargins(dp(3), dp(3), dp(3), dp(3))
     }
 
-    /** Forged card / tile for a loadout slot or a collection rune; tap or hold shows the one-line effect. */
+    /**
+     * Forged card / tile for a loadout slot or a collection rune. Stage-locked collection runes are dimmed with a
+     * "STAGE X" badge. A tap on an occupied top loadout slot unequips that rune (auto-saved to the active preset);
+     * tapping a collection card shows its one-line effect. Long-press on any rune card flips it over (scaleX) to its
+     * info back with the rune name and brief live effect; tapping or holding a flipped card flips it back.
+     */
     private fun tile(r: CinderRune?, tag: String, desc: String): View {
+        val loadoutSlot = tag.startsWith("runeSlot")
         if (r == null) {
             return RuneCardView(this).apply {
                 this.tag = tag; contentDescription = desc
@@ -183,12 +241,52 @@ class CinderRunesActivity : AppCompatActivity() {
         val copies = CinderRunes.copies(save, r)
         val rank = CinderRunes.rank(save, r)
         val equipped = CinderRunes.isEquipped(save, r)
+        val locked = !loadoutSlot && !CinderRunes.isRuneUnlocked(r, save)
         return RuneCardView(this).apply {
-            this.tag = tag; contentDescription = desc
-            bind(r, rank, copies, owned = copies > 0, equipped = equipped, selected = r == this@CinderRunesActivity.selected, tempered = CinderRunes.isTempered(save, r))
-            setOnClickListener { this@CinderRunesActivity.selected = r; build() }
-            setOnLongClickListener { this@CinderRunesActivity.selected = r; build(); true }
+            this.tag = tag; contentDescription = if (locked) desc + " · Unlocks at Stage " + r.unlockStage else desc
+            bind(r, rank, copies, owned = copies > 0, equipped = equipped, selected = r == this@CinderRunesActivity.selected,
+                tempered = CinderRunes.isTempered(save, r), locked = locked, lockStage = r.unlockStage)
+            val backLines = CinderRunes.briefBack(save, r)
+            if (tag in flipped) showInfoBack(true, backLines) else showInfoBack(false, backLines)
+            if (loadoutSlot) {
+                setOnClickListener {
+                    if (infoBack) { flipBack(tag, backLines); return@setOnClickListener }
+                    if (CinderRunes.isEquipped(save, r)) CinderRunes.toggleEquip(save, r)
+                    this@CinderRunesActivity.selected = r
+                    app.persist(); build()
+                }
+            } else {
+                setOnClickListener {
+                    if (infoBack) { flipBack(tag, backLines); return@setOnClickListener }
+                    this@CinderRunesActivity.selected = r; build()
+                }
+            }
+            setOnLongClickListener {
+                if (infoBack) {
+                    flipBack(tag, backLines)
+                } else {
+                    flipped += tag
+                    this@CinderRunesActivity.selected = r
+                    flipToInfoBack(true, backLines)
+                    showTooltip(r)
+                }
+                true
+            }
         }
+    }
+
+    private fun RuneCardView.flipBack(tag: String, lines: List<String>) {
+        flipped -= tag
+        flipToInfoBack(false, lines)
+    }
+
+    /** Updates the one-line description without rebuilding, so a running flip animation is not cut off. */
+    private fun showTooltip(r: CinderRune) {
+        val tip = content.findViewWithTag<TextView>("runeTooltip") ?: return
+        val locked = !CinderRunes.isRuneUnlocked(r, save)
+        tip.text = if (locked) r.runeName + " · Unlocks at Stage " + r.unlockStage + " · " +
+            CinderRunes.describe(r, CinderRunes.rank(save, r), false).removePrefix("Not owned · ")
+        else r.runeName + " · " + CinderRunes.describe(save, r)
     }
 
     private fun draw(count: Int) {

@@ -1,6 +1,8 @@
 package com.toasteralley.emberwatch.ui
 
 import android.content.Context
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -35,6 +37,11 @@ object RuneCardPalette {
     const val TRACK = 0xFF2A2116.toInt()
     const val BADGE_NEW = 0xFFF1DDA0.toInt()
     const val BADGE_RANK = 0xFFFF7A1A.toInt()
+    /** Stage-locked cards: ash veil over the forged card, Warm Ash badge with Burnished Gold "STAGE X" text. */
+    const val LOCK_VEIL = 0xB3000000.toInt()
+    const val LOCK_BADGE = 0xFF2A2116.toInt()
+    const val LOCK_EDGE = 0xFF9C824A.toInt()
+    const val LOCK_TEXT = 0xFFE3C77A.toInt()
 
     fun border(r: RuneRarity) = when (r) {
         RuneRarity.COMMON -> COMMON_BORDER
@@ -51,6 +58,7 @@ object RuneCardPalette {
     val all: List<Int> = listOf(
         OBSIDIAN, BODY_TOP, BODY_BOTTOM, BACK_TOP, BACK_BOTTOM, COMMON_BORDER, COMMON_BANNER, RARE_BORDER, RARE_BANNER,
         EPIC_BORDER, EPIC_BANNER, GOLD_DARK, CREAM, INK, DIM, TRACK, BADGE_NEW, BADGE_RANK,
+        LOCK_VEIL, LOCK_BADGE, LOCK_EDGE, LOCK_TEXT,
     )
 }
 
@@ -69,6 +77,14 @@ class RuneCardView(context: Context) : View(context) {
     var equipped: Boolean = false; private set
     var selected: Boolean = false; private set
     var tempered: Boolean = false; private set
+    /** Info back (long-press flip): rune name, brief live effect lines, and "Unlocks Stage X" when locked. */
+    var infoBack: Boolean = false; private set
+    var backLines: List<String> = emptyList(); private set
+    private var flipping = false
+
+    /** Stage-locked rune: dimmed forged card with a "STAGE X" lock badge. */
+    var locked: Boolean = false; private set
+    var lockStage: Int = 0; private set
     /** Reveal cards are drawn larger and roomier than loadout tiles. */
     var large: Boolean = false
 
@@ -79,17 +95,44 @@ class RuneCardView(context: Context) : View(context) {
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val path = Path()
     private val rect = RectF()
+    private var sigilCySaved = 0f
 
     fun bind(
         rune: CinderRune?, rank: Int = 0, copies: Int = 0, badge: String? = null, faceDown: Boolean = false,
         owned: Boolean = true, equipped: Boolean = false, selected: Boolean = false, tempered: Boolean = false,
+        locked: Boolean = false, lockStage: Int = 0,
     ) {
         this.rune = rune; this.rank = rank; this.copies = copies; this.badge = badge; this.faceDown = faceDown
         this.owned = owned; this.equipped = equipped; this.selected = selected; this.tempered = tempered
+        this.locked = locked; this.lockStage = lockStage
         invalidate()
     }
 
     fun showFaceDown(down: Boolean) { faceDown = down; invalidate() }
+
+    /** Shows the info back immediately (no animation), e.g. when the screen rebuilds a flipped card. */
+    fun showInfoBack(back: Boolean, lines: List<String> = backLines) {
+        infoBack = back; backLines = lines; invalidate()
+    }
+
+    /**
+     * Smooth scaleX flip: the card narrows to its edge, swaps between the front and the info back, then opens
+     * again. Ignored while a flip is already running.
+     */
+    fun flipToInfoBack(back: Boolean, lines: List<String>, animate: Boolean = true) {
+        backLines = lines
+        if (back == infoBack) { invalidate(); return }
+        if (!animate || !isAttachedToWindow) { infoBack = back; scaleX = 1f; invalidate(); return }
+        if (flipping) return
+        flipping = true
+        animate().scaleX(0f).setDuration(FLIP_HALF_MS).setListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                infoBack = back
+                invalidate()
+                animate().setListener(null).scaleX(1f).setDuration(FLIP_HALF_MS).withEndAction { flipping = false }.start()
+            }
+        }).start()
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
@@ -97,6 +140,69 @@ class RuneCardView(context: Context) : View(context) {
         val h = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec)
         else (w * ratio).toInt()
         setMeasuredDimension(w, h)
+    }
+
+    /** Info back: forged cut-corner obsidian card with the rarity border, the rune name on top and its brief effect. */
+    private fun drawInfoBack(c: Canvas, r: CinderRune, cut: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val rarity = r.rarity
+        fill.shader = LinearGradient(0f, 0f, 0f, h, RuneCardPalette.BACK_TOP, RuneCardPalette.BACK_BOTTOM, Shader.TileMode.CLAMP)
+        cutFrame(rect, cut); c.drawPath(path, fill); fill.shader = null
+        stroke.color = if (locked) RuneCardPalette.DIM else RuneCardPalette.border(rarity)
+        stroke.strokeWidth = dp(if (selected || equipped) 2.6f else 1.8f)
+        cutFrame(rect, cut); c.drawPath(path, stroke)
+        stroke.color = RuneCardPalette.GOLD_DARK; stroke.strokeWidth = dp(0.8f)
+        cutFrame(rect, cut * 0.8f, dp(3.5f)); c.drawPath(path, stroke)
+
+        // Name at the top (banner strip in the rarity colour)
+        val bannerH = h * 0.15f
+        val bannerTop = rect.top + dp(4f)
+        fill.color = if (locked) RuneCardPalette.TRACK else RuneCardPalette.banner(rarity)
+        c.drawRect(rect.left + dp(4f), bannerTop, rect.right - dp(4f), bannerTop + bannerH, fill)
+        text.color = if (locked) RuneCardPalette.DIM else RuneCardPalette.INK
+        text.typeface = Fonts.typeface(bold = true)
+        val nameLines = wrap(r.runeName, w - dp(12f))
+        if (nameLines.size == 1) {
+            text.textSize = bannerH * 0.52f
+            while (text.measureText(nameLines[0]) > w - dp(12f) && text.textSize > bannerH * 0.3f) text.textSize -= 0.5f
+            c.drawText(nameLines[0], w / 2f, bannerTop + bannerH * 0.68f, text)
+        } else {
+            text.textSize = bannerH * 0.40f
+            c.drawText(nameLines[0], w / 2f, bannerTop + bannerH * 0.42f, text)
+            c.drawText(nameLines[1], w / 2f, bannerTop + bannerH * 0.88f, text)
+        }
+
+        // Brief live effect, centred, shrunk to fit the card width
+        val lines = backLines
+        val areaTop = bannerTop + bannerH
+        val areaBottom = if (locked) h * 0.80f else h * 0.92f
+        var size = w * 0.125f
+        text.typeface = Fonts.typeface(bold = true)
+        text.textSize = size
+        val maxW = w - dp(12f)
+        val widest = lines.maxOfOrNull { text.measureText(it) } ?: 0f
+        if (widest > maxW) size *= maxW / widest
+        text.textSize = size
+        val lineH = size * 1.25f
+        val mid = (areaTop + areaBottom) / 2f
+        val first = mid - (lines.size - 1) * lineH / 2f + size * 0.36f
+        text.color = if (locked) RuneCardPalette.COMMON_BORDER else RuneCardPalette.CREAM
+        lines.forEachIndexed { i, line -> c.drawText(line, w / 2f, first + i * lineH, text) }
+
+        // Small rarity sigil watermark under the text keeps the back looking like a forged card
+        if (!locked && lines.size == 1) {
+            drawSigil(c, r, w / 2f, h * 0.74f, min(w * 0.13f, h * 0.08f), RuneCardPalette.GOLD_DARK, RuneCardPalette.GOLD_DARK)
+        }
+
+        if (locked) {
+            text.color = RuneCardPalette.LOCK_TEXT
+            text.textSize = w * 0.10f
+            c.drawText("Unlocks Stage " + lockStage, w / 2f, h * 0.90f, text)
+        }
+        if (equipped) {
+            text.color = RuneCardPalette.RARE_BANNER; text.textSize = w * 0.08f
+            c.drawText("EQUIPPED", w / 2f, h * 0.975f, text)
+        }
     }
 
     private fun cutFrame(r: RectF, cut: Float, inset: Float = 0f) {
@@ -114,41 +220,44 @@ class RuneCardView(context: Context) : View(context) {
         rect.set(dp(1.5f), dp(1.5f), w - dp(1.5f), h - dp(1.5f))
         val cut = min(w, h) * 0.09f
         if (faceDown || r == null) { drawBack(c, cut, empty = r == null && !faceDown); return }
+        if (infoBack) { drawInfoBack(c, r, cut); return }
 
         val rarity = r.rarity
-        val border = if (owned) RuneCardPalette.border(rarity) else RuneCardPalette.DIM
+        val lit = owned && !locked
+        val border = if (lit) RuneCardPalette.border(rarity) else RuneCardPalette.DIM
         // Body
         fill.shader = LinearGradient(0f, 0f, 0f, h, RuneCardPalette.BODY_TOP, RuneCardPalette.BODY_BOTTOM, Shader.TileMode.CLAMP)
         cutFrame(rect, cut); c.drawPath(path, fill); fill.shader = null
         // Outer rarity border + thin inner line
         stroke.color = border; stroke.strokeWidth = dp(if (selected || equipped) 2.6f else 1.8f)
         cutFrame(rect, cut); c.drawPath(path, stroke)
-        stroke.color = if (owned) RuneCardPalette.GOLD_DARK else RuneCardPalette.TRACK; stroke.strokeWidth = dp(0.8f)
+        stroke.color = if (lit) RuneCardPalette.GOLD_DARK else RuneCardPalette.TRACK; stroke.strokeWidth = dp(0.8f)
         cutFrame(rect, cut * 0.8f, dp(3.5f)); c.drawPath(path, stroke)
 
         val bannerH = h * (if (large) 0.13f else 0.15f)
         val bannerTop = rect.top + dp(4f)
         // Rarity banner
-        fill.color = if (owned) RuneCardPalette.banner(rarity) else RuneCardPalette.TRACK
+        fill.color = if (lit) RuneCardPalette.banner(rarity) else RuneCardPalette.TRACK
         c.drawRect(rect.left + dp(4f), bannerTop, rect.right - dp(4f), bannerTop + bannerH, fill)
         // Crest pip at the banner centre-left edge: a small diamond
         val pipR = bannerH * 0.22f
-        text.color = if (owned) RuneCardPalette.INK else RuneCardPalette.DIM
+        text.color = if (lit) RuneCardPalette.INK else RuneCardPalette.DIM
         text.typeface = Fonts.typeface(bold = true)
         text.textSize = bannerH * 0.58f
         c.drawText(rarity.label.uppercase(), w / 2f, bannerTop + bannerH * 0.70f, text)
-        fill.color = if (owned) RuneCardPalette.INK else RuneCardPalette.DIM
+        fill.color = if (lit) RuneCardPalette.INK else RuneCardPalette.DIM
         diamond(c, rect.left + dp(4f) + bannerH * 0.45f, bannerTop + bannerH / 2f, pipR)
         diamond(c, rect.right - dp(4f) - bannerH * 0.45f, bannerTop + bannerH / 2f, pipR)
 
         // Sigil
         val sigilCy = bannerTop + bannerH + (h * 0.40f - bannerH) * 0.62f + bannerH * 0.2f
+        sigilCySaved = sigilCy
         val sigilR = min(w * 0.27f, h * 0.17f)
-        drawSigil(c, r, w / 2f, sigilCy, sigilR, if (owned) RuneCardPalette.border(rarity) else RuneCardPalette.DIM,
-            if (owned) RuneCardPalette.banner(rarity) else RuneCardPalette.DIM)
+        drawSigil(c, r, w / 2f, sigilCy, sigilR, if (lit) RuneCardPalette.border(rarity) else RuneCardPalette.DIM,
+            if (lit) RuneCardPalette.banner(rarity) else RuneCardPalette.DIM)
 
         // Name (up to two lines)
-        text.color = if (owned) RuneCardPalette.CREAM else RuneCardPalette.DIM
+        text.color = if (lit) RuneCardPalette.CREAM else RuneCardPalette.DIM
         text.typeface = Fonts.typeface(bold = true)
         val nameSize = w * (if (large) 0.105f else 0.12f)
         text.textSize = nameSize
@@ -172,7 +281,7 @@ class RuneCardView(context: Context) : View(context) {
         val floor = if (rank <= 0) 0 else CinderRunes.RANK_COPIES[rank - 1]
         val frac = if (rank >= CinderRunes.MAX_RANK) 1f else ((copies - floor).toFloat() / (next - floor).coerceAtLeast(1)).coerceIn(0f, 1f)
         val label = if (!owned) "—" else if (rank >= CinderRunes.MAX_RANK) "MAX" else copies.toString() + "/" + next
-        text.color = if (owned) RuneCardPalette.banner(rarity) else RuneCardPalette.DIM
+        text.color = if (lit) RuneCardPalette.banner(rarity) else RuneCardPalette.DIM
         text.typeface = Fonts.typeface(bold = true)
         text.textSize = w * 0.085f
         c.drawText(label + if (tempered) " ✦" else "", w / 2f, h * 0.885f, text)
@@ -181,7 +290,7 @@ class RuneCardView(context: Context) : View(context) {
         val bl = rect.left + dp(8f); val br = rect.right - dp(8f)
         fill.color = RuneCardPalette.TRACK
         c.drawRoundRect(bl, barTop, br, barTop + barH, barH / 2f, barH / 2f, fill)
-        if (frac > 0f && owned) {
+        if (frac > 0f && lit) {
             fill.color = RuneCardPalette.border(rarity)
             c.drawRoundRect(bl, barTop, bl + (br - bl) * frac, barTop + barH, barH / 2f, barH / 2f, fill)
         }
@@ -190,6 +299,29 @@ class RuneCardView(context: Context) : View(context) {
         if (equipped) {
             text.color = RuneCardPalette.RARE_BANNER; text.textSize = w * 0.085f
             c.drawText("EQUIPPED", w / 2f, h * 0.975f, text)
+        }
+
+        // Stage lock: dim veil plus a crisp "STAGE X" badge with a small padlock
+        if (locked) {
+            fill.color = RuneCardPalette.LOCK_VEIL
+            cutFrame(rect, cut, dp(1f)); c.drawPath(path, fill)
+            val bw = w * 0.78f; val bh = h * 0.13f
+            val bx = (w - bw) / 2f; val by = sigilCySaved - bh / 2f
+            fill.color = RuneCardPalette.LOCK_BADGE
+            c.drawRoundRect(bx, by, bx + bw, by + bh, bh * 0.25f, bh * 0.25f, fill)
+            stroke.color = RuneCardPalette.LOCK_EDGE; stroke.strokeWidth = dp(1.2f)
+            c.drawRoundRect(bx, by, bx + bw, by + bh, bh * 0.25f, bh * 0.25f, stroke)
+            text.color = RuneCardPalette.LOCK_TEXT; text.typeface = Fonts.typeface(bold = true)
+            text.textSize = bh * 0.56f
+            val label = "STAGE " + lockStage
+            val tw = text.measureText(label)
+            val lockW = bh * 0.42f
+            val total = tw + lockW * 1.5f
+            val lx = w / 2f - total / 2f
+            drawPadlock(c, lx, by + bh / 2f, lockW)
+            text.textAlign = Paint.Align.LEFT
+            c.drawText(label, lx + lockW * 1.5f, by + bh / 2f + text.textSize * 0.36f, text)
+            text.textAlign = Paint.Align.CENTER
         }
 
         // Badge
@@ -214,6 +346,16 @@ class RuneCardView(context: Context) : View(context) {
         if (words.size < 3) return listOf(name)
         // "Rune of X" -> "Rune of" / "X"
         return listOf(words.dropLast(1).joinToString(" "), words.last())
+    }
+
+    /** Small padlock glyph: shackle arc over a rounded body, in Burnished Gold. */
+    private fun drawPadlock(c: Canvas, left: Float, cy: Float, size: Float) {
+        val bodyTop = cy - size * 0.05f
+        stroke.color = RuneCardPalette.LOCK_TEXT; stroke.strokeWidth = dp(1.2f)
+        rect.set(left + size * 0.2f, cy - size * 0.62f, left + size * 0.8f, cy + size * 0.2f)
+        c.drawArc(rect, 180f, 180f, false, stroke)
+        fill.color = RuneCardPalette.LOCK_TEXT
+        c.drawRoundRect(left, bodyTop, left + size, cy + size * 0.55f, size * 0.15f, size * 0.15f, fill)
     }
 
     private fun star(c: Canvas, cx: Float, cy: Float, r: Float) {
@@ -305,5 +447,10 @@ class RuneCardView(context: Context) : View(context) {
         }
         fill.color = if (idx % 2 == 0) RuneCardPalette.EPIC_BORDER else light
         diamond(c, cx, cy, radius * 0.17f)
+    }
+
+    companion object {
+        /** Half of the flip: edge-on, then open. */
+        const val FLIP_HALF_MS = 140L
     }
 }
