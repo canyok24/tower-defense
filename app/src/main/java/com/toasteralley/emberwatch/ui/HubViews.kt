@@ -183,6 +183,7 @@ class HubSidebar(
     private val onSettings: () -> Unit,
     private val onWorkshop: () -> Unit,
     private val onPlaceholder: (title: String, body: String) -> Unit,
+    private val onGuild: () -> Unit,
 ) : FrameLayout(activity) {
     val state = HubSidebarState()
     private val panelWidth = activity.dp(PANEL_DP)
@@ -220,7 +221,7 @@ class HubSidebar(
             setOnClickListener { close(animated = false); onWorkshop() }
         }, LinearLayout.LayoutParams(0, 0))
         addIcon("guild", "Guild", HubGlyph.GUILD) {
-            close(animated = false); onPlaceholder("Guild", "Guilds are coming soon.")
+            close(animated = false); onGuild()
         }
         addIcon("mail", "Mail", HubGlyph.MAIL) {
             close(animated = false); onPlaceholder("Mail", "Your inbox is empty. Mail is coming soon.")

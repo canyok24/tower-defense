@@ -14,7 +14,7 @@ import org.json.JSONObject
  * the season's other two featured Trophies.
  *
  * Medal rewards that belong to the main economy (Gems, Mithril, Reroll Shards, Embers) are accumulated in
- * [FestivalState.pendingRewards] so the integration pass can credit SaveData. Trophy ownership lives in
+ * [FestivalState.pendingRewards] until LiveProgress.drainRewards credits SaveData. Trophy ownership lives in
  * [FestivalState.trophies]. Modular: nothing here touches SaveData.
  */
 enum class FestivalMissionKind(val label: String) {
@@ -49,7 +49,7 @@ enum class FestivalRewardKind(val label: String) {
     TROPHY("Trophy"),
 }
 
-/** Rewards waiting to be credited to the main economy by the integration pass. */
+/** Rewards waiting to be credited to the main economy by LiveProgress.drainRewards. */
 data class FestivalRewards(
     var gems: Long = 0,
     var mithril: Long = 0,

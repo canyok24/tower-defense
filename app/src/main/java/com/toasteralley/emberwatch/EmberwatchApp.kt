@@ -27,8 +27,10 @@ class EmberwatchApp : Application() {
         com.toasteralley.emberwatch.debug.DebugTools.applyStartupGrant(this, save) { persist() }
         // A run whose process died while backgrounded left a lifetime snapshot; adopt it once.
         if (com.toasteralley.emberwatch.core.StatsRecovery.recover(save)) saveStore.save(save)
-        // Forge Heirlooms: retroactively unlock every heirloom whose career milestone is already cleared.
+        // Heirlooms: retroactively unlock every heirloom whose career milestone is already cleared.
         if (com.toasteralley.emberwatch.core.ForgeHeirlooms.evaluateOnLoad(save).isNotEmpty()) saveStore.save(save)
+        // Warbands / Hearth Festivals: pay any shop reward still waiting in the save.
+        if (com.toasteralley.emberwatch.core.LiveProgress.drainRewards(save)) saveStore.save(save)
         // Sessions: first activity started -> last activity stopped (Habits > Sessions).
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(a: android.app.Activity) { sessions.onStart(System.currentTimeMillis()) }

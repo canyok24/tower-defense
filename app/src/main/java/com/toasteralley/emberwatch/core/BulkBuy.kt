@@ -79,6 +79,7 @@ object BulkBuy {
         save.workshop[u.saveKey] = save.level(u) + q.levels
         save.lifetime.spendEmber(EmberSpend.WORKSHOP, q.cost, u)
         save.lifetime.workshopLevelsBought[u.tab.ordinal] += q.levels
+        LiveProgress.upgradesBought(save, q.levels)
         return q.levels
     }
 
@@ -125,6 +126,7 @@ object BulkBuy {
         save.workshop[u.saveKey] = save.level(u) + q.levels
         save.lifetime.spendEmber(EmberSpend.WORKSHOP, q.cost, u)
         save.lifetime.workshopLevelsBought[u.tab.ordinal] += q.levels
+        LiveProgress.upgradesBought(save, q.levels)
         return q.levels
     }
 
@@ -143,6 +145,7 @@ object BulkBuy {
         save.mithril -= price
         save.uwStats["${u.name}.$stat"] = from + q.levels
         save.lifetime.uwStatUpgrades += q.levels
+        LiveProgress.upgradesBought(save, q.levels)
         save.lifetime.spendMithril(u, price)
         save.lifetime.recordUwLevel(u.name, stat, from + q.levels)
         return q.levels
@@ -159,6 +162,7 @@ object BulkBuy {
         save.enhancement += q.levels
         save.lifetime.spendEmber(EmberSpend.ENHANCEMENT, q.cost)
         save.lifetime.enhancementLevelsBought += q.levels
+        LiveProgress.upgradesBought(save, q.levels)
         return q.levels
     }
 }

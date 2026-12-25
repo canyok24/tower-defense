@@ -134,6 +134,22 @@ object StageUnlocks {
         return RESEARCH_GATES[p] ?: 1
     }
 
+    /** The whole Research Bay opens at this milestone. */
+    val RESEARCH_BAY_GATE = MilestoneGate(1, 100)
+
+    /**
+     * True once the Research Bay is open: Stage 1 Wave 100 (or that wave on any later stage), or debug [bypass].
+     * Existing saves that already used the Bay (levels, a running timer or a bought bay) or got past the
+     * milestone before per-stage bests were stored (global best wave, legacy stage unlock) stay open.
+     */
+    fun researchBayOpen(save: SaveData, bypass: Boolean = false): Boolean =
+        bypass || milestoneReached(RESEARCH_BAY_GATE, save) ||
+            save.research.values.any { it > 0 } || save.activeResearch.isNotEmpty() ||
+            save.researchSlotsUnlocked > ResearchBay.FREE_SLOTS ||
+            save.bestWave > RESEARCH_BAY_GATE.wave || save.legacyUnlockedStage > 1
+
+    fun researchBayLockText(): String = "Unlocks at ${RESEARCH_BAY_GATE.label}"
+
     fun highestStage(save: SaveData): Int = Stages.highestUnlocked(save)
 
     /** True once Stage [g]'s milestone wave is reached on Stage [g] itself or on any later stage. */

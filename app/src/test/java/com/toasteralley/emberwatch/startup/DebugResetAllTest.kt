@@ -153,6 +153,13 @@ class DebugResetAllTest {
                 home.v("progressionClose").performClick()
                 continue
             }
+            if (t == NavTab.RESEARCH) {
+                // A full wipe closes the Research Bay again until Stage 1 Wave 100.
+                assertFalse(StageUnlocks.researchBayOpen(save))
+                assertNull("no research bays after a full wipe", home.window.decorView.findViewWithTag<android.view.View>("bay:0"))
+                home.v("progressionClose").performClick()
+                continue
+            }
             val rows = home.panel().rowCards()
             assertTrue("${t.label}: rows present", rows.isNotEmpty())
             for (r in rows.filter { it.tag != "‹ Bays" }) {

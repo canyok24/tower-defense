@@ -51,7 +51,7 @@ object RunSettlement {
                 r.addRunEndEmber(ms, clear); r.mithrilEarned += rw.stones.toLong()
             }
             StatsRecovery.endRun(save, r, nowMs, engine.time, engine.cash, engine.wave, died = engine.gameOver)
-            // Forge Heirlooms: record any heirloom whose milestone this run reached.
+            // Heirlooms: record any heirloom whose milestone this run reached.
             ForgeHeirlooms.evaluate(save)
         }
         return reward

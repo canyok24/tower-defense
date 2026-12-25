@@ -13,7 +13,7 @@ import com.toasteralley.emberwatch.core.HeirloomRarity
 import com.toasteralley.emberwatch.core.Palette
 
 /**
- * Full-screen Forge Heirlooms gallery opened from the Main Menu stage card ("Forge Heirlooms ›").
+ * Full-screen Heirlooms gallery opened from the Main Menu stage card ("Heirlooms ›").
  * Pure black backdrop, Burnished Gold headings and rims, Ember Orange accents, Warm Cream text.
  * Every unlocked heirloom is permanently active; tapping a tile opens its detail sheet.
  */
@@ -57,14 +57,14 @@ class ForgeHeirloomsScreen(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(activity.dp(16), activity.dp(8), activity.dp(8), activity.dp(8))
-            addView(activity.label("FORGE HEIRLOOMS", 20f, gold, bold = true).apply {
+            addView(activity.label("HEIRLOOMS", 20f, gold, bold = true).apply {
                 tag = "heirloomsTitle"
                 typeface = Fonts.ui(bold = true)
                 letterSpacing = 0.06f
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(activity.label("✕", 22f, Palette.TEXT).apply {
                 tag = "heirloomsClose"
-                contentDescription = "Close Forge Heirlooms"
+                contentDescription = "Close Heirlooms"
                 gravity = Gravity.CENTER
                 minWidth = activity.dp(48); minHeight = activity.dp(48)
                 setOnClickListener { close() }

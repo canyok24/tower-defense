@@ -177,7 +177,7 @@ object Ultimates {
         val price = u.stat(stat).cost(l)
         save.mithril -= price
         save.uwStats["${u.name}.$stat"] = l + 1
-        save.lifetime.uwStatUpgrades++; save.lifetime.spendMithril(u, price)
+        save.lifetime.uwStatUpgrades++; LiveProgress.upgradesBought(save, 1); save.lifetime.spendMithril(u, price)
         save.lifetime.recordUwLevel(u.name, stat, l + 1)
         return true
     }

@@ -800,6 +800,7 @@ object Workshop {
         save.workshop[u.saveKey] = l + 1
         save.lifetime.spendEmber(EmberSpend.WORKSHOP, cost, u)
         save.lifetime.workshopLevelsBought[u.tab.ordinal]++
+        LiveProgress.upgradesBought(save, 1)
         return true
     }
 }

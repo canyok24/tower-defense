@@ -82,7 +82,7 @@ class PerksActivity : ListScreenActivity() {
             }
             fun buy() {
                 val lvl = save.level(p); val cost = p.cost(lvl)
-                if (lvl < p.maxLevel && save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1; save.lifetime.gemsSpentPerks += cost }
+                if (lvl < p.maxLevel && save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1; save.lifetime.gemsSpentPerks += cost; com.toasteralley.emberwatch.core.LiveProgress.gemsSpent(save, cost.toLong()) }
             }
             val hold = Hold("Gems", {
                 val lvl = save.level(p)

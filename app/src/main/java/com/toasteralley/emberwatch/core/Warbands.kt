@@ -94,7 +94,7 @@ data class GuildShopItem(
     val limitPerWeek: Int = 0,
 )
 
-/** Rewards bought in the Guild Shop that belong to the main economy, waiting for the integration pass. */
+/** Rewards bought in the Guild Shop that belong to the main economy, waiting for LiveProgress.drainRewards. */
 data class GuildShopRewards(
     var gems: Long = 0,
     var mithril: Long = 0,
@@ -368,7 +368,6 @@ object Warbands {
         if (!state.inWarband || amount <= 0) return false
         syncWeek(state, nowMs)
         for (c in CONTRACTS) if (c.kind == kind) state.contractProgress[c.id] = (state.contractProgress[c.id] ?: 0L) + amount
-        state.seasonalPoints += amount
         return true
     }
 

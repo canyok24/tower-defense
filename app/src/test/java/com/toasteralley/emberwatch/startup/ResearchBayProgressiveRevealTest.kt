@@ -28,7 +28,7 @@ import org.robolectric.util.ReflectionHelpers
 class ResearchBayProgressiveRevealTest {
     private val app get() = EmberwatchApp.instance
     private val save get() = app.save
-    @Before fun freshSave() { ReflectionHelpers.setField(app, "save", SaveData().apply { gems = 200_000; ember = 1e12 }) }
+    @Before fun freshSave() { ReflectionHelpers.setField(app, "save", SaveData().apply { gems = 200_000; ember = 1e12; stageBestWave[1] = 100 }) }
 
     private fun open(): MainMenuActivity {
         val a = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()

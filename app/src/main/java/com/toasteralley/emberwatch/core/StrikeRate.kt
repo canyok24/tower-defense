@@ -12,7 +12,7 @@ import kotlin.math.pow
  *  - Strike Rate Overdrive: up to x[OVERDRIVE_MAX] at L1000, so the current maxed sustained rate is
  *    [MAXED_SUSTAINED]/s (125/s).
  *  - Sustained Strike Rate is hard-capped at [SUSTAINED_CAP]/s (198/s). The headroom from 125/s to 198/s
- *    stays open for future Forge Heirlooms and Cinder Runes.
+ *    stays open for future Heirlooms and Cinder Runes.
  *  - A Firestorm burst multiplies the sustained rate by [FIRESTORM_MULT] (x4) and is not clipped by the
  *    sustained cap.
  */

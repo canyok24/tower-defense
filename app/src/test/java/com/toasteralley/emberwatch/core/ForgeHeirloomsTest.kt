@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Forge Heirlooms: catalog, wording, stacking, milestone unlocks, persistence and stat wiring. */
+/** Heirlooms: catalog, wording, stacking, milestone unlocks, persistence and stat wiring. */
 class ForgeHeirloomsTest {
 
     private fun veteran() = SaveData().apply {
@@ -113,7 +113,7 @@ class ForgeHeirloomsTest {
     }
 
     @Test fun retroactiveUnlockOnLoadForExistingPlayers() {
-        // An existing player's save from before Forge Heirlooms: milestones cleared, no heirloom key.
+        // An existing player's save from before Heirlooms: milestones cleared, no heirloom key.
         val old = veteran()
         val json = SaveStore.toJson(old)
         json.remove("forgeHeirlooms")

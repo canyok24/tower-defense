@@ -59,6 +59,11 @@ class MainMenuActivity : AppCompatActivity() {
     private lateinit var progressionPanel: ProgressionPanel
     private lateinit var milestonesPanel: MilestonesPanel
     private lateinit var heirloomsScreen: ForgeHeirloomsScreen
+    /** Holds the Warbands or Festivals screen while one is open; built on open so it always uses the current save. */
+    private lateinit var liveHost: FrameLayout
+    private var warbandsScreen: WarbandsScreen? = null
+    private var festivalsScreen: FestivalsAndTrophiesScreen? = null
+    private var edgeInsets = androidx.core.graphics.Insets.NONE
     private lateinit var sidebar: HubSidebar
     private lateinit var noticePanel: HubNoticePanel
     private lateinit var bonusPanel: HubBonusPanel
@@ -112,7 +117,8 @@ class MainMenuActivity : AppCompatActivity() {
         sidebar = HubSidebar(this,
             onSettings = { settingsPanel.open() },
             onWorkshop = { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.RESEARCH) },
-            onPlaceholder = { t, b -> noticePanel.open(t, b) })
+            onPlaceholder = { t, b -> noticePanel.open(t, b) },
+            onGuild = { openWarbands() })
         frame.addView(sidebar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         settingsPanel = SettingsPanel(this, onProgressReset = { build() }) { build() }
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -124,9 +130,11 @@ class MainMenuActivity : AppCompatActivity() {
         // newly unlocked tile shows right away; closing the milestones ledger rebuilds the hub as before.
         milestonesPanel = MilestonesPanel(this, onClosed = { build() }, onClaimed = { if (progressionPanel.isOpen) progressionPanel.rebuild() })
         frame.addView(milestonesPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // Forge Heirlooms gallery (permanent passive relic collection), opened from the stage card.
+        // Heirlooms gallery (permanent passive relic collection), opened from the stage card.
         heirloomsScreen = ForgeHeirloomsScreen(this, onClosed = { build() })
         frame.addView(heirloomsScreen, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        liveHost = FrameLayout(this)
+        frame.addView(liveHost, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(noticePanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(frame)
         // Do not edgeToEdge(root): that would inset the whole column and pinch the
@@ -141,6 +149,9 @@ class MainMenuActivity : AppCompatActivity() {
             sidebar.applyTopInset(i.top)
             milestonesPanel.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             heirloomsScreen.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
+            edgeInsets = i
+            warbandsScreen?.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
+            festivalsScreen?.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             insets
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -148,6 +159,8 @@ class MainMenuActivity : AppCompatActivity() {
                 if (noticePanel.isOpen) { noticePanel.close(); return }
                 if (sidebar.isOpen || sidebar.state.isShowing) { sidebar.close(); return }
                 if (milestonesPanel.isOpen) { milestonesPanel.close(); return }
+                warbandsScreen?.let { it.close(); return }
+                festivalsScreen?.let { it.close(); return }
                 if (heirloomsScreen.isOpen) { heirloomsScreen.onBack(); return }
                 if (settingsPanel.isOpen) { settingsPanel.close(); return }
                 if (progressionPanel.isOpen) { progressionPanel.close(); return }
@@ -162,6 +175,45 @@ class MainMenuActivity : AppCompatActivity() {
         app.tickResearch()
         app.billing.restorePurchasesAsync()
         build()
+    }
+
+    /** Side menu Guild entry: the Warbands screen once unlocked, otherwise a notice that says when it unlocks. */
+    private fun openWarbands() {
+        if (!com.toasteralley.emberwatch.core.Warbands.isUnlocked(save, app.bypassGates)) {
+            noticePanel.open("Guild", "Warbands: " + com.toasteralley.emberwatch.core.Warbands.unlockText() + ".")
+            return
+        }
+        closeLiveScreens()
+        val s = WarbandsScreen(this, save.warbandState, save.festivalState, save, debugBypass = { app.bypassGates },
+            onChanged = { payLiveRewards() }, onClosed = { closeLiveScreens(); build() })
+        warbandsScreen = s
+        showLive(s)
+        s.applyEdgeInsets(edgeInsets.left, edgeInsets.top, edgeInsets.right, edgeInsets.bottom)
+        s.open()
+    }
+
+    private fun openFestivals() {
+        closeLiveScreens()
+        val s = FestivalsAndTrophiesScreen(this, save.festivalState, save.warbandState,
+            onChanged = { payLiveRewards() }, onClosed = { closeLiveScreens(); build() })
+        festivalsScreen = s
+        showLive(s)
+        s.applyEdgeInsets(edgeInsets.left, edgeInsets.top, edgeInsets.right, edgeInsets.bottom)
+        s.open()
+    }
+
+    private fun showLive(v: View) = liveHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+    private fun closeLiveScreens() {
+        warbandsScreen = null; festivalsScreen = null
+        liveHost.removeAllViews()
+    }
+
+    /** Pays shop purchases into the balances at once and saves. */
+    private fun payLiveRewards() {
+        com.toasteralley.emberwatch.core.LiveProgress.drainRewards(save)
+        app.persist()
+        refreshCurrency()
     }
 
     private fun build() {
@@ -396,10 +448,15 @@ class MainMenuActivity : AppCompatActivity() {
             setPadding(dp(12), dp(8), dp(12), dp(4))
             setOnClickListener { milestonesPanel.open(save.selectedStage) }
         }, textLp())
-        card.addView(label("Forge Heirlooms ›", 13f, Palette.GOLD, bold = true).apply {
-            gravity = Gravity.CENTER; tag = "forgeHeirlooms"; contentDescription = "Forge Heirlooms"
+        card.addView(label("Heirlooms ›", 13f, Palette.GOLD, bold = true).apply {
+            gravity = Gravity.CENTER; tag = "forgeHeirlooms"; contentDescription = "Heirlooms"
             setPadding(dp(12), dp(4), dp(12), dp(4))
             setOnClickListener { heirloomsScreen.open() }
+        }, textLp())
+        card.addView(label("Festivals & Trophies ›", 13f, Palette.GOLD, bold = true).apply {
+            gravity = Gravity.CENTER; tag = "festivals"; contentDescription = "Hearth Festivals and Trophies"
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setOnClickListener { openFestivals() }
         }, textLp())
         return card
     }

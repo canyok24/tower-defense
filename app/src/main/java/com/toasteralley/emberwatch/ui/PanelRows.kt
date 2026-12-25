@@ -21,6 +21,7 @@ import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.Gates
 import com.toasteralley.emberwatch.core.StageUnlocks
+import com.toasteralley.emberwatch.core.Stages
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.ResearchBay
@@ -352,6 +353,14 @@ object ResearchRows {
         val save = app.save
         val bay = ResearchBay(save)
         val bypass = app.bypassGates
+        // The whole Bay stays closed until its milestone; saves that already use it stay open.
+        if (!StageUnlocks.researchBayOpen(save, bypass || app.researchTabDebugUnlocked)) {
+            nav?.pickerBay = null
+            val gate = StageUnlocks.RESEARCH_BAY_GATE
+            out.section("LOCKED")
+            out.row("Research Bay", StageUnlocks.researchBayLockText() + " (your best: Wave " + Stages.best(save, gate.stage) + ")", null, false) {}
+            return
+        }
         val tier = BulkTier.X1
         val picker = nav?.pickerBay?.takeIf { it in 0 until bay.slotsUnlocked }
         if (nav != null && picker == null) {

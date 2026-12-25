@@ -32,7 +32,8 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
 
         fun speedMultiplier(save: SaveData) =
             ResearchProject.RESEARCH_SPEED.effect(save.level(ResearchProject.RESEARCH_SPEED)) *
-                ForgeHeirlooms.multiplier(save, HeirloomStat.RESEARCH_SPEED)   // Forge Heirlooms
+                ForgeHeirlooms.multiplier(save, HeirloomStat.RESEARCH_SPEED) *
+                Trophies.multiplier(save.trophyCollection, TrophyStat.RESEARCH_SPEED)
         fun discountMultiplier(save: SaveData) =
             ResearchProject.RESEARCH_DISCOUNT.effect(save.level(ResearchProject.RESEARCH_DISCOUNT))
 
@@ -49,6 +50,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         val price = nextSlotPrice() ?: return false
         if (save.gems < price) return false
         save.gems -= price
+        LiveProgress.gemsSpent(save, price)
         save.lifetime.gemsSpentSlots += price
         save.researchSlotsUnlocked = slotsUnlocked + 1
         return true
@@ -224,6 +226,7 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         val price = rushPrice(remainingMs(a))
         if (save.gems < price) return false
         save.gems -= price
+        LiveProgress.gemsSpent(save, price)
         save.lifetime.gemsSpentRush += price
         save.lifetime.rushTimeSavedMs += remainingMs(a)
         val now = clock.now()
@@ -294,7 +297,9 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
 
     private fun finish(a: ActiveResearch) {
         save.activeResearch.remove(a)
-        save.lifetime.researchLevels += (a.targetLevel - save.level(a.project)).coerceAtLeast(1)
+        val gained = (a.targetLevel - save.level(a.project)).coerceAtLeast(1)
+        save.lifetime.researchLevels += gained
+        LiveProgress.researchCompleted(save, gained)
         save.lifetime.researchTimeMs += durationOf(a)
         save.research[a.project.saveKey] = maxOf(save.level(a.project), a.targetLevel).coerceAtMost(a.project.maxLevel)
     }

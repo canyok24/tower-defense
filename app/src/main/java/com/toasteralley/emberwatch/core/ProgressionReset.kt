@@ -98,6 +98,9 @@ object ProgressionReset {
         save.debugStartWave = fresh.debugStartWave
         save.debugResearchTabUnlocked = fresh.debugResearchTabUnlocked
         save.forgeHeirlooms.clear()
+        save.warbandState = WarbandState()
+        save.festivalState = FestivalState()
+        save.rerollShards = 0
         save.crucibleBans.clear()
         save.crucibleAutoPick = fresh.crucibleAutoPick
         save.pausedRunSnapshot = fresh.pausedRunSnapshot

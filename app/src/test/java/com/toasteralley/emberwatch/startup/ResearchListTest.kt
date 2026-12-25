@@ -39,7 +39,7 @@ import org.robolectric.util.ReflectionHelpers
 @Config(sdk = [34], application = EmberwatchApp::class)
 class ResearchListTest {
     private val save get() = EmberwatchApp.instance.save
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData()) }
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { stageBestWave[1] = 100 }) }   // the Bay opens at Stage 1 Wave 100
 
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
@@ -216,6 +216,8 @@ class ResearchListTest {
     }
 
     @Test(timeout = 60_000) fun everyGroupStaysOpenWithItsTilesVisible() {
+        // Bay opened by the debug unlock, so the save itself is still a fresh Stage 1 save.
+        save.stageBestWave.clear(); save.debugResearchTabUnlocked = true
         val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
         // Hidden-until-unlocked: groups with no stage-open line (Emberforge on a fresh Stage 1 save) are not shown.
         for (g in ResearchTab.entries) {

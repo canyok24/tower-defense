@@ -25,7 +25,7 @@ import com.toasteralley.emberwatch.core.WarbandState
  *
  * The screen works on the [FestivalState] (and optional [WarbandState], to show Guild Crest balance)
  * passed in; [onChanged] fires after any claim or purchase so the host can persist.
- * The integration pass adds it to the Hub / side menu.
+ * Opened from the hub stage card.
  */
 class FestivalsAndTrophiesScreen(
     context: Context,
@@ -138,7 +138,7 @@ class FestivalsAndTrophiesScreen(
             this.tag = tag
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = if (enabled) roundedBg(GOLD, GOLD_LIGHT, dp(8).toFloat()) else roundedBg(BLACK, GOLD_DARK, dp(8).toFloat())
+            background = if (enabled) TileKit.drawable(resources.displayMetrics.density, TileTone.BATTLE, cutDp = 8f) else roundedBg(BLACK, GOLD_DARK, dp(8).toFloat())
             isClickable = enabled
             isEnabled = enabled
             if (enabled) setOnClickListener { onClick() }
@@ -182,7 +182,7 @@ class FestivalsAndTrophiesScreen(
                 tag = "festivalsTab:${t.name}"
                 gravity = Gravity.CENTER
                 setPadding(dp(6), dp(8), dp(6), dp(8))
-                background = if (selected) roundedBg(GOLD, GOLD_LIGHT, dp(8).toFloat()) else roundedBg(BLACK, GOLD_DARK, dp(8).toFloat())
+                background = if (selected) TileKit.drawable(resources.displayMetrics.density, TileTone.BATTLE, cutDp = 8f) else roundedBg(BLACK, GOLD_DARK, dp(8).toFloat())
                 isClickable = true
                 setOnClickListener { selectTab(t) }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(3); rightMargin = dp(3) })

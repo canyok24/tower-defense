@@ -717,6 +717,8 @@ class GameEngine(
         grantWaveEndFreeUpgrades()
         startWave(maybeRiftLeap(completed))
         noteBoonWave()
+        LiveProgress.waveCleared(save, wave)
+        flushMobProgress()
     }
 
     /** Tabs whose Free Assault / Free Shield / Free Vault chance is rolled when each wave advances, in roll order. */
@@ -1378,7 +1380,7 @@ class GameEngine(
         enemyShots.removeAll { !it.alive }
     }
 
-    /** Damage kinds dealt by the ultimates (Forge Heirlooms' Super Crit / Ultimate Damage bonus applies to these). */
+    /** Damage kinds dealt by the ultimates (Heirlooms' Super Crit / Ultimate Damage bonus applies to these). */
     private val ULTIMATE_DAMAGE_KINDS = setOf(
         DamageKind.BLACK_HOLE, DamageKind.DEATH_WAVE, DamageKind.CHAIN_LIGHTNING, DamageKind.INNER_LAND_MINES,
         DamageKind.SMART_MISSILES, DamageKind.HIVE,
@@ -1418,7 +1420,7 @@ class GameEngine(
     fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0, shots: Int = 1) {
         if (!m.alive) return
         var d = dmg * (1 + m.rend) * chronoVulnerability(m) * watchfireMultiplierOn(m)
-        // Forge Heirlooms: Super Crit / Ultimate Damage heirlooms also raise ultimate damage.
+        // Heirlooms: Super Crit / Ultimate Damage heirlooms also raise ultimate damage.
         if (stats.heirloomUltimateMult != 1.0 && kind in ULTIMATE_DAMAGE_KINDS) d *= stats.heirloomUltimateMult
         d *= runeHitMultiplier(m, kind)
         // Magma Pool: tower hits (and their bounces) on enemies standing in the lava deal x Damage, and x1.5 more with Magma Pool+.
@@ -1623,6 +1625,7 @@ class GameEngine(
             runStats.gemsEarned += 1 + wave / 50
             lootEmber += earnEmber((1 + wave / 20).toDouble(), EmberSource.BOSSES)
             bossKills++
+            LiveProgress.bossFelled(save)
             m.bossRec?.let { rec ->
                 runStats.r4.bossKilled(rec, time)
                 if (rec.extra) runStats.r4.extraLoot(lootEmber, (1 + wave / 50).toLong(), lootCash)
@@ -2145,6 +2148,7 @@ class GameEngine(
         runStats.boughtByTab[u.tab.ordinal]++
         runStats.boughtByUpgrade[u.ordinal]++
         runLevels[u.ordinal]++
+        LiveProgress.upgradesBought(save, 1)
         refreshStats()
         return if (free) BuyResult.FREE else BuyResult.BOUGHT
     }
@@ -2196,7 +2200,14 @@ class GameEngine(
 
     /** Ember earned so far that the host hasn't banked yet. */
     private var banked = 0.0
-    fun takeUnbankedEmber(): Double { val d = runEmber - banked; banked = runEmber; return d }
+    /** Kills already reported to the Festival Missions. */
+    private var reportedKills = 0
+    private fun flushMobProgress() {
+        LiveProgress.mobsDefeated(save, kills - reportedKills)
+        reportedKills = kills
+    }
+
+    fun takeUnbankedEmber(): Double { flushMobProgress(); val d = runEmber - banked; banked = runEmber; return d }
 
     // ------------------------------------------------------------------ mid-run pause-to-hub (JSON fallback)
 
@@ -2207,7 +2218,7 @@ class GameEngine(
      * Rebuilds a paused run from its explicit [PausedRunSnapshot] after a process restart: jumps to the saved
      * wave (fresh spawns for that wave), then restores the wave timer, in-run upgrade levels, Crucible Boons,
      * cash, tower HP ratio, wall, run earnings and run stats on top of the CURRENT [save], so permanent
-     * Workshop / Research Bay / Cinder Runes / Forge Heirlooms upgrades bought on the hub apply.
+     * Workshop / Research Bay / Cinder Runes / Heirlooms upgrades bought on the hub apply.
      */
     fun restorePausedSnapshot(s: PausedRunSnapshot) {
         if (s.wave != wave) debugJumpToWave(s.wave)
@@ -2225,6 +2236,7 @@ class GameEngine(
         banked = s.runEmber            // already banked into the save when the run was paused
         runGems = s.runGems
         kills = s.kills
+        reportedKills = kills          // already reported when the run was paused
         bossKills = s.bossKills
         time = s.time
         speedIndex = s.speedIndex

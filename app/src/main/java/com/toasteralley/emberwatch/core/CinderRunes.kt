@@ -288,6 +288,7 @@ object CinderRunes {
         drawBlockedReason(save)?.let { return DrawResult.Blocked(it) }
         if (save.gems < cost) return DrawResult.Blocked("Need $cost Gems")
         save.gems -= cost
+        LiveProgress.gemsSpent(save, cost.toLong())
         val drawn = ArrayList<CinderRune>()
         repeat(count) {
             val r = rollOne(save, rng) ?: return@repeat
@@ -304,6 +305,7 @@ object CinderRunes {
         val cost = slotCost(open)
         if (save.gems < cost) return false
         save.gems -= cost
+        LiveProgress.gemsSpent(save, cost.toLong())
         save.runeSlotsUnlocked = open + 1
         return true
     }
@@ -386,6 +388,7 @@ object CinderRunes {
     fun temper(save: SaveData, r: CinderRune): Boolean {
         if (!canTemper(save, r) || save.gems < TEMPER_COST) return false
         save.gems -= TEMPER_COST
+        LiveProgress.gemsSpent(save, TEMPER_COST.toLong())
         save.runeTempered.add(r.id)
         return true
     }

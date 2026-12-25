@@ -10,7 +10,7 @@ package com.toasteralley.emberwatch.core
  * so players who joined later can still collect older Festival Trophies.
  *
  * Modular by design: ownership lives in [TrophyCollection] (persisted inside FestivalState), and the
- * aggregate [TrophyBonuses] is ready for TowerStats during the integration pass.
+ * aggregate [TrophyBonuses] is applied by TowerStats.
  */
 enum class TrophyRarity(val label: String, val guildCrestPrice: Int, val festivalMedalPrice: Int) {
     IRON("Iron", 150, 120),
@@ -186,6 +186,7 @@ object Trophies {
 
     /** Multiplicative stacking of every owned Trophy on [stat]. */
     fun multiplier(collection: TrophyCollection, stat: TrophyStat): Double {
+        if (collection.owned.isEmpty()) return 1.0
         var m = 1.0
         for (x in CATALOG) if (x.stat == stat && collection.isOwned(x.id)) m *= 1.0 + x.bonus
         return m

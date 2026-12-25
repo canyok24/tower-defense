@@ -80,7 +80,7 @@ class SaveStore(context: Context) {
             put("backgroundPlay", d.backgroundPlay)
             put("bulkTiers", JSONObject(d.bulkTiers as Map<*, *>))
             d.pendingLifetime?.let { put("pendingLifetime", it) }
-            // Forge Heirlooms (additive: missing key loads as none, then re-evaluated from milestones on load).
+            // Heirlooms (additive: missing key loads as none, then re-evaluated from milestones on load).
             put("forgeHeirlooms", JSONArray(d.forgeHeirlooms.sorted()))
             // Cinder Runes (additive keys; missing = no runes, 4 slots).
             put("runeCopies", JSONObject(d.runeCopies as Map<*, *>))
@@ -91,6 +91,9 @@ class SaveStore(context: Context) {
             put("runeActivePreset", d.runeActivePreset)
             put("crucibleBans", org.json.JSONArray(d.crucibleBans))
             put("crucibleAutoPick", d.crucibleAutoPick)
+            put("warbandState", d.warbandState.toJson())
+            put("festivalState", d.festivalState.toJson())
+            put("rerollShards", d.rerollShards)
             d.pausedRunSnapshot?.let { put("pausedRunSnapshot", it) }
         }
 
@@ -175,6 +178,9 @@ class SaveStore(context: Context) {
             runeActivePreset = j.optInt("runeActivePreset", 0)
             j.optJSONArray("crucibleBans")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { crucibleBans += it } }
             crucibleAutoPick = j.optBoolean("crucibleAutoPick", true)
+            warbandState = com.toasteralley.emberwatch.core.WarbandState.fromJson(j.optJSONObject("warbandState"))
+            festivalState = com.toasteralley.emberwatch.core.FestivalState.fromJson(j.optJSONObject("festivalState"))
+            rerollShards = j.optLong("rerollShards", 0).coerceAtLeast(0)
             pausedRunSnapshot = j.optString("pausedRunSnapshot", "").takeIf { it.isNotEmpty() }
         }
     }

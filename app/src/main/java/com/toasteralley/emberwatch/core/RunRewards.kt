@@ -10,6 +10,7 @@ object RunRewards {
     fun applyRunEnd(save: SaveData, waveReached: Int, stage: Int): StageReward {
         val oldBest = save.bestWave
         save.totalRuns++
+        LiveProgress.runFinished(save, waveReached)
         if (waveReached > save.bestWave) save.bestWave = waveReached
         val wasComplete = Stages.isComplete(save, stage)
         val r = Stages.recordWave(save, stage, (waveReached - 1).coerceAtLeast(0))

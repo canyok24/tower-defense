@@ -1,9 +1,9 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * Forge Heirlooms: Emberwatch's permanent passive relic collection.
+ * Heirlooms: Emberwatch's permanent passive relic collection.
  *
- * Every unlocked Forge Heirloom is permanently active (there are no equip slots). Bonuses of the same
+ * Every unlocked Heirloom is permanently active (there are no equip slots). Bonuses of the same
  * stat stack multiplicatively across the collection: two +5% Strike heirlooms give x1.05 x 1.05.
  * Unlocks are tied to real career milestones and are evaluated automatically (after a run settles, when
  * the gallery opens, and on app load), so existing players retroactively receive every heirloom whose
@@ -20,7 +20,7 @@ enum class HeirloomRarity(val label: String) {
     MYTHIC("Mythic"),
 }
 
-/** Stats a Forge Heirloom can raise. [label] is the Emberwatch stat name shown to players. */
+/** Stats a Heirloom can raise. [label] is the Emberwatch stat name shown to players. */
 enum class HeirloomStat(val label: String) {
     STRIKE("Strike"),
     HULL("Hull Integrity"),
@@ -33,7 +33,7 @@ enum class HeirloomStat(val label: String) {
     SUPER_CRIT("Super Crit / Ultimate Damage"),
 }
 
-/** Career milestone that unlocks a Forge Heirloom. */
+/** Career milestone that unlocks a Heirloom. */
 sealed interface HeirloomUnlock {
     /** Current progress toward the milestone, in the milestone's own units. */
     fun progress(save: SaveData): Double
@@ -91,7 +91,7 @@ sealed interface HeirloomUnlock {
     }
 }
 
-/** One Forge Heirloom in the catalog. [id] is the stable save key. [bonus] is a fraction (0.05 = +5%). */
+/** One Heirloom in the catalog. [id] is the stable save key. [bonus] is a fraction (0.05 = +5%). */
 data class ForgeHeirloom(
     val id: String,
     val name: String,
@@ -110,7 +110,7 @@ data class ForgeHeirloom(
     }
 }
 
-/** Aggregate multipliers from every active Forge Heirloom (1.0 = no bonus). */
+/** Aggregate multipliers from every active Heirloom (1.0 = no bonus). */
 data class HeirloomBonuses(
     val strike: Double = 1.0,
     val hull: Double = 1.0,

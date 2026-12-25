@@ -65,7 +65,7 @@ class SaveData {
     /** Bulk-buy tier per panel ([BulkPanel] name -> [BulkTier] name). Additive key "bulkTiers"; missing = x1. */
     val bulkTiers: MutableMap<String, String> = mutableMapOf()
     /**
-     * Forge Heirlooms: ids of permanently unlocked heirlooms (see [ForgeHeirlooms]). Additive key
+     * Heirlooms: ids of permanently unlocked heirlooms (see [ForgeHeirlooms]). Additive key
      * "forgeHeirlooms"; older saves load with none and are re-evaluated from career milestones on load.
      */
     val forgeHeirlooms: MutableSet<String> = mutableSetOf()
@@ -99,6 +99,14 @@ class SaveData {
      * or null when no run is paused. Additive key "pausedRunSnapshot".
      */
     var pausedRunSnapshot: String? = null
+    /** Warbands progress. Additive key "warbandState"; older saves load with a fresh state. */
+    var warbandState: WarbandState = WarbandState()
+    /** Hearth Festivals progress, including owned Trophies. Additive key "festivalState". */
+    var festivalState: FestivalState = FestivalState()
+    /** Owned Trophies: stored inside [festivalState], so there is one copy in the save. */
+    val trophyCollection: TrophyCollection get() = festivalState.trophies
+    /** Reroll Shards balance (Festival Shop). Additive key "rerollShards". */
+    var rerollShards: Long = 0
     /** Crucible Boons: Auto-Pick toggle (only matters once Auto-Pick Boons is researched). Additive key "crucibleAutoPick". */
     var crucibleAutoPick: Boolean = true
 
