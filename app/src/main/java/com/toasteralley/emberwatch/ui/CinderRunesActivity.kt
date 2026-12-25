@@ -6,11 +6,13 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.CinderRune
@@ -21,6 +23,7 @@ import com.toasteralley.emberwatch.core.RuneRarity
 /**
  * Cinder Runes loadout screen (hub): Gem draws, the 32-rune collection, loadout slots, presets and Runic Tempering.
  * Tapping or long-pressing a rune shows its compact one-line effect for its current rank.
+ * Runes are forged cards (rarity border, banner, sigil, rank stars, copy bar); Gem draws open the full-screen Rune Reveal.
  * Palette: pure black backdrop, Burnished Gold rims and labels (hub), Ember Orange rank pips, Warm Cream text.
  */
 class CinderRunesActivity : AppCompatActivity() {
@@ -28,18 +31,29 @@ class CinderRunesActivity : AppCompatActivity() {
     private val save get() = app.save
     private lateinit var content: LinearLayout
     private var selected: CinderRune? = null
+    private lateinit var reveal: RuneRevealOverlay
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
+        val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundColor(BLACK)
             setPadding(dp(14), dp(8), dp(14), dp(8)); tag = "cinderRunesRoot"
         }
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(24)) }
-        root.addView(ScrollView(this).apply { addView(content); isVerticalScrollBarEnabled = false },
+        screen.addView(ScrollView(this).apply { addView(content); isVerticalScrollBarEnabled = false },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val root = FrameLayout(this).apply { setBackgroundColor(BLACK) }
+        root.addView(screen, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        reveal = RuneRevealOverlay(this, onClosed = { build() }, onDrawAgain = { n -> draw(n) })
+        root.addView(reveal, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
-        edgeToEdge(root)
+        edgeToEdge(screen)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (reveal.onBack()) return
+                isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true
+            }
+        })
     }
 
     override fun onResume() { super.onResume(); build() }
@@ -158,39 +172,33 @@ class CinderRunesActivity : AppCompatActivity() {
         setMargins(dp(3), dp(3), dp(3), dp(3))
     }
 
+    /** Forged card / tile for a loadout slot or a collection rune; tap or hold shows the one-line effect. */
     private fun tile(r: CinderRune?, tag: String, desc: String): View {
-        val cell = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            this.tag = tag; contentDescription = desc
-            setPadding(dp(3), dp(6), dp(3), dp(6))
-        }
         if (r == null) {
-            cell.background = box(HubTileStyle.GOLD_RIM_DARK)
-            cell.addView(label("Empty", 10f, HubTileStyle.GOLD_RIM_DARK).apply { gravity = Gravity.CENTER })
-            return cell
+            return RuneCardView(this).apply {
+                this.tag = tag; contentDescription = desc
+                bind(null)
+            }
         }
         val copies = CinderRunes.copies(save, r)
         val rank = CinderRunes.rank(save, r)
         val equipped = CinderRunes.isEquipped(save, r)
-        cell.background = box(if (equipped || r == selected) gold(true) else if (copies > 0) gold() else HubTileStyle.GOLD_RIM_DARK,
-            if (equipped) HubTileStyle.GOLD_FILL_TOP else BLACK)
-        cell.addView(label(r.runeName.removePrefix("Rune of ").removePrefix("the "), 10f, if (copies > 0) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
-            gravity = Gravity.CENTER; maxLines = 2
-        })
-        cell.addView(label(if (rank > 0) "★".repeat(rank) else "—", 9f, Palette.EMBER).apply { gravity = Gravity.CENTER; maxLines = 1 })
-        val next = if (rank >= CinderRunes.MAX_RANK) "MAX" else copies.toString() + "/" + CinderRunes.RANK_COPIES[rank]
-        cell.addView(label(next + if (CinderRunes.isTempered(save, r)) " ✦" else "", 9f, gold()).apply { gravity = Gravity.CENTER })
-        cell.setOnClickListener { selected = r; build() }
-        cell.setOnLongClickListener { selected = r; build(); true }
-        return cell
+        return RuneCardView(this).apply {
+            this.tag = tag; contentDescription = desc
+            bind(r, rank, copies, owned = copies > 0, equipped = equipped, selected = r == this@CinderRunesActivity.selected, tempered = CinderRunes.isTempered(save, r))
+            setOnClickListener { this@CinderRunesActivity.selected = r; build() }
+            setOnLongClickListener { this@CinderRunesActivity.selected = r; build(); true }
+        }
     }
 
     private fun draw(count: Int) {
+        val before = CinderRune.entries.associate { it.id to CinderRunes.copies(save, it) }
         when (val res = CinderRunes.draw(save, count)) {
             is CinderRunes.DrawResult.Ok -> {
                 selected = res.drawn.lastOrNull() ?: selected
-                val text = res.drawn.groupingBy { it.runeName }.eachCount().entries.joinToString(", ") { (n, c) -> if (c > 1) n + " ×" + c else n }
-                Toast.makeText(this, "Drew: " + text, Toast.LENGTH_LONG).show()
+                app.persist()
+                build()
+                reveal.show(RuneRevealSession.classify(before, res.drawn), count)
             }
             is CinderRunes.DrawResult.Blocked -> Toast.makeText(this, res.reason, Toast.LENGTH_SHORT).show()
         }
