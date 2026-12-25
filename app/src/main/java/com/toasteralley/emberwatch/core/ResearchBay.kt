@@ -31,7 +31,8 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         fun rushPrice(remainingMs: Long): Long = GemRush.cost(remainingMs)
 
         fun speedMultiplier(save: SaveData) =
-            ResearchProject.RESEARCH_SPEED.effect(save.level(ResearchProject.RESEARCH_SPEED))
+            ResearchProject.RESEARCH_SPEED.effect(save.level(ResearchProject.RESEARCH_SPEED)) *
+                ForgeHeirlooms.multiplier(save, HeirloomStat.RESEARCH_SPEED)   // Forge Heirlooms
         fun discountMultiplier(save: SaveData) =
             ResearchProject.RESEARCH_DISCOUNT.effect(save.level(ResearchProject.RESEARCH_DISCOUNT))
 

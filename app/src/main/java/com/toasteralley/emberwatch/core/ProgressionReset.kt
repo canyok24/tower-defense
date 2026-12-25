@@ -91,6 +91,7 @@ object ProgressionReset {
         save.debugBypassGates = fresh.debugBypassGates
         save.debugStartWave = fresh.debugStartWave
         save.debugResearchTabUnlocked = fresh.debugResearchTabUnlocked
+        save.forgeHeirlooms.clear()
     }
 
     /**

@@ -80,6 +80,8 @@ class SaveStore(context: Context) {
             put("backgroundPlay", d.backgroundPlay)
             put("bulkTiers", JSONObject(d.bulkTiers as Map<*, *>))
             d.pendingLifetime?.let { put("pendingLifetime", it) }
+            // Forge Heirlooms (additive: missing key loads as none, then re-evaluated from milestones on load).
+            put("forgeHeirlooms", JSONArray(d.forgeHeirlooms.sorted()))
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -154,6 +156,7 @@ class SaveStore(context: Context) {
             backgroundPlay = j.optBoolean("backgroundPlay", true)
             j.optJSONObject("bulkTiers")?.let { o -> o.keys().forEach { k -> bulkTiers[k] = BulkTier.parse(o.optString(k)).name } }
             pendingLifetime = j.optString("pendingLifetime", "").takeIf { it.isNotEmpty() }
+            j.optJSONArray("forgeHeirlooms")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { forgeHeirlooms += it } }
         }
     }
 }

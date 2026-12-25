@@ -1296,10 +1296,18 @@ class GameEngine(
         enemyShots.removeAll { !it.alive }
     }
 
+    /** Damage kinds dealt by the ultimates (Forge Heirlooms' Super Crit / Ultimate Damage bonus applies to these). */
+    private val ULTIMATE_DAMAGE_KINDS = setOf(
+        DamageKind.BLACK_HOLE, DamageKind.DEATH_WAVE, DamageKind.CHAIN_LIGHTNING, DamageKind.INNER_LAND_MINES,
+        DamageKind.SMART_MISSILES, DamageKind.HIVE,
+    )
+
     /** [shots] > 1 means [dmg] is the sum of that many tower shots (batched fire): per-shot procs scale with it. */
     fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0, shots: Int = 1) {
         if (!m.alive) return
         var d = dmg * (1 + m.rend) * chronoVulnerability(m) * watchfireMultiplierOn(m)
+        // Forge Heirlooms: Super Crit / Ultimate Damage heirlooms also raise ultimate damage.
+        if (stats.heirloomUltimateMult != 1.0 && kind in ULTIMATE_DAMAGE_KINDS) d *= stats.heirloomUltimateMult
         // Magma Pool: tower hits (and their bounces) on enemies standing in the lava deal x Damage, and x1.5 more with Magma Pool+.
         if (source == HitSource.TOWER || source == HitSource.BOUNCE) d *= magmaAmplify(m)
         val truePct = if (source == HitSource.TOWER || source == HitSource.BOUNCE) stats.trueDamage.coerceIn(0.0, 1.0) else 0.0
