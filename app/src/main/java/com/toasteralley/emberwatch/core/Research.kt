@@ -192,6 +192,24 @@ enum class ResearchProject(
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
     OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
     /** 4 levels (L0 = x1 only): unlocks the in-run bulk-buy multipliers one tier per level. See [BellowsDraw]. */
+    /** Crucible Boons: +1 boon choice per level (2 choices by default, 4 at level 2). See [CrucibleBoons]. */
+    CRUCIBLE_BOON_CHOICES("Crucible Boon Choices",
+        "Offers one more Crucible Boon to pick from per level. Runs offer 2 choices by default, up to 4 at level 2.", 2, 100),
+    /** Crucible Boons: +1% to every Standard Boon effect per level (+25% at level 25). */
+    CRUCIBLE_STANDARD_BONUS("Standard Boon Bonus",
+        "Strengthens every Standard Boon by 1% per level (+25% at level 25).", 25, 100),
+    /** Crucible Boons: improves Trade-Off Boons, +3% to the gain and -3% off the cost per level. */
+    CRUCIBLE_TRADE_OFF_MASTERY("Trade-Off Boon Mastery",
+        "Improves every Trade-Off Boon: the gain grows 3% and the cost shrinks 3% per level.", 10, 100),
+    /** Crucible Boons: 1 level, grants one Crucible Boon choice at the start of every run. */
+    CRUCIBLE_FIRST_BOON("First Boon Choice",
+        "Grants one Crucible Boon choice at the start of every run.", 1, 100),
+    /** Crucible Boons: each level lets you ban one more boon from being offered (up to 5). */
+    CRUCIBLE_BAN_BOONS("Ban Boons",
+        "Lets you ban Crucible Boons so they are never offered. Each level adds one ban slot, up to 5.", 5, 100),
+    /** Crucible Boons: 1 level, unlocks Auto-Pick with an on/off toggle in the Active Boons panel. */
+    CRUCIBLE_AUTO_PICK("Auto-Pick Boons",
+        "Unlocks Auto-Pick: waiting Crucible Boon choices are picked for you (Ultimate Boons first, then Standard, then Trade-Off). Toggle it in the Active Boons panel.", 1, 100),
     BELLOWS_DRAW("Multi-Buy",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
     EMBERFORGE_EXT("Emberforge Research",
@@ -291,6 +309,12 @@ enum class ResearchProject(
         WATCHFIRE_CONVERGENCE -> "Watchfire"
         WAVE_TEMPO -> "Tempo"
         BELLOWS_DRAW -> "Multi-Buy"
+        CRUCIBLE_BOON_CHOICES -> "Boon Choices"
+        CRUCIBLE_STANDARD_BONUS -> "Boon Bonus"
+        CRUCIBLE_TRADE_OFF_MASTERY -> "Trade-Off"
+        CRUCIBLE_FIRST_BOON -> "First Boon"
+        CRUCIBLE_BAN_BOONS -> "Ban Boons"
+        CRUCIBLE_AUTO_PICK -> "Auto-Pick"
         OD_DAMAGE -> "Strike OD"
         OD_FIRE_RATE -> "Rate OD"
         OD_RANGE -> "Strike Distance OD"
@@ -328,6 +352,7 @@ enum class ResearchProject(
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
         this == WAVE_TEMPO -> WaveTempo.emberCost(level)
         this == BELLOWS_DRAW -> BellowsDraw.emberCost(level)
+        CrucibleBoonResearch.isBoonLine(this) -> CrucibleBoonResearch.emberCost(this, level)
         isUltimateLine -> floor(ULTIMATE_LINE_BASE_EMBER * 1.6.pow(level))
         isOverdrive -> Overdrive.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
@@ -352,6 +377,7 @@ enum class ResearchProject(
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
         this == WAVE_TEMPO -> WaveTempo.durationMs(level)
         this == BELLOWS_DRAW -> BellowsDraw.durationMs(level)
+        CrucibleBoonResearch.isBoonLine(this) -> CrucibleBoonResearch.durationMs(this, level)
         isUltimateLine -> (2.0 * HOUR * 1.35.pow(level)).toLong().coerceAtMost(MAX_LINE_MS)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)

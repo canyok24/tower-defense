@@ -74,6 +74,10 @@ class SaveData {
      * Cleared when the run ends normally. Null when no run is in progress.
      */
     var pendingLifetime: String? = null
+    /** Crucible Boons: banned boon names (enum names of [CrucibleBoon]). Additive key "crucibleBans". */
+    val crucibleBans: MutableList<String> = mutableListOf()
+    /** Crucible Boons: Auto-Pick toggle (only matters once Auto-Pick Boons is researched). Additive key "crucibleAutoPick". */
+    var crucibleAutoPick: Boolean = true
 
     // Management override (honoured only when BuildConfig.DEBUG — see DebugGate).
     var debugGodMode: Boolean = false

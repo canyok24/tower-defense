@@ -315,7 +315,7 @@ class GameEngine(
      */
     fun rangedStopDistance(mobRadius: Float): Float {
         val clearOfTower = TOWER_RADIUS + mobRadius + RANGED_STANDOFF_MARGIN
-        return maxOf(RANGED_STANDOFF_TOWER_Y_FRAC * towerY + mobRadius, clearOfTower)
+        return maxOf(RANGED_STANDOFF_TOWER_Y_FRAC * boonEffects.rangedDistanceMult.toFloat() * towerY + mobRadius, clearOfTower)
     }
 
     /** Radius of the Wall (Shield tab): a ring around the tower; mobs press on it while it stands. */
@@ -331,6 +331,14 @@ class GameEngine(
 
     // tower state
     val runLevels = IntArray(Upgrade.entries.size)
+    /** Crucible Boons picked this run (per-run; a new engine is a new run). */
+    val boons = CrucibleBoonRun(save, startWave.coerceAtLeast(1))
+    private val boonRng = Random(seed xor 0x0C0B_0051L)
+    /** Resolved enemy-side and ultimate boon effects for this run. */
+    var boonEffects: CrucibleBoonEffects = CrucibleBoons.effects(boons, save); private set
+    /** Boons Auto-Pick chose since the UI last collected them (toast text source). */
+    private val boonAutoPicked = ArrayList<CrucibleBoon>()
+
     var stats: TowerStats = TowerStats.resolve(save, runLevels, worldH); private set
     /**
      * Emberplate (1.3.64): shared block pool. Emberplate blocks TOTAL incoming damage across all enemies,
@@ -482,6 +490,56 @@ class GameEngine(
         shockTimer = stats.shockPeriod.toFloat()
         mineTimer = stats.mineInterval.toFloat()
         startWave(wave, resetCadence = true)
+        refreshBoonOffer()
+        if (boons.picked.isNotEmpty()) refreshStats()
+    }
+
+    // ------------------------------------------------------------------ Crucible Boons
+    /** Ultimates owned for Ultimate Boons (debug force-unlocks count once the engine is fully built). */
+    private fun ownsUltimate(u: Ultimate) = ultimates.has(u) || debugUnlockedSafe(u)
+    private fun debugUnlockedSafe(u: Ultimate): Boolean {
+        @Suppress("SENSELESS_COMPARISON")
+        return debugUnlocked != null && u in debugUnlocked
+    }
+
+    private fun refreshBoonOffer() {
+        boonAutoPicked += boons.refreshOffer(::ownsUltimate, boonRng)
+    }
+
+    /** Notes the current wave for the boon cadence and refreshes the waiting offer. */
+    private fun noteBoonWave() {
+        boons.noteWave(wave)
+        refreshBoonOffer()
+    }
+
+    /** True while a Crucible Boon choice is waiting for the player. */
+    val boonChoiceReady: Boolean get() { refreshBoonOffer(); return boons.ready }
+
+    /** The boons offered for the waiting choice (empty when none waits). */
+    fun boonOffer(): List<CrucibleBoon> { refreshBoonOffer(); return boons.offer }
+
+    /** Picks [b] from the waiting Crucible Boon choice. */
+    fun chooseBoon(b: CrucibleBoon): Boolean {
+        refreshBoonOffer()
+        if (!boons.choose(b, ::ownsUltimate)) return false
+        boons.noteWave(wave)
+        boonEffects = CrucibleBoons.effects(boons, save)
+        refreshStats()
+        refreshBoonOffer()
+        if (boons.picked.isNotEmpty()) boonEffects = CrucibleBoons.effects(boons, save)
+        return true
+    }
+
+    fun takeAutoPickedBoons(): List<CrucibleBoon> { refreshBoonOffer(); val t = boonAutoPicked.toList(); boonAutoPicked.clear(); return t }
+
+    /** Snapshot / restore of this run's boon state. */
+    fun encodeBoons(): String = boons.encode()
+    fun restoreBoons(encoded: String) {
+        boons.restore(encoded)
+        boons.noteWave(wave)
+        refreshBoonOffer()
+        boonEffects = CrucibleBoons.effects(boons, save)
+        refreshStats()
     }
 
     // ------------------------------------------------------------------ stepping
@@ -648,6 +706,7 @@ class GameEngine(
         settleWave(completed)
         grantWaveEndFreeUpgrades()
         startWave(maybeRiftLeap(completed))
+        noteBoonWave()
     }
 
     /** Tabs whose Free Assault / Free Shield / Free Vault chance is rolled when each wave advances, in roll order. */
@@ -849,7 +908,7 @@ class GameEngine(
         val prof = MobProfiles.of(MobShape.SPIRAL)
         // Plain look: drawn as a thick hollow regular octagon outline only (1.3.45) (see ShapeRenderer.drawBoss).
         val look = MobLook(MobShape.SPIRAL, SizeTier.LARGE)
-        val hp = WaveRules.bossHealth(wave, stageDef.hpMult)
+        val hp = WaveRules.finiteProduct(WaveRules.bossHealth(wave, stageDef.hpMult), boonEffects.bossHpMult)
         val (bx, by) = topSpawn()
         val m = Mob(
             look, prof, hp, WaveRules.bossDamage(wave, stageDef.damageMult, ENEMY_DAMAGE_SCALE),
@@ -903,7 +962,7 @@ class GameEngine(
             // Ranged mobs included, so a knockback can never leave a shooter parked outside tower range.
             if (m.engaged && dist > stopDist + 0.005f) m.engaged = false
             if (!m.engaged) {
-                var v = m.speed * slowFactor(m) * walkSpeedMultiplier * momentumSpeedFactor(m)
+                var v = m.speed * slowFactor(m) * walkSpeedMultiplier * momentumSpeedFactor(m) * boonEffects.enemySpeedMult.toFloat()
                 if (m.profile.movement == Movement.DASH_PAUSE) v *= if ((m.age % 1.2f) < 0.6f) 2.2f else 0.05f
                 val step = minOf(v * dt, (dist - stopDist).coerceAtLeast(0f))
                 if (dist > 1e-5f) { m.x += dx / dist * step; m.y += dy / dist * step }
@@ -988,8 +1047,11 @@ class GameEngine(
         if (godMode) return
         // Hollow Eye beam: ignores Barrier and Emberplate and hits Hull Integrity directly.
         val beam = attacker != null && attacker.look.shape == MobShape.HOLLOW_EYE
+        // Crucible Boons: Trade-Off Boons scale enemy strike damage (and ranged enemy strike separately).
+        val boonEnemy = boonEffects.enemyStrikeMult * (if (attacker != null && attacker.profile.ranged) boonEffects.rangedStrikeMult else 1.0)
+        val rawHit = raw * boonEnemy
         val def = if (beam) 0.0 else if (piercing) stats.defense / 2 else stats.defense
-        val afterPct = raw * (1 - def)
+        val afterPct = rawHit * (1 - def)
         val blocked = if (beam) 0.0 else minOf(afterPct, platingBudget).coerceAtLeast(0.0)
         platingBudget = (platingBudget - blocked).coerceAtLeast(0.0)
         var d = (afterPct - blocked).coerceAtLeast(0.0)
@@ -1003,7 +1065,7 @@ class GameEngine(
             if (wallHp <= 0) { wallHp = 0.0; wallDownTimer = stats.wallRebuildSec.toFloat(); if (Stats.enabled) runStats.r4.wallBreaks++ }
         }
         if (Stats.enabled) {
-            runStats.damageBlocked = WaveRules.finiteSum(runStats.damageBlocked, (raw - d).coerceAtLeast(0.0))
+            runStats.damageBlocked = WaveRules.finiteSum(runStats.damageBlocked, (rawHit - d).coerceAtLeast(0.0))
             if (attacker != null) {
                 runStats.damageToPlayerByShape[attacker.look.shape.ordinal] = WaveRules.finiteSum(runStats.damageToPlayerByShape[attacker.look.shape.ordinal], d)
                 attacker.bossRec?.let { runStats.r4.bossHurtYou(it, d) }
@@ -1462,7 +1524,7 @@ class GameEngine(
         }
         // Requisition: while active, every mob death pays extra cash so the death pays x Cash Siphon in total.
         if (requisitionTimer > 0f) {
-            val siphon = uv(Ultimate.REQUISITION, 0).coerceAtLeast(1.0)
+            val siphon = 1.0 + (uv(Ultimate.REQUISITION, 0).coerceAtLeast(1.0) - 1.0) * boonEffects.requisitionSiphonMult
             val bonus = lootCash * (siphon - 1.0)
             if (bonus > 0.0 && bonus.isFinite()) { cash += bonus; runStats.cashEarned += bonus; requisitionCash += bonus }
             requisitionDeaths++
@@ -1614,7 +1676,7 @@ class GameEngine(
     }
 
     /** Hive drones per activation at the current Drones level (2 at L0 .. 20 at L18). */
-    val hiveDroneCount: Int get() = Math.round(uv(Ultimate.HIVE, 0)).toInt().coerceIn(Ultimates.HIVE_MIN_DRONES, Ultimates.HIVE_MAX_DRONES)
+    val hiveDroneCount: Int get() = (Math.round(uv(Ultimate.HIVE, 0)).toInt().coerceIn(Ultimates.HIVE_MIN_DRONES, Ultimates.HIVE_MAX_DRONES) + boonEffects.hiveExtraDrones).coerceAtMost(Ultimates.HIVE_MAX_DRONES + 2)
 
     /** Ultimate uptime, O(1) per Ultimate per step (mines check stops at the first live one). */
     private fun noteUwUptime(dt: Float) {
@@ -1638,7 +1700,11 @@ class GameEngine(
         }
     }
 
-    fun goldenMult() = if (goldenTimer > 0f) uv(Ultimate.GOLDEN_TOWER, 0) else 1.0
+    fun goldenMult(): Double {
+        if (goldenTimer <= 0f) return 1.0
+        val m = uv(Ultimate.GOLDEN_TOWER, 0)
+        return 1.0 + (m - 1.0) * boonEffects.emberBoostBonusMult   // Crucible Boons: Ember Boost Boon
+    }
 
     /**
      * Top edge (world y) of a band covering [coverage] of the field, measured upward from the tower line
@@ -1648,7 +1714,7 @@ class GameEngine(
     /** Ashfall coverage of the field: Coverage stat (20% .. 60%) plus Ashfall Coverage Research, up to 85%. */
     val ashfallCoverage: Double get() = ultimates.ashfallCoverage.coerceIn(0.0, Ultimates.ASHFALL_MAX_COVERAGE)
     /** Magma Pool lava coverage of the field: 35% at Damage L0 rising evenly to 85% at Damage L30. */
-    val magmaCoverage: Double get() = Ultimates.magmaCoverage(ultimates.magmaDamageLevel)
+    val magmaCoverage: Double get() = (Ultimates.magmaCoverage(ultimates.magmaDamageLevel) + boonEffects.magmaCoverageBonus).coerceAtMost(1.0)
     val ashfallBandTop: Float get() = bandTop(ashfallCoverage)
     val magmaBandTop: Float get() = bandTop(magmaCoverage)
     private fun inBand(m: Mob, top: Float) = m.y + m.radius >= top && m.y - m.radius <= towerY + TOWER_RADIUS * 4f
@@ -1663,29 +1729,30 @@ class GameEngine(
     fun magmaAmplify(m: Mob): Double {
         if (!inSwamp(m)) return 1.0
         val mult = uv(Ultimate.POISON_SWAMP, 0).coerceAtLeast(1.0)
-        return if (ultimates.plus(Ultimate.POISON_SWAMP)) mult * 1.5 else mult
+        val withPlus = if (ultimates.plus(Ultimate.POISON_SWAMP)) mult * 1.5 else mult
+        return withPlus * boonEffects.magmaDamageMult
     }
     /** Ashfall slows enemies inside its covered band. */
     fun slowFactor(m: Mob): Float {
         var f = 1f
-        if (inChrono(m)) f *= (1 - uv(Ultimate.CHRONO_FIELD, 1)).toFloat()
+        if (inChrono(m)) f *= (1 - (uv(Ultimate.CHRONO_FIELD, 1) * boonEffects.ashfallSlowMult).coerceAtMost(0.95)).toFloat()
         return f
     }
     /** Ashfall+: enemies in the covered band take +50% damage. */
-    private fun chronoVulnerability(m: Mob) = if (inChrono(m) && ultimates.plus(Ultimate.CHRONO_FIELD)) 1.5 else 1.0
+    private fun chronoVulnerability(m: Mob) = (if (inChrono(m) && ultimates.plus(Ultimate.CHRONO_FIELD)) 1.5 else 1.0) * (if (inChrono(m)) boonEffects.ashfallDamageMult else 1.0)
 
     // ---- Watchfire: sweeping cones from the tower (1–4 lights; overlapping stacks multiplicatively)
     private val LIGHT_SPEEDS = floatArrayOf(0.80f, 0.58f, -0.72f, 1.05f)
     val watchfireLights: Int get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 2).toInt().coerceIn(1, Ultimate.MAX_LIGHTS) else 0
     val watchfireConverged: Boolean get() = save.level(ResearchProject.WATCHFIRE_CONVERGENCE) > 0
     /** Shared per-cone damage multiplier (x1.5 at L0 … x5 at max). */
-    val watchfireMult: Double get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 0) else 1.0
+    val watchfireMult: Double get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 0) * boonEffects.watchfireMultBonus else 1.0
     /** Cone width in degrees, including Watchfire+ and Convergence (360°). */
     val watchfireAngleDeg: Double get() {
         if (!has(Ultimate.LIGHTHOUSE)) return 0.0
         if (watchfireConverged) return 360.0
         val bonus = if (ultimates.plus(Ultimate.LIGHTHOUSE)) Ultimate.PLUS_ANGLE_BONUS else 0.0
-        return (uv(Ultimate.LIGHTHOUSE, 1) + bonus).coerceIn(0.0, 360.0)
+        return ((uv(Ultimate.LIGHTHOUSE, 1) + bonus) * boonEffects.watchfireAngleMult).coerceIn(0.0, 360.0)
     }
     /** Direction (radians, 0 = up) of light [i]. Lights are evenly spaced and sweep at different speeds. */
     fun lightDirection(i: Int): Float {
@@ -1717,12 +1784,12 @@ class GameEngine(
         val chance = uv(Ultimate.CHAIN_LIGHTNING, 2) + if (plus) 0.10 else 0.0
         val events = if (shots == 1) (if (rng.nextDouble() < chance) 1 else 0) else procEvents(chance, shots)
         if (events == 0) return
-        val dmg = effectiveDamage * uv(Ultimate.CHAIN_LIGHTNING, 0) * (if (plus) 2.0 else 1.0) * events
+        val dmg = effectiveDamage * uv(Ultimate.CHAIN_LIGHTNING, 0) * (if (plus) 2.0 else 1.0) * boonEffects.firechainDamageMult * events
         var px = from.x; var py = from.y
         if (chainStamp == Int.MAX_VALUE) { chainStamp = 0; for (o in mobs) o.chainMark = 0 }
         val stamp = ++chainStamp
         from.chainMark = stamp
-        repeat(uv(Ultimate.CHAIN_LIGHTNING, 1).toInt()) {
+        repeat(uv(Ultimate.CHAIN_LIGHTNING, 1).toInt() + boonEffects.firechainExtraTargets) {
             val next = nearestUnstamped(px, py, CHAIN_RANGE, stamp, bounce = false) ?: return
             addFx(Fx(FxKind.FIRECHAIN, px, py, next.x, next.y, 0.32f))
             next.chainMark = stamp; px = next.x; py = next.y
@@ -1749,7 +1816,7 @@ class GameEngine(
         // Ember Vortex: pull to the point and crush
         if (blackHoleTimer > 0) {
             blackHoleTimer -= dt
-            val r = uv(Ultimate.BLACK_HOLE, 0).toFloat()
+            val r = (uv(Ultimate.BLACK_HOLE, 0) * boonEffects.vortexRadiusMult).toFloat()
             val plus = ultimates.plus(Ultimate.BLACK_HOLE)
             val mobCount = mobs.size
             for (mi in 0 until mobCount) {
@@ -1759,7 +1826,7 @@ class GameEngine(
                 if (d > r + m.radius) continue
                 if (d > 0.005f) { val pull = minOf(d, BLACK_HOLE_PULL * dt); m.x += dx / d * pull; m.y += dy / d * pull }
                 m.engaged = false
-                hit(m, effectiveDamage * BLACK_HOLE_DPS * (if (plus) 5.0 else 1.0) * dt, HitSource.OTHER, DamageKind.BLACK_HOLE)
+                hit(m, effectiveDamage * BLACK_HOLE_DPS * (if (plus) 5.0 else 1.0) * boonEffects.vortexDamageMult * dt, HitSource.OTHER, DamageKind.BLACK_HOLE)
             }
         }
         // Inferno Ring
@@ -1770,7 +1837,7 @@ class GameEngine(
         for (w in deathWaves) {
             // Inferno Ring is an expanding ring centred on the tower (it used to sweep up the lane).
             w.r += DEATH_WAVE_SPEED * worldH * dt
-            val dmg = effectiveDamage * uv(Ultimate.DEATH_WAVE, 0)
+            val dmg = effectiveDamage * uv(Ultimate.DEATH_WAVE, 0) * boonEffects.infernoDamageMult
             val mobCount = mobs.size
             for (mi in 0 until mobCount) {
               val m = mobs[mi]
@@ -1928,7 +1995,7 @@ class GameEngine(
             if (m.alive && onField(m)) { val dd = distToTower(m); if (front == null || dd < frontD) { front = m; frontD = dd } }
         }
         when (uw) {
-            Ultimate.GOLDEN_TOWER -> { goldenTimer = uv(uw, 1).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
+            Ultimate.GOLDEN_TOWER -> { goldenTimer = (uv(uw, 1) * boonEffects.emberBoostDurationMult).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
             Ultimate.BLACK_HOLE -> {
                 front ?: return false
                 blackHoleX = front.x; blackHoleY = front.y; blackHoleTimer = uv(uw, 1).toFloat()
@@ -1941,11 +2008,11 @@ class GameEngine(
             }
             Ultimate.LIGHTHOUSE, Ultimate.CHAIN_LIGHTNING -> return false
             Ultimate.REQUISITION -> {
-                requisitionTimer = longHaulDuration(uw); requisitionDeaths = 0
+                requisitionTimer = (longHaulDuration(uw) * boonEffects.requisitionDurationMult).toFloat(); requisitionDeaths = 0
                 addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f))
             }
             Ultimate.HIVE -> {
-                hiveTimer = longHaulDuration(uw)
+                hiveTimer = (longHaulDuration(uw) * boonEffects.hiveDurationMult).toFloat()
                 hiveDrones.clear(); hiveBolts.clear()
                 val layout = hiveDroneLayout(hiveDroneCount, worldH)
                 layout.forEachIndexed { i, (x, y) -> hiveDrones += HiveDrone(x, y).also { it.phase = i * 0.7f; it.shotTimer = 0.3f + 0.1f * (i % 5) } }
@@ -2028,11 +2095,12 @@ class GameEngine(
         val oldMax = stats.maxHealth
         val oldWallMax = stats.wallMaxHp
         val oldShock = stats.shockPeriod; val oldMine = stats.mineInterval
-        stats = TowerStats.resolve(save, runLevels, worldH)
+        stats = CrucibleBoons.applyToStats(TowerStats.resolve(save, runLevels, worldH), boons, save)
         // Emberplate bought mid-run adds the gained block to the pool right away; a lower value clamps it.
         val newAbs = stats.defenseAbs
         platingBudget = if (newAbs > oldAbs) minOf(newAbs, platingBudget + (newAbs - oldAbs)) else minOf(platingBudget, newAbs)
         if (stats.maxHealth > oldMax) health += stats.maxHealth - oldMax
+        if (health > stats.maxHealth) health = stats.maxHealth   // Crucible Boons: a Trade-Off can lower Hull Integrity
         if (stats.wallMaxHp > oldWallMax && (wallHp > 0 || oldWallMax == 0.0)) wallHp += stats.wallMaxHp - oldWallMax
         if (oldShock == 0.0 && stats.shockPeriod > 0) shockTimer = stats.shockPeriod.toFloat()
         if (oldMine == 0.0 && stats.mineInterval > 0) mineTimer = stats.mineInterval.toFloat()
@@ -2043,6 +2111,7 @@ class GameEngine(
     fun debugJumpToWave(n: Int) {
         mobs.clear(); shots.clear(); enemyShots.clear(); bossAlive = false
         startWave(n.coerceAtLeast(1), resetCadence = true)
+        noteBoonWave()
     }
     /** Settle the current wave immediately (tests). */
     fun debugFinishWave() {

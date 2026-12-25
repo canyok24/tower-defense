@@ -80,6 +80,8 @@ class SaveStore(context: Context) {
             put("backgroundPlay", d.backgroundPlay)
             put("bulkTiers", JSONObject(d.bulkTiers as Map<*, *>))
             d.pendingLifetime?.let { put("pendingLifetime", it) }
+            put("crucibleBans", org.json.JSONArray(d.crucibleBans))
+            put("crucibleAutoPick", d.crucibleAutoPick)
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -154,6 +156,8 @@ class SaveStore(context: Context) {
             backgroundPlay = j.optBoolean("backgroundPlay", true)
             j.optJSONObject("bulkTiers")?.let { o -> o.keys().forEach { k -> bulkTiers[k] = BulkTier.parse(o.optString(k)).name } }
             pendingLifetime = j.optString("pendingLifetime", "").takeIf { it.isNotEmpty() }
+            j.optJSONArray("crucibleBans")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { crucibleBans += it } }
+            crucibleAutoPick = j.optBoolean("crucibleAutoPick", true)
         }
     }
 }
