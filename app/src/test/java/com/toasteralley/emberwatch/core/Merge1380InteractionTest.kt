@@ -128,8 +128,8 @@ class Merge1380InteractionTest {
         assertTrue(ResearchProject.PULSE_EXT.isRetired)
         assertTrue(ResearchProject.IMPACT_EXT.isRetired)
         assertFalse(ResearchProject.PULSE_DAMAGE_EXT.isRetired)
-        assertEquals(80, live.size)
-        assertEquals(11_763, live.sumOf { it.maxLevel })
+        assertEquals(86, live.size)   // +6 Crucible Boons Research Bay lines
+        assertEquals(11_807, live.sumOf { it.maxLevel })   // +44 from the six Crucible Boons lines
         // Rift Leap and Chain Barrage lines untouched by the Hell branch.
         assertEquals(100, ResearchProject.CHRONO_LEAP.maxLevel)
         assertEquals(100, ResearchProject.RIFT_ODDS.maxLevel)

@@ -97,6 +97,8 @@ object ProgressionReset {
         save.debugStartWave = fresh.debugStartWave
         save.debugResearchTabUnlocked = fresh.debugResearchTabUnlocked
         save.forgeHeirlooms.clear()
+        save.crucibleBans.clear()
+        save.crucibleAutoPick = fresh.crucibleAutoPick
     }
 
     /**

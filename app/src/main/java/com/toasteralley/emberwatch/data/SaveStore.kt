@@ -88,6 +88,8 @@ class SaveStore(context: Context) {
             put("runeSlotsUnlocked", d.runeSlotsUnlocked)
             put("runeTempered", JSONArray(d.runeTempered.toList()))
             put("runePresets", JSONArray(d.runePresets))
+            put("crucibleBans", org.json.JSONArray(d.crucibleBans))
+            put("crucibleAutoPick", d.crucibleAutoPick)
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -168,6 +170,8 @@ class SaveStore(context: Context) {
             runeSlotsUnlocked = j.optInt("runeSlotsUnlocked", 4)
             j.optJSONArray("runeTempered")?.let { arr -> for (i in 0 until arr.length()) runeTempered += arr.getString(i) }
             j.optJSONArray("runePresets")?.let { arr -> for (i in 0 until arr.length()) runePresets += arr.getString(i) }
+            j.optJSONArray("crucibleBans")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { crucibleBans += it } }
+            crucibleAutoPick = j.optBoolean("crucibleAutoPick", true)
         }
     }
 }
