@@ -1560,6 +1560,14 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val e = engine
         if (e.gameOver) { if (overlayBtn.contains(x, y)) post { listener?.onReturnToMenu() }; return }
         if (e.paused) return   // pause UI is the Android panel on GameActivity
+        // Tap outside the open in-run Workshop sheet (the battle arena above it) closes the sheet.
+        if (!e.save.runPanelCollapsed && overlay.height() > 0f && y < overlay.top &&
+            !gearBtn.contains(x, y) && !statsBtn.contains(x, y) && !speedBtn.contains(x, y) && !waveLabel.contains(x, y)) {
+            e.save.runPanelCollapsed = true
+            layout(w.toInt(), h.toInt())
+            invalidate()
+            return
+        }
         when {
             bulkBtns.any { it.contains(x, y) && it.width() > 0f } -> {
                 val i = bulkBtns.indexOfFirst { it.contains(x, y) && it.width() > 0f }

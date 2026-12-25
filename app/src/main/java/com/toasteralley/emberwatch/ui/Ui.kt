@@ -71,6 +71,7 @@ internal fun tileToneFor(color: Int, strokeColor: Int, strokePx: Int, radius: Fl
 fun <T : android.app.Dialog> T.styleTileDialog(): T {
     val d = context.resources.displayMetrics.density
     window?.setBackgroundDrawable(TileKit.drawable(d, TileTone.TILE, cutDp = 14f))
+    setCanceledOnTouchOutside(true)   // small dialog: a tap outside the card closes it
     return this
 }
 

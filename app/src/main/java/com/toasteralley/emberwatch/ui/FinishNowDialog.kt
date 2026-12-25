@@ -87,6 +87,7 @@ object FinishNowDialog {
         dlg.setContentView(card, ViewGroup.LayoutParams(ctx.dp(300), ViewGroup.LayoutParams.WRAP_CONTENT))
         dlg.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dlg.window?.setDimAmount(0.7f)
+        dlg.setCanceledOnTouchOutside(true)   // small dialog: a tap outside the card closes it
         dlg.show()
         return dlg
     }

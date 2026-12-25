@@ -150,6 +150,8 @@ class CrucibleBoonsUi(
             tag = "crucibleBoonModal"
             setBackgroundColor(0xCC000000.toInt())
             isClickable = true
+            // Tap on the dimmed backdrop outside the card closes the modal (a pending choice stays pending).
+            setOnClickListener { closeModal() }
         }
         val scroll = ScrollView(activity).apply { isFillViewport = false }
         scroll.addView(content)
@@ -175,6 +177,7 @@ class CrucibleBoonsUi(
 
     private fun panel(): LinearLayout = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
+        isClickable = true   // taps inside the card never reach the backdrop, so they never close the modal
         background = card(EMBER)
         setPadding(dp(16), dp(14), dp(16), dp(14))
     }
