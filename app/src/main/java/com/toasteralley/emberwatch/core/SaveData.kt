@@ -64,6 +64,17 @@ class SaveData {
     var backgroundPlay: Boolean = true
     /** Bulk-buy tier per panel ([BulkPanel] name -> [BulkTier] name). Additive key "bulkTiers"; missing = x1. */
     val bulkTiers: MutableMap<String, String> = mutableMapOf()
+    // ------------------------------------------------------------------ Cinder Runes (additive keys; older saves load empty)
+    /** Copies drawn per Cinder Rune (rune id -> copies, 0..80). */
+    val runeCopies: MutableMap<String, Int> = mutableMapOf()
+    /** Equipped Cinder Rune ids, in slot order. */
+    val runeEquipped: MutableList<String> = mutableListOf()
+    /** Unlocked Cinder Rune loadout slots (4..16). */
+    var runeSlotsUnlocked: Int = 4
+    /** Cinder Rune ids with Runic Tempering unlocked. */
+    val runeTempered: MutableSet<String> = mutableSetOf()
+    /** Saved loadout presets (comma-joined rune ids), up to 3. */
+    val runePresets: MutableList<String> = mutableListOf()
     fun bulkTier(p: BulkPanel): BulkTier = BulkTier.parse(bulkTiers[p.name])
     fun setBulkTier(p: BulkPanel, t: BulkTier) { bulkTiers[p.name] = t.name }
     /** Settings → Live stats. ON (default): the run keeps going behind the Stats panel and while backgrounded. */

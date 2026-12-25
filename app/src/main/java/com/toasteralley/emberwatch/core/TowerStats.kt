@@ -201,7 +201,7 @@ data class TowerStats(
                 else MAX_CRIT_FACTOR + 0.01 * (rawCritFactor - MAX_CRIT_FACTOR)
             val softSuperCritFactor = if (rawSuperCritFactor <= MAX_SUPER_CRIT_FACTOR) rawSuperCritFactor.coerceAtLeast(1.0)
                 else MAX_SUPER_CRIT_FACTOR + 0.01 * (rawSuperCritFactor - MAX_SUPER_CRIT_FACTOR)
-            return TowerStats(
+            val resolved = TowerStats(
                 maxHealth = health,
                 damage = dmg,
                 defense = pastCap(Upgrade.BARRIER, chance(barrierWithOd, EnhancementCaps.BARRIER),
@@ -329,6 +329,8 @@ data class TowerStats(
                 rekindleCapOverflow = REKINDLE_OVERFLOW_CASH_PER_PERCENT *
                     (WorkshopLabs.researchValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
             )
+            // Cinder Runes: equipped rune bonuses (identity when none are equipped).
+            return CinderRunes.applyToStats(resolved, CinderRunes.bonuses(save), rangeCap)
         }
     }
 }

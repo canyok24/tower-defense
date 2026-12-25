@@ -80,6 +80,12 @@ class SaveStore(context: Context) {
             put("backgroundPlay", d.backgroundPlay)
             put("bulkTiers", JSONObject(d.bulkTiers as Map<*, *>))
             d.pendingLifetime?.let { put("pendingLifetime", it) }
+            // Cinder Runes (additive keys; missing = no runes, 4 slots).
+            put("runeCopies", JSONObject(d.runeCopies as Map<*, *>))
+            put("runeEquipped", JSONArray(d.runeEquipped))
+            put("runeSlotsUnlocked", d.runeSlotsUnlocked)
+            put("runeTempered", JSONArray(d.runeTempered.toList()))
+            put("runePresets", JSONArray(d.runePresets))
         }
 
         private fun JSONObject.intMap(key: String, into: MutableMap<String, Int>) {
@@ -154,6 +160,11 @@ class SaveStore(context: Context) {
             backgroundPlay = j.optBoolean("backgroundPlay", true)
             j.optJSONObject("bulkTiers")?.let { o -> o.keys().forEach { k -> bulkTiers[k] = BulkTier.parse(o.optString(k)).name } }
             pendingLifetime = j.optString("pendingLifetime", "").takeIf { it.isNotEmpty() }
+            j.intMap("runeCopies", runeCopies)
+            j.optJSONArray("runeEquipped")?.let { arr -> for (i in 0 until arr.length()) runeEquipped += arr.getString(i) }
+            runeSlotsUnlocked = j.optInt("runeSlotsUnlocked", 4)
+            j.optJSONArray("runeTempered")?.let { arr -> for (i in 0 until arr.length()) runeTempered += arr.getString(i) }
+            j.optJSONArray("runePresets")?.let { arr -> for (i in 0 until arr.length()) runePresets += arr.getString(i) }
         }
     }
 }

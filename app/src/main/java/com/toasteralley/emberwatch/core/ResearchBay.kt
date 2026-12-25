@@ -93,8 +93,10 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     /** Duration for [p] level [level] -> +1, after Mind of the Flame (which never speeds itself up). */
     fun duration(p: ResearchProject, level: Int): Long {
         val base = p.durationMs(level)
-        return if (p == ResearchProject.RESEARCH_SPEED) base
-        else (base / speedMultiplier(save)).toLong().coerceAtLeast(1)
+        // Rune of Essence (Cinder Runes): equipped rune speeds up Research Bay timers.
+        val essence = CinderRunes.bonuses(save).researchSpeed
+        return if (p == ResearchProject.RESEARCH_SPEED) (base / essence).toLong().coerceAtLeast(1)
+        else (base / speedMultiplier(save) / essence).toLong().coerceAtLeast(1)
     }
 
     sealed interface StartResult {

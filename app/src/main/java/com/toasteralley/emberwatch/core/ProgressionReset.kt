@@ -85,6 +85,11 @@ object ProgressionReset {
         save.autoRestart = fresh.autoRestart
         save.backgroundPlay = fresh.backgroundPlay
         save.bulkTiers.clear()
+        save.runeCopies.clear()
+        save.runeEquipped.clear()
+        save.runeSlotsUnlocked = fresh.runeSlotsUnlocked
+        save.runeTempered.clear()
+        save.runePresets.clear()
         save.liveStats = fresh.liveStats
         save.pendingLifetime = fresh.pendingLifetime
         save.debugGodMode = fresh.debugGodMode

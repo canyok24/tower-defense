@@ -332,6 +332,14 @@ class GameEngine(
     // tower state
     val runLevels = IntArray(Upgrade.entries.size)
     var stats: TowerStats = TowerStats.resolve(save, runLevels, worldH); private set
+    /** Cinder Runes: bonuses of the equipped runes (identity when none are equipped). */
+    var runeBonuses: RuneBonuses = CinderRunes.bonuses(save); private set
+    /** Rune of the Ward: energy shield charges left this run; each absorbs one damaging hit. */
+    var wardCharges = runeBonuses.wardCharges; private set
+    /** Rune of the Phoenix: revive once per run still available. */
+    var phoenixReady = runeBonuses.phoenixHealth > 0.0; private set
+    /** Rune of Hellfire: hits landed on bosses this run (every 5th sets off a Hellfire burst). */
+    private var hellfireHits = 0
     /**
      * Emberplate (1.3.64): shared block pool. Emberplate blocks TOTAL incoming damage across all enemies,
      * not a flat amount from every hit. Starts full, is spent by hits, and refills continuously at
@@ -568,10 +576,12 @@ class GameEngine(
     // ------------------------------------------------------------------ waves
     private fun startWave(w: Int, resetCadence: Boolean = false) {
         wave = w
-        toSpawn = WaveRules.mobCount(w)
+        // Rune of Swarm: more mobs per wave (mob density bonus).
+        toSpawn = CinderRunes.swarmCount(WaveRules.mobCount(w), runeBonuses.swarm)
         // Continuous wave mode: Wave Tempo research shortens the fixed wave timer from 4.00 s (L0) to 2.00 s (L25) at 1x.
         val tempo = WaveTempo.level(save)
-        waveSpawnSeconds = WaveTempo.waveSeconds(tempo)
+        // Rune of Tempo: Wave Tempo runs faster (shorter waves), never below half the researched length.
+        waveSpawnSeconds = (WaveTempo.waveSeconds(tempo) / (1.0 + runeBonuses.tempo).toFloat()).coerceAtLeast(WaveTempo.waveSeconds(tempo) * 0.5f)
         waveOvertimeSeconds = WaveTempo.overtimeSeconds(tempo)
         // Spawns are spread over the wave minus the 0.5 s spawn pause (and two steps of margin), so the whole wave
         // still appears even when the 10-second-mark pause falls inside it.
@@ -742,7 +752,8 @@ class GameEngine(
         val next = completed + 1
         if (!RiftLeap.unlocked(save)) return next
         val max = RiftLeap.maxWaves(save.level(ResearchProject.CHRONO_LEAP))
-        val chance = RiftLeap.chance(save.level(ResearchProject.RIFT_ODDS))
+        // Rune of the Rift: raises the Rift Leap chance (still needs the Rift Leap research).
+        val chance = (RiftLeap.chance(save.level(ResearchProject.RIFT_ODDS)) * (1.0 + runeBonuses.riftChance)).coerceAtMost(1.0)
         if (max < 1 || chance <= 0.0) return next
         val hit = when (testForceLeap) {
             true -> true
@@ -1011,12 +1022,21 @@ class GameEngine(
             }
         }
         if (d <= 0) return
+        // Rune of the Ward: a Ward charge absorbs this hit completely.
+        if (wardCharges > 0) { wardCharges--; return }
         if (health - d <= 0 && stats.deathDefy > 0 && rng.nextDouble() < stats.deathDefy) {
             health = maxOf(1.0, maxHealth * 0.01)
             deathDefies++
             runStats.lastStandSaves++
             addFx(Fx(FxKind.LAST_STAND, towerX, towerY, 0f, 0f, 0.8f))
             noteLowestHealth()
+            return
+        }
+        // Rune of the Phoenix: once per run, a lethal hit revives the tower at a share of Hull Integrity.
+        if (health - d <= 0 && phoenixReady && !godMode) {
+            phoenixReady = false
+            health = maxOf(1.0, maxHealth * runeBonuses.phoenixHealth)
+            addFx(Fx(FxKind.LAST_STAND, towerX, towerY, 0f, 0f, 0.8f))
             return
         }
         val before = health
@@ -1297,9 +1317,40 @@ class GameEngine(
     }
 
     /** [shots] > 1 means [dmg] is the sum of that many tower shots (batched fire): per-shot procs scale with it. */
+    private val ultimateKinds = setOf(
+        DamageKind.GOLDEN_TOWER, DamageKind.BLACK_HOLE, DamageKind.DEATH_WAVE, DamageKind.LIGHTHOUSE,
+        DamageKind.CHAIN_LIGHTNING, DamageKind.SMART_MISSILES, DamageKind.INNER_LAND_MINES,
+        DamageKind.POISON_SWAMP, DamageKind.CHRONO_FIELD, DamageKind.HIVE,
+    )
+
+    /** Cinder Runes damage multipliers for a hit on [m]: Cataclysm (bosses / elites), Incineration (ultimates and Burn). */
+    private fun runeHitMultiplier(m: Mob, kind: DamageKind): Double {
+        val b = runeBonuses
+        var mult = 1.0
+        if (b.cataclysm != 1.0 && (m.isBoss || m.look.shape.tier == MobTier.ENDGAME)) mult *= b.cataclysm
+        if (b.incineration != 1.0 && (kind == DamageKind.BURN || kind in ultimateKinds)) mult *= b.incineration
+        return mult
+    }
+
+    /** Rune of Hellfire: every 5th hit on a boss sets off a Hellfire burst that splashes nearby enemies. */
+    private fun hellfireBurst(m: Mob) {
+        val b = runeBonuses
+        if (b.hellfire <= 0.0 || !m.isBoss) return
+        hellfireHits++
+        if (hellfireHits % 5 != 0) return
+        val burst = stats.damage * b.hellfire
+        val radius = 0.25f
+        addFx(Fx(FxKind.NOVA, m.x, m.y, radius, 0f, 0.3f))
+        val mobCount = mobs.size
+        val targets = ArrayList<Mob>()
+        for (i in 0 until mobCount) { val o = mobs[i]; if (o.alive && within(o.x - m.x, o.y - m.y, radius + o.radius)) targets += o }
+        for (o in targets) if (o.alive) hit(o, burst, HitSource.OTHER, DamageKind.OTHER)
+    }
+
     fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0, shots: Int = 1) {
         if (!m.alive) return
         var d = dmg * (1 + m.rend) * chronoVulnerability(m) * watchfireMultiplierOn(m)
+        d *= runeHitMultiplier(m, kind)
         // Magma Pool: tower hits (and their bounces) on enemies standing in the lava deal x Damage, and x1.5 more with Magma Pool+.
         if (source == HitSource.TOWER || source == HitSource.BOUNCE) d *= magmaAmplify(m)
         val truePct = if (source == HitSource.TOWER || source == HitSource.BOUNCE) stats.trueDamage.coerceIn(0.0, 1.0) else 0.0
@@ -1337,7 +1388,7 @@ class GameEngine(
                 m.burnLeft = stats.burnDuration
             }
         }
-        if (m.hp <= 0) kill(m)
+        if (m.hp <= 0) kill(m) else if (source != HitSource.OTHER) hellfireBurst(m)
         if (shots == 1) {
             if (source == HitSource.TOWER && stats.bounceChance > 0 && rng.nextDouble() < stats.bounceChance) bounce(m, dmg)
             if (source == HitSource.TOWER) chainLightning(m)
@@ -1453,6 +1504,15 @@ class GameEngine(
         val src = if (m.isBoss) EmberSource.BOSSES else EmberSource.KILLS
         var lootEmber = earnEmber(m.bounty, src)
         var lootCash = earnCash(m.cash)
+        // Rune of Spoils: bonus Tribute and Ember on kills. Rune of Fortune: chance of Critical Ember (kill Ember again).
+        if (runeBonuses.spoils != 1.0) {
+            val e = lootEmber * (runeBonuses.spoils - 1.0); val c = lootCash * (runeBonuses.spoils - 1.0)
+            if (e > 0.0 && e.isFinite()) { runEmber += e; runStats.emberEarned += e; lootEmber += e }
+            if (c > 0.0 && c.isFinite()) { cash += c; runStats.cashEarned += c; lootCash += c }
+        }
+        if (runeBonuses.fortuneChance > 0.0 && lootEmber > 0.0 && rng.nextDouble() < runeBonuses.fortuneChance) {
+            runEmber += lootEmber; runStats.emberEarned += lootEmber; lootEmber += lootEmber
+        }
         // Magma Pool: while the lava is on the field, mob kills pay Ember x Ember Multiplier (x1.0 .. x4.0) and +25% Tribute.
         if (swampTimer > 0f && has(Ultimate.POISON_SWAMP)) {
             val emberBonus = lootEmber * (uv(Ultimate.POISON_SWAMP, 3).coerceAtLeast(1.0) - 1.0)
@@ -1668,6 +1728,8 @@ class GameEngine(
     /** Ashfall slows enemies inside its covered band. */
     fun slowFactor(m: Mob): Float {
         var f = 1f
+        // Rune of Mire: every enemy moves slower.
+        if (runeBonuses.enemySlow > 0.0) f *= (1.0 - runeBonuses.enemySlow).coerceAtLeast(0.2).toFloat()
         if (inChrono(m)) f *= (1 - uv(Ultimate.CHRONO_FIELD, 1)).toFloat()
         return f
     }
@@ -2024,6 +2086,7 @@ class GameEngine(
     }
 
     private fun refreshStats() {
+        runeBonuses = CinderRunes.bonuses(save)
         val oldAbs = stats.defenseAbs
         val oldMax = stats.maxHealth
         val oldWallMax = stats.wallMaxHp
