@@ -61,6 +61,11 @@ data class TowerStats(
     val bossParcelMult: Double = 1.0,
     /** Rekindle Cap past a 100% cap (L90): extra wave-end cash, as a share of the wave's base cash. */
     val rekindleCapOverflow: Double = 0.0,
+    /**
+     * Forge Heirlooms: aggregate Super Crit / Ultimate Damage multiplier from unlocked heirlooms (already
+     * folded into [superCritFactor]). GameEngine applies it to ultimate damage hits.
+     */
+    val heirloomUltimateMult: Double = 1.0,
 ) {
     /**
      * Core Repair after its ceiling. Up to 2.8% of [maxHp] per second it is the flat rate. Above the ceiling
@@ -201,18 +206,21 @@ data class TowerStats(
                 else MAX_CRIT_FACTOR + 0.01 * (rawCritFactor - MAX_CRIT_FACTOR)
             val softSuperCritFactor = if (rawSuperCritFactor <= MAX_SUPER_CRIT_FACTOR) rawSuperCritFactor.coerceAtLeast(1.0)
                 else MAX_SUPER_CRIT_FACTOR + 0.01 * (rawSuperCritFactor - MAX_SUPER_CRIT_FACTOR)
+            // Forge Heirlooms: permanent passive collection; same-stat bonuses stack multiplicatively.
+            val heirlooms = ForgeHeirlooms.bonuses(save)
             return TowerStats(
-                maxHealth = health,
-                damage = dmg,
+                maxHealth = health * heirlooms.hull,
+                damage = dmg * heirlooms.strike,
                 defense = pastCap(Upgrade.BARRIER, chance(barrierWithOd, EnhancementCaps.BARRIER),
                     v(Upgrade.BARRIER)),
                 defenseAbs = mag(v(Upgrade.PLATING) * WorkshopLabs.uncappedResearchMultiplier(Upgrade.PLATING, save) *
-                    (1 + m(Mastery.PLATING_MASTERY)) * (1.0 + 0.0001 * barrierOdOverflow) + barrierOdOverflow * 0.01),
-                fireRate = StrikeRate.clampSustained(fireRate),   // Dec 23, 2026: sustained Strike Rate hard cap 198/s
+                    (1 + m(Mastery.PLATING_MASTERY)) * (1.0 + 0.0001 * barrierOdOverflow) + barrierOdOverflow * 0.01) * heirlooms.emberplate,
+                // Forge Heirlooms raise sustained Strike Rate, still under the 198/s sustained cap.
+                fireRate = StrikeRate.clampSustained(fireRate * heirlooms.strikeRate),   // Dec 23, 2026: sustained Strike Rate hard cap 198/s
                 critChance = rawCritChance,   // Dec 20, 2026: chance, not Emberforge-scaled
-                critFactor = softCritFactor,
+                critFactor = softCritFactor * heirlooms.critFactor,
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance) * (1 - flashChance),
-                superCritFactor = softSuperCritFactor,
+                superCritFactor = softSuperCritFactor * heirlooms.superCrit,
                 projectileSpeed = if (lightSpeed) Double.POSITIVE_INFINITY
                     else BASE_PROJECTILE_SPEED * ResearchProject.PROJECTILE_VELOCITY.effect(velocityLvl),
                 lightSpeed = lightSpeed,
@@ -274,7 +282,7 @@ data class TowerStats(
                 deathDefy = pastCap(Upgrade.LAST_STAND, chance(v(Upgrade.LAST_STAND), EnhancementCaps.DEATH_DEFY), v(Upgrade.LAST_STAND)).coerceAtMost(1.0),
                 // 1.3.63: Phoenixwall adds its own small fortification (5% + 0.1%/level of max health) so its
                 // regeneration and rebuild matter without Fortification.
-                wallMaxHp = health * (v(Upgrade.FORTIFICATION) + Upgrade.phoenixwallOwnWall(lv(Upgrade.RECONSTRUCTION))),
+                wallMaxHp = health * heirlooms.hull * (v(Upgrade.FORTIFICATION) + Upgrade.phoenixwallOwnWall(lv(Upgrade.RECONSTRUCTION))),
                 wallRebuildSec = v(Upgrade.RECONSTRUCTION), wallRegenPerSec = s2(Upgrade.RECONSTRUCTION),
                 // 1.3.63: Charge Yield / Charge Blast lay charges of their own, and dropped charges (Charge Drop)
                 // detonate even without Charges, so all three work on a fresh save.
@@ -287,8 +295,8 @@ data class TowerStats(
                 mineDamage = dmg * (s2(Upgrade.CHARGES) + (v(Upgrade.CHARGE_YIELD) - Upgrade.CHARGE_YIELD.value(0)).coerceAtLeast(0.0)),
                 mineRadius = v(Upgrade.CHARGE_BLAST).toFloat(),
                 chargeDropChance = chance(v(Upgrade.CHARGE_DROP), EnhancementCaps.PARCEL),
-                emberGain = factor(v(Upgrade.BOUNTY_GAIN) * od(ResearchProject.OD_EMBER) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))),
-                tribute = factor(v(Upgrade.TRIBUTE) * od(ResearchProject.OD_TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))),
+                emberGain = factor(v(Upgrade.BOUNTY_GAIN) * od(ResearchProject.OD_EMBER) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))) * heirlooms.emberGain,
+                tribute = factor(v(Upgrade.TRIBUTE) * od(ResearchProject.OD_TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))) * heirlooms.tribute,
                 // 1.3.63: Yield Ceiling adds +0.02% interest per level, so it pays even before interest is capped
                 // and without Ember Yield.
                 // Dec 20, 2026: Emberforge no longer scales Interest Per Wave (0.2%/level, 10% at L50).
@@ -328,6 +336,7 @@ data class TowerStats(
                 bossParcelMult = 1.0 + 0.05 * (lv(Upgrade.BOSS_PARCEL) - BOSS_PARCEL_FULL_LEVEL).coerceAtLeast(0),
                 rekindleCapOverflow = REKINDLE_OVERFLOW_CASH_PER_PERCENT *
                     (WorkshopLabs.researchValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
+                heirloomUltimateMult = heirlooms.superCrit,
             )
         }
     }

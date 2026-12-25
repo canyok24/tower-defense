@@ -58,6 +58,7 @@ class MainMenuActivity : AppCompatActivity() {
     private lateinit var progressionBar: ProgressionBar
     private lateinit var progressionPanel: ProgressionPanel
     private lateinit var milestonesPanel: MilestonesPanel
+    private lateinit var heirloomsScreen: ForgeHeirloomsScreen
     private lateinit var sidebar: HubSidebar
     private lateinit var noticePanel: HubNoticePanel
     private lateinit var bonusPanel: HubBonusPanel
@@ -123,6 +124,9 @@ class MainMenuActivity : AppCompatActivity() {
         // newly unlocked tile shows right away; closing the milestones ledger rebuilds the hub as before.
         milestonesPanel = MilestonesPanel(this, onClosed = { build() }, onClaimed = { if (progressionPanel.isOpen) progressionPanel.rebuild() })
         frame.addView(milestonesPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Forge Heirlooms gallery (permanent passive relic collection), opened from the stage card.
+        heirloomsScreen = ForgeHeirloomsScreen(this, onClosed = { build() })
+        frame.addView(heirloomsScreen, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame.addView(noticePanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(frame)
         // Do not edgeToEdge(root): that would inset the whole column and pinch the
@@ -136,6 +140,7 @@ class MainMenuActivity : AppCompatActivity() {
             progressionBar.applyEdgeInsets(i.left, i.right, i.bottom)
             sidebar.applyTopInset(i.top)
             milestonesPanel.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
+            heirloomsScreen.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             insets
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -143,6 +148,7 @@ class MainMenuActivity : AppCompatActivity() {
                 if (noticePanel.isOpen) { noticePanel.close(); return }
                 if (sidebar.isOpen || sidebar.state.isShowing) { sidebar.close(); return }
                 if (milestonesPanel.isOpen) { milestonesPanel.close(); return }
+                if (heirloomsScreen.isOpen) { heirloomsScreen.onBack(); return }
                 if (settingsPanel.isOpen) { settingsPanel.close(); return }
                 if (progressionPanel.isOpen) { progressionPanel.close(); return }
                 isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true
@@ -329,6 +335,11 @@ class MainMenuActivity : AppCompatActivity() {
             gravity = Gravity.CENTER; tag = "milestones"; contentDescription = "Stage $stage milestones"
             setPadding(dp(12), dp(8), dp(12), dp(4))
             setOnClickListener { milestonesPanel.open(save.selectedStage) }
+        }, textLp())
+        card.addView(label("Forge Heirlooms ›", 13f, Palette.GOLD, bold = true).apply {
+            gravity = Gravity.CENTER; tag = "forgeHeirlooms"; contentDescription = "Forge Heirlooms"
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setOnClickListener { heirloomsScreen.open() }
         }, textLp())
         return card
     }

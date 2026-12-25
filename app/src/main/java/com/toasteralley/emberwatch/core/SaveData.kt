@@ -64,6 +64,11 @@ class SaveData {
     var backgroundPlay: Boolean = true
     /** Bulk-buy tier per panel ([BulkPanel] name -> [BulkTier] name). Additive key "bulkTiers"; missing = x1. */
     val bulkTiers: MutableMap<String, String> = mutableMapOf()
+    /**
+     * Forge Heirlooms: ids of permanently unlocked heirlooms (see [ForgeHeirlooms]). Additive key
+     * "forgeHeirlooms"; older saves load with none and are re-evaluated from career milestones on load.
+     */
+    val forgeHeirlooms: MutableSet<String> = mutableSetOf()
     fun bulkTier(p: BulkPanel): BulkTier = BulkTier.parse(bulkTiers[p.name])
     fun setBulkTier(p: BulkPanel, t: BulkTier) { bulkTiers[p.name] = t.name }
     /** Settings → Live stats. ON (default): the run keeps going behind the Stats panel and while backgrounded. */
