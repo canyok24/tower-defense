@@ -5,7 +5,7 @@ package com.toasteralley.emberwatch.core
  *
  * A fresh save (only Stage 1 unlocked) starts with exactly:
  *  - ASSAULT: Strike, Fire Rate, Distance
- *  - SHIELD: Hull Integrity, Core Repair, Emberplate
+ *  - SHIELD: Health, Heal (Dec 26, 2026: Emberplate moved behind an Ember unlock, with Barrier)
  *  - VAULT: Tribute
  * Dec 26, 2026: every other Workshop upgrade is unlocked by buying it once with Ember (see [WorkshopUnlocks]).
  * [MILESTONE_GATES] is the old Stage 1-5 milestone schedule, kept only to carry existing saves over.
@@ -29,7 +29,7 @@ object StageUnlocks {
     /** Stage 1 starters: open from wave 0 on a fresh save. */
     val STARTERS: Set<Upgrade> = setOf(
         Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.RANGE,
-        Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.PLATING,
+        Upgrade.HEALTH, Upgrade.HEAL,
         Upgrade.TRIBUTE,
     )
 
@@ -146,10 +146,10 @@ object StageUnlocks {
     }
 
     /** The whole Research Bay opens at this milestone. */
-    val RESEARCH_BAY_GATE = MilestoneGate(1, 100)
+    val RESEARCH_BAY_GATE = MilestoneGate(1, 40)
 
     /**
-     * True once the Research Bay is open: Stage 1 Wave 100 (or that wave on any later stage), or debug [bypass].
+     * True once the Research Bay is open: Stage 1 Wave 40 (or that wave on any later stage), or debug [bypass].
      * Existing saves that already used the Bay (levels, a running timer or a bought bay) or got past the
      * milestone before per-stage bests were stored (global best wave, legacy stage unlock) stay open.
      */

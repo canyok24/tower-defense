@@ -87,10 +87,10 @@ class WorkshopMigrationTest {
         assertEquals(200, s.level(Upgrade.ATTACK_SPEED))   // Dec 23, 2026 redesign: Workshop Strike Rate max L200
         assertEquals(9, s.level(Upgrade.CRIT_CHANCE))
         assertEquals(4, s.level(Upgrade.CRIT_FACTOR))
-        assertEquals(12, s.level(Upgrade.HULL_INTEGRITY))
+        assertEquals(12, s.level(Upgrade.HEALTH))
         assertEquals(7, s.level(Upgrade.BARRIER))
         assertEquals(WorkshopTab.ASSAULT, Upgrade.DAMAGE.tab); assertEquals(WorkshopTab.SHIELD, Upgrade.BARRIER.tab)
-        assertEquals(setOf("DAMAGE", "ATTACK_SPEED", "CRIT_CHANCE", "CRIT_FACTOR", "HULL_INTEGRITY", "BARRIER"), s.workshop.keys)
+        assertEquals(setOf("DAMAGE", "ATTACK_SPEED", "CRIT_CHANCE", "CRIT_FACTOR", "HEALTH", "BARRIER"), s.workshop.keys)
     }
 
     @Test fun v1SaveRunsBothMigrations() {
@@ -108,16 +108,17 @@ class WorkshopMigrationTest {
         SaveMigrations.migrate(s, 3, LegacyFields())
         assertEquals(SaveData.CURRENT_VERSION, s.version)
         for ((k, v) in old) assertEquals(k, v, s.level(SaveMigrations.SHIELD_V3_TO_V4.getValue(k)))
-        assertEquals(listOf(Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.BARRIER, Upgrade.PLATING, Upgrade.COUNTERFIRE,
+        assertEquals(listOf(Upgrade.HEALTH, Upgrade.HEAL, Upgrade.BARRIER, Upgrade.PLATING, Upgrade.COUNTERFIRE,
             Upgrade.DRAIN, Upgrade.REPULSE, Upgrade.SATELLITES, Upgrade.PULSE, Upgrade.LAST_STAND, Upgrade.FORTIFICATION,
             Upgrade.RECONSTRUCTION, Upgrade.CHARGES), old.keys.map { SaveMigrations.SHIELD_V3_TO_V4.getValue(it) })
-        assertTrue(old.keys.none { it in s.workshop })
+        // "HEALTH" is both the v3 key and the current Health key (Dec 26, 2026 rename), so only the other v3 keys must be gone.
+        assertTrue((old.keys - "HEALTH").none { it in s.workshop })
         assertEquals(SaveMigrations.highestResearchMax(Upgrade.CRIT_FACTOR), s.level(Upgrade.CRIT_FACTOR))  // Crit Factor 500 -> full Research max 275
         assertEquals(20, s.level(Upgrade.DAMAGE))
-        // old Health Regen levels (max 50) carry over 1:1 into Core Repair
+        // old Health Regen levels (max 50) carry over 1:1 into Heal
         val r = SaveData().apply { version = 3; workshop["HEALTH_REGEN"] = 50 }
         SaveMigrations.migrate(r, 3, LegacyFields())
-        assertEquals(50, r.level(Upgrade.CORE_REPAIR))
+        assertEquals(50, r.level(Upgrade.HEAL))
     }
 
     @Test fun currentVersionSavesAreClampedOnLoad() {

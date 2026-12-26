@@ -131,6 +131,6 @@ class StrikeEmberPriceTest {
 
     @Test fun otherUpgradesKeepTheirEarlierEmberPrices() {
         assertEquals(1.14, d.bountyGrowth, 0.0)
-        assertEquals(floor(floor(20 * 1.13.pow(100)) / 10.0), Upgrade.HULL_INTEGRITY.emberCost(100), 0.0)
+        assertEquals(floor(floor(20 * 1.13.pow(100)) / 10.0), Upgrade.HEALTH.emberCost(100), 0.0)
     }
 }

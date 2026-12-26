@@ -124,8 +124,8 @@ object Runes {
             Rune.MIGHT -> "Strike " + mult(1 + vv)
             Rune.CADENCE -> "Strike Rate " + mult(1 + vv)
             Rune.PRECISION -> "Crit Chance +" + pct(vv)
-            Rune.IRON -> "Hull Integrity " + mult(1 + vv)
-            Rune.MENDING -> "Core Repair " + mult(1 + vv)
+            Rune.IRON -> "Health " + mult(1 + vv)
+            Rune.MENDING -> "Heal " + mult(1 + vv)
             Rune.AEGIS -> "Defense +" + pct(vv)
             Rune.BASTION -> "Emberplate " + mult(1 + vv)
             Rune.SIGHT -> "Strike Distance " + mult(1 + vv)
@@ -147,7 +147,7 @@ object Runes {
             Rune.CHAINS -> "Chain Barrage +" + whole(vv) + ", Ricochet chance +" + pct(vv * 0.03)
             Rune.OVERHEAT -> "Firestorm Chance +" + pct(vv) + ", Firestorm +" + pct(vv)
             Rune.TEMPO -> "Wave Tempo " + pct(vv) + " faster"
-            Rune.PHOENIX -> "Revive once per run at " + pct(vv) + " Hull Integrity"
+            Rune.PHOENIX -> "Revive once per run at " + pct(vv) + " Health"
             Rune.HELLFIRE -> "Hellfire burst on bosses " + pct(vv) + " of Strike"
             Rune.WARD -> "Ward charges " + whole(vv)
             Rune.VENGEANCE -> "Counterfire +" + pct(vv)
@@ -404,7 +404,7 @@ object Runes {
             strikeRate = 1 + v(Rune.CADENCE),
             critChance = v(Rune.PRECISION),
             hull = 1 + v(Rune.IRON),
-            coreRepair = 1 + v(Rune.MENDING),
+            heal = 1 + v(Rune.MENDING),
             defense = v(Rune.AEGIS),
             emberplate = 1 + v(Rune.BASTION),
             strikeDistance = 1 + v(Rune.SIGHT),
@@ -454,7 +454,7 @@ object Runes {
             shockDamage = stats.shockDamage * dmgMult,
             maxHealth = stats.maxHealth * b.hull,
             wallMaxHp = stats.wallMaxHp * b.hull,
-            regenPerSec = stats.regenPerSec * b.coreRepair,
+            regenPerSec = stats.regenPerSec * b.heal,
             fireRate = StrikeRate.clampSustained(stats.fireRate * b.strikeRate),
             critChance = stats.critChance + b.critChance,
             critFactor = stats.critFactor * b.sundering,
@@ -490,7 +490,7 @@ data class RuneBonuses(
     val strikeRate: Double = 1.0,
     val critChance: Double = 0.0,
     val hull: Double = 1.0,
-    val coreRepair: Double = 1.0,
+    val heal: Double = 1.0,
     val defense: Double = 0.0,
     val emberplate: Double = 1.0,
     val strikeDistance: Double = 1.0,

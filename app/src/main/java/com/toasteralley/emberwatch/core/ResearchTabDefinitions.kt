@@ -10,7 +10,7 @@ import kotlin.math.pow
  *  - costs Ember up front, escalating per level, finite at every level
  *  - real wall-clock durations (hours -> days), persisted, keep running while the app is closed
  *  - its own 2 slots (independent of Research Bay slots)
- * "Mastery" naming keeps it distinct from Research Bay's "Hull Integrity Research".
+ * "Mastery" naming keeps it distinct from Research Bay's "Health Research".
  */
 enum class ResearchCategory(val label: String) {
     ASSAULT("Assault Research"), SHIELD("Shield Research"), LEDGER("Vault Research")
@@ -39,10 +39,10 @@ enum class Mastery(
         "+2% super crit bonus per level (deeper super crits)", 50, 0.02, 2e15, 1.45, 6.0, 1.10),
 
     // ---------------------------------------------------------------- Shield Research
-    HULL_INTEGRITY_MASTERY(ResearchCategory.SHIELD, "Hull Integrity Mastery",
-        "+2% to how much each Hull Integrity level adds (per mastery level)", 50, 0.02, 1e15, 1.45, 4.0, 1.10),
-    CORE_REPAIR_MASTERY(ResearchCategory.SHIELD, "Core Repair Mastery",
-        "+2% Core Repair per level (2.8% max health/s ceiling still applies)", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
+    HEALTH_MASTERY(ResearchCategory.SHIELD, "Health Mastery",
+        "+2% to how much each Health level adds (per mastery level)", 50, 0.02, 1e15, 1.45, 4.0, 1.10),
+    HEAL_MASTERY(ResearchCategory.SHIELD, "Heal Mastery",
+        "+2% Heal per level (2.8% max health/s ceiling still applies)", 50, 0.02, 8e14, 1.45, 4.0, 1.10),
     BARRIER_MASTERY(ResearchCategory.SHIELD, "Barrier Mastery",
         "+0.2% Barrier per level, past the 75% workshop cap (hard cap 90%)", 25, 0.002, 1e15, 1.50, 6.0, 1.12),
     PLATING_MASTERY(ResearchCategory.SHIELD, "Emberplate Mastery",
@@ -82,6 +82,16 @@ enum class Mastery(
     }
 
     companion object {
+        /** Masteries renamed with Health / Heal: earlier saves stored HULL_INTEGRITY_MASTERY / CORE_REPAIR_MASTERY. */
+        private val LEGACY_HEALTH_HEAL_KEYS = mapOf(
+            "HULL_INTEGRITY_MASTERY" to HEALTH_MASTERY,
+            "CORE_REPAIR_MASTERY" to HEAL_MASTERY,
+        )
+
+        /** Resolves a stored mastery key, including the keys used before the Health / Heal rename. */
+        fun fromSaveKey(raw: String): Mastery? =
+            entries.firstOrNull { it.saveKey == raw } ?: LEGACY_HEALTH_HEAL_KEYS[raw]
+
         const val HOUR_MS = 3_600_000L
         const val MAX_DURATION_MS = 14 * 24 * HOUR_MS
         fun of(c: ResearchCategory) = entries.filter { it.category == c }

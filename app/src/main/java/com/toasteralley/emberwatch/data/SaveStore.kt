@@ -85,6 +85,7 @@ class SaveStore(context: Context) {
             // Workshop Ember unlocks (additive).
             put("workshopEmberUnlocks", JSONArray(d.workshopEmberUnlocks.sorted()))
             put("workshopUnlocksSeeded", d.workshopUnlocksSeeded)
+            put("emberplateStarterCarried", d.emberplateStarterCarried)
             // Runes (additive keys; missing = no runes, 4 slots).
             put("runeCopies", JSONObject(d.runeCopies as Map<*, *>))
             put("runeEquipped", JSONArray(d.runeEquipped))
@@ -122,6 +123,8 @@ class SaveStore(context: Context) {
             else SaveMigrations.normalize(d)
             // Saves written before Workshop Ember unlocks: keep every upgrade the old Stage milestones had opened.
             if (!loaded.workshopUnlocksSeeded) com.toasteralley.emberwatch.core.WorkshopUnlocks.seedLegacyUnlocks(loaded)
+            // Saves written while Emberplate was a Shield starter keep it open.
+            if (!loaded.emberplateStarterCarried) com.toasteralley.emberwatch.core.WorkshopUnlocks.carryEmberplateStarter(loaded)
             return loaded
         }
 
@@ -136,6 +139,8 @@ class SaveStore(context: Context) {
             j.intMap("research", research)
             ResearchProject.migrateLegacyBlessingKeys(research)
             ResearchProject.migrateLegacyForgeKeys(research)
+            ResearchProject.migrateLegacyHealKeys(research)
+            SaveMigrations.migrateLegacyHealthHealKeys(workshop, masteries, workshopEmberUnlocks)
             mithril = SaveMigrations.mithrilFromJson(j)
             fun strings(key: String): List<String> = j.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             uwUnlockOrder += strings("uwUnlockOrder").map { com.toasteralley.emberwatch.core.AncientSaveKeys.canonicalName(it) }.filter { n -> com.toasteralley.emberwatch.core.Ancient.entries.any { it.name == n } }.distinct()
@@ -161,7 +166,7 @@ class SaveStore(context: Context) {
             j.optJSONArray("activeMastery")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    val m = runCatching { o.getString("m").let { raw -> Mastery.entries.firstOrNull { it.saveKey == raw } ?: Mastery.valueOf(raw) } }.getOrNull() ?: continue
+                    val m = runCatching { o.getString("m").let { raw -> Mastery.fromSaveKey(raw) ?: Mastery.valueOf(raw) } }.getOrNull() ?: continue
                     activeMastery += ActiveMastery(m, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
                 }
             }
@@ -180,6 +185,7 @@ class SaveStore(context: Context) {
             j.optJSONArray("forgeHeirlooms")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { forgeHeirlooms += it } }
             j.optJSONArray("workshopEmberUnlocks")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { workshopEmberUnlocks += it } }
             workshopUnlocksSeeded = j.optBoolean("workshopUnlocksSeeded", false)
+            emberplateStarterCarried = j.optBoolean("emberplateStarterCarried", false)
             j.intMap("runeCopies", runeCopies)
             j.optJSONArray("runeEquipped")?.let { arr -> for (i in 0 until arr.length()) runeEquipped += arr.getString(i) }
             runeSlotsUnlocked = j.optInt("runeSlotsUnlocked", 4)

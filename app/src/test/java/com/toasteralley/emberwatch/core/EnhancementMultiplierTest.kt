@@ -13,7 +13,7 @@ class EnhancementMultiplierTest {
         bestWave = 100
         // ASSAULT
         workshop[Upgrade.DAMAGE.saveKey] = 10
-        workshop[Upgrade.HULL_INTEGRITY.saveKey] = 10
+        workshop[Upgrade.HEALTH.saveKey] = 10
         workshop[Upgrade.CRIT_CHANCE.saveKey] = 10
         workshop[Upgrade.CRIT_FACTOR.saveKey] = 10
         workshop[Upgrade.RANGE.saveKey] = 10
@@ -27,7 +27,7 @@ class EnhancementMultiplierTest {
         workshop[Upgrade.BARRIER.saveKey] = 5
         workshop[Upgrade.DRAIN.saveKey] = 2
         workshop[Upgrade.LAST_STAND.saveKey] = 5
-        workshop[Upgrade.CORE_REPAIR.saveKey] = 10
+        workshop[Upgrade.HEAL.saveKey] = 10
         workshop[Upgrade.FORTIFICATION.saveKey] = 10
         // LEDGER
         workshop[Upgrade.BOUNTY_GAIN.saveKey] = 10

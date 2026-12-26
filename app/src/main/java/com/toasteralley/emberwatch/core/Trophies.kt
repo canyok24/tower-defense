@@ -22,7 +22,7 @@ enum class TrophyRarity(val label: String, val guildCrestPrice: Int, val festiva
 /** Stats a Trophy can raise. [label] is the Emberwatch stat name shown to players. */
 enum class TrophyStat(val label: String) {
     ATTACK_DAMAGE("Attack Damage"),
-    HULL("Hull Integrity"),
+    HULL("Health"),
     STRIKE_SPEED("Strike Speed"),
     EMBER_GAIN("Ember Gain"),
     CRIT_FACTOR("Crit Factor"),

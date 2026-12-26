@@ -5,11 +5,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Health curve rewrite: Hull Integrity is a smooth power curve, 200 at L0, the old ~253 at L1,
+ * Health curve rewrite: Health is a smooth power curve, 200 at L0, the old ~253 at L1,
  * exactly 120 billion at L10,000, and it keeps growing past L10,000 with no cap.
  */
 class HealthCurveRewriteTest {
-    private val h = Upgrade.HULL_INTEGRITY
+    private val h = Upgrade.HEALTH
 
     @Test fun levelOneKeepsTheOldHumanScaleValue() {
         assertEquals(200.0, h.value(0), 0.0)
@@ -77,12 +77,12 @@ class HealthCurveRewriteTest {
     @Test fun healthMultipliersAndRegenStillStackOnTheNewCurve() {
         val s = SaveData().apply {
             workshop[h.saveKey] = 10_000
-            workshop[Upgrade.CORE_REPAIR.saveKey] = 10_000
+            workshop[Upgrade.HEAL.saveKey] = 10_000
             research[ResearchProject.LAB_HEALTH.saveKey] = 5
         }
         val t = TowerStats.resolve(s)
         assertEquals(120_000_000_000.0 * ResearchProject.LAB_HEALTH.effect(5), t.maxHealth, 1e-6 * t.maxHealth)
         assertEquals(0.01 * 120_000_000_000.0 * ResearchProject.LAB_HEALTH.effect(5), t.regenPerSec, 1e-6 * t.regenPerSec)
-        assertTrue(t.effectiveRegen() <= Upgrade.CORE_REPAIR_MAX_FRACTION * t.maxHealth + 1e-6)
+        assertTrue(t.effectiveRegen() <= Upgrade.HEAL_MAX_FRACTION * t.maxHealth + 1e-6)
     }
 }

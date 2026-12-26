@@ -120,7 +120,7 @@ object StatsReport {
             sec(SURVIVAL) {
                 add("Damage taken", n(r.damageTaken))
                 add("Damage blocked (barrier, plating, wall)", n(r.damageBlocked))
-                add("Healed: Core Repair", n(r.healRegen))
+                add("Healed: Heal", n(r.healRegen))
                 add("Healed: Drain", n(r.healDrain))
                 add("Healed: bonus heals", "${n(r.healParcels)} (${n(r.parcels)} bonus heals)")
                 add("Heal / damage ratio", if (r.healRatio().isInfinite()) "∞" else "%.2f".format(r.healRatio()))
@@ -258,7 +258,7 @@ object StatsReport {
             sec(SURVIVAL) {
                 add("Damage taken", n(l.damageTaken))
                 add("Damage blocked", n(l.damageBlocked))
-                add("Healed: Core Repair", n(l.healRegen))
+                add("Healed: Heal", n(l.healRegen))
                 add("Healed: Drain", n(l.healDrain))
                 add("Healed: bonus heals", "${n(l.healParcels)} (${n(l.parcels)} bonus heals)")
                 add("Heal / damage ratio", "%.2f".format(l.healRatio()))

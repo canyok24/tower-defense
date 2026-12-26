@@ -150,7 +150,7 @@ class MidRunPauseResumeTest {
         assertEquals(wsLevel, save.level(Upgrade.DAMAGE))
         assertEquals(3, save.level(ResearchProject.LAB_HEALTH))
         assertTrue("workshop Strike applies on resume", r.stats.damage > dmgBefore)
-        assertTrue("Hull Integrity Research applies on resume", r.maxHealth > maxBefore)
+        assertTrue("Health Research applies on resume", r.maxHealth > maxBefore)
         assertEquals("HP ratio kept", hpRatio, r.health / r.maxHealth, 1e-6)
         assertEquals(wave, r.wave); assertEquals(cash, r.cash, 0.0)
         assertEquals("in-run upgrades kept", levels, r.runLevels.toList())

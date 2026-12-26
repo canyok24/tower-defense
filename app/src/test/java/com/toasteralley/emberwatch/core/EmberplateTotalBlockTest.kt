@@ -15,7 +15,7 @@ class EmberplateTotalBlockTest {
     private fun engine(platingLevel: Int, hull: Int = 9_000, barrier: Int = 0): GameEngine {
         val s = SaveData().apply {
             workshop[u.saveKey] = platingLevel
-            workshop[Upgrade.HULL_INTEGRITY.saveKey] = hull
+            workshop[Upgrade.HEALTH.saveKey] = hull
             if (barrier > 0) workshop[Upgrade.BARRIER.saveKey] = barrier
         }
         return GameEngine(s, AncientLoadout.NONE, 1.0, seed = 7, bypassGates = true)
@@ -130,7 +130,7 @@ class EmberplateTotalBlockTest {
     }
 
     @Test fun inRunCashPurchaseRaisesThePool() {
-        val s = SaveData().apply { workshop[u.saveKey] = 24; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 9_000 }
+        val s = SaveData().apply { workshop[u.saveKey] = 24; workshop[Upgrade.HEALTH.saveKey] = 9_000 }
         val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 7, bypassGates = true)
         // give the run cash by killing is awkward; use the save refresh path if cash is short
         val before = block(e)

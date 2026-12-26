@@ -27,7 +27,7 @@ enum class BlessingCategory(val label: String) {
     ANCIENT("Ancient Blessing"),
 }
 
-/** Every Blessing. Enum names are used in the saved ban list and run snapshots; never rename. */
+/** Every Blessing. Enum names are used in the saved ban list and run snapshots; a renamed blessing keeps reading its earlier name. */
 enum class Blessing(
     val category: BlessingCategory,
     val label: String,
@@ -37,8 +37,8 @@ enum class Blessing(
     // ---------------------------------------------------------------- Standard Blessings (stack up to 5x)
     WAVE_REQUIREMENT(BlessingCategory.STANDARD, "Wave Requirement"),
     STRIKE(BlessingCategory.STANDARD, "Strike"),
-    HULL_INTEGRITY(BlessingCategory.STANDARD, "Hull Integrity"),
-    CORE_REPAIR(BlessingCategory.STANDARD, "Core Repair"),
+    HEALTH(BlessingCategory.STANDARD, "Health"),
+    HEAL(BlessingCategory.STANDARD, "Heal"),
     DEFENSE(BlessingCategory.STANDARD, "Defense %"),
     EMBERPLATE(BlessingCategory.STANDARD, "Emberplate"),
     EMBER_GAIN(BlessingCategory.STANDARD, "Ember Gain"),
@@ -66,7 +66,16 @@ enum class Blessing(
     ULT_MAGMA_POOL(BlessingCategory.ANCIENT, "Magma Pool Blessing", Ancient.MAGMA_POOL),
     ULT_REQUISITION(BlessingCategory.ANCIENT, "Requisition Blessing", Ancient.REQUISITION),
     ULT_HIVE(BlessingCategory.ANCIENT, "Hive Blessing", Ancient.HIVE),
-    ULT_WATCHFIRE(BlessingCategory.ANCIENT, "Watchfire Blessing", Ancient.LIGHTHOUSE),
+    ULT_WATCHFIRE(BlessingCategory.ANCIENT, "Watchfire Blessing", Ancient.LIGHTHOUSE);
+
+    companion object {
+        /** Blessings renamed from Hull Integrity / Core Repair to Health / Heal: earlier saves stored the old names. */
+        private val LEGACY_NAMES = mapOf("HULL_INTEGRITY" to HEALTH, "CORE_REPAIR" to HEAL)
+
+        /** Resolves a saved blessing name, including the names used before the Health / Heal rename. */
+        fun fromSaveName(raw: String): Blessing? =
+            entries.firstOrNull { it.name == raw } ?: LEGACY_NAMES[raw]
+    }
 }
 
 /** Research Bay lines for Blessings. */
@@ -170,7 +179,7 @@ object Blessings {
     // Standard Blessing per-stack effects (before Standard Blessing Bonus).
     const val STRIKE_PER_STACK = 0.15
     const val HULL_PER_STACK = 0.20
-    const val CORE_REPAIR_PER_STACK = 0.40
+    const val HEAL_PER_STACK = 0.40
     const val DEFENSE_PER_STACK = 0.04
     const val EMBERPLATE_PER_STACK = 0.15
     const val EMBER_GAIN_PER_STACK = 0.15
@@ -232,13 +241,13 @@ object Blessings {
     fun banned(save: SaveData): Set<Blessing> {
         val slots = banSlots(save)
         if (slots <= 0) return emptySet()
-        return save.blessingBans.mapNotNull { n -> Blessing.entries.firstOrNull { it.name == n } }.distinct().take(slots).toSet()
+        return save.blessingBans.mapNotNull { n -> Blessing.fromSaveName(n) }.distinct().take(slots).toSet()
     }
 
     /** Bans or unbans [b]. Returns false when banning past the available ban slots. */
     fun setBanned(save: SaveData, b: Blessing, ban: Boolean): Boolean {
-        if (!ban) { save.blessingBans.remove(b.name); return true }
-        if (b.name in save.blessingBans) return true
+        if (!ban) { save.blessingBans.removeAll { Blessing.fromSaveName(it) == b }; return true }
+        if (save.blessingBans.any { Blessing.fromSaveName(it) == b }) return true
         if (banned(save).size >= banSlots(save)) return false
         save.blessingBans += b.name
         return true
@@ -257,8 +266,8 @@ object Blessings {
         return when (b) {
             Blessing.WAVE_REQUIREMENT -> "Blessings arrive " + p(WAVE_REQUIREMENT_PER_STACK) + " sooner per stack (floor " + MIN_INTERVAL + " waves)"
             Blessing.STRIKE -> "Tower Strike +" + p(STRIKE_PER_STACK) + " per stack"
-            Blessing.HULL_INTEGRITY -> "Hull Integrity +" + p(HULL_PER_STACK) + " per stack"
-            Blessing.CORE_REPAIR -> "Core Repair +" + p(CORE_REPAIR_PER_STACK) + " per stack"
+            Blessing.HEALTH -> "Health +" + p(HULL_PER_STACK) + " per stack"
+            Blessing.HEAL -> "Heal +" + p(HEAL_PER_STACK) + " per stack"
             Blessing.DEFENSE -> "Defense % +" + p(DEFENSE_PER_STACK) + " per stack"
             Blessing.EMBERPLATE -> "Emberplate +" + p(EMBERPLATE_PER_STACK) + " per stack"
             Blessing.EMBER_GAIN -> "Ember Gain +" + p(EMBER_GAIN_PER_STACK) + " per stack"
@@ -268,9 +277,9 @@ object Blessings {
             Blessing.INTEREST -> "Interest +" + p(INTEREST_PER_STACK) + " per stack"
             Blessing.RICOCHET_TARGETS -> "Ricochet Targets +" + RICOCHET_PER_STACK + " per stack"
 
-            Blessing.TRADE_EMBER_SURGE -> "Ember Gain " + mult(masteredGain(1.80, m)) + "  /  Hull Integrity -" + pct(masteredCost(0.70, m))
+            Blessing.TRADE_EMBER_SURGE -> "Ember Gain " + mult(masteredGain(1.80, m)) + "  /  Health -" + pct(masteredCost(0.70, m))
             Blessing.TRADE_DULLED_BLADES -> "Enemy Strike -" + pct(masteredGain(1.50, m) - 1.0) + "  /  Tower Strike -" + pct(masteredCost(0.50, m))
-            Blessing.TRADE_FURNACE_MENDING -> "Core Repair " + mult(masteredGain(8.0, m)) + "  /  Hull Integrity -" + pct(masteredCost(0.60, m))
+            Blessing.TRADE_FURNACE_MENDING -> "Heal " + mult(masteredGain(8.0, m)) + "  /  Health -" + pct(masteredCost(0.60, m))
             Blessing.TRADE_SIEGE_FOCUS -> "Tower Strike " + mult(masteredGain(1.65, m)) + "  /  Boss HP " + mult(1.0 + masteredCost(7.0, m))
             Blessing.TRADE_RICH_SPOILS -> "Tribute " + mult(masteredGain(1.50, m)) + "  /  Enemy Speed +" + pct(masteredCost(0.40, m))
             Blessing.TRADE_CLOSE_MARKSMEN -> "Ranged Enemy Strike " + mult(1.0 + masteredCost(1.5, m)) + "  /  Ranged Distance -" + pct(masteredGain(1.40, m) - 1.0)
@@ -323,8 +332,8 @@ object Blessings {
         val m = tradeOffMastery(save)
         fun st(b: Blessing) = run.stacks(b)
         var damage = base.damage * (1.0 + STRIKE_PER_STACK * s * st(Blessing.STRIKE))
-        var hull = base.maxHealth * (1.0 + HULL_PER_STACK * s * st(Blessing.HULL_INTEGRITY))
-        var repair = base.regenPerSec * (1.0 + CORE_REPAIR_PER_STACK * s * st(Blessing.CORE_REPAIR))
+        var hull = base.maxHealth * (1.0 + HULL_PER_STACK * s * st(Blessing.HEALTH))
+        var repair = base.regenPerSec * (1.0 + HEAL_PER_STACK * s * st(Blessing.HEAL))
         var ember = base.emberGain
         var tribute = base.tribute
         if (run.has(Blessing.TRADE_EMBER_SURGE)) {
@@ -355,7 +364,8 @@ object Blessings {
             interestCapWaveCash = base.interestCapWaveCash * interestMult,
             freeChance = if (freeAdd > 0.0) base.freeChance.mapValues { (_, v) -> (v + freeAdd).coerceAtMost(EnhancementCaps.FREE_CHANCE) } else base.freeChance,
             fireRate = rate,
-            bounces = base.bounces + RICOCHET_PER_STACK * st(Blessing.RICOCHET_TARGETS),
+            // Dec 26, 2026: Blessing Ricochet Targets never push past the 10 jump-target cap.
+            bounces = (base.bounces + RICOCHET_PER_STACK * st(Blessing.RICOCHET_TARGETS)).coerceAtMost(Upgrade.RICOCHET_MAX_JUMPS),
         )
     }
 }
@@ -477,7 +487,7 @@ class BlessingRun(private val save: SaveData, startWave: Int = 1) {
     fun restore(encoded: String) {
         val parts = encoded.split("|")
         if (parts.size < 8 || parts[0] != "v1") return
-        fun blessings(s: String) = s.split(",").mapNotNull { n -> Blessing.entries.firstOrNull { it.name == n } }
+        fun blessings(s: String) = s.split(",").mapNotNull { n -> Blessing.fromSaveName(n) }
         pending = parts[1].toIntOrNull() ?: 0
         nextChoiceWave = parts[2].toIntOrNull() ?: Blessings.BASE_INTERVAL
         picksMade = parts[3].toIntOrNull() ?: 0

@@ -48,8 +48,8 @@ class NoDeadUpgradeLevelsTest {
         Upgrade.SPLASH -> listOf(t.splashChance, t.splashPortion, t.splashRadius.toDouble())
         Upgrade.TRUE_DAMAGE -> listOf(t.trueDamage)
         Upgrade.BURN -> listOf(t.burnDps, t.burnDuration.toDouble())
-        Upgrade.HULL_INTEGRITY -> listOf(t.maxHealth)
-        Upgrade.CORE_REPAIR -> listOf(t.effectiveRegen())
+        Upgrade.HEALTH -> listOf(t.maxHealth)
+        Upgrade.HEAL -> listOf(t.effectiveRegen())
         Upgrade.BARRIER -> listOf(t.defense)
         Upgrade.PLATING -> listOf(t.defenseAbs)
         Upgrade.COUNTERFIRE -> listOf(t.thorns)
@@ -122,15 +122,15 @@ class NoDeadUpgradeLevelsTest {
     }
 
     @Test fun coreRepairKeepsImprovingPastItsCeiling() {
-        // Core Repair far ahead of Hull Integrity (L0): the 2.8% ceiling is passed early, yet every level still helps.
+        // Heal far ahead of Health (L0): the 2.8% ceiling is passed early, yet every level still helps.
         var prev = 0.0
-        val top = researchMax(Upgrade.CORE_REPAIR)
+        val top = researchMax(Upgrade.HEAL)
         for (l in 1..top) {
             val t = TowerStats.resolve(SaveData().apply {
-                research[WorkshopLabs.project(Upgrade.CORE_REPAIR).saveKey] = WorkshopLabs.lineLevels(Upgrade.CORE_REPAIR)
-                workshop[Upgrade.CORE_REPAIR.saveKey] = l
+                research[WorkshopLabs.project(Upgrade.HEAL).saveKey] = WorkshopLabs.lineLevels(Upgrade.HEAL)
+                workshop[Upgrade.HEAL.saveKey] = l
             })
-            assertTrue("Core Repair L$l effective ${t.effectiveRegen()} vs $prev", t.effectiveRegen() > prev)
+            assertTrue("Heal L$l effective ${t.effectiveRegen()} vs $prev", t.effectiveRegen() > prev)
             prev = t.effectiveRegen()
         }
     }

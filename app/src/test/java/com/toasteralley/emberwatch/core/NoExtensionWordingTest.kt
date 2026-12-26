@@ -25,7 +25,7 @@ class NoExtensionWordingTest {
     @Test fun researchBayLinesUseResearchNaming() {
         assertEquals("The Forge Research", ResearchProject.FORGE_EXT.label)
         for (u in Upgrade.entries) {
-            val p = WorkshopLabs.PROJECTS[u] ?: continue   // Hull Integrity has no Research Bay line
+            val p = WorkshopLabs.PROJECTS[u] ?: continue   // Health has no Research Bay line
             assertEquals("${u.name} Research Bay line label", researchLabel(u), p.label)
         }
         for (p in ResearchProject.entries.filter { it.isWorkshopLine }) {

@@ -46,7 +46,7 @@ class WorkshopGridTest {
     }
 
     @Test fun gridBuyIsAllOrNothingAndChargesTheShownCost() {
-        val u = Upgrade.HULL_INTEGRITY
+        val u = Upgrade.HEALTH
         val ten = (0 until 10).sumOf { u.emberCost(it) }
         val save = SaveData().apply { ember = ten - 1 }
         assertEquals("one short of x10 buys nothing", 0, BulkBuy.buyWorkshopGrid(u, save, BulkTier.X10))

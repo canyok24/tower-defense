@@ -141,7 +141,7 @@ class GameEngine(
         /** Batched bursts larger than this use the expected crit multiplier instead of per-shot rolls. */
         const val EXACT_BATCH_ROLLS = 4096L
         /**
-         * Hull Integrity starts at 12 (was 100), so all enemy damage is scaled by 0.12 to keep the early
+         * Health starts at 12 (was 100), so all enemy damage is scaled by 0.12 to keep the early
          * game identical. Counterfire reflects in pre-scale units and Drain heals in post-scale units, so
          * both keep their old balance relative to enemy HP and tower HP. (Counterfire no longer uses the raw hit;
          * see [Counterfire].)
@@ -1064,7 +1064,7 @@ class GameEngine(
      */
     fun hurtTower(raw: Double, piercing: Boolean, attacker: Mob? = null) {
         if (godMode) return
-        // Hollow Eye beam: ignores Barrier and Emberplate and hits Hull Integrity directly.
+        // Hollow Eye beam: ignores Barrier and Emberplate and hits Health directly.
         val beam = attacker != null && attacker.look.shape == MobShape.HOLLOW_EYE
         // Blessings: Trade-Off Blessings scale enemy strike damage (and ranged enemy strike separately).
         val blessingEnemy = blessingEffects.enemyStrikeMult * (if (attacker != null && attacker.profile.ranged) blessingEffects.rangedStrikeMult else 1.0)
@@ -1102,7 +1102,7 @@ class GameEngine(
             noteLowestHealth()
             return
         }
-        // Rune of the Phoenix: once per run, a lethal hit revives the tower at a share of Hull Integrity.
+        // Rune of the Phoenix: once per run, a lethal hit revives the tower at a share of Health.
         if (health - d <= 0 && phoenixReady && !godMode) {
             phoenixReady = false
             health = maxOf(1.0, maxHealth * runeBonuses.phoenixHealth)
@@ -2181,7 +2181,7 @@ class GameEngine(
         val newAbs = stats.defenseAbs
         platingBudget = if (newAbs > oldAbs) minOf(newAbs, platingBudget + (newAbs - oldAbs)) else minOf(platingBudget, newAbs)
         if (stats.maxHealth > oldMax) health += stats.maxHealth - oldMax
-        if (health > stats.maxHealth) health = stats.maxHealth   // Blessings: a Trade-Off can lower Hull Integrity
+        if (health > stats.maxHealth) health = stats.maxHealth   // Blessings: a Trade-Off can lower Health
         if (stats.wallMaxHp > oldWallMax && (wallHp > 0 || oldWallMax == 0.0)) wallHp += stats.wallMaxHp - oldWallMax
         if (oldShock == 0.0 && stats.shockPeriod > 0) shockTimer = stats.shockPeriod.toFloat()
         if (oldMine == 0.0 && stats.mineInterval > 0) mineTimer = stats.mineInterval.toFloat()

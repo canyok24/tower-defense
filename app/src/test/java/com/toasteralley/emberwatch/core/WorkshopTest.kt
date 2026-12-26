@@ -12,7 +12,7 @@ class WorkshopTest {
         assertEquals(listOf("Strike", "Strike Rate", "Strike Distance",
             "Firestrike", "Chain Barrage", "Firestorm Duration", "Firestorm Chance", "Ricochet",
             "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
-        assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
+        assertEquals(listOf("Health", "Heal", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse Rate", "Pulse Damage", "Last Stand", "Fortification", "Phoenixwall", "Charges",
             "Wisp Whirl", "Pulse Distance", "Charge Drop", "Charge Yield", "Charge Blast"), names(WorkshopTab.SHIELD))
         assertEquals(listOf("Ember Gain", "Tribute", "Interest Per Wave", "Free Assault", "Free Shield", "Free Vault",
@@ -35,7 +35,7 @@ class WorkshopTest {
                 assertFalse("${u.name} desc $b", u.description.has(b))
                 for (l in listOf(0, 1, u.maxLevel)) assertFalse("${u.name} format $b", u.format(l).has(b))
             }
-            assertFalse(u.label == "Health")
+            // Dec 26, 2026: "Health" is the locked Shield stat name (was Hull Integrity).
         }
         for (r in ResearchProject.entries) for (b in banned + "Wall Plating") assertFalse(r.label.has(b))
         // currency is "Ember" everywhere: no user-facing "coin"
@@ -162,34 +162,34 @@ class WorkshopTest {
     }
 
     @Test fun hullIntegrityCurve() {
-        val u = Upgrade.HULL_INTEGRITY
+        val u = Upgrade.HEALTH
         assertEquals(200.0, u.value(0), 0.0)
-        assertEquals(Upgrade.hullIntegrity(100), u.value(100), 0.0)
+        assertEquals(Upgrade.healthCurve(100), u.value(100), 0.0)
         assertEquals(1.567e5, u.value(100), 100.0)
         assertEquals(120_000_000_000.0, u.value(10_000), 0.0)
         var prev = -1.0
         for (l in 0..20_000) { val v = u.value(l); assertTrue("L$l $v", v > prev && v.isFinite()); prev = v }
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(20 * Math.pow(1.13, 5000.0)), u.emberCost(5000), 0.0)
-        // Hull Integrity Research still composes multiplicatively
+        // Health Research still composes multiplicatively
         val s = SaveData().apply { workshop[u.saveKey] = 100; research[ResearchProject.LAB_HEALTH.saveKey] = 5 }
         assertEquals(u.value(100) * ResearchProject.LAB_HEALTH.effect(5), TowerStats.resolve(s).maxHealth, 1e-6)
     }
 
     @Test fun coreRepairIsProportionalToHull() {
-        val u = Upgrade.CORE_REPAIR
+        val u = Upgrade.HEAL
         assertEquals(10_000, u.maxLevel)
         assertEquals(0.0, u.value(0), 0.0)
         for (l in listOf(1, 50, 1000, 5000, 7000, 10_000))
-            assertEquals(0.01 * Upgrade.HULL_INTEGRITY.value(l), u.value(l), u.value(l) * 1e-12)
+            assertEquals(0.01 * Upgrade.HEALTH.value(l), u.value(l), u.value(l) * 1e-12)
         var prev = -1.0
         for (l in 0..u.maxLevel) { val v = u.value(l); assertTrue(v > prev && v.isFinite()); prev = v }
         for (l in 0..u.maxLevel step 50) assertTrue(u.emberCost(l).isFinite() && u.cashCost(l).isFinite())
         assertEquals(kotlin.math.floor(30 * Math.pow(1.15, 4500.0)), u.emberCost(4500), 0.0)
         assertTrue(u.format(1000).contains("/s") && !u.format(1000).contains("max"))
         // research / perk / enhancement scale regen exactly like max health
-        val base = SaveData().apply { workshop[u.saveKey] = 200; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 200 }
-        val boosted = SaveData().apply { workshop[u.saveKey] = 200; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 200; research[ResearchProject.LAB_HEALTH.saveKey] = 10 }
+        val base = SaveData().apply { workshop[u.saveKey] = 200; workshop[Upgrade.HEALTH.saveKey] = 200 }
+        val boosted = SaveData().apply { workshop[u.saveKey] = 200; workshop[Upgrade.HEALTH.saveKey] = 200; research[ResearchProject.LAB_HEALTH.saveKey] = 10 }
         val a = TowerStats.resolve(base); val b = TowerStats.resolve(boosted)
         assertEquals(a.maxHealth * 0.01, a.regenPerSec, 1e-9)
         assertEquals(b.regenPerSec / a.regenPerSec, b.maxHealth / a.maxHealth, 1e-9)
@@ -200,13 +200,13 @@ class WorkshopTest {
         repeat(60) { e.step() }
         assertTrue(e.health - h >= a.regenPerSec * 0.95)
         assertEquals(a.regenPerSec, a.effectiveRegen(), 0.0)                 // 1% < 2.8% ceiling
-        // ceiling: high Core Repair on a low hull is capped at 2.8% of max health per second
+        // ceiling: high Heal on a low hull is capped at 2.8% of max health per second
         val capped = SaveData().apply { workshop[u.saveKey] = 2000 }
         val c = TowerStats.resolve(capped)
         assertTrue(c.regenPerSec > 0.028 * c.maxHealth)
-        // 1.3.63: past the 2.8% ceiling Core Repair keeps growing slowly (logarithmic) instead of going flat.
+        // 1.3.63: past the 2.8% ceiling Heal keeps growing slowly (logarithmic) instead of going flat.
         val ceil = 0.028 * c.maxHealth
-        assertEquals(ceil * (1.0 + TowerStats.CORE_REPAIR_OVER_CEILING_GAIN * Math.log(c.regenPerSec / ceil)), c.effectiveRegen(), 1e-12)
+        assertEquals(ceil * (1.0 + TowerStats.HEAL_OVER_CEILING_GAIN * Math.log(c.regenPerSec / ceil)), c.effectiveRegen(), 1e-12)
         assertTrue(c.effectiveRegen() > ceil)
         val ec = GameEngine(capped, AncientLoadout.NONE, 1.0, seed = 1)
         ec.hurtTower(ec.maxHealth * 0.9, piercing = true)
@@ -254,8 +254,8 @@ class WorkshopTest {
         s.workshop[Upgrade.RANGE.saveKey] = Upgrade.RANGE.maxLevel
         assertEquals(BuyResult.MAXED, GameEngine(s, AncientLoadout.NONE, 1.0).buyRunUpgrade(Upgrade.RANGE))
         // permanent purchase with bounty
-        assertTrue(Workshop.buy(Upgrade.HULL_INTEGRITY, s, false))
-        assertEquals(1, s.level(Upgrade.HULL_INTEGRITY))
+        assertTrue(Workshop.buy(Upgrade.HEALTH, s, false))
+        assertEquals(1, s.level(Upgrade.HEALTH))
         assertTrue(s.ember < 1e6)
     }
 
@@ -271,7 +271,7 @@ class WorkshopTest {
         assertTrue("free=$free", free in 160..240)      // ~50% of 400 (Workshop L50 = 50%)
         assertEquals(free, e.freePurchases)
         // other tabs don't get Free Assault
-        repeat(100) { assertTrue(e.buyRunUpgrade(Upgrade.HULL_INTEGRITY) != BuyResult.FREE) }
+        repeat(100) { assertTrue(e.buyRunUpgrade(Upgrade.HEALTH) != BuyResult.FREE) }
     }
 
     @Test fun enemyDegradeLowersStatWave() {

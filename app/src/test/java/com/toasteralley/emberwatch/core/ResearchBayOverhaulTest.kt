@@ -37,7 +37,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 25 + 4 + 1 + 200 - 100 + 44 + 25 - 40 - 30 - 5 + 44, total)   // +44: six Blessings Research Bay lines (2 + 25 + 10 + 1 + 5 + 1)   // Dec 22, 2026: Wave Tempo 25 levels (was 150); -30 retired Impact Research, -5 Pulse Distance Research cut from 25 to 20 (Pulse Research 40 retired, Pulse Damage Research 40 added)   // -40: Repulse/Drain Research are 10-level direct % bonuses (was 30 each)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain retired (-100); + Watchfire; + nine Overdrives; + The Forge Research (100); -270 retired Workshop Research Bay lines; -30 True Damage Research; + Bellows Draw (4)
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 25 + 4 + 1 + 200 - 100 + 44 + 25 - 40 - 30 - 5 + 44, total)   // +44: six Blessings Research Bay lines (2 + 25 + 10 + 1 + 5 + 1)   // Dec 22, 2026: Wave Tempo 25 levels (was 150); -30 retired Impact Research, -5 Pulse Distance Research cut from 25 to 20 (Pulse Research 40 retired, Pulse Damage Research 40 added)   // -40: Repulse/Drain Research are 10-level direct % bonuses (was 30 each)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Health Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain retired (-100); + Watchfire; + nine Overdrives; + The Forge Research (100); -270 retired Workshop Research Bay lines; -30 True Damage Research; + Bellows Draw (4)
         assertEquals(2_310 - 30 + 200 - 40 - 5, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // -5: Pulse Distance Research cut to 20   // Firestorm Chance 200; Repulse/Drain 10 each
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
@@ -251,33 +251,33 @@ class ResearchBayOverhaulTest {
             ember = 0.0
             activeResearch += ActiveResearch(ResearchProject.GAME_SPEED, 8, 10, 20)
             activeResearch += ActiveResearch(ResearchProject.BAY_EXPANSION, 2, 10, 20)
-            activeResearch += ActiveResearch(WorkshopLabs.project(Upgrade.CORE_REPAIR), 4, 10, 30)
+            activeResearch += ActiveResearch(WorkshopLabs.project(Upgrade.HEAL), 4, 10, 30)
         }
         SaveMigrations.migrateResearchV11(s); SaveMigrations.normalize(s)
         assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.DAMAGE, 5), s.level(dmg))
         assertEquals(4, s.researchSlotsUnlocked)   // 2 base + 1 Bay Expansion, raised to the 4 free bays
         assertEquals(7, s.level(ResearchProject.GAME_SPEED))
         assertEquals(ResearchProject.BAY_EXPANSION.emberCost(1), s.ember, 0.0)   // in-flight Bay Expansion refunded
-        assertEquals(listOf(ResearchProject.GAME_SPEED, WorkshopLabs.project(Upgrade.CORE_REPAIR)), s.activeResearch.map { it.project })
+        assertEquals(listOf(ResearchProject.GAME_SPEED, WorkshopLabs.project(Upgrade.HEAL)), s.activeResearch.map { it.project })
         assertEquals(listOf(0, 1), s.activeResearch.map { it.slot })
         assertEquals(8, s.activeResearch[0].targetLevel)
-        assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.CORE_REPAIR, 4), s.activeResearch[1].targetLevel)
+        assertEquals(WorkshopLabs.migrateLegacyLevel(Upgrade.HEAL, 4), s.activeResearch[1].targetLevel)
         assertEquals(15, SaveData.CURRENT_VERSION)
     }
 
     /** Every Assault, Shield, Ledger, and The Forge upgrade has exactly one research line in the matching Bay group. */
     @Test fun everyWorkshopAndForgeUpgradeMapsToExactlyOneResearchGroup() {
         val assigned = mutableMapOf<Upgrade, ResearchTab>()
-        for (u in Upgrade.entries.filter { it != Upgrade.HULL_INTEGRITY && it != Upgrade.PULSE }) {   // Pulse Rate has no Research line (Impact keeps its retired line)
+        for (u in Upgrade.entries.filter { it != Upgrade.HEALTH && it != Upgrade.PULSE }) {   // Pulse Rate has no Research line (Impact keeps its retired line)
             val p = WorkshopLabs.PROJECTS[u]
             assertNotNull("${u.name} (${u.label}, ${u.tab}) has a research counterpart", p)
             val group = p!!.tab
             assertEquals("${u.name} follows its workshop tab ${u.tab}", ResearchTab.valueOf(u.tab.name), group)
             assertNull("${u.name} mapped twice", assigned.put(u, group))
         }
-        assertEquals(Upgrade.entries.size - 2, assigned.size)   // Hull Integrity and Pulse Rate have no Research Bay line
+        assertEquals(Upgrade.entries.size - 2, assigned.size)   // Health and Pulse Rate have no Research Bay line
         val projects = WorkshopLabs.PROJECTS.values
-        assertEquals("one research line per workshop upgrade", Upgrade.entries.size - 2, projects.toSet().size)   // except Hull Integrity
+        assertEquals("one research line per workshop upgrade", Upgrade.entries.size - 2, projects.toSet().size)   // except Health
         for (p in projects) {
             assertEquals("${p.name} belongs to exactly one group", 1, ResearchTab.entries.count { it == p.tab })
         }

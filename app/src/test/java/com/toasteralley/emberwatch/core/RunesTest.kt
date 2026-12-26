@@ -140,8 +140,8 @@ class RunesTest {
             assertEquals(r.runeName + " values change across ranks", 7, lines.toSet().size)
             for (k in 2..7) assertTrue(Runes.valueAt(r, k) > Runes.valueAt(r, k - 1))
         }
-        assertEquals("Hull Integrity ×1.5", Runes.describe(Rune.IRON, 7))
-        assertEquals("Hull Integrity ×1.05", Runes.describe(Rune.IRON, 1))
+        assertEquals("Health ×1.5", Runes.describe(Rune.IRON, 7))
+        assertEquals("Health ×1.05", Runes.describe(Rune.IRON, 1))
         assertTrue(Runes.describe(Rune.IRON, 7, proficient = true).endsWith(" · Proficient"))
     }
 

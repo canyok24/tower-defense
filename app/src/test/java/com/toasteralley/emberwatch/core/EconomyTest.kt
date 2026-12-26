@@ -50,6 +50,9 @@ class EconomyTest {
             // so its L30 -> L40 ratio is about 1.28 instead of above 1.5.
             if (u == Upgrade.TRIBUTE) assertTrue(u.name, u.emberCost(40) / u.emberCost(30) > 1.25)
             else if (u == Upgrade.BOUNTY_GAIN) assertTrue(u.name, u.emberCost(40) / u.emberCost(30) > 1.5)
+            // Dec 26, 2026: Emberplate pays the scaled reference Defense Absolute curve from L0 (no early discount),
+            // which rises more gently early on; it must still rise clearly from L30 to L40.
+            else if (u == Upgrade.PLATING) assertTrue(u.name + " " + u.emberCost(40) / u.emberCost(30), u.emberCost(40) / u.emberCost(30) > 1.5)
             else assertTrue(u.name, u.emberCost(40) / u.emberCost(30) > 3.0)
         }
         for (p in DiamondPerk.entries) for (l in 0 until p.maxLevel) assertTrue(p.cost(l + 1) > p.cost(l))

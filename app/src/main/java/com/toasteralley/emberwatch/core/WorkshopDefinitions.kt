@@ -72,9 +72,9 @@ enum class Upgrade(
     BURN(WorkshopTab.ASSAULT, "Burn", "Damage over time on hit, as a portion of tower damage per second", 60, 200.0, 1.21, 90.0, 1.23, gateWave = 16),
 
     // ------------------------------------------------------------------ SHIELD
-    HULL_INTEGRITY(WorkshopTab.SHIELD, "Hull Integrity", "Tower max health", 10_000, 20.0, 1.13, 15.0, 1.15,
+    HEALTH(WorkshopTab.SHIELD, "Health", "Tower max health", 10_000, 20.0, 1.13, 15.0, 1.15,
         bountySoftFrom = 5000, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
-    CORE_REPAIR(WorkshopTab.SHIELD, "Core Repair", "Restores hull per second: 1% of the Hull Integrity value at the same level (ceiling 2.8% of max health/s)", 10_000, 30.0, 1.15, 20.0, 1.18,
+    HEAL(WorkshopTab.SHIELD, "Heal", "Restores health per second: 1% of the Health value at the same level (ceiling 2.8% of max health/s)", 10_000, 30.0, 1.15, 20.0, 1.18,
         bountySoftFrom = 4500, bountySoftGrowth = 1.008, cashSoftFrom = 2500, cashSoftGrowth = 1.03),
     BARRIER(WorkshopTab.SHIELD, "Barrier", "Damage reduction (cap 75%)", 300, 40.0, 1.16, 30.0, 1.19),
     PLATING(WorkshopTab.SHIELD, "Emberplate", "Blocks up to this much total incoming damage per second across all enemies (after Barrier). No level cap", 10_000, 35.0, 1.15, 25.0, 1.18, gateWave = 3,
@@ -135,7 +135,8 @@ enum class Upgrade(
         val l = permanentLevel.coerceAtLeast(0)
         // Dec 26, 2026: the early-game Ember discount applies only to Shield tab upgrades (health and defense).
         // Assault and Vault upgrades pay their original Ember price at every level.
-        val earlier = if (tab == WorkshopTab.SHIELD) earlyEmberDiscount(l, originalEmberCost(l)) else originalEmberCost(l)
+        // Dec 26, 2026: Emberplate is off the early Shield discount and pays its full original price from level 1.
+        val earlier = if (tab == WorkshopTab.SHIELD && this != PLATING) earlyEmberDiscount(l, originalEmberCost(l)) else originalEmberCost(l)
         // Dec 21, 2026: Strike follows its own price curve from L74 (see StrikeEmberPrice).
         if (this == DAMAGE) return StrikeEmberPrice.paid(l, earlier)
         // Dec 22, 2026: Emberplate follows the reference Defense Absolute coin curve scaled to 78,597,346 at L5,000,
@@ -198,7 +199,7 @@ enum class Upgrade(
 
     /**
      * In-run Cash price of the next in-run level ([runLevel] 0 buys L1). Dec 21, 2026 two-part curve:
-     *  - Strike, Strike Rate, Hull Integrity, Core Repair and Emberplate: the uniform 2.9x curve (base / 2.9,
+     *  - Strike, Strike Rate, Health, Heal and Emberplate: the uniform 2.9x curve (base / 2.9,
      *    growth to the power 1 / 2.9, soft point 2.9x later), see [deepMainCashCost].
      *  - Every other capped upgrade: the same 2.9x curve for L1-L20, then x1.75 per level from the L20 price,
      *    see [cappedCashCost].
@@ -226,7 +227,7 @@ enum class Upgrade(
     }
 
     /**
-     * Strike, Strike Rate, Hull Integrity, Core Repair, Emberplate. Same shape as the old curve, stretched 2.9x in
+     * Strike, Strike Rate, Health, Heal, Emberplate. Same shape as the old curve, stretched 2.9x in
      * level space, so about 2.9x as many in-run levels are affordable at any Cash total. Not rounded to whole Cash,
      * because the stretched early steps are smaller than 1 Cash and rounding would leave neighbouring levels at the
      * same price. Strike past L29,000 (2.9 x 10,000) follows the slow power law on the stretched anchor; Strike Rate
@@ -318,7 +319,7 @@ enum class Upgrade(
         FIRESTRIKE -> 0.80 * l / 100.0                                 // bonus multiplier at distance 1, 0 at L0
         CHAIN_BARRAGE -> l.coerceAtLeast(0).toDouble()                 // 1.3.64: guaranteed extra shots = level; L0 = 0, +1 per level
         FIRESTORM -> firestormDuration(l)                              // burst seconds; 2.00 at L0, 5.55 at L85
-        RICOCHET -> (1 + l).toDouble()                                 // bounces; L0 = 1
+        RICOCHET -> (1 + l).coerceAtMost(RICOCHET_MAX_JUMPS).toDouble()  // bounces; L0 = 1, capped at 10 jump targets (Dec 26, 2026)
         ECHO_REACH -> 0.35 + 0.01 * l                                  // bounce range; L0 = current BOUNCE_RANGE
         CRIT_SURGE -> 1.0 + 0.0125 * l                                 // super-crit factor; L0 = 1, L80 = x2
         SHRED_ARMOR -> 2.0 * l / 60.0                                  // max shred; L0 = 0
@@ -339,8 +340,8 @@ enum class Upgrade(
         BOSS_PARCEL -> (0.5 * l / 40.0)                                // L0 = 0
         ENEMY_FORCE_SKIP -> (0.35 * l / 80.0)                          // L0 = 0
         ENEMY_BULK_SKIP -> (0.35 * l / 80.0)                           // L0 = 0
-        HULL_INTEGRITY -> hullIntegrity(l)
-        CORE_REPAIR -> if (l <= 0) 0.0 else CORE_REPAIR_FRACTION * hullIntegrity(l)   // HP/s before research/perk/enhancement
+        HEALTH -> healthCurve(l)
+        HEAL -> if (l <= 0) 0.0 else HEAL_FRACTION * healthCurve(l)   // HP/s before research/perk/enhancement
         BARRIER -> 0.75 * (1 - 0.985.pow(l))
         PLATING -> plating(l)
         // Dec 18 spec: 0% at L0, +1.98% per level, exactly 99% at the final Workshop level (L50).
@@ -371,7 +372,7 @@ enum class Upgrade(
         CHAIN_BARRAGE -> 0.0                                            // 1.3.64: no trigger chance; extra shots are guaranteed
         // 1.3.59: Firestorm no longer carries a trigger chance; Firestorm Chance (RAPID_FIRE) does.
         FIRESTORM -> 0.0
-        RICOCHET -> assaultRamp(l, RICOCHET_TOP, 0.10, 0.75)            // chance a hit jumps
+        RICOCHET -> assaultRamp(l, RICOCHET_TOP, 0.10, RICOCHET_MAX_CHANCE)   // chance a hit jumps: 10% at L1 up to 65% at L58
         ECHO_REACH -> assaultRamp(l, ECHO_REACH_TOP, 0.05, 0.40)        // chance a hit jumps
         SHRED_ARMOR -> assaultRamp(l, SHRED_ARMOR_TOP, 0.02, 0.20)      // armor shred per hit
         MULTISHOT -> (1 + 2 * l / 110).coerceAtMost(3).toDouble()          // extra targets (legacy; Chain Barrage is the split)
@@ -408,12 +409,12 @@ enum class Upgrade(
 
     /**
      * True when Enhancement (The Forge) changes this upgrade's displayed value.
-     * Dec 20, 2026: The Forge multiplies only raw output stats (Strike damage, Hull Integrity, Emberplate,
-     * Core Repair, Firestrike, Tribute Per Wave, Wave Ember, Ember Gain, Tribute, Interest Cap).
+     * Dec 20, 2026: The Forge multiplies only raw output stats (Strike damage, Health, Emberplate,
+     * Heal, Firestrike, Tribute Per Wave, Wave Ember, Ember Gain, Tribute, Interest Cap).
      * Percentage and chance stats are never scaled by The Forge. Counts, geometry, rates and timers stay unscaled.
      */
     val enhancementScales: Boolean get() = when (this) {
-        DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
+        DAMAGE, HEALTH, PLATING, HEAL, FIRESTRIKE,
         WAVE_STIPEND, WAVE_BOUNTY, BOUNTY_GAIN, TRIBUTE, INTEREST_CAP -> true
         else -> false
     }
@@ -421,7 +422,7 @@ enum class Upgrade(
     private fun enhancedPrimary(l: Int, enh: Double): Double {
         val v = WorkshopLabs.researchValue(this, l)
         return when (this) {
-            DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
+            DAMAGE, HEALTH, PLATING, HEAL, FIRESTRIKE,
             WAVE_STIPEND, WAVE_BOUNTY, INTEREST_CAP -> v * enh
             BOUNTY_GAIN, TRIBUTE -> 1.0 + (v - 1.0) * enh
             // Dec 20, 2026: The Forge multiplies output stats only; no percentage or chance stat is scaled.
@@ -434,7 +435,7 @@ enum class Upgrade(
     private fun format(l: Int, primary: Double, secondary: Double): String {
         fun pct(v: Double) = "%.1f%%".format(v * 100)
         return when (this) {
-            DAMAGE, HULL_INTEGRITY -> NumberFormat.compact(primary)
+            DAMAGE, HEALTH -> NumberFormat.compact(primary)
             PLATING -> NumberFormat.compact(primary)   // plain positive block amount, like the other stat values
             ATTACK_SPEED -> if (primary < 10_000.0) "%.${fireRateDecimals(l)}f/s".format(primary) else NumberFormat.compact(primary) + "/s"
             CRIT_FACTOR, BOUNTY_GAIN, TRIBUTE -> "x%.2f".format(primary)
@@ -459,7 +460,7 @@ enum class Upgrade(
             BURN -> "${pct(primary)}/s ${"%.1f".format(secondary)}s"
             IMPACT -> "%.3f".format(primary)
             WAVE_STIPEND, WAVE_BOUNTY -> NumberFormat.compact(primary)
-            CORE_REPAIR -> NumberFormat.compact(primary) + "/s"
+            HEAL -> NumberFormat.compact(primary) + "/s"
             REPULSE -> pct(primary)
             SATELLITES -> "${primary.toInt()} satellites x%.2f".format(secondary)
             PULSE -> if (l == 0) "off" else "every %.1fs".format(primary)
@@ -522,6 +523,10 @@ enum class Upgrade(
         const val FIRESTORM_CHANCE_RESEARCH_PER_LEVEL = 0.001
         const val FIRESTORM_CHANCE_COMBINED_MAX = 0.28
         const val RICOCHET_TOP = 58
+        /** Dec 26, 2026: Ricochet chance tops out at 65% (Workshop + Research Bay combined, L58). */
+        const val RICOCHET_MAX_CHANCE = 0.65
+        /** Dec 26, 2026: Ricochet jumps to at most 10 enemies, Blessing Ricochet Targets included. */
+        const val RICOCHET_MAX_JUMPS = 10
         const val ECHO_REACH_TOP = 110
         const val SHRED_ARMOR_TOP = 120
 
@@ -566,14 +571,14 @@ enum class Upgrade(
         /** ln(1.012): the early per-level growth both curves start from (same feel as the 1.3.19 curve). */
         val EARLY_GROWTH = kotlin.math.ln(1.012)
         /**
-         * Hull Integrity power-curve steepness (health curve rewrite): the exponent of 200 x (1 + HULL_A x L)^HULL_POWER.
+         * Health power-curve steepness (health curve rewrite): the exponent of 200 x (1 + HULL_A x L)^HULL_POWER.
          * [HULL_A] is solved so L1 matches the previous curve's L1 (~253), and the curve is normalised so
          * L10,000 is exactly [HULL_AT_CAP] (120 billion). The same formula continues past L10,000 forever.
          */
         const val HULL_POWER = 3.017498264881374
         const val HULL_A = 0.08101150350823116
         const val HULL_BASE = 200.0
-        /** Hull Integrity at L10,000, exactly. */
+        /** Health at L10,000, exactly. */
         const val HULL_AT_CAP = 120_000_000_000.0
         /** Research Bay line: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
         const val RESEARCH_DOUBLING_LEVELS = 1_000.0
@@ -618,22 +623,22 @@ enum class Upgrade(
         }
 
         /**
-         * Hull Integrity (health curve rewrite): HULL_AT_CAP x ((1 + HULL_A x L) / (1 + HULL_A x 10,000))^HULL_POWER.
+         * Health (health curve rewrite): HULL_AT_CAP x ((1 + HULL_A x L) / (1 + HULL_A x 10,000))^HULL_POWER.
          * The 1.3.24 bend (the exponent limiter that held L10,000 near 1e9) is gone.
          * L0 200, L1 ~253 (same as before), L100 ~157K, L1000 ~119M, L5000 ~14.9B, L10,000 = 120B exactly.
          * No cap: the same smooth power curve continues past L10,000 with a diminishing relative rate
-         * (~HULL_POWER / L per level): L11,000 ~160B, L20,000 ~970B. Core Repair follows this curve.
+         * (~HULL_POWER / L per level): L11,000 ~160B, L20,000 ~970B. Heal follows this curve.
          */
-        fun hullIntegrity(l: Int): Double {
+        fun healthCurve(l: Int): Double {
             val n = l.coerceAtLeast(0).toDouble()
             if (n == 0.0) return HULL_BASE
             if (n == CURVE_CAP.toDouble()) return HULL_AT_CAP
             return HULL_AT_CAP * ((1 + HULL_A * n) / (1 + HULL_A * CURVE_CAP)).pow(HULL_POWER)
         }
-        /** Core Repair at level L restores this fraction of Hull Integrity(L) per second. */
-        const val CORE_REPAIR_FRACTION = 0.01
-        /** Effective Core Repair = min(flat HP/s, this x current max health) per second. */
-        const val CORE_REPAIR_MAX_FRACTION = 0.028
+        /** Heal at level L restores this fraction of Health(L) per second. */
+        const val HEAL_FRACTION = 0.01
+        /** Effective Heal = min(flat HP/s, this x current max health) per second. */
+        const val HEAL_MAX_FRACTION = 0.028
 
         /**
          * Plating (flat damage block) curve: 0 at L0, relative per-level gains (1/l + 1.5/(l+40)) shrink
@@ -713,7 +718,7 @@ enum class Upgrade(
         const val CASH_FIRE_RATE_LATE_FROM = 31_900
         val CASH_FIRE_RATE_LATE_GROWTH = FIRE_RATE_LATE_COST_GROWTH.pow(1.0 / CASH_CURVE_STRETCH)
         /** The deep main stats that use the uniform 2.9x in-run Cash curve at every level. */
-        val DEEP_MAIN_CASH_STATS: Set<Upgrade> by lazy { setOf(DAMAGE, ATTACK_SPEED, HULL_INTEGRITY, CORE_REPAIR, PLATING) }
+        val DEEP_MAIN_CASH_STATS: Set<Upgrade> by lazy { setOf(DAMAGE, ATTACK_SPEED, HEALTH, HEAL, PLATING) }
 
         const val COST_LOG_KNEE = 300.0
         const val COST_TAIL_DECADES = 7.0

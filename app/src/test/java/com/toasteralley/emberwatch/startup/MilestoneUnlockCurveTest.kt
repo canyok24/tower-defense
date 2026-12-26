@@ -29,7 +29,7 @@ import org.robolectric.util.ReflectionHelpers
 
 /**
  * Dec 26, 2026: Workshop upgrades are Ember unlocks, not Stage milestone unlocks. Stage / wave milestone unlocks
- * stay only for the Research Bay (Stage 1 Wave 100 opens the Bay, Wave Tempo opens at Stage 1 Wave 100).
+ * stay only for the Research Bay (Stage 1 Wave 40 opens the Bay, Wave Tempo opens at Stage 1 Wave 100).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
@@ -44,7 +44,7 @@ class MilestoneUnlockCurveTest {
     @Test fun everyWorkshopUpgradeIsAStarterOrAnEmberUnlockAndNoMilestoneOpensOne() {
         val starters = setOf(
             Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.RANGE,
-            Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.PLATING, Upgrade.TRIBUTE,
+            Upgrade.HEALTH, Upgrade.HEAL, Upgrade.TRIBUTE,
         )
         assertEquals(starters, StageUnlocks.STARTERS)
         for (u in allUpgrades) {
@@ -76,11 +76,11 @@ class MilestoneUnlockCurveTest {
         assertEquals(0L, WorkshopUnlocks.unlockCost(Upgrade.DAMAGE))
     }
 
-    @Test fun freshStage1SaveOpensOnlyTheSevenStarters() {
+    @Test fun freshStage1SaveOpensOnlyTheSixStarters() {
         val s = SaveData()
         assertEquals(1, Stages.highestUnlocked(s))
         assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), Upgrade.ofTab(WorkshopTab.ASSAULT).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
-        assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), Upgrade.ofTab(WorkshopTab.SHIELD).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
+        assertEquals(listOf("Health", "Heal"), Upgrade.ofTab(WorkshopTab.SHIELD).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         assertEquals(listOf("Tribute"), Upgrade.ofTab(WorkshopTab.LEDGER).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         s.stageBestWave[1] = 100
         assertEquals(2, Stages.highestUnlocked(s))
@@ -135,9 +135,9 @@ class MilestoneUnlockCurveTest {
         assertTrue(StageUnlocks.isOpen(ResearchProject.WAVE_TEMPO, SaveData().apply { stageBestWave[1] = 100 }))
         assertEquals("Unlock at Stage 1 Wave 100", StageUnlocks.longLabel(ResearchProject.WAVE_TEMPO))
         assertTrue(StageUnlocks.isOpen(ResearchProject.WAVE_TEMPO, SaveData().apply { research[ResearchProject.WAVE_TEMPO.saveKey] = 3 }))
-        // The Research Bay itself still opens at Stage 1 Wave 100.
-        assertFalse(StageUnlocks.researchBayOpen(SaveData().apply { stageBestWave[1] = 99 }))
-        assertTrue(StageUnlocks.researchBayOpen(SaveData().apply { stageBestWave[1] = 100 }))
+        // Dec 26, 2026: the Research Bay itself opens at Stage 1 Wave 40.
+        assertFalse(StageUnlocks.researchBayOpen(SaveData().apply { stageBestWave[1] = 39 }))
+        assertTrue(StageUnlocks.researchBayOpen(SaveData().apply { stageBestWave[1] = 40 }))
     }
 
     @Test fun existingSavesKeepOwnedUpgradesAndTheirResearchOpen() {

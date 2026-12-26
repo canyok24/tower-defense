@@ -87,7 +87,7 @@ class LiveSystemsIntegrationTest {
         fun near(name: String, expected: Double, actual: Double) = assertEquals(name, expected, actual, Math.abs(expected) * 1e-9)
         for (stat in TrophyStat.entries) assertTrue(stat.label, t.of(stat) > 1.0)
         near("Attack Damage", base.damage * t.attackDamage * core, s.damage)
-        near("Hull Integrity", base.maxHealth * t.hull * core, s.maxHealth)
+        near("Health", base.maxHealth * t.hull * core, s.maxHealth)
         near("Ember Gain", base.emberGain * t.emberGain * core, s.emberGain)
         near("Tribute", base.tribute * t.tribute * core, s.tribute)
         near("Strike Speed", base.fireRate * t.strikeSpeed, s.fireRate)
@@ -136,8 +136,8 @@ class LiveSystemsIntegrationTest {
     @Test fun aLiveRunReportsWavesAndMobsOnceEvenAfterAPauseAndRestore() {
         val d = SaveData()
         d.workshop[Upgrade.DAMAGE.saveKey] = 500
-        d.workshop[Upgrade.HULL_INTEGRITY.saveKey] = 500
-        val e = GameEngine(save = d, ancients = AncientLoadout.from(d), emberMultiplier = 1.0, stage = 1)
+        d.workshop[Upgrade.HEALTH.saveKey] = 500
+        val e = GameEngine(save = d, ultimates = AncientLoadout.from(d), emberMultiplier = 1.0, stage = 1)
         var steps = 0
         while (e.runStats.wavesCleared < 3 && !e.gameOver && steps++ < 20_000) e.advance(0.05f)
         e.takeUnbankedEmber()
@@ -192,18 +192,19 @@ class LiveSystemsIntegrationTest {
         assertFalse(d.guildState.inGuild); assertEquals(0, d.trophyCollection.ownedCount); assertEquals(0L, d.rerollShards)
     }
 
-    // ---------------------------------------------------------------- Research Bay gate: Stage 1 Wave 100
+    // ---------------------------------------------------------------- Research Bay gate: Stage 1 Wave 40
 
-    @Test fun researchBayOpensAtStage1Wave100() {
-        assertEquals(StageUnlocks.MilestoneGate(1, 100), StageUnlocks.RESEARCH_BAY_GATE)
+    @Test fun researchBayOpensAtStage1Wave40() {
+        assertEquals(StageUnlocks.MilestoneGate(1, 40), StageUnlocks.RESEARCH_BAY_GATE)
         val d = SaveData()
         assertFalse(StageUnlocks.researchBayOpen(d))
         assertTrue("debug bypass", StageUnlocks.researchBayOpen(d, bypass = true))
-        d.stageBestWave[1] = 99
+        d.stageBestWave[1] = 39
         assertFalse(StageUnlocks.researchBayOpen(d))
-        d.stageBestWave[1] = 100
+        d.stageBestWave[1] = 40
         assertTrue(StageUnlocks.researchBayOpen(d))
-        assertTrue("later stage", StageUnlocks.researchBayOpen(SaveData().also { it.stageBestWave[2] = 100 }))
+        assertTrue("later stage", StageUnlocks.researchBayOpen(SaveData().also { it.stageBestWave[2] = 40 }))
+        assertEquals("Unlocks at Stage 1 Wave 40", StageUnlocks.researchBayLockText())
     }
 
     @Test fun savesThatAlreadyUseTheResearchBayStayOpen() {
@@ -220,11 +221,11 @@ class LiveSystemsIntegrationTest {
         var a = menu()
         a.v("sidebar:research").performClick(); idle()
         val locked = texts(a.v("progressionPanel"))
-        assertTrue(locked.toString(), locked.any { "Unlocks at Stage 1 Wave 100" in it })
+        assertTrue(locked.toString(), locked.any { "Unlocks at Stage 1 Wave 40" in it })
         assertFalse(locked.toString(), locked.any { it.startsWith("Bay ") || "Start" in it })
         save.stageBestWave[1] = 100
         a = menu()
         a.v("sidebar:research").performClick(); idle()
-        assertFalse(texts(a.v("progressionPanel")).any { "Unlocks at Stage 1 Wave 100" in it })
+        assertFalse(texts(a.v("progressionPanel")).any { "Unlocks at Stage 1 Wave 40" in it })
     }
 }

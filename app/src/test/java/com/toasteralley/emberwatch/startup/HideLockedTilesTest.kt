@@ -73,8 +73,8 @@ class HideLockedTilesTest {
     @Test(timeout = 60_000) fun stage1FreshSaveInRunShowsOnlyTheStarters() {
         val v = runView()
         assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), shownRun(v, WorkshopTab.ASSAULT))
-        // Dec 26, 2026: no in-run wave gate any more, so Emberplate (a starter) is shown from the start.
-        assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), shownRun(v, WorkshopTab.SHIELD))
+        // Dec 26, 2026: Emberplate is an Ember unlock now, so a fresh run shows only Health and Heal on Shield.
+        assertEquals(listOf("Health", "Heal"), shownRun(v, WorkshopTab.SHIELD))
         assertEquals(listOf("Tribute"), shownRun(v, WorkshopTab.LEDGER))
     }
 

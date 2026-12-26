@@ -135,7 +135,7 @@ object WorkshopLabs {
     fun extraLevels(u: Upgrade, save: SaveData): Int = if (u in PROJECTS) extraLevels(u, save.level(project(u))) else 0
 
     /**
-     * Highest purchasable total level. Damage and Hull Integrity have no max level (Strike Rate maxes at L200 since Dec 23, 2026): they can be bought
+     * Highest purchasable total level. Damage and Health have no max level (Strike Rate maxes at L200 since Dec 23, 2026): they can be bought
      * forever, and their curves keep growing past their old caps. Absolute Defense (Plating) is uncapped too, up to a
      * practical ceiling far beyond reach. Every other upgrade keeps its base max + Research Bay levels.
      */
@@ -155,15 +155,15 @@ object WorkshopLabs {
     /** Free Assault / Shield / Vault chance added per purchasable level past the base max (60 levels: +3%). */
     const val FREE_CHANCE_RESEARCH_PER_LEVEL = 0.0005
 
-    /** True for upgrades that can be bought without any level limit (Damage, Hull Integrity, Fire Rate, Absolute Defense). */
-    fun isUncapped(u: Upgrade): Boolean = u == Upgrade.DAMAGE || u == Upgrade.HULL_INTEGRITY || u.uncapped
+    /** True for upgrades that can be bought without any level limit (Damage, Health, Fire Rate, Absolute Defense). */
+    fun isUncapped(u: Upgrade): Boolean = u == Upgrade.DAMAGE || u == Upgrade.HEALTH || u.uncapped
 
     /** Strike Rate is no longer unbounded: Workshop Strike Rate maxes at L200 (Dec 23, 2026). */
     fun isUnbounded(u: Upgrade) = false
 
     fun isWorkshopResearch(p: ResearchProject): Boolean = p in PROJECTS.values
 
-    /** The Research Bay line of [u]. Hull Integrity has none: it has no level cap, so its cap-raiser line was removed. */
+    /** The Research Bay line of [u]. Health has none: it has no level cap, so its cap-raiser line was removed. */
     fun project(u: Upgrade): ResearchProject = PROJECTS.getValue(u)
 
     fun upgradeOf(p: ResearchProject): Upgrade? = PROJECTS.entries.firstOrNull { it.value == p }?.key
@@ -243,7 +243,7 @@ object WorkshopLabs {
         Upgrade.SPLASH to ResearchProject.SPLASH_EXT,
         Upgrade.TRUE_DAMAGE to ResearchProject.TRUE_DAMAGE_EXT,
         Upgrade.BURN to ResearchProject.BURN_EXT,
-        Upgrade.CORE_REPAIR to ResearchProject.CORE_REPAIR_EXT,
+        Upgrade.HEAL to ResearchProject.HEAL_EXT,
         Upgrade.BARRIER to ResearchProject.BARRIER_EXT,
         Upgrade.PLATING to ResearchProject.PLATING_EXT,
         Upgrade.COUNTERFIRE to ResearchProject.COUNTERFIRE_EXT,
