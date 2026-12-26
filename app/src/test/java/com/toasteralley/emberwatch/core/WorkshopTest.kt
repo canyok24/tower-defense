@@ -10,7 +10,7 @@ class WorkshopTest {
 
     @Test fun tabsHaveExactlyTheListedUpgrades() {
         assertEquals(listOf("Strike", "Strike Rate", "Strike Distance",
-            "Firestrike", "Chain Barrage", "Firestorm", "Firestorm Chance", "Ricochet",
+            "Firestrike", "Chain Barrage", "Firestorm Duration", "Firestorm Chance", "Ricochet",
             "Echo Reach", "Flashpoint", "Slagmelt", "Splash", "True Damage", "Burn"), names(WorkshopTab.ASSAULT))
         assertEquals(listOf("Hull Integrity", "Core Repair", "Barrier", "Emberplate", "Counterfire", "Drain", "Repulse",
             "Satellites", "Pulse Rate", "Pulse Damage", "Last Stand", "Fortification", "Phoenixwall", "Charges",

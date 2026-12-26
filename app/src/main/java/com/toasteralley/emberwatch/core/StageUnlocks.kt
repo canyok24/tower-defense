@@ -7,7 +7,8 @@ package com.toasteralley.emberwatch.core
  *  - ASSAULT: Strike, Fire Rate, Distance
  *  - SHIELD: Hull Integrity, Core Repair, Emberplate
  *  - VAULT: Tribute
- * Every other Workshop upgrade opens at one Stage 1-5 milestone (see [MILESTONE_GATES]).
+ * Dec 26, 2026: every other Workshop upgrade is unlocked by buying it once with Ember (see [WorkshopUnlocks]).
+ * [MILESTONE_GATES] is the old Stage 1-5 milestone schedule, kept only to carry existing saves over.
  *
  * An upgrade gated on Stage S wave W opens once the best cleared wave on Stage S, or on any later stage,
  * reaches W. Reaching a milestone therefore opens its upgrade(s) right away (milestone rewards are paid at
@@ -121,11 +122,21 @@ object StageUnlocks {
     /** The milestone that unlocks meta research [p], or null when it uses the stage schedule. */
     fun milestoneGate(p: ResearchProject): MilestoneGate? = RESEARCH_MILESTONE_GATES[p]
 
-    /** The milestone that unlocks [u], or null for Stage 1 starters and retired upgrades. */
-    fun milestoneGate(u: Upgrade): MilestoneGate? = if (u.retired) null else MILESTONE_GATES[u]
+    /**
+     * Dec 26, 2026: Workshop upgrades are no longer unlocked by Stage milestones (they are Ember unlocks, see
+     * [WorkshopUnlocks]), so this is always null. Kept so callers compile; [legacyMilestoneGate] is the old gate.
+     */
+    fun milestoneGate(u: Upgrade): MilestoneGate? = null
+
+    /** The old Stage milestone gate of [u] (before Ember unlocks). Only used to carry existing saves over. */
+    fun legacyMilestoneGate(u: Upgrade): MilestoneGate? = if (u.retired) null else MILESTONE_GATES[u]
+
+    /** True when the old Stage milestone gate of [u] had already opened it. Only used to carry existing saves over. */
+    fun legacyMilestoneOpen(u: Upgrade, save: SaveData): Boolean =
+        legacyMilestoneGate(u)?.let { milestoneReached(it, save) } ?: true
 
     /** Retired upgrades are never sold; they report Stage 1 so nothing else changes for them. */
-    fun gateStage(u: Upgrade): Int = if (u.retired || u in STARTERS) 1 else MILESTONE_GATES[u]?.stage ?: 1
+    fun gateStage(u: Upgrade): Int = 1
 
     /** Workshop research lines inherit their upgrade's stage; everything else uses the meta schedule. */
     fun gateStage(p: ResearchProject): Int {
@@ -159,11 +170,9 @@ object StageUnlocks {
     /** Kept for the Firestrike Stage 1 wave-200 rule (the Stage 1 wave-200 milestone). */
     const val FIRESTRIKE_STAGE1_WAVE = 200
 
-    fun isOpen(u: Upgrade, save: SaveData, bypass: Boolean = false): Boolean {
-        if (bypass || u.retired || save.level(u) > 0) return true
-        val g = MILESTONE_GATES[u] ?: return true   // Stage 1 starters
-        return milestoneReached(g, save)
-    }
+    /** Dec 26, 2026: open once bought with Ember ([WorkshopUnlocks]); Stage milestones no longer open Workshop upgrades. */
+    fun isOpen(u: Upgrade, save: SaveData, bypass: Boolean = false): Boolean =
+        WorkshopUnlocks.isUnlocked(u, save, bypass)
 
     fun isOpen(p: ResearchProject, save: SaveData, bypass: Boolean = false): Boolean {
         if (bypass || p.isRetired) return true
@@ -183,16 +192,15 @@ object StageUnlocks {
      * Locked upgrades are left out entirely (never shown dimmed); owned ones on existing saves stay.
      */
     fun visibleWorkshop(tab: WorkshopTab, save: SaveData, bypass: Boolean = false): List<Upgrade> =
-        Upgrade.ofTab(tab).filter { isOpen(it, save, bypass) }
+        Upgrade.ofTab(tab)
 
     /** Hidden-until-unlocked for the Research Bay: locked projects are left out (owned / running ones stay). */
     fun visibleResearch(p: ResearchProject, save: SaveData, bypass: Boolean = false): Boolean =
         isOpen(p, save, bypass)
 
-    /** Workshop upgrades (in Assault, Shield, Vault tab order) that the Stage [stage] wave [wave] milestone unlocks. */
+    /** Dec 26, 2026: Stage milestones no longer unlock Workshop upgrades, so this is always empty. */
     fun unlocksAt(stage: Int, wave: Int): List<Upgrade> {
-        val all = WorkshopTab.entries.flatMap { Upgrade.ofTab(it) }
-        return all.filter { MILESTONE_GATES[it] == MilestoneGate(stage, wave) }
+        return emptyList()
     }
 
     /** Milestone card line, e.g. "Unlocks: Barrier (Shield)"; null when the milestone unlocks nothing. */
@@ -207,11 +215,11 @@ object StageUnlocks {
     /** Row / pop-up label, e.g. "Unlock at Stage 3". */
     fun longLabel(stage: Int) = "Unlock at Stage $stage"
 
-    /** Short locked label for [u]: its milestone ("Stage 3 Wave 100") or its stage for starters. */
-    fun shortLabel(u: Upgrade): String = milestoneGate(u)?.label ?: shortLabel(gateStage(u))
-    /** Locked reason for [u], e.g. "Unlock at Stage 3 Wave 100". */
-    fun longLabel(u: Upgrade): String = milestoneGate(u)?.let { "Unlock at ${it.label}" } ?: longLabel(gateStage(u))
-    /** Locked reason for research [p]: workshop lines name their upgrade's milestone, meta lines their stage. */
-    fun longLabel(p: ResearchProject): String = WorkshopLabs.upgradeOf(p)?.let { longLabel(it) }
+    /** Short locked label for [u]: its Ember unlock price ("Unlock 1.53K"). */
+    fun shortLabel(u: Upgrade): String = WorkshopUnlocks.lockedLabel(u)
+    /** Locked reason for [u], e.g. "Unlock Firestorm Duration for 1,530 Ember". */
+    fun longLabel(u: Upgrade): String = WorkshopUnlocks.lockedText(u)
+    /** Locked reason for research [p]: workshop lines name their upgrade's Ember unlock, meta lines their stage. */
+    fun longLabel(p: ResearchProject): String = WorkshopLabs.upgradeOf(p)?.let { "Unlock ${it.label} in the Workshop first" }
         ?: milestoneGate(p)?.let { "Unlock at " + it.label } ?: longLabel(gateStage(p))
 }

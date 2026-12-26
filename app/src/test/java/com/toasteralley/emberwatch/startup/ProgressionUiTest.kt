@@ -1,5 +1,6 @@
 package com.toasteralley.emberwatch.startup
 
+import com.toasteralley.emberwatch.core.WorkshopUnlocks
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
@@ -42,7 +43,7 @@ class ProgressionUiTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private val save get() = EmberwatchApp.instance.save
 
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[5] = 20_000 }) }   // milestone curve: Stage 5 milestones done = every tile open
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[5] = 20_000; WorkshopUnlocks.unlockAll(this) }) }   // every Workshop tile unlocked with Ember
 
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }

@@ -25,7 +25,7 @@ object ProgressionReset {
      * [SaveData.researchSlotsUnlocked] (no refund), debug flags, and IAP tokens.
      */
     fun resetPermanentProgression(save: SaveData) {
-        save.workshop.clear()
+        save.workshop.clear(); save.workshopEmberUnlocks.clear()
         save.uwUnlockOrder.clear()
         save.uwStats.clear()
         save.uwPlus.clear()
@@ -62,7 +62,7 @@ object ProgressionReset {
         save.legacyUnlockedStage = fresh.legacyUnlockedStage
         save.stageBestWave.clear()
         save.stageMilestonesClaimed.clear()
-        save.workshop.clear()
+        save.workshop.clear(); save.workshopEmberUnlocks.clear()
         save.perks.clear()
         save.uwUnlockOrder.clear()
         save.uwStats.clear()

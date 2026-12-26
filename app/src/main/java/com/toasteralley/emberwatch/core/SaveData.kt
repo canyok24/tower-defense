@@ -69,6 +69,13 @@ class SaveData {
      * "forgeHeirlooms"; older saves load with none and are re-evaluated from career milestones on load.
      */
     val forgeHeirlooms: MutableSet<String> = mutableSetOf()
+    /**
+     * Dec 26, 2026: save keys of Workshop upgrades unlocked with Ember ([WorkshopUnlocks]). Additive key
+     * "workshopEmberUnlocks". A save written before Ember unlocks lacks "workshopUnlocksSeeded" and is carried
+     * over on load: upgrades its old Stage milestone progress had opened stay open.
+     */
+    val workshopEmberUnlocks: MutableSet<String> = mutableSetOf()
+    var workshopUnlocksSeeded: Boolean = true
     // ------------------------------------------------------------------ Cinder Runes (additive keys; older saves load empty)
     /** Copies drawn per Cinder Rune (rune id -> copies, 0..80). */
     val runeCopies: MutableMap<String, Int> = mutableMapOf()

@@ -79,7 +79,7 @@ object SettingsRows {
         save.ember = fresh.ember; save.gems = 0; save.bestWave = 0; save.totalRuns = 0
         save.selectedStage = 1; save.legacyUnlockedStage = 1
         save.stageBestWave.clear(); save.stageMilestonesClaimed.clear()
-        save.workshop.clear(); save.perks.clear(); save.research.clear()
+        save.workshop.clear(); save.workshopEmberUnlocks.clear(); save.perks.clear(); save.research.clear()
         save.masteries.clear(); save.activeMastery.clear()
         // Mithril, Ultimates and Mithril event awards are kept: Mithril can be bought with real money.
         save.activeResearch.clear(); save.enhancement = 0

@@ -1,6 +1,7 @@
 
 package com.toasteralley.emberwatch.core
 
+import com.toasteralley.emberwatch.core.WorkshopUnlocks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,7 +22,7 @@ class FirestormChanceTest {
     private val fsChanceResearch = ResearchProject.RAPID_FIRE_EXT
 
     private fun save(chance: Int = 0, firestorm: Int = 0, research: Int = 0, fireRate: Int = 0) = SaveData().apply {
-        bestWave = 60; legacyUnlockedStage = 5; stageBestWave[5] = 20_000   // 1.3.64: Firestorm Chance is stage-gated
+        bestWave = 60; legacyUnlockedStage = 5; stageBestWave[5] = 20_000; WorkshopUnlocks.unlockAll(this)   // Firestorm Chance unlocked with Ember
         workshop[Upgrade.ATTACK_SPEED.saveKey] = fireRate
         // Full Firestorm Research so Firestorm can be leveled to its research max L85.
         this.research[WorkshopLabs.project(Upgrade.FIRESTORM).saveKey] = WorkshopLabs.lineLevels(Upgrade.FIRESTORM)

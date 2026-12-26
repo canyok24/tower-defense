@@ -30,6 +30,7 @@ import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.Workshop
 import com.toasteralley.emberwatch.core.WorkshopGrid
 import com.toasteralley.emberwatch.core.WorkshopTab
+import com.toasteralley.emberwatch.core.WorkshopUnlocks
 
 /** Colours of the 1.3.43 Workshop tile grid: black base, Ember Orange accents, Warm Cream text / pop-up panel, gold when maxed. */
 object WorkshopColors {
@@ -112,7 +113,7 @@ object WorkshopGridUi {
         val save = EmberwatchApp.instance.save
         val panel = WorkshopRows.panelOf(tab)
         val tier = save.bulkTier(panel)
-        // Hidden-until-unlocked: stage-locked tiles are not built at all (they appear once their stage opens).
+        // Dec 26, 2026: every tile is shown; upgrades not yet unlocked with Ember show their unlock price.
         val ups = StageUnlocks.visibleWorkshop(tab, save, EmberwatchApp.instance.bypassGates)
         return ResponsiveTileGrid(activity, ups.map { u -> tile(activity, u, tier).also { bindWorkshopTileBuy(it, u, panel, onHoldStep, afterBuy) } })
             .apply { tag = "wsGrid"; setPadding(0, activity.dp(2), 0, 0) }
@@ -127,13 +128,13 @@ object WorkshopGridUi {
     fun tile(ctx: Context, u: Upgrade, tier: BulkTier): View {
         val save = EmberwatchApp.instance.save
         val t = WorkshopGrid.tile(u, save, tier, EmberwatchApp.instance.bypassGates)
-        // 1.3.64: stage-locked tiles stay visible but dimmed, show "Stage X" and cannot be bought on tap or hold.
+        // Dec 26, 2026: locked tiles stay visible but dimmed and show their Ember unlock price; a tap buys the unlock.
         val stageLocked = !Workshop.stageOpen(u, save, EmberwatchApp.instance.bypassGates)
         val nameColor = if (t.maxed) WorkshopColors.GOLD else WorkshopColors.CREAM
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             tag = tileTag(u); contentDescription = if (stageLocked) "${u.label}, ${StageUnlocks.longLabel(u)}" else "${u.label}, ${t.levelText}"
-            isClickable = !stageLocked; isFocusable = true
+            isClickable = true; isFocusable = true
             alpha = if (stageLocked) 0.55f else 1f
             val border = when { stageLocked -> WorkshopColors.TILE_BORDER_DIM; t.maxed -> WorkshopColors.GOLD; t.affordable -> Palette.EMBER; else -> WorkshopColors.TILE_BORDER_DIM }
             background = roundedBg(if (t.maxed) WorkshopColors.TILE_MAXED else WorkshopColors.TILE, border, ctx.dp(10).toFloat(), ctx.dp(if (t.maxed) 2 else 1.5f))
@@ -238,10 +239,11 @@ object WorkshopGridUi {
 fun bindWorkshopTileBuy(tile: View, u: Upgrade, panel: BulkPanel, onHoldStep: () -> Unit, afterBuy: () -> Unit) {
     val ctx = tile.context
     val save = EmberwatchApp.instance.save
-    // 1.3.66: stage-locked tiles (stage-gated unlocks) never buy on tap or hold; a tap only says which stage unlocks them.
+    // Dec 26, 2026: a locked tile buys its Ember unlock on tap (once), then the grid rebuilds with the open tile.
     if (!Workshop.stageOpen(u, save, EmberwatchApp.instance.bypassGates)) {
         tile.setOnClickListener {
-            android.widget.Toast.makeText(ctx.applicationContext, StageUnlocks.longLabel(u), android.widget.Toast.LENGTH_SHORT).show()
+            if (WorkshopUnlocks.unlock(u, save)) afterBuy()
+            else android.widget.Toast.makeText(ctx.applicationContext, "Not enough Ember to " + StageUnlocks.longLabel(u).replaceFirstChar { it.lowercase() }, android.widget.Toast.LENGTH_SHORT).show()
         }
         tile.isClickable = true
         tile.setOnTouchListener(null)

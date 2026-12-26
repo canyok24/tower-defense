@@ -62,7 +62,7 @@ enum class Upgrade(
 
     FIRESTRIKE(WorkshopTab.ASSAULT, "Firestrike", "Bonus damage per distance the enemy is from the tower (capped)", 100, 80.0, 1.18, 40.0, 1.20, gateWave = 5),
     CHAIN_BARRAGE(WorkshopTab.ASSAULT, "Chain Barrage", "Guaranteed extra shots on every shot, with no chance roll: +1 extra shot per level (L0 none, L1 +1 extra, L2 +2 extra, ...)", 49, 150.0, 1.22, 70.0, 1.24, gateWave = 8),
-    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm", "How long a Firestorm burst lasts: 2.00 s at L0 up to 5.55 s at L85. While active the burst fires x4 as fast. A burst cannot restart while it runs; Firestorm Chance sets how often a burst starts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    FIRESTORM(WorkshopTab.ASSAULT, "Firestorm Duration", "How long a Firestorm burst lasts: 2.00 s at L0 up to 5.55 s at L85. While active the burst fires x4 as fast. A burst cannot restart while it runs; Firestorm Chance sets how often a burst starts", 35, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     RICOCHET(WorkshopTab.ASSAULT, "Ricochet", "Chance a hit jumps to another enemy, and how many times it can jump", 8, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     ECHO_REACH(WorkshopTab.ASSAULT, "Echo Reach", "Chance a hit jumps to another enemy, and how far each jump can reach", 50, 180.0, 1.20, 80.0, 1.22, gateWave = 12),
     CRIT_SURGE(WorkshopTab.ASSAULT, "Flashpoint", "Super-crit damage multiplier", 80, 400.0, 1.22, 150.0, 1.24, gateWave = 25),
@@ -783,11 +783,12 @@ enum class Upgrade(
 /** Permanent workshop purchases (Ember). */
 object Workshop {
     /**
-     * In-run Cash gate. 1.3.64: stage-gated unlocks ([StageUnlocks]) apply on top of the existing best-wave gate.
+     * In-run Cash gate. Dec 26, 2026: an in-run Workshop upgrade is open exactly when it is unlocked with Ember
+     * ([WorkshopUnlocks]); the old best-wave gate ([Upgrade.gateWave]) no longer locks Workshop upgrades.
      * Owned upgrades (permanent level > 0) stay open on existing saves.
      */
     fun gateOpen(u: Upgrade, save: SaveData, bypass: Boolean) =
-        Gates.open(u.gateWave, save, bypass) && StageUnlocks.isOpen(u, save, bypass)
+        StageUnlocks.isOpen(u, save, bypass)
 
     /** 1.3.64: permanent Ember buys in the Workshop are stage-gated (they were never wave-gated). */
     fun stageOpen(u: Upgrade, save: SaveData, bypass: Boolean = false) = StageUnlocks.isOpen(u, save, bypass)

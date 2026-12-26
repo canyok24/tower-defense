@@ -74,7 +74,7 @@ class ChainBarrageEmberPriceTest {
     }
 
     @Test fun bulkTotalsAreSumsOfTheLevelPrices() {
-        val save = SaveData().apply { ember = 1e15; stageBestWave[3] = 20; research[WorkshopLabs.project(cb).saveKey] = WorkshopLabs.lineLevels(cb) }
+        val save = SaveData().apply { ember = 1e15; stageBestWave[3] = 20; WorkshopUnlocks.unlockAll(this); research[WorkshopLabs.project(cb).saveKey] = WorkshopLabs.lineLevels(cb) }
         for (from in listOf(0, 15, 19, 40, 49, 70)) {
             save.workshop[cb.saveKey] = from
             for (tier in listOf(BulkTier.X10, BulkTier.X25, BulkTier.X50, BulkTier.X100, BulkTier.MAX)) {
@@ -91,7 +91,7 @@ class ChainBarrageEmberPriceTest {
             if (from + max.levels < 99) assertTrue("Max stops", spent + cb.emberCost(from + max.levels) > save.ember)
         }
         // Buying keeps existing levels and charges exactly the quoted total.
-        val s = SaveData().apply { ember = 1e15; workshop[cb.saveKey] = 19; stageBestWave[3] = 20; research[WorkshopLabs.project(cb).saveKey] = WorkshopLabs.lineLevels(cb) }
+        val s = SaveData().apply { ember = 1e15; workshop[cb.saveKey] = 19; stageBestWave[3] = 20; WorkshopUnlocks.unlockAll(this); research[WorkshopLabs.project(cb).saveKey] = WorkshopLabs.lineLevels(cb) }
         val q = BulkBuy.workshopGridQuote(cb, s, BulkTier.X10)
         val bought = BulkBuy.buyWorkshopGrid(cb, s, BulkTier.X10)
         assertEquals(q.levels, bought)

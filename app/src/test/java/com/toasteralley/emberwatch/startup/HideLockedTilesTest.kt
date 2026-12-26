@@ -58,77 +58,72 @@ class HideLockedTilesTest {
         return view.visibleTabUpgrades().map { it.label }
     }
 
-    @Test(timeout = 60_000) fun stage1FreshSaveShowsOnlyTheStarters() {
+    @Test(timeout = 60_000) fun stage1FreshSaveShowsEveryWorkshopTileWithLockedOnesLocked() {
         val a = menu()
-        openWorkshop(a, BulkPanel.LEDGER)
-        assertEquals(listOf("Tribute"), shownWorkshop(a, WorkshopTab.LEDGER))
-        openWorkshop(a, BulkPanel.SHIELD)
-        assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), shownWorkshop(a, WorkshopTab.SHIELD))
-        openWorkshop(a, BulkPanel.ASSAULT)
-        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), shownWorkshop(a, WorkshopTab.ASSAULT))
-        assertNull("no dimmed stage-lock label", a.tag("wsGrid")!!.findViewWithTag<View>("wsStageLock"))
+        for ((panel, t) in listOf(BulkPanel.ASSAULT to WorkshopTab.ASSAULT, BulkPanel.SHIELD to WorkshopTab.SHIELD, BulkPanel.LEDGER to WorkshopTab.LEDGER)) {
+            openWorkshop(a, panel)
+            assertEquals("$t", Upgrade.ofTab(t).map { it.label }, shownWorkshop(a, t))
+            for (u in Upgrade.ofTab(t)) {
+                val level = (a.tag("ws:${u.name}")!!.findViewWithTag<android.widget.TextView>("wsLevel")).text.toString()
+                if (u in StageUnlocks.STARTERS) assertEquals(u.label, "Lv 0", level) else assertEquals(u.label, "Locked", level)
+            }
+        }
     }
 
     @Test(timeout = 60_000) fun stage1FreshSaveInRunShowsOnlyTheStarters() {
         val v = runView()
         assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), shownRun(v, WorkshopTab.ASSAULT))
-        // Emberplate is a Stage 1 Shield starter, but in-run it is also wave-locked until best wave 3, so it stays hidden.
-        assertEquals(3, Upgrade.PLATING.gateWave)
-        assertEquals(listOf("Hull Integrity", "Core Repair"), shownRun(v, WorkshopTab.SHIELD))
-        save.bestWave = 3
-        assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), shownRun(runView(), WorkshopTab.SHIELD))
+        // Dec 26, 2026: no in-run wave gate any more, so Emberplate (a starter) is shown from the start.
+        assertEquals(listOf("Hull Integrity", "Core Repair", "Emberplate"), shownRun(v, WorkshopTab.SHIELD))
         assertEquals(listOf("Tribute"), shownRun(v, WorkshopTab.LEDGER))
     }
 
-    @Test(timeout = 60_000) fun stage1BestWave200RevealsFirestrike() {
-        // The wave-200 rule on its own (a save held on Stage 1): hidden at 199, open at 200.
+    @Test(timeout = 60_000) fun stageMilestonesDoNotRevealOrUnlockFirestrike() {
         val held = SaveData().apply { legacyUnlockedStage = 1; stageBestWave[1] = 199 }
-        if (Stages.highestUnlocked(held) < 2) assertFalse(StageUnlocks.isOpen(Upgrade.FIRESTRIKE, held))
+        assertFalse(StageUnlocks.isOpen(Upgrade.FIRESTRIKE, held))
         held.stageBestWave[1] = 200
+        assertFalse("Stage 1 wave 200 no longer opens Firestrike", StageUnlocks.isOpen(Upgrade.FIRESTRIKE, held))
+        held.ember = 1e6
+        assertTrue(com.toasteralley.emberwatch.core.WorkshopUnlocks.unlock(Upgrade.FIRESTRIKE, held))
         assertTrue(StageUnlocks.isOpen(Upgrade.FIRESTRIKE, held))
 
-        save.stageBestWave[1] = 199
-        if (Stages.highestUnlocked(save) < 2) {
-            val before = menu()
-            openWorkshop(before, BulkPanel.ASSAULT)
-            assertFalse(shownWorkshop(before, WorkshopTab.ASSAULT).contains("Firestrike"))
-        }
         save.stageBestWave[1] = 200
         save.bestWave = 200
         val a = menu()
         openWorkshop(a, BulkPanel.ASSAULT)
-        assertTrue("Firestrike shown at Stage 1 best wave 200", shownWorkshop(a, WorkshopTab.ASSAULT).contains("Firestrike"))
-        assertTrue("Firestrike shown in-run at Stage 1 best wave 200", shownRun(runView(), WorkshopTab.ASSAULT).contains("Firestrike"))
+        // Locked tiles are shown with their Ember unlock price.
+        assertTrue("Firestrike tile shown locked", shownWorkshop(a, WorkshopTab.ASSAULT).contains("Firestrike"))
+        assertEquals("Locked", (a.tag("ws:${Upgrade.FIRESTRIKE.name}")!!.findViewWithTag<android.widget.TextView>("wsLevel")).text.toString())
+        assertFalse("Firestrike stays hidden in-run until unlocked", shownRun(runView(), WorkshopTab.ASSAULT).contains("Firestrike"))
     }
 
-    @Test(timeout = 60_000) fun stage5SaveShowsEveryTile() {
+    @Test(timeout = 60_000) fun unlockingWithEmberOpensTilesInTheWorkshopAndInRun() {
         save.legacyUnlockedStage = 5
         save.bestWave = 100_000
-        // Milestone unlock curve: every Workshop upgrade is open once the Stage 5 milestones are completed.
         save.stageBestWave[5] = StageDefinitions.FINAL_MILESTONE_WAVE
+        com.toasteralley.emberwatch.core.WorkshopUnlocks.unlockAll(save)
         val a = menu()
         for ((p, t) in listOf(BulkPanel.ASSAULT to WorkshopTab.ASSAULT, BulkPanel.SHIELD to WorkshopTab.SHIELD, BulkPanel.LEDGER to WorkshopTab.LEDGER)) {
             openWorkshop(a, p)
             assertEquals("$t", Upgrade.ofTab(t).map { it.label }, shownWorkshop(a, t))
+            for (u in Upgrade.ofTab(t)) assertEquals(u.label, "Lv 0", (a.tag("ws:${u.name}")!!.findViewWithTag<android.widget.TextView>("wsLevel")).text.toString())
         }
         val v = runView()
         for (t in WorkshopTab.entries) assertEquals("$t in-run", Upgrade.ofTab(t).map { it.label }, shownRun(v, t))
     }
 
-    @Test(timeout = 60_000) fun claimingAMilestoneRefreshesAnOpenWorkshopPanel() {
+    @Test(timeout = 60_000) fun tappingALockedTileBuysItsEmberUnlock() {
+        save.ember = 50.0
         val a = menu()
         openWorkshop(a, BulkPanel.ASSAULT)
-        assertFalse(shownWorkshop(a, WorkshopTab.ASSAULT).contains("Firestrike"))
-        // Milestone unlock curve: Firestrike opens at the Stage 1 wave-200 milestone, not when Stage 2 opens.
-        save.stageBestWave[1] = StageUnlocks.FIRESTRIKE_STAGE1_WAVE
-        save.stageMilestonesClaimed[1] = 0
-        assertEquals(2, Stages.highestUnlocked(save))
-        assertFalse("panel still shows the old tiles before the claim", shownWorkshop(a, WorkshopTab.ASSAULT).contains("Firestrike"))
-        a.tag("milestones")!!.performClick()
-        val claim = StageDefinitions.get(1).milestones.map { a.tag("milestone:1:${it.wave}:claim") }.firstOrNull { it != null }
-        assertNotNull("a reached Stage 1 milestone is claimable", claim)
-        claim!!.performClick()
-        a.tag("milestonesClose")!!.performClick()
-        assertTrue("claiming refreshes the open Workshop panel: Firestrike appears", shownWorkshop(a, WorkshopTab.ASSAULT).contains("Firestrike"))
+        val tile = a.tag("ws:${Upgrade.FIRESTRIKE.name}")!!
+        tile.performClick()
+        assertFalse("51 Ember needed", StageUnlocks.isOpen(Upgrade.FIRESTRIKE, save))
+        assertEquals(50.0, save.ember, 0.0)
+        save.ember = 51.0
+        a.tag("ws:${Upgrade.FIRESTRIKE.name}")!!.performClick()
+        assertTrue(StageUnlocks.isOpen(Upgrade.FIRESTRIKE, save))
+        assertEquals(0.0, save.ember, 0.0)
+        assertEquals(0, save.level(Upgrade.FIRESTRIKE))
     }
 }

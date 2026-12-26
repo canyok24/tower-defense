@@ -1,5 +1,6 @@
 package com.toasteralley.emberwatch.startup
 
+import com.toasteralley.emberwatch.core.WorkshopUnlocks
 import androidx.test.core.app.ApplicationProvider
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.GameEngine
@@ -31,7 +32,7 @@ class HalfHeightPanelTest {
         ReflectionHelpers.ClassParameter.from(Int::class.java, W), ReflectionHelpers.ClassParameter.from(Int::class.java, H))
 
     @Before fun setUp() {
-        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; bestWave = 100_000; stageBestWave[5] = 20_000 })   // all tiles unlocked: the full grids
+        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; bestWave = 100_000; stageBestWave[5] = 20_000; WorkshopUnlocks.unlockAll(this) })   // all tiles unlocked: the full grids
         engine = GameEngine(EmberwatchApp.instance.save, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
         view = GameView(ApplicationProvider.getApplicationContext(), engine)
         layout()

@@ -33,9 +33,9 @@ class PulseSplitTest {
             assertEquals(Upgrade.PULSE.emberCost(l), Upgrade.PULSE_DAMAGE.emberCost(l), 0.0)
             assertEquals(Upgrade.PULSE.cashCost(l), Upgrade.PULSE_DAMAGE.cashCost(l), 0.0)
         }
-        assertEquals(StageUnlocks.MilestoneGate(4, 1_000), StageUnlocks.milestoneGate(Upgrade.PULSE_DAMAGE))
-        assertEquals(StageUnlocks.MilestoneGate(4, 1_000), StageUnlocks.milestoneGate(Upgrade.PULSE))
-        assertEquals(StageUnlocks.MilestoneGate(4, 2_000), StageUnlocks.milestoneGate(Upgrade.PULSE_REACH))
+        assertEquals(StageUnlocks.MilestoneGate(4, 1_000), StageUnlocks.legacyMilestoneGate(Upgrade.PULSE_DAMAGE))
+        assertEquals(StageUnlocks.MilestoneGate(4, 1_000), StageUnlocks.legacyMilestoneGate(Upgrade.PULSE))
+        assertEquals(StageUnlocks.MilestoneGate(4, 2_000), StageUnlocks.legacyMilestoneGate(Upgrade.PULSE_REACH))
     }
 
     @Test fun rateDamageAndDistanceCurves() {

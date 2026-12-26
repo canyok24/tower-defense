@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Debug "Bypass progression gates": the Workshop tile grid shows a milestone-locked upgrade as open when the bypass
+ * Debug "Bypass progression gates": the Workshop tile grid shows a Ember-locked upgrade as open when the bypass
  * is on, so the grid quote and buy must honour the same bypass. Without the bypass the grid still quotes and buys nothing.
  */
 class BypassGatesGridBuyTest {
@@ -28,7 +28,7 @@ class BypassGatesGridBuyTest {
     }
 
     @Test fun everyMilestoneGatedUpgradeQuotesAndBuysWithBypassOn() {
-        val gated = Upgrade.entries.filter { !it.retired && StageUnlocks.milestoneGate(it) != null }
+        val gated = Upgrade.entries.filter { !it.retired && WorkshopUnlocks.needsUnlock(it) }
         assertTrue(gated.isNotEmpty())
         for (u in gated) {
             val s = SaveData().apply { ember = 1e30 }
@@ -45,7 +45,7 @@ class BypassGatesGridBuyTest {
     }
 
     @Test fun withoutBypassMilestoneGatedUpgradesStillQuoteAndBuyNothing() {
-        val gated = Upgrade.entries.filter { !it.retired && StageUnlocks.milestoneGate(it) != null }
+        val gated = Upgrade.entries.filter { !it.retired && WorkshopUnlocks.needsUnlock(it) }
         for (u in gated) {
             val s = SaveData().apply { ember = 1e30 }
             assertFalse(u.label, BulkBuy.workshopGridQuote(u, s, BulkTier.X1).any)

@@ -96,7 +96,7 @@ enum class ResearchProject(
         "Raises the Firestrike workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 5),
     CHAIN_BARRAGE_EXT("Chain Barrage Research",
         "Raises the Chain Barrage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 8),
-    FIRESTORM_EXT("Firestorm Research",
+    FIRESTORM_EXT("Firestorm Duration Research",
         "Raises the Firestorm workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 10),
     RICOCHET_EXT("Ricochet Research",
         "Raises the Ricochet workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 12),

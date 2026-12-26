@@ -1,5 +1,6 @@
 package com.toasteralley.emberwatch.startup
 
+import com.toasteralley.emberwatch.core.WorkshopUnlocks
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -47,7 +48,7 @@ import org.robolectric.util.ReflectionHelpers
 class PopupRulesTest {
     private val app get() = EmberwatchApp.instance
     private val save get() = app.save
-    @Before fun fresh() { ReflectionHelpers.setField(app, "save", SaveData().apply { ember = 1e15; gems = 1_000_000; mithril = 100_000; bestWave = 5000 }) }
+    @Before fun fresh() { ReflectionHelpers.setField(app, "save", SaveData().apply { ember = 1e15; gems = 1_000_000; mithril = 100_000; bestWave = 5000; WorkshopUnlocks.unlockAll(this) }) }
 
     private fun View.all(): List<View> { val o = mutableListOf<View>(); fun w(v: View) { o += v; if (v is ViewGroup) for (i in 0 until v.childCount) w(v.getChildAt(i)) }; w(this); return o }
     private fun android.app.Activity.v(tag: String): View = window.decorView.all().first { it.tag == tag }

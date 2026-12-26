@@ -82,6 +82,9 @@ class SaveStore(context: Context) {
             d.pendingLifetime?.let { put("pendingLifetime", it) }
             // Heirlooms (additive: missing key loads as none, then re-evaluated from milestones on load).
             put("forgeHeirlooms", JSONArray(d.forgeHeirlooms.sorted()))
+            // Workshop Ember unlocks (additive).
+            put("workshopEmberUnlocks", JSONArray(d.workshopEmberUnlocks.sorted()))
+            put("workshopUnlocksSeeded", d.workshopUnlocksSeeded)
             // Cinder Runes (additive keys; missing = no runes, 4 slots).
             put("runeCopies", JSONObject(d.runeCopies as Map<*, *>))
             put("runeEquipped", JSONArray(d.runeEquipped))
@@ -111,12 +114,15 @@ class SaveStore(context: Context) {
             val unknownActive = mutableListOf<com.toasteralley.emberwatch.core.LegacyActiveResearch>()
             val d = readFields(j, unknownActive)
             val from = j.optInt("version", 1)
-            return if (from < SaveData.CURRENT_VERSION) SaveMigrations.migrate(d, from,
+            val loaded = if (from < SaveData.CURRENT_VERSION) SaveMigrations.migrate(d, from,
                 LegacyFields(unlockedTier = j.optInt("unlockedTier", 1), selectedTier = j.optInt("selectedTier", 1),
                     coins = if (j.has("coins")) j.optDouble("coins", 0.0).takeUnless { it.isNaN() } else null,
                     oldUltimates = mutableMapOf<String, Int>().also { j.intMap("ultimates", it) },
                     oldActiveResearch = unknownActive))
             else SaveMigrations.normalize(d)
+            // Saves written before Workshop Ember unlocks: keep every upgrade the old Stage milestones had opened.
+            if (!loaded.workshopUnlocksSeeded) com.toasteralley.emberwatch.core.WorkshopUnlocks.seedLegacyUnlocks(loaded)
+            return loaded
         }
 
         private fun readFields(j: JSONObject, unknownActive: MutableList<com.toasteralley.emberwatch.core.LegacyActiveResearch> = mutableListOf()): SaveData = SaveData().apply {
@@ -170,6 +176,8 @@ class SaveStore(context: Context) {
             j.optJSONObject("bulkTiers")?.let { o -> o.keys().forEach { k -> bulkTiers[k] = BulkTier.parse(o.optString(k)).name } }
             pendingLifetime = j.optString("pendingLifetime", "").takeIf { it.isNotEmpty() }
             j.optJSONArray("forgeHeirlooms")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { forgeHeirlooms += it } }
+            j.optJSONArray("workshopEmberUnlocks")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { workshopEmberUnlocks += it } }
+            workshopUnlocksSeeded = j.optBoolean("workshopUnlocksSeeded", false)
             j.intMap("runeCopies", runeCopies)
             j.optJSONArray("runeEquipped")?.let { arr -> for (i in 0 until arr.length()) runeEquipped += arr.getString(i) }
             runeSlotsUnlocked = j.optInt("runeSlotsUnlocked", 4)

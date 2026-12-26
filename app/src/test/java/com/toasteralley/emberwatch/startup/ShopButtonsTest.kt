@@ -1,5 +1,6 @@
 package com.toasteralley.emberwatch.startup
 
+import com.toasteralley.emberwatch.core.WorkshopUnlocks
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -48,7 +49,7 @@ class ShopButtonsTest {
     private val levelText = Regex("""Lv \d+( / \d+)?""")   // uncapped lines (Damage, Fire Rate, Hull Integrity, Absolute Defense) show just "Lv N"
     private val tabs = listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS")
 
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[5] = 20_000 }) }   // milestone curve: Stage 5 milestones done = every tile open
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[5] = 20_000; WorkshopUnlocks.unlockAll(this) }) }   // every Workshop tile unlocked with Ember
 
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun game(): GameActivity = Robolectric.buildActivity(GameActivity::class.java).setup().get()
@@ -251,11 +252,12 @@ class ShopButtonsTest {
     }
 
     // ---------------------------------------------------------------- in-run (Cash) bar, 1.3.16
-    private val bad = listOf("+", "→", "•", "Ember", "Mithril", "Need", "$")
+    // "+" is left out: some current values legitimately carry it (Chain Barrage "+N extra", Ricochet "x% +N jumps", Phoenixwall "+x%/s").
+    private val bad = listOf("→", "•", "Ember", "Mithril", "Need", "$")
     private fun assertInRunCells(e: com.toasteralley.emberwatch.core.GameEngine, where: String) {
         for (u in Upgrade.entries) {
             val c = com.toasteralley.emberwatch.core.RunShop.cell(e, u)
-            if (!c.open) { assertTrue("$where / ${u.name}: gated shows wave", c.button.startsWith("wave ")); continue }
+            if (!c.open) { assertTrue("$where / ${u.name}: locked shows its Ember unlock", c.button.startsWith("Unlock ")); continue }
             for (s in listOf(c.button, c.value)) for (b in bad) assertFalse("$where / ${u.name}: '$s' contains '$b'", s.contains(b))
             assertFalse("$where / ${u.name}: no arrow", c.value.contains("→") || c.title.contains("→"))
             if (c.maxed) { assertEquals("MAX", c.button); assertFalse("$where / ${u.name}: maxed inert", c.tappable) }

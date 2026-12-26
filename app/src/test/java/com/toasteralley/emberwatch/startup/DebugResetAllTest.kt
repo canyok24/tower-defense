@@ -147,7 +147,11 @@ class DebugResetAllTest {
                     if (u in StageUnlocks.STARTERS) {
                         assertEquals("${t.label} / ${u.label}: level 0", "Lv 0", with(WorkshopUiKit) { home.levelShown(u) })
                     } else {
-                        assertNull("${t.label} / ${u.label}: stage-locked tile is hidden", home.window.decorView.findViewWithTag<android.view.View>("ws:${u.name}"))
+                        // Dec 26, 2026: after a full wipe the non-starters are shown locked, waiting for their Ember unlock.
+                        val tile = home.window.decorView.findViewWithTag<android.view.View>("ws:${u.name}")
+                        assertTrue("${t.label} / ${u.label}: locked tile is shown", tile != null)
+                        assertEquals("${t.label} / ${u.label}: locked", "Locked", with(WorkshopUiKit) { home.levelShown(u) })
+                        assertFalse("${t.label} / ${u.label}: not unlocked", com.toasteralley.emberwatch.core.WorkshopUnlocks.isUnlocked(u, save))
                     }
                 }
                 home.v("progressionClose").performClick()
