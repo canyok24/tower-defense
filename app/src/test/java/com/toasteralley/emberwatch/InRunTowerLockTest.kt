@@ -194,15 +194,17 @@ class InRunTowerLockTest {
         assertTrue("backdrop pixel stays dark", Color.red(after) < 40 && Color.green(after) < 40 && Color.blue(after) < 40)
         assertEquals(Color.red(before) * (255 - GameView.PANEL_BACKDROP_ALPHA) / 255.0, Color.red(after).toDouble(), 3.0)
 
-        // The tower ring (Warm Cream) is still visible through the overlay: scan the whole ring band (the ring shows
-        // through the gaps between upgrade cards and, dimmer, through the translucent cards themselves).
+        // The tower ring (Ember Orange, #FF7A1A) is still visible through the overlay: scan the whole ring band (the ring shows
+        // through the gaps between upgrade cards and, dimmer, through the translucent cards themselves). Brightness is the
+        // red channel of warm ring pixels (red clearly above blue), since the orange ring has a low blue channel.
         val r = (GameEngine.TOWER_RADIUS * W).toInt()
         fun ringBest(px: IntArray): Int {
             var best = 0
             for (y in (ty - r - 8).toInt()..(ty + r + 8).toInt()) for (x in (tx - r - 8).toInt()..(tx + r + 8).toInt()) {
                 val d = Math.hypot((x - tx).toDouble(), (y - ty).toDouble())
                 if (d < r - 8 || d > r + 8) continue
-                val p = px[y * W + x]; best = maxOf(best, minOf(Color.red(p), Color.green(p), Color.blue(p)))
+                val p = px[y * W + x]
+                if (Color.red(p) > Color.blue(p) + 12) best = maxOf(best, Color.red(p))
             }
             return best
         }

@@ -17,7 +17,7 @@ class UltimatesTest {
         assertEquals(UltimateNames.LIGHTHOUSE, Ultimate.LIGHTHOUSE.label)
         assertEquals("Ultimates", UltimateNames.TAB)
         assertEquals(
-            listOf("Ember Boost", "Ember Vortex", "Inferno Ring", "Watchfire", "Ashfall", "Firechain", "Magma Pool", "Requisition", "Hive"),
+            listOf("Ember Tower", "Ember Vortex", "Inferno Ring", "Watchfire", "Ashfall", "Firechain", "Magma Pool", "Requisition", "Hive"),
             Ultimate.active.map { it.label },
         )
         for (u in Ultimate.active) assertEquals(u.name, if (u == Ultimate.POISON_SWAMP || u == Ultimate.CHRONO_FIELD) 4 else 3, u.stats.size)
@@ -342,11 +342,11 @@ class UltimatesTest {
         assertEquals(again, rerun.mithril)
     }
 
-    @Test fun emberBoostRenameKeepsKeysAndShowsEmberMultiplierFirst() {
+    @Test fun emberTowerRenameKeepsKeysAndShowsEmberMultiplierFirst() {
         val u = Ultimate.GOLDEN_TOWER
-        assertEquals("Ember Boost", u.label)
-        assertEquals("Ember Boost+", u.plusLabel)
-        assertEquals("Ember Boost", DamageKind.GOLDEN_TOWER.label)
+        assertEquals("Ember Tower", u.label)
+        assertEquals("Ember Tower+", u.plusLabel)
+        assertEquals("Ember Tower", DamageKind.GOLDEN_TOWER.label)
         assertEquals("GOLDEN_TOWER", u.name)
         assertEquals(listOf("Ember Multiplier", "Duration", "Cooldown"), u.stats.map { it.label })
         assertEquals(2.0, u.stat(0).value(0), 1e-9)

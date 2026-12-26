@@ -1611,7 +1611,7 @@ class GameEngine(
             }
             addFx(Fx(FxKind.SIPHON, m.x, m.y, towerX, towerY, 0.45f))
         }
-        // Ember Boost+: every kill during the effect pays +100% of its base Ember
+        // Ember Tower+: every kill during the effect pays +100% of its base Ember
         if (goldenTimer > 0f && ultimates.plus(Ultimate.GOLDEN_TOWER)) lootEmber += earnEmber(m.bounty, src)
         if (stats.chargeDropChance > 0 && rng.nextDouble() < stats.chargeDropChance && mines.size < MAX_MINES) {
             mines += Mine(m.x, m.y)
@@ -1780,7 +1780,7 @@ class GameEngine(
     fun goldenMult(): Double {
         if (goldenTimer <= 0f) return 1.0
         val m = uv(Ultimate.GOLDEN_TOWER, 0)
-        return 1.0 + (m - 1.0) * boonEffects.emberBoostBonusMult   // Crucible Boons: Ember Boost Boon
+        return 1.0 + (m - 1.0) * boonEffects.emberTowerBonusMult   // Crucible Boons: Ember Tower Boon
     }
 
     /**
@@ -2074,7 +2074,7 @@ class GameEngine(
             if (m.alive && onField(m)) { val dd = distToTower(m); if (front == null || dd < frontD) { front = m; frontD = dd } }
         }
         when (uw) {
-            Ultimate.GOLDEN_TOWER -> { goldenTimer = (uv(uw, 1) * boonEffects.emberBoostDurationMult).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
+            Ultimate.GOLDEN_TOWER -> { goldenTimer = (uv(uw, 1) * boonEffects.emberTowerDurationMult).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
             Ultimate.BLACK_HOLE -> {
                 front ?: return false
                 blackHoleX = front.x; blackHoleY = front.y; blackHoleTimer = uv(uw, 1).toFloat()

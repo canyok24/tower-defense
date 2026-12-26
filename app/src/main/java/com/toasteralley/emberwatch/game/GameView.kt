@@ -11,6 +11,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.LinearGradient
+import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.RectF
 import android.graphics.Path
@@ -117,8 +118,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         /** Batched mode: seconds per repeating Instant Ember shot cycle, and the golden-ratio phase offset per target. */
         const val EMBER_CYCLE_SECONDS = 0.34f
         const val EMBER_STAGGER = 0.618034f
-        /** Luminous bright gold for Ember Boost / Firechain mid-bolt (zero blue/purple). */
+        /** Luminous bright gold for Ember Tower / Firechain mid-bolt (zero blue/purple). */
         const val GOLD_BRIGHT = 0xFFFFD56B.toInt()
+        /** Warm golden-amber of the Ember Tower battlefield wash (zero blue/purple). */
+        const val EMBER_TOWER_AMBER = 0xFFFFB23A.toInt()
         /** Vivid scarlet-orange for Inferno Ring shockwave (zero blue/purple). */
         const val CRIMSON_RING = 0xFFE84220.toInt()
         /** Molten red-orange base of the Magma Pool field (zero blue/purple). */
@@ -378,7 +381,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.save(); c.clipRect(0f, fieldTop, w, fieldBottom)
         // Plain black battlefield: no grid, no lane or path line.
         c.drawColor(Palette.FIELD)
-        if (e.goldenTimer > 0f) drawEmberBoostField(c, e)
+        if (e.goldenTimer > 0f) drawEmberTowerField(c, e)
         drawUltimatesUnder(c)
         // Fortification (Shield tab): a ring around the tower whose brightness tracks its HP
         if (e.stats.wallMaxHp > 0) {
@@ -453,7 +456,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawStream(c)
         drawBossBar(c)
         if (e.requisitionTimer > 0f) {
-            // Requisition: sleek 4-segment rotating Burnished Gold collector ring tightly outside Ember Boost.
+            // Requisition: sleek 4-segment rotating Burnished Gold collector ring tightly outside the Ember Tower ring.
             val full = e.longHaulDuration(Ultimate.REQUISITION).coerceAtLeast(1f)
             val env = uwEnvelope(e.requisitionTimer, full, 0.35f)
             val rr = GameEngine.TOWER_RADIUS * scale * 1.36f
@@ -598,7 +601,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.drawCircle(cx + ux * head, cy + uy * head, 1.9f * density, fill)
     }
 
-    /** The tower is a hollow Warm Cream ring; Ember Boost shifts it to luminous gold with a tight corona. */
+    /** The tower is a hollow Ember Orange ring; Ember Tower shifts it to radiant molten gold with a pulsing halo and rotating rays. */
     private fun drawTower(c: Canvas) {
         val e = engine
         val cx = sx(e.towerX); val cy = sy(e.towerY)
@@ -609,24 +612,28 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             val full = e.ultimates.v(Ultimate.GOLDEN_TOWER, 1).toFloat().coerceAtLeast(1f)
             val env = uwEnvelope(e.goldenTimer, full, 0.35f)
             val pulse = 0.5f + 0.5f * sin(e.time * 4.5f)
-            // Soft outer golden halo tightly around the tower (stays clear of Wall and bottom pips).
-            stroke.color = GOLD_BRIGHT; stroke.alpha = ((48 + 26 * pulse) * env).toInt(); stroke.strokeWidth = 6.5f * density
-            c.drawCircle(cx, cy, r * 1.12f, stroke)
-            // Eight short rotating golden sunbeam ticks around the tower perimeter.
-            stroke.color = Palette.GOLD; stroke.alpha = ((125 + 45 * pulse) * env).toInt(); stroke.strokeWidth = 1.2f * density
+            // Wide soft outer molten-gold halo, pulsing, fading in and out with the effect.
+            stroke.color = Palette.GOLD; stroke.alpha = ((70 + 40 * pulse) * env).toInt(); stroke.strokeWidth = 14f * density
+            c.drawCircle(cx, cy, r * 1.34f, stroke)
+            // Brighter inner halo hugging the ring.
+            stroke.color = GOLD_BRIGHT; stroke.alpha = ((120 + 60 * pulse) * env).toInt(); stroke.strokeWidth = 7f * density
+            c.drawCircle(cx, cy, r * 1.14f, stroke)
+            // Eight longer rotating golden sunbeam rays reaching well past the tower perimeter.
+            stroke.color = GOLD_BRIGHT; stroke.alpha = ((190 + 60 * pulse) * env).toInt().coerceAtMost(255); stroke.strokeWidth = 1.8f * density
             val baseAng = e.time * 0.45f
-            val r0 = r * 1.12f; val r1 = r * (1.23f + 0.03f * pulse)
+            val r0 = r * 1.16f; val r1 = r * (1.62f + 0.12f * pulse)
             for (k in 0 until 8) {
                 val a = baseAng + (Math.PI * 0.25 * k).toFloat()
                 c.drawLine(cx + cos(a) * r0, cy + sin(a) * r0, cx + cos(a) * r1, cy + sin(a) * r1, stroke)
             }
-            // Luminous gold tower ring with a crisp Warm Cream specular hairline.
+            // Radiant molten gold tower ring with a crisp warm specular hairline.
             stroke.color = GOLD_BRIGHT; stroke.alpha = 255; stroke.strokeWidth = width
             c.drawCircle(cx, cy, r, stroke)
-            stroke.color = Palette.TEXT; stroke.alpha = (210 * env).toInt(); stroke.strokeWidth = 1.0f * density
+            stroke.color = Palette.TEXT; stroke.alpha = (200 * env).toInt(); stroke.strokeWidth = 1.0f * density
             c.drawCircle(cx, cy, r, stroke)
         } else {
-            stroke.color = Palette.TEXT; stroke.alpha = 255; stroke.strokeWidth = width
+            // Ember Orange (#FF7A1A) tower ring to match Emberwatch's orange theme.
+            stroke.color = Palette.EMBER; stroke.alpha = 255; stroke.strokeWidth = width
             c.drawCircle(cx, cy, r, stroke)
         }
         stroke.strokeWidth = 2f * density; stroke.alpha = 255
@@ -909,7 +916,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (pips <= 0) 46f * density else minOf(46f * density, (w - 16f * density) / pips)
 
     private fun uwShort(u: Ultimate) = when (u) {
-        Ultimate.GOLDEN_TOWER -> "Boost"; Ultimate.BLACK_HOLE -> "Vortex"; Ultimate.DEATH_WAVE -> "Ring"
+        Ultimate.GOLDEN_TOWER -> "Tower"; Ultimate.BLACK_HOLE -> "Vortex"; Ultimate.DEATH_WAVE -> "Ring"
         Ultimate.LIGHTHOUSE -> "Watch"; Ultimate.CHRONO_FIELD -> "Ash"; Ultimate.CHAIN_LIGHTNING -> "Fchain"
         Ultimate.SMART_MISSILES -> "Seek"; Ultimate.INNER_LAND_MINES -> "Traps"; Ultimate.POISON_SWAMP -> "Pool"
         Ultimate.REQUISITION -> "Req"; Ultimate.HIVE -> "Hive"
@@ -1092,27 +1099,57 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     /**
-     * Ember Boost (top-down, drawn under the mobs): a golden glow spreading out from the tower across the field.
-     * Ember Boost has no size or coverage stat, so the drawn reach follows its Ember Multiplier level: a pool of
-     * light around the tower at L0, growing with each level, and the whole battlefield at max level L30.
+     * Ember Tower (top-down, drawn under the mobs): whenever Ember Tower is active, the whole battlefield lights up
+     * with a clearly visible, breathing warm golden-ember wash, a soft radial golden-ember illumination spreading out
+     * from the tower, and a glowing golden shimmer along the battlefield perimeter. Ember Tower is duration-based,
+     * not field-based, so the glow does not depend on any upgrade level. Everything fades in and out with uwEnvelope.
+     * The glow is translucent so mobs, shots and the HUD stay crisp. The molten gold ring, halo and rays around the
+     * tower are drawn separately in drawTower. Warm gold and ember colours only (zero blue/purple).
      */
-    /**
-     * Ember Boost (top-down, drawn under the mobs): whenever Ember Boost is active, a faint golden tint covers the
-     * whole battlefield, at every upgrade level. Ember Boost is duration-based like Golden Tower, not field-based,
-     * so the tint does not depend on any upgrade level. The tint is extremely subtle, still perceptible when
-     * looked for, so the battlefield stays almost all black even with every ultimate active. The gold ring, halo
-     * and ticks around the tower are drawn separately in drawTower.
-     */
-    private fun drawEmberBoostField(c: Canvas, e: GameEngine) {
+    private fun drawEmberTowerField(c: Canvas, e: GameEngine) {
         val full = e.ultimates.v(Ultimate.GOLDEN_TOWER, 1).toFloat().coerceAtLeast(1f)
         val env = uwEnvelope(e.goldenTimer, full, 0.35f)
         if (env <= 0f) return
         val pulse = 0.5f + 0.5f * sin(e.time * 2.2f)
-        // Whole-battlefield faint golden tint, gently breathing (alpha about 3-4 of 255).
-        fill.color = GOLD_BRIGHT; fill.alpha = ((3 + 1 * pulse) * env).toInt()
+        val cx = sx(e.towerX); val cy = sy(e.towerY)
+        // 1) Whole-battlefield warm golden-amber wash, gently breathing (alpha about 22-32 of 255 at full strength).
+        fill.shader = null
+        fill.color = EMBER_TOWER_AMBER; fill.alpha = ((22 + 10 * pulse) * env).toInt()
         c.drawRect(0f, fieldTop, w, fieldBottom, fill)
         fill.alpha = 255
+        // 2) Soft radial golden-ember illumination emanating from the tower across the whole battlefield.
+        val reach = maxOf(
+            hypot(cx, cy - fieldTop), hypot(w - cx, cy - fieldTop),
+            hypot(cx, fieldBottom - cy), hypot(w - cx, fieldBottom - cy),
+        ).coerceAtLeast(1f)
+        val core = ((96 + 28 * pulse) * env).toInt().coerceIn(0, 255)
+        val mid = ((44 + 14 * pulse) * env).toInt().coerceIn(0, 255)
+        val rim = ((14 + 6 * pulse) * env).toInt().coerceIn(0, 255)
+        fill.shader = RadialGradient(
+            cx, cy, reach,
+            intArrayOf(withAlpha(GOLD_BRIGHT, core), withAlpha(EMBER_TOWER_AMBER, mid), withAlpha(Palette.EMBER, rim)),
+            floatArrayOf(0f, 0.42f, 1f), Shader.TileMode.CLAMP,
+        )
+        c.drawRect(0f, fieldTop, w, fieldBottom, fill)
+        fill.shader = null
+        // 3) Glowing golden edge shimmer along the battlefield perimeter.
+        val edge = ((46 + 18 * pulse) * env).toInt().coerceIn(0, 255)
+        val band = 34f * density
+        val clear = GOLD_BRIGHT and 0x00FFFFFF
+        val lit = withAlpha(GOLD_BRIGHT, edge)
+        fill.shader = LinearGradient(0f, fieldTop, 0f, fieldTop + band, lit, clear, Shader.TileMode.CLAMP)
+        c.drawRect(0f, fieldTop, w, fieldTop + band, fill)
+        fill.shader = LinearGradient(0f, fieldBottom, 0f, fieldBottom - band, lit, clear, Shader.TileMode.CLAMP)
+        c.drawRect(0f, fieldBottom - band, w, fieldBottom, fill)
+        fill.shader = LinearGradient(0f, 0f, band, 0f, lit, clear, Shader.TileMode.CLAMP)
+        c.drawRect(0f, fieldTop, band, fieldBottom, fill)
+        fill.shader = LinearGradient(w, 0f, w - band, 0f, lit, clear, Shader.TileMode.CLAMP)
+        c.drawRect(w - band, fieldTop, w, fieldBottom, fill)
+        fill.shader = null
+        fill.alpha = 255
     }
+
+    private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 
     /** Firechain link: razor-sharp crackling lightning arc with a subtle outer glow, bright gold mid-bolt, and cream core. */
     private fun drawFirechainLink(c: Canvas, f: Fx, a: Float) {

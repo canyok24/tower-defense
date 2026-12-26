@@ -57,7 +57,8 @@ enum class CrucibleBoon(
     TRADE_CLOSE_MARKSMEN(BoonCategory.TRADE_OFF, "Close Marksmen"),
 
     // ---------------------------------------------------------------- Ultimate Boons (single pick, owned ultimates)
-    ULT_EMBER_BOOST(BoonCategory.ULTIMATE, "Ember Boost Boon", Ultimate.GOLDEN_TOWER),
+    // Enum name ULT_EMBER_BOOST is kept: it is the saved ban / run-snapshot key, so existing saves keep this boon.
+    ULT_EMBER_BOOST(BoonCategory.ULTIMATE, "Ember Tower Boon", Ultimate.GOLDEN_TOWER),
     ULT_EMBER_VORTEX(BoonCategory.ULTIMATE, "Ember Vortex Boon", Ultimate.BLACK_HOLE),
     ULT_INFERNO_RING(BoonCategory.ULTIMATE, "Inferno Ring Boon", Ultimate.DEATH_WAVE),
     ULT_ASHFALL(BoonCategory.ULTIMATE, "Ashfall Boon", Ultimate.CHRONO_FIELD),
@@ -132,8 +133,8 @@ data class CrucibleBoonEffects(
     val enemySpeedMult: Double = 1.0,
     /** Multiplier on boss Hull (max health) at spawn. */
     val bossHpMult: Double = 1.0,
-    val emberBoostDurationMult: Double = 1.0,
-    val emberBoostBonusMult: Double = 1.0,
+    val emberTowerDurationMult: Double = 1.0,
+    val emberTowerBonusMult: Double = 1.0,
     val vortexRadiusMult: Double = 1.0,
     val vortexDamageMult: Double = 1.0,
     val infernoDamageMult: Double = 1.0,
@@ -180,8 +181,8 @@ object CrucibleBoons {
     const val RICOCHET_PER_STACK = 1
 
     // Ultimate Boon effects.
-    const val EMBER_BOOST_DURATION = 1.50
-    const val EMBER_BOOST_BONUS = 1.25
+    const val EMBER_TOWER_DURATION = 1.50
+    const val EMBER_TOWER_BONUS = 1.25
     const val VORTEX_RADIUS = 1.30
     const val VORTEX_DAMAGE = 1.50
     const val INFERNO_DAMAGE = 1.50
@@ -274,7 +275,7 @@ object CrucibleBoons {
             CrucibleBoon.TRADE_RICH_SPOILS -> "Tribute " + mult(masteredGain(1.50, m)) + "  /  Enemy Speed +" + pct(masteredCost(0.40, m))
             CrucibleBoon.TRADE_CLOSE_MARKSMEN -> "Ranged Enemy Strike " + mult(1.0 + masteredCost(1.5, m)) + "  /  Ranged Distance -" + pct(masteredGain(1.40, m) - 1.0)
 
-            CrucibleBoon.ULT_EMBER_BOOST -> "Ember Boost lasts " + pct(EMBER_BOOST_DURATION - 1) + " longer and its bonus is " + pct(EMBER_BOOST_BONUS - 1) + " stronger"
+            CrucibleBoon.ULT_EMBER_BOOST -> "Ember Tower lasts " + pct(EMBER_TOWER_DURATION - 1) + " longer and its bonus is " + pct(EMBER_TOWER_BONUS - 1) + " stronger"
             CrucibleBoon.ULT_EMBER_VORTEX -> "Ember Vortex radius +" + pct(VORTEX_RADIUS - 1) + " and damage +" + pct(VORTEX_DAMAGE - 1)
             CrucibleBoon.ULT_INFERNO_RING -> "Inferno Ring damage +" + pct(INFERNO_DAMAGE - 1)
             CrucibleBoon.ULT_ASHFALL -> "Ashfall slow +" + pct(ASHFALL_SLOW - 1) + " and damage on enemies in the ash +" + pct(ASHFALL_DAMAGE - 1)
@@ -303,7 +304,7 @@ object CrucibleBoons {
             rangedStrikeMult = e.rangedStrikeMult * (1.0 + masteredCost(1.5, m)),
             rangedDistanceMult = e.rangedDistanceMult * (2.0 - masteredGain(1.40, m)),
         )
-        if (run.has(CrucibleBoon.ULT_EMBER_BOOST)) e = e.copy(emberBoostDurationMult = EMBER_BOOST_DURATION, emberBoostBonusMult = EMBER_BOOST_BONUS)
+        if (run.has(CrucibleBoon.ULT_EMBER_BOOST)) e = e.copy(emberTowerDurationMult = EMBER_TOWER_DURATION, emberTowerBonusMult = EMBER_TOWER_BONUS)
         if (run.has(CrucibleBoon.ULT_EMBER_VORTEX)) e = e.copy(vortexRadiusMult = VORTEX_RADIUS, vortexDamageMult = VORTEX_DAMAGE)
         if (run.has(CrucibleBoon.ULT_INFERNO_RING)) e = e.copy(infernoDamageMult = INFERNO_DAMAGE)
         if (run.has(CrucibleBoon.ULT_ASHFALL)) e = e.copy(ashfallSlowMult = ASHFALL_SLOW, ashfallDamageMult = ASHFALL_DAMAGE)
