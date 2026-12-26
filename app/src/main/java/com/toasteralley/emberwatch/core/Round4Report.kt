@@ -3,14 +3,14 @@ package com.toasteralley.emberwatch.core
 /**
  * Round-4 sub-groups, appended inside existing sections:
  * Economy > Efficiency, Economy > Ember sources, Enemies > Bosses, Survival > Defense,
- * Store & Ultimates > Ultimates, Habits > Sessions.
+ * Store & Ancients > Ancients, Habits > Sessions.
  */
 object Round4Report {
     const val EFFICIENCY = "Efficiency"
     const val EMBER_SOURCES = "Ember sources"
     const val BOSSES = "Bosses"
     const val DEFENSE = "Defense"
-    const val ULTIMATES = "Ultimates"
+    const val ANCIENTS = "Ancients"
     const val SESSIONS = "Research Bay / Sessions"
 
     private class G { val rows = ArrayList<StatRow>()
@@ -57,12 +57,12 @@ object Round4Report {
 
     private fun uptime(g: G, x: ExtraStats, gameSec: Double) {
         var any = false
-        for (u in Ultimate.entries) {
+        for (u in Ancient.entries) {
             val s = x.uwActiveSec[u.ordinal]; if (s <= 0) continue
             any = true
             g.add("${u.label} active", StatsReport.gsec(s) + if (gameSec > 0) " (${pct((s / gameSec).coerceAtMost(1.0))})" else "")
         }
-        if (!any) g.add("Ultimate uptime", "no Ultimate active yet")
+        if (!any) g.add("Ancient uptime", "no Ancient active yet")
     }
 
     private fun background(g: G, x: ExtraStats) {
@@ -82,7 +82,7 @@ object Round4Report {
                 add("  Boss wave ${b.wave}${if (b.extra) " (extra)" else ""}", "${n(b.damageToYou)} dmg to you · " + if (b.killSec >= 0) "killed in ${secs(b.killSec)}" else "not killed")
         }
         val sv = G().apply { defense(this, x) }
-        val st = G().apply { group(ULTIMATES); uptime(this, x, r.gameSec) }
+        val st = G().apply { group(ANCIENTS); uptime(this, x, r.gameSec) }
         val hb = G().apply {
             group(SESSIONS)
             add("Sessions (lifetime)", n(life.r4.sessions))
@@ -105,7 +105,7 @@ object Round4Report {
         }
         val sv = G().apply { defense(this, x) }
         val st = G().apply {
-            group(ULTIMATES); uptime(this, x, l.gameSec)
+            group(ANCIENTS); uptime(this, x, l.gameSec)
             val days = l.rushTimeSavedMs / 86_400_000.0
             add("Gems spent per day saved by rushing", if (days > 0) "${n(l.gemsSpentRush / days)} (${n(l.gemsSpentRush)} Gems / ${"%.2f".format(days)} days)" else "—")
         }

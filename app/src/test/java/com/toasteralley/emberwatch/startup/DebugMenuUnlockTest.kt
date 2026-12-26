@@ -8,7 +8,7 @@ import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.GameSpeeds
 import com.toasteralley.emberwatch.core.ResearchProject
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.data.SaveStore
 import com.toasteralley.emberwatch.debug.DebugMenuActivity
 import com.toasteralley.emberwatch.ui.GameActivity
@@ -21,8 +21,8 @@ import com.toasteralley.emberwatch.core.ResearchBay
 import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.StageDefinitions
 import com.toasteralley.emberwatch.core.Stages
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.Ancients
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -76,7 +76,7 @@ class DebugMenuUnlockTest {
         assertAllSpeeds(app.save, "in-memory after click")
         assertAllSpeeds(reloadFromDisk(), "after SaveStore reload")
         // a NEW run must read the CURRENT save (not a snapshot from app start)
-        val e = GameEngine(app.save, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(app.save, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         assertCycle1to16(e, "engine on live save")
         val game = Robolectric.buildActivity(GameActivity::class.java).setup().get()
         val engine = ReflectionHelpers.getField<GameEngine>(game, "engine")
@@ -123,11 +123,11 @@ class DebugMenuUnlockTest {
             Triple("Unlock Research tab", { app.save.debugResearchTabUnlocked }, { !app.save.debugResearchTabUnlocked }),
             Triple("Unlock Instant Ember only", { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) >= 1 }, { app.save.level(ResearchProject.LIGHT_SPEED_SHOTS) == 0 }),
             Triple("Unlock all game speeds", { GameSpeeds.allUnlocked(app.save) }, { GameSpeeds.unlockedCount(app.save) == 0 }),
-            Triple("Unlock all Ultimates", { Ultimate.active.all { Ultimates.isUnlocked(app.save, it) } }, { Ultimate.active.none { Ultimates.isUnlocked(app.save, it) } }),
-            Triple("Unlock all Ultimate Weapon Plus", { Ultimate.active.all { Ultimates.hasPlus(app.save, it) } }, { Ultimate.active.none { Ultimates.hasPlus(app.save, it) } }),
+            Triple("Unlock all Ancients", { Ancient.active.all { Ancients.isUnlocked(app.save, it) } }, { Ancient.active.none { Ancients.isUnlocked(app.save, it) } }),
+            Triple("Unlock all Ancient Plus", { Ancient.active.all { Ancients.hasPlus(app.save, it) } }, { Ancient.active.none { Ancients.hasPlus(app.save, it) } }),
             Triple("Unlock all research slots", { ResearchBay(app.save).slotsUnlocked >= ResearchBay.MAX_SLOTS }, { ResearchBay(app.save).slotsUnlocked == ResearchBay.FREE_SLOTS }),
-        ) + Ultimate.active.map { u ->
-            Triple(u.label, { Ultimates.isUnlocked(app.save, u) }, { !Ultimates.isUnlocked(app.save, u) && !Ultimates.hasPlus(app.save, u) })
+        ) + Ancient.active.map { u ->
+            Triple(u.label, { Ancients.isUnlocked(app.save, u) }, { !Ancients.isUnlocked(app.save, u) && !Ancients.hasPlus(app.save, u) })
         }
         for ((title, isOn, isOff) in entries) {
             ReflectionHelpers.setField(app, "save", SaveData()); app.persist()

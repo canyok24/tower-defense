@@ -13,12 +13,12 @@ enum class BulkTier(val label: String, val count: Int) {
 }
 
 /** Panels that remember their own bulk tier ([SaveData.bulkTiers] keys). */
-enum class BulkPanel { ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS, RESEARCH }
+enum class BulkPanel { ASSAULT, SHIELD, LEDGER, ANCIENTS, ENHANCEMENTS, RESEARCH }
 
 /**
  * Bulk-buy math. A quote walks the levels one at a time (a loop capped by the tier, the line's
  * cap and affordability), summing each level's own cost. That is exact for every curve in the
- * game (Workshop, Enhancement and Research are all geometric-with-knee, Ultimates are tables) and
+ * game (Workshop, Enhancement and Research are all geometric-with-knee, Ancients are tables) and
  * cannot freeze: the loop never runs more than [MAX_STEPS] iterations, and at the game's caps
  * (<= ~1,000 levels per line) a Max quote is a few thousand double additions.
  * Costs and totals are Doubles that are checked finite before they are added, so nothing overflows.
@@ -130,17 +130,17 @@ object BulkBuy {
         return q.levels
     }
 
-    // ---- Ultimate Weapon stats (Mithril) ----
-    fun ultimateQuote(save: SaveData, u: Ultimate, stat: Int, tier: BulkTier): Quote {
-        if (!Ultimates.isUnlocked(save, u)) return Quote.NONE
+    // ---- Ancient stats (Mithril) ----
+    fun ancientQuote(save: SaveData, u: Ancient, stat: Int, tier: BulkTier): Quote {
+        if (!Ancients.isUnlocked(save, u)) return Quote.NONE
         val st = u.stat(stat)
-        return quote(Ultimates.level(save, u, stat), st.maxLevel, save.mithril.toDouble(), tier) { st.cost(it).toDouble() }
+        return quote(Ancients.level(save, u, stat), st.maxLevel, save.mithril.toDouble(), tier) { st.cost(it).toDouble() }
     }
 
-    fun buyUltimate(save: SaveData, u: Ultimate, stat: Int, tier: BulkTier): Int {
-        val q = ultimateQuote(save, u, stat, tier)
+    fun buyAncient(save: SaveData, u: Ancient, stat: Int, tier: BulkTier): Int {
+        val q = ancientQuote(save, u, stat, tier)
         if (!q.any) return 0
-        val from = Ultimates.level(save, u, stat)
+        val from = Ancients.level(save, u, stat)
         val price = q.cost.toLong()
         save.mithril -= price
         save.uwStats["${u.name}.$stat"] = from + q.levels

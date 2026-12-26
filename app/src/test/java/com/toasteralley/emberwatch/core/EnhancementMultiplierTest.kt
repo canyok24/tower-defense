@@ -133,7 +133,7 @@ class EnhancementMultiplierTest {
 
     @Test fun midRunEnhancementBuyUpdatesLiveStats() {
         val s = workshop().apply { ember = 1e12; enhancement = 0 }
-        val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = 1.0, seed = 1)
+        val e = GameEngine(s, AncientLoadout.NONE, emberMultiplier = 1.0, seed = 1)
         val before = e.stats
         assertEquals(1.0, before.enhancement, 0.0)
         val healthBefore = e.health
@@ -186,7 +186,7 @@ class EnhancementMultiplierTest {
         assertEquals(20.0, TowerStats.resolve(s).waveEmber, 1e-9)
         val pipeline = EmberMultipliers.total(s, emptySet(), 0L)
         assertEquals(enh * StageDefinitions.rewardMultiplier(1), pipeline, 1e-9)
-        val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = pipeline, seed = 1, startWave = 1)
+        val e = GameEngine(s, AncientLoadout.NONE, emberMultiplier = pipeline, seed = 1, startWave = 1)
         // Advance far enough that wave 1 is allowed to complete (spawn window + clear grace).
         e.debugAddCash(0.0)
         repeat(33 * 60 + 33 * 60 + 5) { e.step() }   // two 33.00 s wave cycles (26 s spawn + 7 s breather)

@@ -43,7 +43,7 @@ class MobCountCurveTest {
 
     @Test fun liveMobsNeverExceedTheCeiling() {
         // Weak tower, so mobs pile up and the cap is actually reached.
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 600, seed = 5, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 600, seed = 5, godMode = true)
         var peak = 0
         repeat(60 * 120) { e.step(); peak = maxOf(peak, e.mobs.size); assertTrue("live mobs ${e.mobs.size}", e.mobs.size <= e.liveMobCap) }
         assertTrue("the cap should be reached on a pile-up (peak $peak)", peak >= 90)
@@ -52,7 +52,7 @@ class MobCountCurveTest {
     }
 
     @Test fun waveOneSpawnsOnlySix() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         assertEquals(6, WaveRules.mobCount(e.wave))
     }
 }

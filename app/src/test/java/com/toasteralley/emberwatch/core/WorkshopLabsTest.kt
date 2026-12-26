@@ -177,7 +177,7 @@ class WorkshopLabsTest {
         assertEquals(10.0, t.waveEmber, 0.0)
         assertEquals(45.0, t.interestCapWaveCash, 1e-9)
         assertTrue(t.forceSkip > 0)
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         val far = e.firestrikeDamage(100.0, e.towerX, (e.towerY - 1f).coerceAtLeast(0f))
         assertTrue("firestrike applies at distance, got $far", far > 100.0)
         assertEquals(100.0, e.firestrikeDamage(100.0, e.towerX, e.towerY), 1e-9)

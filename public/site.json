@@ -2,7 +2,7 @@
   "name": "Emberwatch",
   "short_name": "Emberwatch",
   "tagline": "Keep the ember lit. The shapes never stop.",
-  "description": "Emberwatch is a vertical tower defense game for Android: one watchtower at the bottom of the screen holds off endless waves of geometric shapes, with a Spiral Boss every 10 waves, a Workshop, Research Bay, Ultimate Weapons, Diamond Perks and a global Enhancement multiplier.",
+  "description": "Emberwatch is a vertical tower defense game for Android: one watchtower at the bottom of the screen holds off endless waves of geometric shapes, with a Spiral Boss every 10 waves, a Workshop, Research Bay, Ancients, Diamond Perks and a global Enhancement multiplier.",
   "package": "com.toasteralley.emberwatch",
   "play_store_url": "https://play.google.com/store/apps/details?id=com.toasteralley.emberwatch",
   "colors": {

@@ -10,7 +10,7 @@ class FastWavesTest {
     private fun save(tempo: Int) = SaveData().apply { if (tempo > 0) research[ResearchProject.WAVE_TEMPO.saveKey] = tempo }
 
     private fun engine(tempo: Int, stage: Int = 1, wave: Int = 1) =
-        GameEngine(save(tempo), UltimateLoadout.NONE, 1.0, stage = stage, startWave = wave, seed = 9, godMode = true).also { it.debugJumpToWave(wave) }
+        GameEngine(save(tempo), AncientLoadout.NONE, 1.0, stage = stage, startWave = wave, seed = 9, godMode = true).also { it.debugJumpToWave(wave) }
 
     @Test fun walkingSpeedIsFourOverWaveSeconds() {
         assertEquals(1f, WaveTempo.walkSpeedMultiplier(4f), 0f)

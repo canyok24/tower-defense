@@ -10,7 +10,7 @@ import kotlin.math.sqrt
 class MomentumMassTest {
     private fun engine(wave: Int, repulse: Boolean = true) = GameEngine(
         SaveData().apply { if (repulse) workshop[Upgrade.REPULSE.saveKey] = Upgrade.REPULSE.maxLevel },
-        UltimateLoadout.NONE, 1.0, stage = 1, startWave = wave, seed = 5, godMode = true,
+        AncientLoadout.NONE, 1.0, stage = 1, startWave = wave, seed = 5, godMode = true,
     )
 
     private fun dist(e: GameEngine, m: Mob) = sqrt((m.x - e.towerX) * (m.x - e.towerX) + (m.y - e.towerY) * (m.y - e.towerY))

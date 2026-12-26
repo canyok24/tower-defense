@@ -69,7 +69,7 @@ class FullDebugResetTest {
         save.activeResearch += ActiveResearch(ResearchProject.entries.first(), 2, 0L, 10_000L, 0)
         DiamondPerk.entries.forEach { save.perks[it.name] = 1 }
         Mastery.entries.forEach { save.masteries[it.saveKey] = 1 }
-        Ultimate.active.forEach { save.uwUnlockOrder += it.name; save.uwStats["${it.name}.0"] = 3; save.uwPlus += it.name }
+        Ancient.active.forEach { save.uwUnlockOrder += it.name; save.uwStats["${it.name}.0"] = 3; save.uwPlus += it.name }
         save.lifetime.markPlayed()
         val bonus = app.displayEmberMultiplier()
         println("Ember bonus before reset: x$bonus (packs x${EmberMultipliers.packs(app.owned)})")

@@ -117,7 +117,7 @@ class SaveStore(context: Context) {
             val loaded = if (from < SaveData.CURRENT_VERSION) SaveMigrations.migrate(d, from,
                 LegacyFields(unlockedTier = j.optInt("unlockedTier", 1), selectedTier = j.optInt("selectedTier", 1),
                     coins = if (j.has("coins")) j.optDouble("coins", 0.0).takeUnless { it.isNaN() } else null,
-                    oldUltimates = mutableMapOf<String, Int>().also { j.intMap("ultimates", it) },
+                    oldAncients = mutableMapOf<String, Int>().also { j.intMap("ultimates", it) },
                     oldActiveResearch = unknownActive))
             else SaveMigrations.normalize(d)
             // Saves written before Workshop Ember unlocks: keep every upgrade the old Stage milestones had opened.
@@ -138,7 +138,7 @@ class SaveStore(context: Context) {
             ResearchProject.migrateLegacyForgeKeys(research)
             mithril = SaveMigrations.mithrilFromJson(j)
             fun strings(key: String): List<String> = j.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-            uwUnlockOrder += strings("uwUnlockOrder").filter { n -> com.toasteralley.emberwatch.core.Ultimate.entries.any { it.name == n } }.distinct()
+            uwUnlockOrder += strings("uwUnlockOrder").map { com.toasteralley.emberwatch.core.AncientSaveKeys.canonicalName(it) }.filter { n -> com.toasteralley.emberwatch.core.Ancient.entries.any { it.name == n } }.distinct()
             j.intMap("uwStats", uwStats)
             uwPlus += strings("uwPlus"); awardedEvents += strings("awardedEvents"); processedStoneTokens += strings("processedStoneTokens")
             enhancement = j.optInt("enhancement")

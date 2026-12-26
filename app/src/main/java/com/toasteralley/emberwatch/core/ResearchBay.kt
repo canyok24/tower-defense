@@ -59,12 +59,12 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     fun inSlot(slot: Int): ActiveResearch? = save.activeResearch.firstOrNull { it.slot == slot }
     fun freeSlot(): Int? = (0 until slotsUnlocked).firstOrNull { inSlot(it) == null }
 
-    /** The Ultimate Weapon a Requisition / Hive Research Bay line belongs to (null for other lines). */
-    fun ultimateLineOwner(p: ResearchProject): Ultimate? = when (p) {
-        ResearchProject.REQUISITION_DURATION, ResearchProject.REQUISITION_COOLDOWN -> Ultimate.REQUISITION
-        ResearchProject.HIVE_DURATION, ResearchProject.HIVE_COOLDOWN -> Ultimate.HIVE
-        ResearchProject.MAGMA_COOLDOWN -> Ultimate.POISON_SWAMP
-        ResearchProject.ASHFALL_COVERAGE -> Ultimate.CHRONO_FIELD
+    /** The Ancient a Requisition / Hive Research Bay line belongs to (null for other lines). */
+    fun ancientLineOwner(p: ResearchProject): Ancient? = when (p) {
+        ResearchProject.REQUISITION_DURATION, ResearchProject.REQUISITION_COOLDOWN -> Ancient.REQUISITION
+        ResearchProject.HIVE_DURATION, ResearchProject.HIVE_COOLDOWN -> Ancient.HIVE
+        ResearchProject.MAGMA_COOLDOWN -> Ancient.MAGMA_POOL
+        ResearchProject.ASHFALL_COVERAGE -> Ancient.ASHFALL
         else -> null
     }
 
@@ -73,17 +73,17 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         if (bypass) return true
         if (!StageUnlocks.isOpen(p, save)) return false
         if (save.bestWave < p.gateWave) return false
-        if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ultimates.lights(save) < Ultimate.MAX_LIGHTS) return false
-        ultimateLineOwner(p)?.let { if (!Ultimates.isUnlocked(save, it)) return false }
+        if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ancients.lights(save) < Ancient.MAX_LIGHTS) return false
+        ancientLineOwner(p)?.let { if (!Ancients.isUnlocked(save, it)) return false }
         return true
     }
 
     fun gateBlockedReason(p: ResearchProject): String? {
         if (!StageUnlocks.isOpen(p, save)) return StageUnlocks.longLabel(p)
         if (save.bestWave < p.gateWave) return "Reach wave ${p.gateWave}"
-        if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ultimates.lights(save) < Ultimate.MAX_LIGHTS)
+        if (p == ResearchProject.WATCHFIRE_CONVERGENCE && Ancients.lights(save) < Ancient.MAX_LIGHTS)
             return "Buy all 4 Watchfires"
-        ultimateLineOwner(p)?.let { if (!Ultimates.isUnlocked(save, it)) return "Unlock " + it.label }
+        ancientLineOwner(p)?.let { if (!Ancients.isUnlocked(save, it)) return "Unlock " + it.label }
         return null
     }
 

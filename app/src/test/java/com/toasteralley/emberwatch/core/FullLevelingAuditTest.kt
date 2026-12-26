@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Exhaustive leveling audit across every active Workshop upgrade, Research Bay line, Overdrive,
- * Mastery, Gem Perk, The Forge level, and Ultimate Weapon track.
+ * Mastery, Gem Perk, The Forge level, and Ancient track.
  */
 class FullLevelingAuditTest {
 
@@ -268,14 +268,14 @@ class FullLevelingAuditTest {
                         ResearchProject.MAGMA_COOLDOWN, ResearchProject.ASHFALL_COVERAGE -> e1 > e0
                         else -> e1 > e0
                     }
-                    assertTrue("Core/UW Research ${rp.name} dead at L$l ($e0 -> $e1)", ok)
+                    assertTrue("Core/Ancient Research ${rp.name} dead at L$l ($e0 -> $e1)", ok)
                 }
             }
         }
     }
 
     @Test
-    fun everyMasteryPerkForgeAndUltimateTrackStrictlyImprovesAtEveryLevel() {
+    fun everyMasteryPerkForgeAndAncientTrackStrictlyImprovesAtEveryLevel() {
         for (m in Mastery.entries) {
             for (l in 1..m.maxLevel) {
                 val s0 = SaveData().apply {
@@ -328,7 +328,7 @@ class FullLevelingAuditTest {
             assertTrue("The Forge L$l", Enhancement.multiplier(l) > Enhancement.multiplier(l - 1))
         }
 
-        for (uw in Ultimate.active) {
+        for (uw in Ancient.active) {
             for (i in uw.stats.indices) {
                 val st = uw.stat(i)
                 val inc = st.to > st.from

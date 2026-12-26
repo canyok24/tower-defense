@@ -92,7 +92,7 @@ object Palette {
     const val DARK_BORDER = 0xFF42413D.toInt()
     const val DARK_TEXT = 0xFF6F685C.toInt()
     const val SCRIM = 0xB3070707.toInt()
-    // Ultimate Weapon accents (cheap primitives)
+    // Ancient accents (cheap primitives)
     const val GOLD = 0xFFE3C77A.toInt()
     const val LAVA = 0xFFE25A2A.toInt()
     const val LAVA_DEEP = 0xFF8B1E10.toInt()

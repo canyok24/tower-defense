@@ -11,7 +11,7 @@ import kotlin.random.Random
  * (2 by default, up to 4 with Blessing Choices Research). Three categories:
  *  - Standard Blessings: stack up to [STANDARD_STACK_CAP] times.
  *  - Trade-Off Blessings: single pick, a strong gain paired with a real cost.
- *  - Ultimate Blessings: single pick, offered only for ultimates the player owns.
+ *  - Ancient Blessings: single pick, offered only for ancients the player owns.
  *
  * Everything here is per-run state held by [GameEngine] ([BlessingRun]); it resets with every new run and
  * lives as long as the run's engine does (pause, background play and Ghost Garrison all keep the same engine).
@@ -24,15 +24,15 @@ import kotlin.random.Random
 enum class BlessingCategory(val label: String) {
     STANDARD("Standard Blessing"),
     TRADE_OFF("Trade-Off Blessing"),
-    ULTIMATE("Ultimate Blessing"),
+    ANCIENT("Ancient Blessing"),
 }
 
 /** Every Blessing. Enum names are used in the saved ban list and run snapshots; never rename. */
 enum class Blessing(
     val category: BlessingCategory,
     val label: String,
-    /** Ultimate this Ultimate Blessing boosts (null for Standard and Trade-Off Blessings). */
-    val ultimate: Ultimate? = null,
+    /** Ancient this Ancient Blessing boosts (null for Standard and Trade-Off Blessings). */
+    val ancient: Ancient? = null,
 ) {
     // ---------------------------------------------------------------- Standard Blessings (stack up to 5x)
     WAVE_REQUIREMENT(BlessingCategory.STANDARD, "Wave Requirement"),
@@ -56,17 +56,17 @@ enum class Blessing(
     TRADE_RICH_SPOILS(BlessingCategory.TRADE_OFF, "Rich Spoils"),
     TRADE_CLOSE_MARKSMEN(BlessingCategory.TRADE_OFF, "Close Marksmen"),
 
-    // ---------------------------------------------------------------- Ultimate Blessings (single pick, owned ultimates)
+    // ---------------------------------------------------------------- Ancient Blessings (single pick, owned ancients)
     // Enum name ULT_EMBER_BOOST is kept: it is the saved ban / run-snapshot key, so existing saves keep this blessing.
-    ULT_EMBER_BOOST(BlessingCategory.ULTIMATE, "Ember Tower Blessing", Ultimate.GOLDEN_TOWER),
-    ULT_EMBER_VORTEX(BlessingCategory.ULTIMATE, "Ember Vortex Blessing", Ultimate.BLACK_HOLE),
-    ULT_INFERNO_RING(BlessingCategory.ULTIMATE, "Inferno Ring Blessing", Ultimate.DEATH_WAVE),
-    ULT_ASHFALL(BlessingCategory.ULTIMATE, "Ashfall Blessing", Ultimate.CHRONO_FIELD),
-    ULT_FIRECHAIN(BlessingCategory.ULTIMATE, "Firechain Blessing", Ultimate.CHAIN_LIGHTNING),
-    ULT_MAGMA_POOL(BlessingCategory.ULTIMATE, "Magma Pool Blessing", Ultimate.POISON_SWAMP),
-    ULT_REQUISITION(BlessingCategory.ULTIMATE, "Requisition Blessing", Ultimate.REQUISITION),
-    ULT_HIVE(BlessingCategory.ULTIMATE, "Hive Blessing", Ultimate.HIVE),
-    ULT_WATCHFIRE(BlessingCategory.ULTIMATE, "Watchfire Blessing", Ultimate.LIGHTHOUSE),
+    ULT_EMBER_BOOST(BlessingCategory.ANCIENT, "Ember Tower Blessing", Ancient.EMBER_TOWER),
+    ULT_EMBER_VORTEX(BlessingCategory.ANCIENT, "Ember Vortex Blessing", Ancient.EMBER_VORTEX),
+    ULT_INFERNO_RING(BlessingCategory.ANCIENT, "Inferno Ring Blessing", Ancient.INFERNO_RING),
+    ULT_ASHFALL(BlessingCategory.ANCIENT, "Ashfall Blessing", Ancient.ASHFALL),
+    ULT_FIRECHAIN(BlessingCategory.ANCIENT, "Firechain Blessing", Ancient.FIRECHAIN),
+    ULT_MAGMA_POOL(BlessingCategory.ANCIENT, "Magma Pool Blessing", Ancient.MAGMA_POOL),
+    ULT_REQUISITION(BlessingCategory.ANCIENT, "Requisition Blessing", Ancient.REQUISITION),
+    ULT_HIVE(BlessingCategory.ANCIENT, "Hive Blessing", Ancient.HIVE),
+    ULT_WATCHFIRE(BlessingCategory.ANCIENT, "Watchfire Blessing", Ancient.LIGHTHOUSE),
 }
 
 /** Research Bay lines for Blessings. */
@@ -119,7 +119,7 @@ object BlessingResearch {
 }
 
 /**
- * Resolved effect of the active blessings of one run, read by [GameEngine] for enemy-side and ultimate effects.
+ * Resolved effect of the active blessings of one run, read by [GameEngine] for enemy-side and ancient effects.
  * Tower-side effects are folded into [TowerStats] by [Blessings.applyToStats].
  */
 data class BlessingEffects(
@@ -180,7 +180,7 @@ object Blessings {
     const val INTEREST_PER_STACK = 0.15
     const val RICOCHET_PER_STACK = 1
 
-    // Ultimate Blessing effects.
+    // Ancient Blessing effects.
     const val EMBER_TOWER_DURATION = 1.50
     const val EMBER_TOWER_BONUS = 1.25
     const val VORTEX_RADIUS = 1.30
@@ -406,22 +406,22 @@ class BlessingRun(private val save: SaveData, startWave: Int = 1) {
     }
 
     /** True when [b] can still be offered. */
-    fun eligible(b: Blessing, owns: (Ultimate) -> Boolean): Boolean {
+    fun eligible(b: Blessing, owns: (Ancient) -> Boolean): Boolean {
         if (b in Blessings.banned(save)) return false
         return when (b.category) {
             BlessingCategory.STANDARD -> stacks(b) < Blessings.STANDARD_STACK_CAP
             BlessingCategory.TRADE_OFF -> !has(b)
-            BlessingCategory.ULTIMATE -> !has(b) && b.ultimate != null && owns(b.ultimate)
+            BlessingCategory.ANCIENT -> !has(b) && b.ancient != null && owns(b.ancient)
         }
     }
 
-    fun pool(owns: (Ultimate) -> Boolean): List<Blessing> = Blessing.entries.filter { eligible(it, owns) }
+    fun pool(owns: (Ancient) -> Boolean): List<Blessing> = Blessing.entries.filter { eligible(it, owns) }
 
     /**
      * Makes sure a waiting choice has an offer. With Auto-Pick on, picks for the player until nothing waits.
      * Returns the blessings auto-picked.
      */
-    fun refreshOffer(owns: (Ultimate) -> Boolean, rng: Random): List<Blessing> {
+    fun refreshOffer(owns: (Ancient) -> Boolean, rng: Random): List<Blessing> {
         val auto = ArrayList<Blessing>()
         if (offer.isNotEmpty() && offer.any { !eligible(it, owns) }) offer = emptyList()
         while (pending > 0) {
@@ -440,13 +440,13 @@ class BlessingRun(private val save: SaveData, startWave: Int = 1) {
         return auto
     }
 
-    /** Auto-Pick preference: Ultimate Blessings, then Standard Blessings, then Trade-Off Blessings; ties keep offer order. */
+    /** Auto-Pick preference: Ancient Blessings, then Standard Blessings, then Trade-Off Blessings; ties keep offer order. */
     fun autoPickChoice(choices: List<Blessing>): Blessing =
-        choices.minByOrNull { when (it.category) { BlessingCategory.ULTIMATE -> 0; BlessingCategory.STANDARD -> 1; BlessingCategory.TRADE_OFF -> 2 } }
+        choices.minByOrNull { when (it.category) { BlessingCategory.ANCIENT -> 0; BlessingCategory.STANDARD -> 1; BlessingCategory.TRADE_OFF -> 2 } }
             ?: choices.first()
 
     /** Picks [b] from the current offer. Returns false if it is not offered. */
-    fun choose(b: Blessing, owns: (Ultimate) -> Boolean): Boolean {
+    fun choose(b: Blessing, owns: (Ancient) -> Boolean): Boolean {
         if (pending <= 0 || b !in offer || !eligible(b, owns)) return false
         stackMap[b] = stacks(b) + 1
         pickedList += b

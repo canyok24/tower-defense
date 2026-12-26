@@ -10,8 +10,8 @@ import com.toasteralley.emberwatch.core.BulkTier
 import com.toasteralley.emberwatch.core.BuyResult
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.Ancients
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopLabs
 import com.toasteralley.emberwatch.core.WorkshopTab
@@ -47,7 +47,7 @@ class ShopButtonsTest {
     private val save get() = EmberwatchApp.instance.save
     private val unlockPrice = Regex("""[\d,]+ Mithril""")
     private val levelText = Regex("""Lv \d+( / \d+)?""")   // uncapped lines (Damage, Fire Rate, Hull Integrity, Absolute Defense) show just "Lv N"
-    private val tabs = listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS")
+    private val tabs = listOf("ASSAULT", "SHIELD", "LEDGER", "ANCIENTS", "ENHANCEMENTS")
 
     @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[5] = 20_000; WorkshopUnlocks.unlockAll(this) }) }   // every Workshop tile unlocked with Ember
 
@@ -94,7 +94,7 @@ class ShopButtonsTest {
             val text = b.text.toString()
             assertTrue("$where / $title: label not empty", text.isNotBlank())
             val maxed = text == "MAX"
-            // 1.3.68: a locked Ultimate unlock tile (and a not-yet-owned Plus tile) shows its Mithril unlock price.
+            // 1.3.68: a locked Ancient unlock tile (and a not-yet-owned Plus tile) shows its Mithril unlock price.
             val price = unlockPrice.matches(text)
             assertFalse("$where / $title: no 'current → next' preview anywhere on the row", r.allText().contains("→"))
             assertTrue("$where / $title: shows a level number (was '$text')", maxed || price || levelText.matches(text))
@@ -122,9 +122,9 @@ class ShopButtonsTest {
         }
     }
 
-    private fun unlockAllUltimates() {
+    private fun unlockAllAncients() {
         save.mithril = 100_000_000L
-        for (u in Ultimate.active) Ultimates.unlock(save, u)
+        for (u in Ancient.active) Ancients.unlock(save, u)
     }
 
     @Test(timeout = 120_000) fun brokeNewPlayerEveryRowShowsLevelDimmedAndTappable() {
@@ -152,25 +152,25 @@ class ShopButtonsTest {
         }
     }
 
-    @Test(timeout = 120_000) fun unlockedUltimatesShowStatLevelsAndPlusRows() {
-        save.ember = 0.0; unlockAllUltimates(); save.mithril = 0
-        val a = menu(); a.v("nav:ULTIMATES").performClick()
+    @Test(timeout = 120_000) fun unlockedAncientsShowStatLevelsAndPlusRows() {
+        save.ember = 0.0; unlockAllAncients(); save.mithril = 0
+        val a = menu(); a.v("nav:ANCIENTS").performClick()
         val rows = a.panel().rowCards()
         // 9 weapons x 3 stats, plus the 4th stats of Magma Pool (Ember Multiplier) and Ashfall (Coverage), + 9 Plus rows, none of them locked rows
         assertEquals(27 + 2 + 9, rows.size)
         assertFalse(rows.any { (it.tag as String).endsWith("(locked)") })
-        for (u in Ultimate.active) for (i in u.stats.indices) {
-            if (u == Ultimate.LIGHTHOUSE && i == 2) {
+        for (u in Ancient.active) for (i in u.stats.indices) {
+            if (u == Ancient.LIGHTHOUSE && i == 2) {
                 assertEquals("Lv 1 / 4", a.v("Lights  1/4").buttons().single().text.toString())
             } else {
                 val st = u.stat(i)
                 assertEquals("Lv 0 / ${st.maxLevel}", a.v("${st.label}  Lv 0/${st.maxLevel}").buttons().single().text.toString())
             }
         }
-        assertEveryRowHasLevelButton(a.panel(), "ultimates unlocked, no Mithril")
-        assertEquals("500 Mithril", a.v(Ultimate.active.first().plusLabel).buttons().single().text.toString())   // first Plus price
+        assertEveryRowHasLevelButton(a.panel(), "ancients unlocked, no Mithril")
+        assertEquals("500 Mithril", a.v(Ancient.active.first().plusLabel).buttons().single().text.toString())   // first Plus price
         for (old in listOf("Ember Seekers", "Cinder Traps", "Smart Missiles", "Inner Land Mines", "Ember Seekers+", "Cinder Traps+")) {
-            assertNull("retired UW still visible: $old", a.panel().findViewWithTag<android.view.View>(old))
+            assertNull("retired Ancient still visible: $old", a.panel().findViewWithTag<android.view.View>(old))
             assertNull(a.panel().findViewWithTag<android.view.View>("$old (locked)"))
         }
     }
@@ -232,7 +232,7 @@ class ShopButtonsTest {
     }
 
     @Test(timeout = 60_000) fun inGamePauseOverlayHasNoWorkshopTabs() {
-        // 1.3.60: the pause menu no longer opens Workshop / Ultimates / The Forge tabs.
+        // 1.3.60: the pause menu no longer opens Workshop / Ancients / The Forge tabs.
         save.ember = 0.0; save.bestWave = 0
         val g = game()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")
@@ -267,7 +267,7 @@ class ShopButtonsTest {
             }
         }
     }
-    private fun engine(cash: Double) = com.toasteralley.emberwatch.core.GameEngine(save, com.toasteralley.emberwatch.core.UltimateLoadout.NONE, 1.0, seed = 5, godMode = true)
+    private fun engine(cash: Double) = com.toasteralley.emberwatch.core.GameEngine(save, com.toasteralley.emberwatch.core.AncientLoadout.NONE, 1.0, seed = 5, godMode = true)
         .also { it.debugAddCash(cash - it.cash) }
 
     @Test fun inRunBarBrokeLowRichAndMaxed() {
@@ -302,7 +302,7 @@ class ShopButtonsTest {
     }
 
     @Test(timeout = 120_000) fun everyWorkshopTabShowsOnlyTheCurrentValueAndLevelCountsUp() {
-        save.ember = 1e30; save.mithril = 100_000_000L; unlockAllUltimates()
+        save.ember = 1e30; save.mithril = 100_000_000L; unlockAllAncients()
         val a = menu()
         for (t in tabs) {
             a.v("nav:$t").performClick()

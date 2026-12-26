@@ -23,7 +23,7 @@ class FirestrikeMultiplierLabelTest {
         assertEquals(GameEngine.rangeRadius(0, GameEngine.DEFAULT_WORLD_H), Upgrade.RANGE.value(0), 0.0)
         val s = SaveData()
         s.workshop[Upgrade.FIRESTRIKE.saveKey] = 50
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         val bonus = e.stats.damagePerMeter
         assertEquals(Upgrade.FIRESTRIKE.value(50), bonus, 1e-12)
         assertEquals(100.0, e.firestrikeDamage(100.0, e.towerX, e.towerY), 1e-9)

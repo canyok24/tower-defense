@@ -31,13 +31,13 @@ class EmberTowerRenameTest {
     }
 
     @Test fun displayNamesAreEmberTowerAndSaveKeysAreUnchanged() {
-        assertEquals("Ember Tower", Ultimate.GOLDEN_TOWER.label)
-        assertEquals("Ember Tower+", Ultimate.GOLDEN_TOWER.plusLabel)
-        assertEquals("Ember Tower", DamageKind.GOLDEN_TOWER.label)
-        assertEquals("GOLDEN_TOWER", Ultimate.GOLDEN_TOWER.name)
+        assertEquals("Ember Tower", Ancient.EMBER_TOWER.label)
+        assertEquals("Ember Tower+", Ancient.EMBER_TOWER.plusLabel)
+        assertEquals("Ember Tower", DamageKind.EMBER_TOWER.label)
+        assertEquals("EMBER_TOWER", Ancient.EMBER_TOWER.name)
         assertEquals("Ember Tower Blessing", Blessing.ULT_EMBER_BOOST.label)
         assertEquals("ULT_EMBER_BOOST", Blessing.ULT_EMBER_BOOST.name)
-        assertFalse(Ultimate.entries.any { it.label.contains("Boost", ignoreCase = true) || it.plusLabel.contains("Boost", ignoreCase = true) })
+        assertFalse(Ancient.entries.any { it.label.contains("Boost", ignoreCase = true) || it.plusLabel.contains("Boost", ignoreCase = true) })
     }
 
     @Test fun savedBlessingKeyStillRestoresTheEmberTowerBlessing() {

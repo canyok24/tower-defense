@@ -31,9 +31,9 @@ class ProgressionResetTest {
             totalRuns = 9
         }
         for (u in Upgrade.entries) s.workshop[u.saveKey] = 7
-        s.uwUnlockOrder += Ultimate.entries.first().name
-        s.uwStats["${Ultimate.entries.first().name}.0"] = 4
-        s.uwPlus += Ultimate.entries.first().name
+        s.uwUnlockOrder += Ancient.entries.first().name
+        s.uwStats["${Ancient.entries.first().name}.0"] = 4
+        s.uwPlus += Ancient.entries.first().name
         for (p in ResearchProject.entries) s.research[p.saveKey] = p.maxLevel.coerceAtLeast(1).coerceAtMost(3)
         s.activeResearch += ActiveResearch(ResearchProject.entries.first(), 2, 0L, 10_000L, 0)
         s.researchAutoSlots += 0

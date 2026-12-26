@@ -16,7 +16,7 @@ class BossRecord(val wave: Int, val stage: Int, val extra: Boolean, val spawnTim
 }
 
 /**
- * Round-4 counters (Efficiency, Ember sources, Bosses, Defense, Ultimate uptime, Sessions,
+ * Round-4 counters (Efficiency, Ember sources, Bosses, Defense, Ancient uptime, Sessions,
  * background play). One instance per run and one in the lifetime; every update is O(1) and
  * the lifetime copy is saved under the additive "r4" key (missing = zeros).
  */
@@ -46,8 +46,8 @@ class ExtraStats {
     var minesTriggered = 0L
     var orbHits = 0L
     var knockbacks = 0L
-    // Ultimates: seconds of game time each was active
-    val uwActiveSec = DoubleArray(Ultimate.entries.size)
+    // Ancients: seconds of game time each was active
+    val uwActiveSec = DoubleArray(Ancient.entries.size)
     // Background play with Live stats on
     var bgWaves = 0L
     var bgEmber = 0.0

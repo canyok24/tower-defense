@@ -20,7 +20,7 @@ import com.toasteralley.emberwatch.ui.PerksActivity
 import com.toasteralley.emberwatch.ui.ResearchActivity
 import com.toasteralley.emberwatch.ui.SettingsActivity
 import com.toasteralley.emberwatch.ui.StoreActivity
-import com.toasteralley.emberwatch.ui.UltimatesActivity
+import com.toasteralley.emberwatch.ui.AncientsActivity
 import com.toasteralley.emberwatch.ui.WorkshopActivity
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -52,7 +52,7 @@ class RobolectricMenuTest {
     }
     private fun <T : Activity> launch(cls: Class<T>): T = Robolectric.buildActivity(cls).setup().get().also { assertNotNull(it) }
     private fun launchAllScreens() {
-        for (c in listOf(MainMenuActivity::class.java, WorkshopActivity::class.java, UltimatesActivity::class.java, PerksActivity::class.java,
+        for (c in listOf(MainMenuActivity::class.java, WorkshopActivity::class.java, AncientsActivity::class.java, PerksActivity::class.java,
             EnhancementActivity::class.java, ResearchActivity::class.java, MasteryActivity::class.java, StoreActivity::class.java,
             SettingsActivity::class.java)) launch(c)
     }
@@ -75,7 +75,7 @@ class RobolectricMenuTest {
         put("stageMilestonesClaimed", JSONObject().put("1", 7).put("2", 3))
         put("workshop", JSONObject().put("DAMAGE", 300).put("ATTACK_SPEED", 50).put("HULL_INTEGRITY", 200))
         put("research", JSONObject().put("LIGHT_SPEED_SHOTS", 1).put("BOUNTY_BONUS", 7))
-        put("stones", 77); put("uwUnlockOrder", org.json.JSONArray(listOf("DEATH_WAVE", "CHAIN_LIGHTNING")))
+        put("stones", 77); put("uwUnlockOrder", org.json.JSONArray(listOf("INFERNO_RING", "FIRECHAIN")))
         extra()
     }
 
@@ -140,7 +140,7 @@ class RobolectricMenuTest {
 
         val buttons = walk(panel).filterIsInstance<Button>().map { it.text.toString() }
         assertEquals(buttons.toString(), listOf("Resume", "Emberwatch", "Abandon Run"), buttons)
-        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "The Forge", "Store", "Settings"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ancients", "Gem Perks", "The Forge", "Store", "Settings"))
             assertEquals("$gone must not be on the pause menu", null, panel.findViewWithTag<View>(gone))
         assertEquals("no bottom progression tab bar on the pause menu", null, panel.findViewWithTag<View>("nav:RESEARCH"))
 

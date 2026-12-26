@@ -19,7 +19,7 @@ class BackgroundPlayTest {
     @After fun cleanup() { RunRegistry.reclaim(); StatsSession.current = null }
 
     private fun save(level: Int) = SaveData().apply { research[ResearchProject.GHOST_GARRISON.saveKey] = level }
-    private fun engine(s: SaveData, stage: Int = 1) = GameEngine(s, UltimateLoadout.from(s), 1.0, stage = stage, seed = 11)
+    private fun engine(s: SaveData, stage: Int = 1) = GameEngine(s, AncientLoadout.from(s), 1.0, stage = stage, seed = 11)
     private fun host(s: SaveData, e: GameEngine = engine(s), limit: Long = BackgroundPlay.limitMs(s) ?: 0L,
                      finished: Boolean = false, countdown: AutoRestart.Countdown? = null) =
         BackgroundRunHost(s, e, { st -> engine(s, st) }, clock = clock, limitMs = limit, initialCountdown = countdown, finished = finished)

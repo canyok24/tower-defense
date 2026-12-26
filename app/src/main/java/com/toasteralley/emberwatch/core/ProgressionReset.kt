@@ -11,7 +11,7 @@ package com.toasteralley.emberwatch.core
 object ProgressionReset {
 
     /**
-     * Clears workshop (all ASSAULT / SHIELD / LEDGER rows), Ultimates (locks,
+     * Clears workshop (all ASSAULT / SHIELD / LEDGER rows), Ancients (locks,
      * stats, Plus including upgrades), Enhancement, Research Bay lines, any
      * in-progress research, and Auto-research queues. Auto Restart, Chrono Leap,
      * Rift Odds, and Ghost Garrison toggles return to their defaults
@@ -42,7 +42,7 @@ object ProgressionReset {
      * Full wipe: every field of [save] is set to the value of a brand-new [SaveData].
      * The same [SaveData] instance is kept, so every live reference (activities, a running engine) sees the wipe.
      *
-     * Cleared: currencies (Ember, Gems, Mithril), workshop, Ultimates (+ Mithril event awards and processed
+     * Cleared: currencies (Ember, Gems, Mithril), workshop, Ancients (+ Mithril event awards and processed
      * purchase tokens), The Forge, Research Bay levels / active research / auto-research / paid slots,
      * Mastery, Gem Perks, stages (selected, legacy unlock, best waves, claimed milestones), best wave,
      * total runs, lifetime stats (+ pending snapshot), bulk-buy tiers, speed, sound / panel / live-stats

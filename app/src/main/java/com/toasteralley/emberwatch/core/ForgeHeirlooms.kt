@@ -30,7 +30,7 @@ enum class HeirloomStat(val label: String) {
     CRIT_FACTOR("Crit Factor"),
     EMBERPLATE("Emberplate"),
     RESEARCH_SPEED("Research Speed"),
-    SUPER_CRIT("Super Crit / Ultimate Damage"),
+    SUPER_CRIT("Super Crit / Ancient Damage"),
 }
 
 /** Career milestone that unlocks a Heirloom. */

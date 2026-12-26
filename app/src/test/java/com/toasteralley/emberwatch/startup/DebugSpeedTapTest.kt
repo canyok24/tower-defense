@@ -10,7 +10,7 @@ import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.GameSpeeds
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.data.SaveStore
 import com.toasteralley.emberwatch.game.GameView
 import com.toasteralley.emberwatch.ui.GameActivity

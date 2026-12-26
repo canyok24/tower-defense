@@ -45,7 +45,7 @@ class MithrilScarcityTest {
 
     @Test fun engineEmitsOnClearAndNotOnDebugJump() {
         val s = SaveData()
-        val atHundred = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 100, seed = 1, godMode = true)
+        val atHundred = GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 100, seed = 1, godMode = true)
         val steps = ((GameEngine.WAVE_SPAWN_SECONDS + GameEngine.WAVE_OVERTIME) * 60).toInt() + 60
         repeat(steps) { atHundred.step() }
         assertTrue("should have reached wave 101, was ${atHundred.wave}", atHundred.wave >= 101)
@@ -53,7 +53,7 @@ class MithrilScarcityTest {
         assertEquals(listOf(100), cleared.map { it.wave })
         assertEquals(1L, GameEvents.handleAll(SaveData(), atHundred.stoneEvents))
 
-        val jumped = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 50, seed = 1, godMode = true)
+        val jumped = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 50, seed = 1, godMode = true)
         jumped.debugJumpToWave(200)
         assertTrue(jumped.stoneEvents.none { it is GameEvent.WaveCleared })
         assertEquals(200, jumped.wave)
@@ -68,7 +68,7 @@ class MithrilScarcityTest {
             GameAchievement.FIRST_BOSS to 10L,
             GameAchievement.WAVE_50 to 15L,
             GameAchievement.STAGE_2 to 25L,
-            GameAchievement.FIRST_ULTIMATE to 10L,
+            GameAchievement.FIRST_ANCIENT to 10L,
             GameAchievement.WORKSHOP_MAXED to 250L,
         ), GameAchievement.entries.associateWith { it.stones })
         assertEquals(315L, GameAchievement.entries.sumOf { it.stones })

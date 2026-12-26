@@ -12,24 +12,24 @@ class MagmaAshfallReworkTest {
     private fun rich() = SaveData().apply { mithril = 100_000_000 }
 
     private fun loadout(
-        vararg us: Ultimate,
+        vararg us: Ancient,
         plus: Boolean = false,
-        levels: Map<Pair<Ultimate, Int>, Int> = emptyMap(),
+        levels: Map<Pair<Ancient, Int>, Int> = emptyMap(),
         save: SaveData = SaveData(),
-    ) = UltimateLoadout(
+    ) = AncientLoadout(
         us.toSet(),
-        Ultimate.active.associateWith { u -> DoubleArray(u.stats.size) { i -> u.stat(i).value(levels[u to i] ?: 0) } },
+        Ancient.active.associateWith { u -> DoubleArray(u.stats.size) { i -> u.stat(i).value(levels[u to i] ?: 0) } },
         if (plus) us.toSet() else emptySet(),
-        magmaCooldown = Ultimates.magmaCooldown(save),
-        ashfallCoverage = Ultimates.ashfallCoverage(save),
-        magmaDamageLevel = levels[Ultimate.POISON_SWAMP to 0] ?: 0,
+        magmaCooldown = Ancients.magmaCooldown(save),
+        ashfallCoverage = Ancients.ashfallCoverage(save),
+        magmaDamageLevel = levels[Ancient.MAGMA_POOL to 0] ?: 0,
     )
 
-    private fun unlockAll(s: SaveData) { Ultimate.active.forEach { if (!Ultimates.isUnlocked(s, it)) Ultimates.unlock(s, it) } }
+    private fun unlockAll(s: SaveData) { Ancient.active.forEach { if (!Ancients.isUnlocked(s, it)) Ancients.unlock(s, it) } }
 
     // ------------------------------------------------------------ Magma Pool Damage curve
     @Test fun magmaDamageCurvePinsAnchorsAndRisesStrictly() {
-        val d = Ultimate.POISON_SWAMP.stat(0)
+        val d = Ancient.MAGMA_POOL.stat(0)
         assertEquals("Damage", d.label)
         assertEquals(30, d.maxLevel)
         assertEquals(9.70, d.value(0), 1e-9)
@@ -46,7 +46,7 @@ class MagmaAshfallReworkTest {
     }
 
     @Test fun magmaEmberMultiplierRunsFromOneToFour() {
-        val m = Ultimate.POISON_SWAMP
+        val m = Ancient.MAGMA_POOL
         assertEquals(listOf("Damage", "Duration", "Cooldown", "Ember Multiplier"), m.stats.map { it.label })
         assertEquals(30, m.stat(3).maxLevel)
         assertEquals(1.0, m.stat(3).value(0), 1e-9)
@@ -62,45 +62,45 @@ class MagmaAshfallReworkTest {
 
     @Test fun oldThreeStatSavesLoadFourthStatsAtLevelZero() {
         val s = rich(); unlockAll(s)
-        s.uwStats["POISON_SWAMP.0"] = 40   // old 40-level Damage
-        s.uwStats["POISON_SWAMP.1"] = 7
-        s.uwStats["POISON_SWAMP.2"] = 20
-        s.uwStats["CHRONO_FIELD.1"] = 5
+        s.uwStats["MAGMA_POOL.0"] = 40   // old 40-level Damage
+        s.uwStats["MAGMA_POOL.1"] = 7
+        s.uwStats["MAGMA_POOL.2"] = 20
+        s.uwStats["ASHFALL.1"] = 5
         val json = SaveStore.toJson(s)
         val back = SaveStore.fromJson(JSONObject(json.toString()))
-        assertEquals(0, Ultimates.level(back, Ultimate.POISON_SWAMP, 3))
-        assertEquals(0, Ultimates.level(back, Ultimate.CHRONO_FIELD, 3))
-        assertEquals(30, Ultimates.level(back, Ultimate.POISON_SWAMP, 0))   // clamped to the new cap
-        assertEquals(8364.77, Ultimates.value(back, Ultimate.POISON_SWAMP, 0), 1e-9)
-        assertEquals(7, Ultimates.level(back, Ultimate.POISON_SWAMP, 1))
-        assertEquals(1.0, Ultimates.magmaEmberMultiplier(back), 1e-9)
-        assertEquals(0.20, Ultimates.ashfallCoverage(back), 1e-9)
-        val lo = UltimateLoadout.from(back)
-        assertEquals(4, lo.values[Ultimate.POISON_SWAMP]!!.size)
-        assertEquals(4, lo.values[Ultimate.CHRONO_FIELD]!!.size)
-        assertEquals(1.0, lo.v(Ultimate.POISON_SWAMP, 3), 1e-9)
+        assertEquals(0, Ancients.level(back, Ancient.MAGMA_POOL, 3))
+        assertEquals(0, Ancients.level(back, Ancient.ASHFALL, 3))
+        assertEquals(30, Ancients.level(back, Ancient.MAGMA_POOL, 0))   // clamped to the new cap
+        assertEquals(8364.77, Ancients.value(back, Ancient.MAGMA_POOL, 0), 1e-9)
+        assertEquals(7, Ancients.level(back, Ancient.MAGMA_POOL, 1))
+        assertEquals(1.0, Ancients.magmaEmberMultiplier(back), 1e-9)
+        assertEquals(0.20, Ancients.ashfallCoverage(back), 1e-9)
+        val lo = AncientLoadout.from(back)
+        assertEquals(4, lo.values[Ancient.MAGMA_POOL]!!.size)
+        assertEquals(4, lo.values[Ancient.ASHFALL]!!.size)
+        assertEquals(1.0, lo.v(Ancient.MAGMA_POOL, 3), 1e-9)
         // the 4th stat is buyable and bulk-buyable like the others
         back.mithril = 100_000_000
-        assertTrue(Ultimates.upgrade(back, Ultimate.POISON_SWAMP, 3))
-        assertEquals(1, Ultimates.level(back, Ultimate.POISON_SWAMP, 3))
-        assertTrue(BulkBuy.buyUltimate(back, Ultimate.CHRONO_FIELD, 3, BulkTier.X1) > 0 || BulkBuy.ultimateQuote(back, Ultimate.CHRONO_FIELD, 3, BulkTier.X1).any.not())
+        assertTrue(Ancients.upgrade(back, Ancient.MAGMA_POOL, 3))
+        assertEquals(1, Ancients.level(back, Ancient.MAGMA_POOL, 3))
+        assertTrue(BulkBuy.buyAncient(back, Ancient.ASHFALL, 3, BulkTier.X1) > 0 || BulkBuy.ancientQuote(back, Ancient.ASHFALL, 3, BulkTier.X1).any.not())
     }
 
     // ------------------------------------------------------------ Magma Pool cooldown
     @Test fun magmaCooldownReachesTenSecondsWithMaxResearch() {
         val s = rich(); unlockAll(s)
-        assertEquals(120.0, Ultimates.magmaCooldown(s), 1e-9)
-        s.uwStats["POISON_SWAMP.2"] = 20
-        assertEquals(40.0, Ultimates.magmaCooldown(s), 1e-9)
+        assertEquals(120.0, Ancients.magmaCooldown(s), 1e-9)
+        s.uwStats["MAGMA_POOL.2"] = 20
+        assertEquals(40.0, Ancients.magmaCooldown(s), 1e-9)
         val p = ResearchProject.MAGMA_COOLDOWN
         assertEquals("Magma Pool Cooldown Research", p.label)
         assertEquals(15, p.maxLevel); assertEquals(20, p.gateWave)
-        for (l in 1..15) { s.research[p.saveKey] = l; assertEquals("research L$l", 40.0 - 2.0 * l, Ultimates.magmaCooldown(s), 1e-9) }
-        assertEquals(10.0, Ultimates.magmaCooldown(s), 1e-9)
+        for (l in 1..15) { s.research[p.saveKey] = l; assertEquals("research L$l", 40.0 - 2.0 * l, Ancients.magmaCooldown(s), 1e-9) }
+        assertEquals(10.0, Ancients.magmaCooldown(s), 1e-9)
         val bay = ResearchBay(SaveData().apply { bestWave = 20 })
         assertTrue(bay.check(p) is ResearchBay.StartResult.Blocked)   // Magma Pool locked
-        val e = GameEngine(s, UltimateLoadout.from(s), 1.0, seed = 3, godMode = true)
-        assertEquals(10f, e.cooldownOf(Ultimate.POISON_SWAMP)!!, 1e-4f)
+        val e = GameEngine(s, AncientLoadout.from(s), 1.0, seed = 3, godMode = true)
+        assertEquals(10f, e.cooldownOf(Ancient.MAGMA_POOL)!!, 1e-4f)
     }
 
     // ------------------------------------------------------------ Magma Pool gameplay
@@ -114,13 +114,13 @@ class MagmaAshfallReworkTest {
     }
 
     @Test fun lavaAmplifiesTowerHitsAndPlusAddsFiftyPercent() {
-        val plain = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val plain = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         val base = towerHitDamage(plain, mobInLava(plain))
         assertTrue(base > 0.0)
 
-        val e = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP), 1.0, seed = 3, godMode = true)
+        val e = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL), 1.0, seed = 3, godMode = true)
         assertEquals("inactive: no amplification", base, towerHitDamage(e, mobInLava(e)), base * 1e-6)
-        assertTrue(e.debugTrigger(Ultimate.POISON_SWAMP))
+        assertTrue(e.debugTrigger(Ancient.MAGMA_POOL))
         assertTrue(e.swampTimer > 0f)
         val inside = mobInLava(e)
         assertTrue(e.inMagmaPool(inside))
@@ -133,12 +133,12 @@ class MagmaAshfallReworkTest {
         repeat(120) { e.step() }
         assertTrue(e.swampTimer > 0f)
 
-        val maxed = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP, levels = mapOf(Ultimate.POISON_SWAMP to 0 to 30)), 1.0, seed = 3, godMode = true)
-        maxed.debugTrigger(Ultimate.POISON_SWAMP)
+        val maxed = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL, levels = mapOf(Ancient.MAGMA_POOL to 0 to 30)), 1.0, seed = 3, godMode = true)
+        maxed.debugTrigger(Ancient.MAGMA_POOL)
         assertEquals(base * 8364.77, towerHitDamage(maxed, mobInLava(maxed)), base * 8364.77 * 1e-6)
 
-        val plus = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP, plus = true), 1.0, seed = 3, godMode = true)
-        plus.debugTrigger(Ultimate.POISON_SWAMP)
+        val plus = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL, plus = true), 1.0, seed = 3, godMode = true)
+        plus.debugTrigger(Ancient.MAGMA_POOL)
         val pm = mobInLava(plus)
         assertEquals(base * 9.70 * 1.5, towerHitDamage(plus, pm), base * 1e-6)
         assertEquals("Magma Pool+ no longer slows", 1f, plus.slowFactor(pm), 0f)
@@ -152,41 +152,41 @@ class MagmaAshfallReworkTest {
             assertFalse(m.alive)
             return (e.cash - c0) to (e.runEmber - m0)
         }
-        val base = kill(GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true))
+        val base = kill(GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = true))
         assertTrue(base.first > 0 && base.second > 0)
 
-        val idle = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP, levels = mapOf(Ultimate.POISON_SWAMP to 3 to 30)), 1.0, seed = 3, godMode = true)
+        val idle = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL, levels = mapOf(Ancient.MAGMA_POOL to 3 to 30)), 1.0, seed = 3, godMode = true)
         val k0 = kill(idle)
         assertEquals(base.first, k0.first, base.first * 1e-9); assertEquals(base.second, k0.second, base.second * 1e-9)
 
-        val l0 = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP), 1.0, seed = 3, godMode = true)
-        l0.debugTrigger(Ultimate.POISON_SWAMP)
+        val l0 = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL), 1.0, seed = 3, godMode = true)
+        l0.debugTrigger(Ancient.MAGMA_POOL)
         val k1 = kill(l0)
         assertEquals(base.first * 1.25, k1.first, base.first * 1e-9)
         assertEquals(base.second * 1.0, k1.second, base.second * 1e-9)
 
-        val l30 = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP, levels = mapOf(Ultimate.POISON_SWAMP to 3 to 30)), 1.0, seed = 3, godMode = true)
-        l30.debugTrigger(Ultimate.POISON_SWAMP)
+        val l30 = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL, levels = mapOf(Ancient.MAGMA_POOL to 3 to 30)), 1.0, seed = 3, godMode = true)
+        l30.debugTrigger(Ancient.MAGMA_POOL)
         val k2 = kill(l30)
         assertEquals(base.first * 1.25, k2.first, base.first * 1e-9)
         assertEquals(base.second * 4.0, k2.second, base.second * 1e-9)
 
-        val l15 = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP, levels = mapOf(Ultimate.POISON_SWAMP to 3 to 15)), 1.0, seed = 3, godMode = true)
-        l15.debugTrigger(Ultimate.POISON_SWAMP)
+        val l15 = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL, levels = mapOf(Ancient.MAGMA_POOL to 3 to 15)), 1.0, seed = 3, godMode = true)
+        l15.debugTrigger(Ancient.MAGMA_POOL)
         assertEquals(base.second * 2.5, kill(l15).second, base.second * 1e-9)
     }
 
     @Test fun magmaCoverageRunsFromThirtyFiveToEightyFivePercent() {
-        assertEquals(0.35, Ultimates.magmaCoverage(0), 1e-9)
-        assertEquals(0.85, Ultimates.magmaCoverage(30), 1e-9)
-        for (l in 0 until 30) assertTrue(Ultimates.magmaCoverage(l + 1) > Ultimates.magmaCoverage(l))
-        val e = GameEngine(SaveData(), loadout(Ultimate.POISON_SWAMP, levels = mapOf(Ultimate.POISON_SWAMP to 0 to 30)), 1.0, seed = 3, godMode = true)
+        assertEquals(0.35, Ancients.magmaCoverage(0), 1e-9)
+        assertEquals(0.85, Ancients.magmaCoverage(30), 1e-9)
+        for (l in 0 until 30) assertTrue(Ancients.magmaCoverage(l + 1) > Ancients.magmaCoverage(l))
+        val e = GameEngine(SaveData(), loadout(Ancient.MAGMA_POOL, levels = mapOf(Ancient.MAGMA_POOL to 0 to 30)), 1.0, seed = 3, godMode = true)
         assertEquals((e.towerY * 0.15).toFloat(), e.magmaBandTop, 1e-4f)
     }
 
     // ------------------------------------------------------------ Ashfall coverage
     @Test fun ashfallCoverageRunsTwentyToSixtyToEightyFivePercent() {
-        val a = Ultimate.CHRONO_FIELD
+        val a = Ancient.ASHFALL
         assertEquals(listOf("Duration", "Slow", "Cooldown", "Coverage"), a.stats.map { it.label })
         assertEquals(20, a.stat(3).maxLevel)
         assertEquals(0.20, a.stat(3).value(0), 1e-9)
@@ -194,32 +194,32 @@ class MagmaAshfallReworkTest {
         for (l in 0..20) assertEquals("L$l", 0.20 + 0.02 * l, a.stat(3).value(l), 1e-9)
         assertEquals("20%", a.stat(3).format(0)); assertEquals("60%", a.stat(3).format(20))
         val s = rich(); unlockAll(s)
-        assertEquals(0.20, Ultimates.ashfallCoverage(s), 1e-9)
-        s.uwStats["CHRONO_FIELD.3"] = 20
-        assertEquals(0.60, Ultimates.ashfallCoverage(s), 1e-9)
+        assertEquals(0.20, Ancients.ashfallCoverage(s), 1e-9)
+        s.uwStats["ASHFALL.3"] = 20
+        assertEquals(0.60, Ancients.ashfallCoverage(s), 1e-9)
         val p = ResearchProject.ASHFALL_COVERAGE
         assertEquals("Ashfall Coverage Research", p.label)
         assertEquals(10, p.maxLevel); assertEquals(20, p.gateWave)
-        for (l in 1..10) { s.research[p.saveKey] = l; assertEquals("research L$l", 0.60 + 0.025 * l, Ultimates.ashfallCoverage(s), 1e-9) }
-        assertEquals(0.85, Ultimates.ashfallCoverage(s), 1e-9)
+        for (l in 1..10) { s.research[p.saveKey] = l; assertEquals("research L$l", 0.60 + 0.025 * l, Ancients.ashfallCoverage(s), 1e-9) }
+        assertEquals(0.85, Ancients.ashfallCoverage(s), 1e-9)
         assertTrue(ResearchBay(SaveData().apply { bestWave = 20 }).check(p) is ResearchBay.StartResult.Blocked)
     }
 
     @Test fun ashfallSlowsEveryEnemyInsideTheCoveredBand() {
         val s = SaveData()
-        s.uwStats["CHRONO_FIELD.3"] = 20; s.research[ResearchProject.ASHFALL_COVERAGE.saveKey] = 10
-        val e = GameEngine(s, loadout(Ultimate.CHRONO_FIELD, levels = mapOf(Ultimate.CHRONO_FIELD to 3 to 20), save = s), 1.0, seed = 3, godMode = true)
+        s.uwStats["ASHFALL.3"] = 20; s.research[ResearchProject.ASHFALL_COVERAGE.saveKey] = 10
+        val e = GameEngine(s, loadout(Ancient.ASHFALL, levels = mapOf(Ancient.ASHFALL to 3 to 20), save = s), 1.0, seed = 3, godMode = true)
         assertEquals(0.85, e.ashfallCoverage, 1e-9)
         val top = e.spawnMob(MobShape.ELLIPSE, 0.1f, e.towerY * 0.2f)
         val side = e.spawnMob(MobShape.ELLIPSE, 0.95f, e.towerY * 0.8f)
         assertFalse(e.inAshfall(top))
-        e.debugTrigger(Ultimate.CHRONO_FIELD)
+        e.debugTrigger(Ancient.ASHFALL)
         assertTrue("near the top edge, inside 85%", e.inAshfall(top))
         assertTrue("far to the side, inside the band", e.inAshfall(side))
         assertTrue(e.slowFactor(top) < 1f)
 
-        val l0 = GameEngine(SaveData(), loadout(Ultimate.CHRONO_FIELD), 1.0, seed = 3, godMode = true)
-        l0.debugTrigger(Ultimate.CHRONO_FIELD)
+        val l0 = GameEngine(SaveData(), loadout(Ancient.ASHFALL), 1.0, seed = 3, godMode = true)
+        l0.debugTrigger(Ancient.ASHFALL)
         assertEquals(0.20, l0.ashfallCoverage, 1e-9)
         val high = l0.spawnMob(MobShape.ELLIPSE, l0.towerX, l0.towerY * 0.5f)
         val low = l0.spawnMob(MobShape.ELLIPSE, l0.towerX, l0.towerY * 0.9f)
@@ -229,7 +229,7 @@ class MagmaAshfallReworkTest {
 
     // ------------------------------------------------------------ Firechain links
     @Test fun firechainRecordsLinksBetweenChainedEnemies() {
-        val e = GameEngine(SaveData(), loadout(Ultimate.CHAIN_LIGHTNING, levels = mapOf(Ultimate.CHAIN_LIGHTNING to 2 to 25)), 1.0, seed = 3, godMode = true)
+        val e = GameEngine(SaveData(), loadout(Ancient.FIRECHAIN, levels = mapOf(Ancient.FIRECHAIN to 2 to 25)), 1.0, seed = 3, godMode = true)
         val a = e.spawnMob(MobShape.ELLIPSE, e.towerX, e.towerY - 0.5f)
         val b = e.spawnMob(MobShape.ELLIPSE, e.towerX + 0.05f, e.towerY - 0.6f)
         val c = e.spawnMob(MobShape.ELLIPSE, e.towerX - 0.05f, e.towerY - 0.7f)

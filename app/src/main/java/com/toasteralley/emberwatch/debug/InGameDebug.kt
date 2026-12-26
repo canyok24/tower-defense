@@ -14,10 +14,10 @@ interface InGameDebug {
     fun addCash(amount: Double)
     fun heal()
     fun resume()
-    /** Names of the playable Ultimate Weapons (Mithril). */
-    fun ultimateNames(): List<String>
-    /** Fire Ultimate [index] now (unlocking it for this run if needed). Returns false if it had nothing to do. */
-    fun triggerUltimate(index: Int): Boolean
+    /** Names of the playable Ancients (Mithril). */
+    fun ancientNames(): List<String>
+    /** Fire Ancient [index] now (unlocking it for this run if needed). Returns false if it had nothing to do. */
+    fun triggerAncient(index: Int): Boolean
     /** Open the full-screen Stats panel over the run. */
     fun openStats() {}
 }

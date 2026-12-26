@@ -157,8 +157,8 @@ class ForgeHeirloomsTest {
         assertEquals(plain.emberGain * 1.02, boosted.emberGain, 1e-9)
         assertEquals(plain.tribute * 1.02, boosted.tribute, 1e-9)
         assertEquals(plain.superCritFactor * 1.05, boosted.superCritFactor, 1e-9)
-        assertEquals(1.05, boosted.heirloomUltimateMult, 1e-12)
-        assertEquals(1.0, plain.heirloomUltimateMult, 1e-12)
+        assertEquals(1.05, boosted.heirloomAncientMult, 1e-12)
+        assertEquals(1.0, plain.heirloomAncientMult, 1e-12)
         if (plain.defenseAbs > 0) assertEquals(plain.defenseAbs * 1.05, boosted.defenseAbs, 1e-9 * plain.defenseAbs)
         // A met milestone applies once it is recorded (run settle / load / gallery open).
         val live = SaveData().apply { stageBestWave[1] = 100 }

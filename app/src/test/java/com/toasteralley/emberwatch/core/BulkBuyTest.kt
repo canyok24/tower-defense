@@ -101,19 +101,19 @@ class BulkBuyTest {
         assertEquals(0, BulkBuy.buyEnhancement(save, BulkTier.MAX))
     }
 
-    @Test fun ultimateStatBulkBuy() {
+    @Test fun ancientStatBulkBuy() {
         val save = SaveData().apply { mithril = 1_000_000 }
-        val u = Ultimate.GOLDEN_TOWER
-        assertTrue(Ultimates.unlock(save, u))
+        val u = Ancient.EMBER_TOWER
+        assertTrue(Ancients.unlock(save, u))
         val m0 = save.mithril
         val expected = (0 until 10).sumOf { u.stat(0).cost(it) }
-        assertEquals(10, BulkBuy.buyUltimate(save, u, 0, BulkTier.X10))
-        assertEquals(10, Ultimates.level(save, u, 0)); assertEquals(m0 - expected, save.mithril)
-        BulkBuy.buyUltimate(save, u, 0, BulkTier.MAX)
-        assertEquals(u.stat(0).maxLevel, Ultimates.level(save, u, 0))
-        assertEquals(0, BulkBuy.buyUltimate(save, u, 0, BulkTier.MAX))
+        assertEquals(10, BulkBuy.buyAncient(save, u, 0, BulkTier.X10))
+        assertEquals(10, Ancients.level(save, u, 0)); assertEquals(m0 - expected, save.mithril)
+        BulkBuy.buyAncient(save, u, 0, BulkTier.MAX)
+        assertEquals(u.stat(0).maxLevel, Ancients.level(save, u, 0))
+        assertEquals(0, BulkBuy.buyAncient(save, u, 0, BulkTier.MAX))
         // locked weapon buys nothing
-        assertEquals(0, BulkBuy.buyUltimate(save, Ultimate.LIGHTHOUSE, 0, BulkTier.MAX))
+        assertEquals(0, BulkBuy.buyAncient(save, Ancient.LIGHTHOUSE, 0, BulkTier.MAX))
     }
 
     @Test fun researchBulkFundsOneTimerWithSummedCostAndTime() {
@@ -156,6 +156,6 @@ class BulkBuyTest {
         val back = SaveStore.fromJson(SaveStore.toJson(s))
         assertEquals(BulkTier.X100, back.bulkTier(BulkPanel.ASSAULT)); assertEquals(BulkTier.MAX, back.bulkTier(BulkPanel.RESEARCH))
         assertEquals(BulkTier.X25, back.bulkTier(BulkPanel.ENHANCEMENTS))
-        assertEquals(BulkTier.X1, back.bulkTier(BulkPanel.SHIELD)); assertEquals(BulkTier.X1, back.bulkTier(BulkPanel.ULTIMATES))
+        assertEquals(BulkTier.X1, back.bulkTier(BulkPanel.SHIELD)); assertEquals(BulkTier.X1, back.bulkTier(BulkPanel.ANCIENTS))
     }
 }

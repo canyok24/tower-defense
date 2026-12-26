@@ -118,7 +118,7 @@ class WaveTempoTest {
     // ---------------------------------------------------------------- engine
     private fun engineAt(level: Int, startWave: Int = 1, stage: Int = 1): GameEngine {
         val s = SaveData(); if (level > 0) s.research[ResearchProject.WAVE_TEMPO.saveKey] = level
-        return GameEngine(s, UltimateLoadout.NONE, 1.0, stage = stage, startWave = startWave, seed = 7, godMode = true)
+        return GameEngine(s, AncientLoadout.NONE, 1.0, stage = stage, startWave = startWave, seed = 7, godMode = true)
     }
 
     @Test fun engineReadsTheTempoLevel() {

@@ -137,7 +137,7 @@ class LiveSystemsIntegrationTest {
         val d = SaveData()
         d.workshop[Upgrade.DAMAGE.saveKey] = 500
         d.workshop[Upgrade.HULL_INTEGRITY.saveKey] = 500
-        val e = GameEngine(save = d, ultimates = UltimateLoadout.from(d), emberMultiplier = 1.0, stage = 1)
+        val e = GameEngine(save = d, ancients = AncientLoadout.from(d), emberMultiplier = 1.0, stage = 1)
         var steps = 0
         while (e.runStats.wavesCleared < 3 && !e.gameOver && steps++ < 20_000) e.advance(0.05f)
         e.takeUnbankedEmber()
@@ -146,7 +146,7 @@ class LiveSystemsIntegrationTest {
         assertTrue(e.kills > 0)
         assertEquals(e.kills.toLong(), p["fm_mobs_2500"])
         val snap = PausedRunSnapshot.fromJson(PausedRunSnapshot.capture(e).toJson())!!
-        val r = GameEngine(save = d, ultimates = UltimateLoadout.from(d), emberMultiplier = 1.0, stage = 1)
+        val r = GameEngine(save = d, ancients = AncientLoadout.from(d), emberMultiplier = 1.0, stage = 1)
         r.restorePausedSnapshot(snap)
         r.takeUnbankedEmber()
         assertEquals("restored kills are not counted twice", e.kills.toLong(), p["fm_mobs_2500"])

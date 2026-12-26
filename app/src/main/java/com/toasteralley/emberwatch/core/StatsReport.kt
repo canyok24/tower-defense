@@ -39,7 +39,7 @@ object StatsReport {
     const val STAGES = "Stage Comparison"
     const val HABITS = "Habits"
     const val CODEX = "Enemy Codex"
-    const val STORE = "Store & Ultimates"
+    const val STORE = "Store & Ancients"
     val SECTIONS = listOf(RECORDS, COMBAT, ENEMIES, SURVIVAL, ECONOMY, BUILD, TRENDS, STAGES, HABITS, CODEX, STORE)
 
     // ------------------------------------------------------------------ formatting
@@ -152,7 +152,7 @@ object StatsReport {
                 add("Damage per shot fired", if (r.shotsFired > 0) n(r.damageByKind[DamageKind.TOWER.ordinal] / r.shotsFired) else "—")
                 add("Damage per Ember earned", if (r.emberEarned > 0) n(total / r.emberEarned) else "—")
                 for ((u, k) in Stats.UPGRADE_DAMAGE) { val d = r.damageByKind[k.ordinal]; if (d > 0) add("  ${u.label} damage share", "${n(d)}${share(d, total)}") }
-                for (u in Ultimate.active) if (r.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(r.damagePerActivation(u)))
+                for (u in Ancient.active) if (r.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(r.damagePerActivation(u)))
                 add("The Forge level", "${ctx.enhancementLevel} (x${"%.2f".format(Enhancement.multiplier(ctx.enhancementLevel))})")
             },
             sec(TRENDS) { seriesTrend(r.series, this); vsBest(r, ctx.bestRun, this) },
@@ -185,9 +185,9 @@ object StatsReport {
                 if (rows.isEmpty()) add("No enemies yet", "—")
             },
             sec(STORE) {
-                add("Ultimates unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
-                for (u in Ultimate.active) {
-                    val a = r.uwActivations[u.ordinal]; val d = r.damageByKind[DamageKind.ofUltimate(u).ordinal]
+                add("Ancients unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
+                for (u in Ancient.active) {
+                    val a = r.uwActivations[u.ordinal]; val d = r.damageByKind[DamageKind.ofAncient(u).ordinal]
                     if (a > 0 || d > 0) add(u.label, "${n(a)} uses · ${n(d)} dmg")
                 }
                 add("Mithril balance", n(ctx.mithrilBalance))
@@ -281,7 +281,7 @@ object StatsReport {
                 add("Free upgrades", n(l.freeUpgrades))
                 for (k in EmberSpend.entries) add("  Ember spent: ${k.label}", n(l.emberSpent[k.ordinal]))
                 add("Gems spent: rush / slots / perks", "${n(l.gemsSpentRush)} / ${n(l.gemsSpentSlots)} / ${n(l.gemsSpentPerks)}")
-                add("Mithril spent on Ultimates", n(l.mithrilSpentUltimates))
+                add("Mithril spent on Ancients", n(l.mithrilSpentAncients))
                 add("Research levels completed", n(l.researchLevels))
                 add("Research time completed", dur(l.researchTimeMs))
                 add("Rush time saved", dur(l.rushTimeSavedMs))
@@ -299,7 +299,7 @@ object StatsReport {
                     if (d > 0 || sp > 0) add("  ${u.label}", "${n(d)} dmg${share(d, total)} · ${n(sp)} Ember spent" + if (sp > 0) " · ${n(d / sp)} dmg/Ember" else "")
                 }
                 add("Best-return upgrade", l.bestReturnUpgrade()?.let { "${it.first.label} (${n(it.second)} dmg / Ember)" } ?: "—")
-                for (u in Ultimate.entries) if (l.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(l.damagePerActivation(u)))
+                for (u in Ancient.entries) if (l.uwActivations[u.ordinal] > 0) add("  ${u.label} damage / activation", n(l.damagePerActivation(u)))
                 add("The Forge level", "${ctx.enhancementLevel} (x${"%.2f".format(Enhancement.multiplier(ctx.enhancementLevel))})")
             },
             sec(TRENDS) {
@@ -350,14 +350,14 @@ object StatsReport {
                 add("Mithril bought", n(l.mithrilBought))
                 add("Gems bought", n(l.gemsBought))
                 add("Ember packs owned", "${ctx.ownedPacks} (x${"%.1f".format(ctx.packMultiplier)})")
-                add("Ultimates unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
+                add("Ancients unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
                 add("Unlocks / stat upgrades / Plus bought", "${n(l.uwUnlocks)} / ${n(l.uwStatUpgrades)} / ${n(l.uwPlusBought)}")
-                for (u in Ultimate.active) {
+                for (u in Ancient.active) {
                     val a = l.uwActivations[u.ordinal]; val d = l.uwDamage[u.ordinal]; val m = l.mithrilSpentByUw[u.ordinal]
                     if (a > 0 || d > 0 || m > 0) add(u.label, "${n(a)} uses · ${n(d)} dmg · ${n(m)} Mithril spent")
                 }
                 for (e in l.uwLevelHistory.takeLast(5).reversed()) {
-                    val name = runCatching { Ultimate.valueOf(e.uw) }.getOrNull()
+                    val name = runCatching { Ancient.valueOf(e.uw) }.getOrNull()
                     add("  ${e.date}", "${name?.label ?: e.uw} ${name?.stats?.getOrNull(e.stat)?.label ?: "stat ${e.stat}"} → Lv ${e.level}")
                 }
                 add("Mithril balance", n(ctx.mithrilBalance))

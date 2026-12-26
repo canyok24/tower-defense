@@ -23,7 +23,7 @@ class CounterfireSpecTest {
     }
 
     private fun engine(level: Int, research: Boolean = false, enhancement: Int = 0) =
-        GameEngine(cfSave(level, research, enhancement), UltimateLoadout.NONE, 1.0, seed = 7, bypassGates = true)
+        GameEngine(cfSave(level, research, enhancement), AncientLoadout.NONE, 1.0, seed = 7, bypassGates = true)
 
     private fun total(m: Mob) = m.hp + m.shield
 

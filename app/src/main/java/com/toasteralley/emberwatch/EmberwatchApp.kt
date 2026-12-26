@@ -53,7 +53,7 @@ class EmberwatchApp : Application() {
     /** A fresh run on [stage] with the player's current loadout. Used by the game screen and by the Ghost Garrison host. */
     fun newEngine(stage: Int) = com.toasteralley.emberwatch.core.GameEngine(
         save = save,
-        ultimates = com.toasteralley.emberwatch.core.UltimateLoadout.from(save),
+        ancients = com.toasteralley.emberwatch.core.AncientLoadout.from(save),
         emberMultiplier = emberMultiplier(),
         stage = stage,
         enhancementLevel = save.enhancement,

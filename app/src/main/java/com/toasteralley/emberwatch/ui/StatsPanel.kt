@@ -24,7 +24,7 @@ import com.toasteralley.emberwatch.core.StatSection
 import com.toasteralley.emberwatch.core.Stats
 import com.toasteralley.emberwatch.core.StatsContext
 import com.toasteralley.emberwatch.core.StatsReport
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancients
 import com.toasteralley.emberwatch.core.WaveSeries
 
 /** Report data for one tab. [core] is the five headline numbers. */
@@ -269,7 +269,7 @@ object StatsUi {
             wave = wave, cash = cash, currentDps = dps, inProgress = inProgress,
             ownedPacks = owned.count { it in com.toasteralley.emberwatch.core.Products.IDS },
             packMultiplier = EmberMultipliers.packs(owned), mithrilBalance = s.mithril,
-            uwUnlocked = Ultimates.unlockedCount(s), uwPlus = Ultimates.plusCount(s),
+            uwUnlocked = Ancients.unlockedCount(s), uwPlus = Ancients.plusCount(s),
             enhancementLevel = s.enhancement, bestWave = s.bestWave, liveStats = live,
             milestones = (1..5).map { s.stageMilestonesClaimed[it] ?: 0 },
             bestRun = s.lifetime.history.maxByOrNull { it.damage },

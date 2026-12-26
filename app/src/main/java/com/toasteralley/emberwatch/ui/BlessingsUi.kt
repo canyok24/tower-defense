@@ -33,7 +33,7 @@ import com.toasteralley.emberwatch.core.SaveData
  * the blessing choice modal, and the Active Blessings panel (ban list and Auto-Pick toggle).
  *
  * Palette: pure black #000000, Ember Orange #FF7A1A, Warm Cream #F6E7CC, Burnished Gold #E3C77A and
- * bright forged gold #F6D68A for Ultimate Blessings. No blue or purple.
+ * bright forged gold #F6D68A for Ancient Blessings. No blue or purple.
  *
  * Attach once from the run activity with [BlessingsUi.attach]; it follows engine swaps (restart, Ghost Garrison).
  */
@@ -74,7 +74,7 @@ class BlessingsUi(
         fun accent(c: BlessingCategory): Int = when (c) {
             BlessingCategory.STANDARD -> CREAM
             BlessingCategory.TRADE_OFF -> EMBER
-            BlessingCategory.ULTIMATE -> FORGED_GOLD
+            BlessingCategory.ANCIENT -> FORGED_GOLD
         }
     }
 

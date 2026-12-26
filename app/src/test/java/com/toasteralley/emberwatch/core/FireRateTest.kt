@@ -27,7 +27,7 @@ class FireRateTest {
 
     @Test fun batchedFireDealsPerShotDamageTimesRate() {
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         val rate = e.stats.fireRate
         assertTrue(rate > GameEngine.BATCH_FIRE_RATE)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f)
@@ -43,7 +43,7 @@ class FireRateTest {
     }
 
     @Test fun lowRatesStillUseIndividualProjectiles() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e12
         repeat(30) { e.step() }
         assertTrue(e.effectiveFireRate <= GameEngine.BATCH_FIRE_RATE)
@@ -52,7 +52,7 @@ class FireRateTest {
 
     @Test(timeout = 120_000) fun tenThousandTicksAtHighFireRateWith200EnemiesIsFast() {
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000; workshop[Upgrade.SPLASH.saveKey] = 60; workshop[Upgrade.BOUNCE_SHOT.saveKey] = 60; workshop[Upgrade.MULTISHOT.saveKey] = 110 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 11, godMode = true)
         val field = ArrayList<Mob>()
         repeat(200) {
             val a = it * 0.6283f

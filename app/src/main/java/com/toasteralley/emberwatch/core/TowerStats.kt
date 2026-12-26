@@ -62,10 +62,10 @@ data class TowerStats(
     /** Rekindle Cap past a 100% cap (L90): extra wave-end cash, as a share of the wave's base cash. */
     val rekindleCapOverflow: Double = 0.0,
     /**
-     * Heirlooms: aggregate Super Crit / Ultimate Damage multiplier from unlocked heirlooms (already
-     * folded into [superCritFactor]). GameEngine applies it to ultimate damage hits.
+     * Heirlooms: aggregate Super Crit / Ancient Damage multiplier from unlocked heirlooms (already
+     * folded into [superCritFactor]). GameEngine applies it to ancient damage hits.
      */
-    val heirloomUltimateMult: Double = 1.0,
+    val heirloomAncientMult: Double = 1.0,
 ) {
     /**
      * Core Repair after its ceiling. Up to 2.8% of [maxHp] per second it is the flat rate. Above the ceiling
@@ -115,7 +115,7 @@ data class TowerStats(
          *  - counts and geometry (orb/bounce/target counts, radii, range, periods,
          *    projectile speed, fire-rate cap, knockback distance) stay unscaled
          *
-         * Damage-derived values (orb / shock / mine / wall HP, ultimate damage) inherit
+         * Damage-derived values (orb / shock / mine / wall HP, ancient damage) inherit
          * enhancement from [damage] / [maxHealth] and are not multiplied again.
          */
         fun resolve(save: SaveData, runLevels: IntArray? = null, worldH: Float = GameEngine.DEFAULT_WORLD_H): TowerStats {
@@ -339,7 +339,7 @@ data class TowerStats(
                 bossParcelMult = 1.0 + 0.05 * (lv(Upgrade.BOSS_PARCEL) - BOSS_PARCEL_FULL_LEVEL).coerceAtLeast(0),
                 rekindleCapOverflow = REKINDLE_OVERFLOW_CASH_PER_PERCENT *
                     (WorkshopLabs.researchValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
-                heirloomUltimateMult = heirlooms.superCrit,
+                heirloomAncientMult = heirlooms.superCrit,
             )
             // Runes: equipped rune bonuses (identity when none are equipped).
             return Runes.applyToStats(resolved, Runes.bonuses(save), rangeCap)

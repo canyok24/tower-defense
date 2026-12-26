@@ -16,7 +16,7 @@ class StageGatedUnlocksTest {
     /** All stages unlocked and every Workshop upgrade unlocked with Ember. */
     private fun allOpen() = atStage(5).apply { stageBestWave[5] = StageDefinitions.FINAL_MILESTONE_WAVE; WorkshopUnlocks.unlockAll(this) }
     private fun active(t: WorkshopTab) = Upgrade.ofTab(t)
-    private fun engine(s: SaveData) = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 5, godMode = true).also {
+    private fun engine(s: SaveData) = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 5, godMode = true).also {
         GameEngine::class.java.getDeclaredField("cash").apply { isAccessible = true }.setDouble(it, 1e30)
     }
     private fun bay(s: SaveData) = ResearchBay(s) { 1_000L }

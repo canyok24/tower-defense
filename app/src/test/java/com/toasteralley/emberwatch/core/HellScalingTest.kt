@@ -47,7 +47,7 @@ class HellScalingTest {
         for (stage in 1..5) {
             val sd = StageDefinitions.get(stage)
             for (w in waves) {
-                val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, stage = stage, startWave = w, seed = 7, godMode = true)
+                val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, stage = stage, startWave = w, seed = 7, godMode = true)
                 val m = e.spawnMob(MobShape.ELLIPSE)
                 val prof = WaveRules.veteran(MobProfiles.of(MobShape.ELLIPSE), m.statWave)
                 val expHp = WaveRules.finiteProduct(WaveRules.hpScale(m.statWave), prof.hp, sd.hpMult)
@@ -69,7 +69,7 @@ class HellScalingTest {
             for (stage in 1..5) {
                 val sd = StageDefinitions.get(stage)
                 for (shape in MobShape.SPAWNABLE) {
-                    val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, stage = stage, startWave = w, seed = 3, godMode = true)
+                    val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, stage = stage, startWave = w, seed = 3, godMode = true)
                     val m = e.spawnMob(shape)
                     val vals = listOf(m.maxHp, m.hp, m.shield, m.maxShield, m.damage, WaveRules.finiteSum(m.hp, m.shield))
                     assertTrue("S" + stage + " W" + w + " " + shape + " " + vals, vals.all { it.isFinite() && it >= 0.0 && it <= Double.MAX_VALUE })
@@ -123,7 +123,7 @@ class HellScalingTest {
                 workshop[Upgrade.COUNTERFIRE.saveKey] = Upgrade.COUNTERFIRE.maxLevel
                 workshop[Upgrade.DRAIN.saveKey] = Upgrade.DRAIN.maxLevel
             }
-            val e = GameEngine(save, UltimateLoadout.NONE, 1.0, stage = stage, startWave = w, seed = 5)
+            val e = GameEngine(save, AncientLoadout.NONE, 1.0, stage = stage, startWave = w, seed = 5)
             val m = e.spawnMob(MobShape.YIN_YANG, 0.5f, 0.3f)
             val before = m.hp
             e.hit(m, 1e300, HitSource.TOWER, DamageKind.TOWER)

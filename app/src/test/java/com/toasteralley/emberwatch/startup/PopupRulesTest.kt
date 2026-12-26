@@ -14,7 +14,7 @@ import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.ResearchBay
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.core.Ultimate
+import com.toasteralley.emberwatch.core.Ancient
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.game.GameView
@@ -138,7 +138,7 @@ class PopupRulesTest {
         }
     }
 
-    @Test fun ultimatesAndForgeRowsBuyOnTapWithNoPopup() {
+    @Test fun ancientsAndForgeRowsBuyOnTapWithNoPopup() {
         val a = menu()
         a.v("nav:ENHANCEMENTS").performClick(); idle()
         val e0 = save.enhancement
@@ -147,12 +147,12 @@ class PopupRulesTest {
         a.assertNoUpgradePopup("The Forge")
         a.v("progressionClose").performClick(); idle()
 
-        a.v("nav:ULTIMATES").performClick(); idle()
-        val u = Ultimate.active.first()
+        a.v("nav:ANCIENTS").performClick(); idle()
+        val u = Ancient.active.first()
         val cards = a.window.decorView.all().filter { it.tag == u.label }
-        assertTrue("locked ultimate row", cards.isNotEmpty())
+        assertTrue("locked ancient row", cards.isNotEmpty())
         cards.first().performClick(); idle()
-        a.assertNoUpgradePopup("Ultimates unlock")
+        a.assertNoUpgradePopup("Ancients unlock")
     }
 
     private fun researchTile(a: android.app.Activity, p: ResearchProject) = a.window.decorView.all().first { it is ViewGroup && it.tag == p.label }

@@ -18,7 +18,7 @@ class RangedStopDistanceTest {
     private val worldHs = listOf(0.8f, 0.93f, 1.0f, 1.4f, 1.8f, 2.1f, 2.2f, 3.0f)
 
     private fun engine(worldH: Float, rangeLevel: Int = 0) =
-        GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 5, godMode = true).also {
+        GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 5, godMode = true).also {
             it.worldH = worldH
             it.runLevels[Upgrade.RANGE.ordinal] = rangeLevel
             it.worldH = worldH + 0.0001f   // force a stats refresh with the run level applied

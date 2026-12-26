@@ -4,13 +4,13 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 
 /** Display names kept in one place so a rename is a one-line change. */
-object UltimateNames {
+object AncientNames {
     const val LIGHTHOUSE = "Watchfire"
-    const val TAB = "Ultimates"
+    const val TAB = "Ancients"
 }
 
 /**
- * One upgradable Ultimate Weapon stat: value goes from [from] (level 0) to [to] (level [maxLevel]),
+ * One upgradable Ancient stat: value goes from [from] (level 0) to [to] (level [maxLevel]),
  * linearly or geometrically (damage multipliers). Stone cost of level L -> L+1 = costBase x costGrowth^L.
  */
 data class UwStat(
@@ -55,39 +55,39 @@ internal val MAGMA_DAMAGE = doubleArrayOf(
 )
 
 /**
- * The playable Ultimate Weapons (Mithril). Indices of [stats] are the upgradable stats: three for most weapons,
+ * The playable Ancients (Mithril). Indices of [stats] are the upgradable stats: three for most weapons,
  * four for Magma Pool (Ember Multiplier) and Ashfall (Coverage). Old saves without a 4th-stat entry read it as level 0.
- * Two earlier UWs are retired: their enum/save keys remain for migration and refunds.
- * Damage multipliers are x tower damage (Enhancement already multiplies tower damage, so it multiplies UW damage too).
+ * Two earlier Ancients are retired: their enum/save keys remain for migration and refunds.
+ * Damage multipliers are x tower damage (Enhancement already multiplies tower damage, so it multiplies Ancient damage too).
  */
-enum class Ultimate(val label: String, val description: String, val stats: List<UwStat>, val plusLabel: String, val plusDescription: String) {
-    GOLDEN_TOWER("Ember Tower", "Temporary Ember and cash multiplier",
+enum class Ancient(val label: String, val description: String, val stats: List<UwStat>, val plusLabel: String, val plusDescription: String) {
+    EMBER_TOWER("Ember Tower", "Temporary Ember and cash multiplier",
         listOf(UwStat("Ember Multiplier", 30, 2.0, 15.0, unit = "x", costBase = 10.0),
             UwStat("Duration", 35, 10.0, 45.0, unit = "s", costBase = 8.0),
             UwStat("Cooldown", 20, 300.0, 100.0, unit = "s", costBase = 12.0, costGrowth = 1.2)),
         "Ember Tower+", "Every kill during the effect also pays +100% of its base Ember"),
-    BLACK_HOLE("Ember Vortex", "Pulls enemies into a point and crushes them (x5 tower damage per second)",
+    EMBER_VORTEX("Ember Vortex", "Pulls enemies into a point and crushes them (x5 tower damage per second)",
         listOf(UwStat("Size", 23, 0.12, 0.35, unit = "r", costBase = 10.0),
             UwStat("Duration", 14, 6.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
             UwStat("Cooldown", 30, 200.0, 50.0, unit = "s", costBase = 12.0)),
         "Ember Vortex+", "Crushing damage x5 and bosses are pulled in too"),
-    DEATH_WAVE("Inferno Ring", "A wave sweeps up the lane; each kill stores 25% of the victim's max HP into the wave",
+    INFERNO_RING("Inferno Ring", "A wave sweeps up the lane; each kill stores 25% of the victim's max HP into the wave",
         listOf(UwStat("Damage", 40, 3.0, 12_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Quantity", 4, 1.0, 5.0, costBase = 60.0, costGrowth = 2.0),
             UwStat("Cooldown", 18, 300.0, 120.0, unit = "s", costBase = 12.0, costGrowth = 1.22)),
         "Inferno Ring+", "Stored damage per kill x3"),
-    LIGHTHOUSE(UltimateNames.LIGHTHOUSE, "A warm light from the tower that slowly sweeps a cone across the field. Enemies in the light take multiplied damage from every source.",
+    LIGHTHOUSE(AncientNames.LIGHTHOUSE, "A warm light from the tower that slowly sweeps a cone across the field. Enemies in the light take multiplied damage from every source.",
         listOf(UwStat("Damage", 30, 1.5, 5.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.17),
             UwStat("Angle", 33, 30.0, 120.0, unit = "deg", costBase = 8.0, costGrowth = 1.16),
             UwStat("Lights", 3, 1.0, 4.0, costBase = 100.0, costGrowth = 2.5)),
-        "${UltimateNames.LIGHTHOUSE}+", "Each light's cone is 30° wider"),
-    CHRONO_FIELD("Ashfall", "An ash-wind blanket drifts down over the field from the tower line, slowing every enemy inside the covered band (Coverage: 20% of the field at L0, 60% at L20, up to 85% with Ashfall Coverage Research)",
+        "${AncientNames.LIGHTHOUSE}+", "Each light's cone is 30° wider"),
+    ASHFALL("Ashfall", "An ash-wind blanket drifts down over the field from the tower line, slowing every enemy inside the covered band (Coverage: 20% of the field at L0, 60% at L20, up to 85% with Ashfall Coverage Research)",
         listOf(UwStat("Duration", 15, 5.0, 20.0, unit = "s", costBase = 8.0, costGrowth = 1.2),
             UwStat("Slow", 25, 0.20, 0.70, unit = "%", costBase = 10.0),
             UwStat("Cooldown", 24, 180.0, 60.0, unit = "s", costBase = 10.0),
             UwStat("Coverage", 20, 0.20, 0.60, unit = "%", costBase = 10.0, costGrowth = 1.18)),
         "Ashfall+", "Enemies inside the covered band take +50% damage"),
-    CHAIN_LIGHTNING("Firechain", "Tower hits have a chance to arc lightning through nearby enemies",
+    FIRECHAIN("Firechain", "Tower hits have a chance to arc lightning through nearby enemies",
         listOf(UwStat("Damage", 40, 4.0, 6_000.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.14),
             UwStat("Quantity", 6, 2.0, 8.0, costBase = 40.0, costGrowth = 1.6),
             UwStat("Chance", 25, 0.05, 0.30, unit = "%", costBase = 12.0)),
@@ -102,7 +102,7 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
             UwStat("Quantity", 6, 3.0, 9.0, costBase = 30.0, costGrowth = 1.5),
             UwStat("Cooldown", 30, 40.0, 10.0, unit = "s", costBase = 10.0)),
         "", ""),
-    POISON_SWAMP("Magma Pool", "A molten lava blanket spreads up the field from the tower line (35% of the field at Damage L0, up to 85% at L30). Tower hits on enemies inside the lava deal multiplied damage (Damage x9.70 at L0 to x8,364.77 at L30). While the lava is on the field, mob kills pay +25% Tribute and Ember x the Ember Multiplier (x1.0 to x4.0)",
+    MAGMA_POOL("Magma Pool", "A molten lava blanket spreads up the field from the tower line (35% of the field at Damage L0, up to 85% at L30). Tower hits on enemies inside the lava deal multiplied damage (Damage x9.70 at L0 to x8,364.77 at L30). While the lava is on the field, mob kills pay +25% Tribute and Ember x the Ember Multiplier (x1.0 to x4.0)",
         listOf(UwStat("Damage", 30, 9.70, 8_364.77, unit = "x", costBase = 10.0, costGrowth = 1.17, table = MAGMA_DAMAGE),
             UwStat("Duration", 15, 5.0, 20.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
             UwStat("Cooldown", 20, 120.0, 40.0, unit = "s", costBase = 10.0, costGrowth = 1.2),
@@ -125,11 +125,11 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
     val isRetired: Boolean get() = this == SMART_MISSILES || this == INNER_LAND_MINES
 
     companion object {
-        /** Playable Ultimate Weapons, in enum order. Retired keys are omitted. */
-        val active: List<Ultimate> = entries.filter { !it.isRetired }
-        /** Unlock cost by SLOT ORDER (the nth UW you unlock costs UNLOCK_COSTS[n-1]); sums to 39,874 for all nine (1.3.68 ladder). */
+        /** Playable Ancients, in enum order. Retired keys are omitted. */
+        val active: List<Ancient> = entries.filter { !it.isRetired }
+        /** Unlock cost by SLOT ORDER (the nth Ancient you unlock costs UNLOCK_COSTS[n-1]); sums to 39,874 for all nine (1.3.68 ladder). */
         val UNLOCK_COSTS = longArrayOf(500, 1000, 1950, 3100, 4400, 5650, 6850, 7750, 8674)
-        /** Ultimate Weapon Plus cost by how many Plus abilities you already own (any order). */
+        /** Ancient Plus cost by how many Plus abilities you already own (any order). */
         val PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 4000)
         const val TICK_SECONDS = 0.5f
         const val MAX_LIGHTS = 4
@@ -140,14 +140,14 @@ enum class Ultimate(val label: String, val description: String, val stats: List<
     }
 }
 
-/** Mithril-side Ultimate Weapon logic over a [SaveData]. */
-object Ultimates {
-    fun isUnlocked(save: SaveData, u: Ultimate) = !u.isRetired && u.name in save.uwUnlockOrder
-    fun unlockedCount(save: SaveData) = Ultimate.active.count { it.name in save.uwUnlockOrder }
-    /** Mithril for the next unlock (by slot order), or null when every playable UW is unlocked. */
-    fun nextUnlockCost(save: SaveData): Long? = Ultimate.UNLOCK_COSTS.getOrNull(unlockedCount(save))
+/** Mithril-side Ancient logic over a [SaveData]. */
+object Ancients {
+    fun isUnlocked(save: SaveData, u: Ancient) = !u.isRetired && u.name in save.uwUnlockOrder
+    fun unlockedCount(save: SaveData) = Ancient.active.count { it.name in save.uwUnlockOrder }
+    /** Mithril for the next unlock (by slot order), or null when every playable Ancient is unlocked. */
+    fun nextUnlockCost(save: SaveData): Long? = Ancient.UNLOCK_COSTS.getOrNull(unlockedCount(save))
 
-    fun unlock(save: SaveData, u: Ultimate): Boolean {
+    fun unlock(save: SaveData, u: Ancient): Boolean {
         if (u.isRetired || isUnlocked(save, u)) return false
         val c = nextUnlockCost(save) ?: return false
         if (save.mithril < c) return false
@@ -159,19 +159,19 @@ object Ultimates {
 
     /** Current Watchfire light count (0 if locked, otherwise 1..4). */
     fun lights(save: SaveData): Int =
-        if (!isUnlocked(save, Ultimate.LIGHTHOUSE)) 0 else Ultimate.lightCount(level(save, Ultimate.LIGHTHOUSE, 2))
+        if (!isUnlocked(save, Ancient.LIGHTHOUSE)) 0 else Ancient.lightCount(level(save, Ancient.LIGHTHOUSE, 2))
 
     /** Saved level of stat [stat] (0 when the save has no entry, e.g. a 4th stat added later), clamped to its cap. */
-    fun level(save: SaveData, u: Ultimate, stat: Int) = (save.uwStats["${u.name}.$stat"] ?: 0).coerceIn(0, u.stat(stat).maxLevel)
-    fun value(save: SaveData, u: Ultimate, stat: Int) = u.stat(stat).value(level(save, u, stat))
+    fun level(save: SaveData, u: Ancient, stat: Int) = (save.uwStats["${u.name}.$stat"] ?: 0).coerceIn(0, u.stat(stat).maxLevel)
+    fun value(save: SaveData, u: Ancient, stat: Int) = u.stat(stat).value(level(save, u, stat))
 
-    fun canUpgrade(save: SaveData, u: Ultimate, stat: Int): Boolean {
+    fun canUpgrade(save: SaveData, u: Ancient, stat: Int): Boolean {
         if (!isUnlocked(save, u)) return false
         val l = level(save, u, stat)
         return l < u.stat(stat).maxLevel && save.mithril >= u.stat(stat).cost(l)
     }
 
-    fun upgrade(save: SaveData, u: Ultimate, stat: Int): Boolean {
+    fun upgrade(save: SaveData, u: Ancient, stat: Int): Boolean {
         if (!canUpgrade(save, u, stat)) return false
         val l = level(save, u, stat)
         val price = u.stat(stat).cost(l)
@@ -182,13 +182,13 @@ object Ultimates {
         return true
     }
 
-    /** Plus abilities unlock after every playable UW is unlocked. */
-    fun plusAvailable(save: SaveData) = unlockedCount(save) >= Ultimate.active.size
-    fun hasPlus(save: SaveData, u: Ultimate) = !u.isRetired && u.name in save.uwPlus
-    fun plusCount(save: SaveData) = save.uwPlus.count { n -> Ultimate.entries.any { it.name == n && !it.isRetired } }
-    fun nextPlusCost(save: SaveData): Long? = Ultimate.PLUS_COSTS.getOrNull(plusCount(save))
+    /** Plus abilities unlock after every playable Ancient is unlocked. */
+    fun plusAvailable(save: SaveData) = unlockedCount(save) >= Ancient.active.size
+    fun hasPlus(save: SaveData, u: Ancient) = !u.isRetired && u.name in save.uwPlus
+    fun plusCount(save: SaveData) = save.uwPlus.count { n -> Ancient.entries.any { it.name == n && !it.isRetired } }
+    fun nextPlusCost(save: SaveData): Long? = Ancient.PLUS_COSTS.getOrNull(plusCount(save))
 
-    fun buyPlus(save: SaveData, u: Ultimate): Boolean {
+    fun buyPlus(save: SaveData, u: Ancient): Boolean {
         if (u.isRetired || !plusAvailable(save) || hasPlus(save, u)) return false
         val c = nextPlusCost(save) ?: return false
         if (save.mithril < c) return false
@@ -223,7 +223,7 @@ object Ultimates {
     const val HIVE_MIN_DRONES = 2
     const val HIVE_MAX_DRONES = 20
 
-    fun isLongHaul(u: Ultimate) = u == Ultimate.REQUISITION || u == Ultimate.HIVE
+    fun isLongHaul(u: Ancient) = u == Ancient.REQUISITION || u == Ancient.HIVE
 
     // ------------------------------------------------ Magma Pool / Ashfall Research Bay lines
     /** Magma Pool Cooldown Research: 15 levels, -2 s each (-30 s at 15), so a maxed 40 s Mithril Cooldown becomes 10 s. */
@@ -242,15 +242,15 @@ object Ultimates {
     fun magmaCooldown(save: SaveData): Double {
         val p = ResearchProject.MAGMA_COOLDOWN
         val cut = MAGMA_COOLDOWN_RESEARCH_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
-        return (value(save, Ultimate.POISON_SWAMP, 2) - cut).coerceAtLeast(MAGMA_MIN_COOLDOWN)
+        return (value(save, Ancient.MAGMA_POOL, 2) - cut).coerceAtLeast(MAGMA_MIN_COOLDOWN)
     }
 
     /** Ember multiplier on mob kills while Magma Pool is on the field: x1.0 at L0, +0.1x per level, x4.0 at L30. */
-    fun magmaEmberMultiplier(save: SaveData): Double = value(save, Ultimate.POISON_SWAMP, 3)
+    fun magmaEmberMultiplier(save: SaveData): Double = value(save, Ancient.MAGMA_POOL, 3)
 
     /** Fraction of the field covered by Magma Pool's lava at Damage stat level [damageLevel]. */
     fun magmaCoverage(damageLevel: Int): Double {
-        val max = Ultimate.POISON_SWAMP.stat(0).maxLevel
+        val max = Ancient.MAGMA_POOL.stat(0).maxLevel
         return MAGMA_COVERAGE_MIN + (MAGMA_COVERAGE_MAX - MAGMA_COVERAGE_MIN) * damageLevel.coerceIn(0, max) / max
     }
 
@@ -258,22 +258,22 @@ object Ultimates {
     fun ashfallCoverage(save: SaveData): Double {
         val p = ResearchProject.ASHFALL_COVERAGE
         val bonus = ASHFALL_COVERAGE_RESEARCH_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
-        return (value(save, Ultimate.CHRONO_FIELD, 3) + bonus).coerceIn(0.0, ASHFALL_MAX_COVERAGE)
+        return (value(save, Ancient.ASHFALL, 3) + bonus).coerceIn(0.0, ASHFALL_MAX_COVERAGE)
     }
 
-    private fun durationResearch(u: Ultimate) = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_DURATION else ResearchProject.HIVE_DURATION
-    private fun cooldownResearch(u: Ultimate) = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_COOLDOWN else ResearchProject.HIVE_COOLDOWN
+    private fun durationResearch(u: Ancient) = if (u == Ancient.REQUISITION) ResearchProject.REQUISITION_DURATION else ResearchProject.HIVE_DURATION
+    private fun cooldownResearch(u: Ancient) = if (u == Ancient.REQUISITION) ResearchProject.REQUISITION_COOLDOWN else ResearchProject.HIVE_COOLDOWN
 
     /** Seconds a Requisition / Hive activation lasts: the Duration stat plus Research Bay Duration Research, capped at 120 s. */
-    fun effectiveDuration(save: SaveData, u: Ultimate): Double {
-        if (!isLongHaul(u)) return value(save, u, if (u == Ultimate.CHRONO_FIELD || u == Ultimate.POISON_SWAMP) 0 else 1)
+    fun effectiveDuration(save: SaveData, u: Ancient): Double {
+        if (!isLongHaul(u)) return value(save, u, if (u == Ancient.ASHFALL || u == Ancient.MAGMA_POOL) 0 else 1)
         val p = durationResearch(u)
         val bonus = RESEARCH_DURATION_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
         return (value(save, u, 1) + bonus).coerceIn(0.0, MAX_EFFECTIVE_DURATION)
     }
 
     /** Seconds between Requisition / Hive activations: the Cooldown stat minus Research Bay Cooldown Research, never below 40 s. */
-    fun effectiveCooldown(save: SaveData, u: Ultimate): Double {
+    fun effectiveCooldown(save: SaveData, u: Ancient): Double {
         if (!isLongHaul(u)) return value(save, u, 2)
         val p = cooldownResearch(u)
         val cut = RESEARCH_COOLDOWN_PER_LEVEL * save.level(p).coerceIn(0, p.maxLevel)
@@ -281,40 +281,40 @@ object Ultimates {
     }
 
     /** Hive drones on the field at Drones stat level [level]: 2 at L0, +1 per level, 20 at L18. */
-    fun hiveDrones(level: Int): Int = Math.round(Ultimate.HIVE.stat(0).value(level)).toInt().coerceIn(HIVE_MIN_DRONES, HIVE_MAX_DRONES)
+    fun hiveDrones(level: Int): Int = Math.round(Ancient.HIVE.stat(0).value(level)).toInt().coerceIn(HIVE_MIN_DRONES, HIVE_MAX_DRONES)
 }
 
-/** Per-run Ultimate Weapon setup, read from the save once at run start. */
-data class UltimateLoadout(
-    val unlocked: Set<Ultimate>,
-    val values: Map<Ultimate, DoubleArray>,
-    val plus: Set<Ultimate>,
+/** Per-run Ancient setup, read from the save once at run start. */
+data class AncientLoadout(
+    val unlocked: Set<Ancient>,
+    val values: Map<Ancient, DoubleArray>,
+    val plus: Set<Ancient>,
     /** Magma Pool cooldown in seconds after Magma Pool Cooldown Research (defaults to the Mithril Cooldown). */
-    val magmaCooldown: Double = values[Ultimate.POISON_SWAMP]?.getOrNull(2) ?: Ultimate.POISON_SWAMP.stat(2).value(0),
+    val magmaCooldown: Double = values[Ancient.MAGMA_POOL]?.getOrNull(2) ?: Ancient.MAGMA_POOL.stat(2).value(0),
     /** Ashfall covered fraction of the field including Ashfall Coverage Research (defaults to the Coverage stat). */
-    val ashfallCoverage: Double = values[Ultimate.CHRONO_FIELD]?.getOrNull(3) ?: Ultimate.CHRONO_FIELD.stat(3).value(0),
+    val ashfallCoverage: Double = values[Ancient.ASHFALL]?.getOrNull(3) ?: Ancient.ASHFALL.stat(3).value(0),
     /** Magma Pool Damage stat level, which sets the lava coverage (35% at L0 .. 85% at L30). */
     val magmaDamageLevel: Int = 0,
 ) {
-    fun has(u: Ultimate) = u in unlocked
-    fun v(u: Ultimate, i: Int) = values[u]?.get(i) ?: u.stat(i).value(0)
-    fun plus(u: Ultimate) = u in plus
+    fun has(u: Ancient) = u in unlocked
+    fun v(u: Ancient, i: Int) = values[u]?.get(i) ?: u.stat(i).value(0)
+    fun plus(u: Ancient) = u in plus
 
     companion object {
-        val NONE = UltimateLoadout(emptySet(), emptyMap(), emptySet())
-        fun from(save: SaveData) = UltimateLoadout(
-            Ultimate.active.filter { Ultimates.isUnlocked(save, it) }.toSet(),
-            Ultimate.active.associateWith { u -> DoubleArray(u.stats.size) { Ultimates.value(save, u, it) } },
-            Ultimate.active.filter { Ultimates.hasPlus(save, it) }.toSet(),
-            magmaCooldown = Ultimates.magmaCooldown(save),
-            ashfallCoverage = Ultimates.ashfallCoverage(save),
-            magmaDamageLevel = Ultimates.level(save, Ultimate.POISON_SWAMP, 0),
+        val NONE = AncientLoadout(emptySet(), emptyMap(), emptySet())
+        fun from(save: SaveData) = AncientLoadout(
+            Ancient.active.filter { Ancients.isUnlocked(save, it) }.toSet(),
+            Ancient.active.associateWith { u -> DoubleArray(u.stats.size) { Ancients.value(save, u, it) } },
+            Ancient.active.filter { Ancients.hasPlus(save, it) }.toSet(),
+            magmaCooldown = Ancients.magmaCooldown(save),
+            ashfallCoverage = Ancients.ashfallCoverage(save),
+            magmaDamageLevel = Ancients.level(save, Ancient.MAGMA_POOL, 0),
         )
-        /** Every playable UW unlocked at the given stat levels (tests / god-mode sims). */
-        fun all(level: Int, plus: Boolean = false) = UltimateLoadout(
-            Ultimate.active.toSet(),
-            Ultimate.active.associateWith { u -> DoubleArray(u.stats.size) { u.stat(it).value(level) } },
-            if (plus) Ultimate.active.toSet() else emptySet(),
+        /** Every playable Ancient unlocked at the given stat levels (tests / god-mode sims). */
+        fun all(level: Int, plus: Boolean = false) = AncientLoadout(
+            Ancient.active.toSet(),
+            Ancient.active.associateWith { u -> DoubleArray(u.stats.size) { u.stat(it).value(level) } },
+            if (plus) Ancient.active.toSet() else emptySet(),
         )
     }
 }
@@ -345,4 +345,64 @@ object StonePacks {
         return amount
     }
     const val MAX_TOKENS = 500
+}
+
+/**
+ * Save compatibility for the Ancients. Saves written before the internal rename stored the seven
+ * earlier enum names; [canonicalName] maps each earlier name onto the current one so unlocked
+ * Ancients, stat levels, Plus abilities, paused-run cooldowns and the level history all survive.
+ */
+object AncientSaveKeys {
+    /** Earlier saved enum names -> current enum names. */
+    val LEGACY_NAMES: Map<String, String> = mapOf(
+        "GOLDEN_TOWER" to "EMBER_TOWER",
+        "BLACK_HOLE" to "EMBER_VORTEX",
+        "DEATH_WAVE" to "INFERNO_RING",
+        "SPOTLIGHT" to "LIGHTHOUSE",
+        "CHRONO_FIELD" to "ASHFALL",
+        "CHAIN_LIGHTNING" to "FIRECHAIN",
+        "POISON_SWAMP" to "MAGMA_POOL",
+    )
+
+    /** Earlier bottom-bar panel key stored in "bulkTiers". */
+    const val LEGACY_BULK_PANEL = "ULTIMATES"
+
+    fun canonicalName(raw: String): String = LEGACY_NAMES[raw] ?: raw
+
+    /** Stat keys are "<ANCIENT>.<statIndex>". */
+    fun canonicalStatKey(raw: String): String {
+        val dot = raw.indexOf('.')
+        if (dot < 0) return canonicalName(raw)
+        return canonicalName(raw.substring(0, dot)) + raw.substring(dot)
+    }
+
+    fun fromSavedName(raw: String): Ancient? {
+        val name = canonicalName(raw)
+        return Ancient.entries.firstOrNull { it.name == name }
+    }
+
+    /** Rewrites earlier names in [save] to the current ones. Idempotent. */
+    fun normalize(save: SaveData) {
+        val order = save.uwUnlockOrder.map { canonicalName(it) }.distinct()
+        save.uwUnlockOrder.clear()
+        save.uwUnlockOrder.addAll(order)
+
+        val stats = LinkedHashMap<String, Int>()
+        for ((k, v) in save.uwStats) {
+            val nk = canonicalStatKey(k)
+            stats[nk] = maxOf(stats[nk] ?: Int.MIN_VALUE, v)
+        }
+        save.uwStats.clear()
+        save.uwStats.putAll(stats)
+
+        val plus = save.uwPlus.map { canonicalName(it) }.distinct()
+        save.uwPlus.clear()
+        save.uwPlus.addAll(plus)
+
+        save.bulkTiers.remove(LEGACY_BULK_PANEL)?.let { tier ->
+            if (BulkPanel.ANCIENTS.name !in save.bulkTiers) save.bulkTiers[BulkPanel.ANCIENTS.name] = tier
+        }
+
+        for (e in save.lifetime.uwLevelHistory) e.uw = canonicalName(e.uw)
+    }
 }

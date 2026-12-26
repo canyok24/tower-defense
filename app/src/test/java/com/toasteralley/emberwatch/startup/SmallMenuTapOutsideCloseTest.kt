@@ -11,7 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.game.GameView
 import com.toasteralley.emberwatch.ui.BlessingsUi
 import com.toasteralley.emberwatch.ui.ForgeHeirloomsScreen
@@ -55,7 +55,7 @@ class SmallMenuTapOutsideCloseTest {
 
     // ------------------------------------------------------------ in-run Workshop sheet (GameView)
     private fun gameView(): Pair<GameEngine, GameView> {
-        val engine = GameEngine(EmberwatchApp.instance.save, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val engine = GameEngine(EmberwatchApp.instance.save, AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         val view = GameView(ApplicationProvider.getApplicationContext(), engine)
         ReflectionHelpers.callInstanceMethod<Unit>(view, "layout",
             ReflectionHelpers.ClassParameter.from(Int::class.java, 1080), ReflectionHelpers.ClassParameter.from(Int::class.java, 2400))

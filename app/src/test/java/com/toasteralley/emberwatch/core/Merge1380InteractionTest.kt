@@ -73,7 +73,7 @@ class Merge1380InteractionTest {
             research[ResearchProject.RIFT_ODDS.saveKey] = 100
             setup()
         }
-        return GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = start, seed = 7).also {
+        return GameEngine(s, AncientLoadout.NONE, 1.0, startWave = start, seed = 7).also {
             it.testForceLeap = true
             it.testForceLeapSize = size
         }
@@ -82,7 +82,7 @@ class Merge1380InteractionTest {
     @Test fun leapAcrossTheSpecialMobUnlocksAndHollowEyeStartPaysTheNewMix() {
         for ((start, size) in listOf(470 to 60, 720 to 60, 880 to 60, 990 to 60, 1_100 to 150)) {
             val seqSave = SaveData()
-            val seq = GameEngine(seqSave, UltimateLoadout.NONE, 1.0, startWave = start, seed = 7).also { it.testForceLeap = false }
+            val seq = GameEngine(seqSave, AncientLoadout.NONE, 1.0, startWave = start, seed = 7).also { it.testForceLeap = false }
             repeat(size + 1) { seq.debugFinishWave() }
             val leap = leapEngine(start, size)
             leap.debugFinishWave()

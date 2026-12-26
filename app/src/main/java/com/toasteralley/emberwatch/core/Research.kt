@@ -11,7 +11,7 @@ private const val MIN = 60_000L
 private const val HOUR = 60 * MIN
 private const val MAX_LINE_MS = 7 * 24 * HOUR
 private const val WORKSHOP_LINE_BASE_EMBER = 1_000.0
-private const val ULTIMATE_LINE_BASE_EMBER = 250_000.0
+private const val ANCIENT_LINE_BASE_EMBER = 250_000.0
 
 /** 1.3.64: research time of L1..L10 (index = 0-based level) for Assault / Shield / Vault workshop lines. */
 private val WORKSHOP_EARLY_MS = longArrayOf(
@@ -209,13 +209,13 @@ enum class ResearchProject(
         "Lets you ban Blessings so they are never offered. Each level adds one ban slot, up to 5.", 5, 100),
     /** Blessings: 1 level, unlocks Auto-Pick with an on/off toggle in the Active Blessings panel. */
     BLESSING_AUTO_PICK("Auto-Pick Blessings",
-        "Unlocks Auto-Pick: waiting Blessing choices are picked for you (Ultimate Blessings first, then Standard, then Trade-Off). Toggle it in the Active Blessings panel.", 1, 100),
+        "Unlocks Auto-Pick: waiting Blessing choices are picked for you (Ancient Blessings first, then Standard, then Trade-Off). Toggle it in the Active Blessings panel.", 1, 100),
     BELLOWS_DRAW("Multi-Buy",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
     FORGE_EXT("The Forge Research",
         "Each of 100 levels adds +0.5% to The Forge multiplier (×1.50 at max).", 100, 30),
 
-    // Ultimate Weapon Research Bay lines (Requisition / Hive): added after the Mithril Duration / Cooldown stats.
+    // Ancient Research Bay lines (Requisition / Hive): added after the Mithril Duration / Cooldown stats.
     /** 12 levels: +5 s Requisition uptime per level (+60 s at 12), taking the maxed 60 s Mithril Duration to 120 s. */
     REQUISITION_DURATION("Requisition Duration Research",
         "Adds +5 s to Requisition's Duration per level: +60 s at level 12. With the Mithril Duration maxed at 60 s, Requisition stays active for 120 s (2 minutes).", 12, 20),
@@ -282,8 +282,8 @@ enum class ResearchProject(
     /** One of the nine Overdrive lines. */
     val isOverdrive: Boolean get() = name.startsWith("OD_")
     val isMeta: Boolean get() = this == RESEARCH_SPEED || this == RESEARCH_DISCOUNT
-    /** One of the Ultimate Weapon Research Bay lines (Requisition / Hive Duration / Cooldown, Magma Pool Cooldown, Ashfall Coverage). */
-    val isUltimateLine: Boolean get() = this == REQUISITION_DURATION || this == REQUISITION_COOLDOWN || this == HIVE_DURATION || this == HIVE_COOLDOWN ||
+    /** One of the Ancient Research Bay lines (Requisition / Hive Duration / Cooldown, Magma Pool Cooldown, Ashfall Coverage). */
+    val isAncientLine: Boolean get() = this == REQUISITION_DURATION || this == REQUISITION_COOLDOWN || this == HIVE_DURATION || this == HIVE_COOLDOWN ||
         this == MAGMA_COOLDOWN || this == ASHFALL_COVERAGE
 
     val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) }
@@ -384,7 +384,7 @@ enum class ResearchProject(
         this == WAVE_TEMPO -> WaveTempo.emberCost(level)
         this == BELLOWS_DRAW -> BellowsDraw.emberCost(level)
         BlessingResearch.isBlessingLine(this) -> BlessingResearch.emberCost(this, level)
-        isUltimateLine -> floor(ULTIMATE_LINE_BASE_EMBER * 1.6.pow(level))
+        isAncientLine -> floor(ANCIENT_LINE_BASE_EMBER * 1.6.pow(level))
         isOverdrive -> Overdrive.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
         else -> floor(baseEmber() * 1.55.pow(level))
@@ -409,7 +409,7 @@ enum class ResearchProject(
         this == WAVE_TEMPO -> WaveTempo.durationMs(level)
         this == BELLOWS_DRAW -> BellowsDraw.durationMs(level)
         BlessingResearch.isBlessingLine(this) -> BlessingResearch.durationMs(this, level)
-        isUltimateLine -> (2.0 * HOUR * 1.35.pow(level)).toLong().coerceAtMost(MAX_LINE_MS)
+        isAncientLine -> (2.0 * HOUR * 1.35.pow(level)).toLong().coerceAtMost(MAX_LINE_MS)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
         isWorkshopLine && tab != ResearchTab.FORGE -> workshopTabLineDurationMs(level)

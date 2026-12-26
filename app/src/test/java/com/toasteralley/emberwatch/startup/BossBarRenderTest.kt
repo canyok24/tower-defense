@@ -8,7 +8,7 @@ import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.MobShape
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.game.GameView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,7 +30,7 @@ class BossBarRenderTest {
     private fun frame(collapsed: Boolean, bossHpFrac: Double?): Triple<IntArray, GameEngine, GameView> {
         ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData())
         EmberwatchApp.instance.save.runPanelCollapsed = collapsed
-        val e = GameEngine(EmberwatchApp.instance.save, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val e = GameEngine(EmberwatchApp.instance.save, AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         val v = GameView(ApplicationProvider.getApplicationContext(), e)
         ReflectionHelpers.callInstanceMethod<Unit>(v, "layout",
             ReflectionHelpers.ClassParameter.from(Int::class.java, W), ReflectionHelpers.ClassParameter.from(Int::class.java, H))

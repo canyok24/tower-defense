@@ -10,13 +10,13 @@ import java.io.File
 /** Blessings: in-run perk choices every 200 waves (shortened by Wave Requirement stacks, floor 50). */
 class BlessingsTest {
 
-    private fun save(vararg research: Pair<ResearchProject, Int>, ultimates: Boolean = false) = SaveData().apply {
+    private fun save(vararg research: Pair<ResearchProject, Int>, ancients: Boolean = false) = SaveData().apply {
         for ((p, l) in research) this.research[p.saveKey] = l
-        if (ultimates) Ultimate.active.forEach { uwUnlockOrder += it.name }
+        if (ancients) Ancient.active.forEach { uwUnlockOrder += it.name }
     }
 
     private fun engine(s: SaveData = SaveData(), startWave: Int = 1) =
-        GameEngine(s, UltimateLoadout.from(s), 1.0, startWave = startWave, seed = 11, bypassGates = true)
+        GameEngine(s, AncientLoadout.from(s), 1.0, startWave = startWave, seed = 11, bypassGates = true)
 
     /** Jumps to [wave] and picks [b] if it is offered; otherwise picks whatever is offered first that matches. */
     private fun offerAt(e: GameEngine, wave: Int): List<Blessing> {
@@ -129,23 +129,23 @@ class BlessingsTest {
         assertTrue(run.eligible(Blessing.TRADE_RICH_SPOILS) { true })
     }
 
-    @Test fun ultimateBlessingsOnlyOfferedForOwnedUltimates() {
+    @Test fun ancientBlessingsOnlyOfferedForOwnedAncients() {
         val run = BlessingRun(SaveData())
-        assertTrue(run.pool { false }.none { it.category == BlessingCategory.ULTIMATE })
-        val owned = run.pool { it == Ultimate.GOLDEN_TOWER }.filter { it.category == BlessingCategory.ULTIMATE }
+        assertTrue(run.pool { false }.none { it.category == BlessingCategory.ANCIENT })
+        val owned = run.pool { it == Ancient.EMBER_TOWER }.filter { it.category == BlessingCategory.ANCIENT }
         assertEquals(listOf(Blessing.ULT_EMBER_BOOST), owned)
-        assertEquals(9, run.pool { true }.count { it.category == BlessingCategory.ULTIMATE })
+        assertEquals(9, run.pool { true }.count { it.category == BlessingCategory.ANCIENT })
         assertEquals(12, Blessing.entries.count { it.category == BlessingCategory.STANDARD })
         assertEquals(6, Blessing.entries.count { it.category == BlessingCategory.TRADE_OFF })
     }
 
-    @Test fun engineOffersNoUltimateBlessingsWithoutUltimates() {
+    @Test fun engineOffersNoAncientBlessingsWithoutAncients() {
         val e = engine(startWave = 1)
         e.debugJumpToWave(20_000)
         // Drain every waiting choice, checking each offer.
         var guard = 0
         while (e.blessingChoiceReady && guard++ < 200) {
-            assertTrue(e.blessingOffer().none { it.category == BlessingCategory.ULTIMATE })
+            assertTrue(e.blessingOffer().none { it.category == BlessingCategory.ANCIENT })
             e.chooseBlessing(e.blessingOffer().first())
         }
     }
@@ -227,8 +227,8 @@ class BlessingsTest {
         assertTrue("ranged standoff should shrink: $stop vs $plain", stop < plain)
     }
 
-    @Test fun ultimateBlessingsBoostTheirUltimates() {
-        val s = save(ultimates = true)
+    @Test fun ancientBlessingsBoostTheirAncients() {
+        val s = save(ancients = true)
         val run = BlessingRun(s)
         run.restore("v1|0|400|3|0||ULT_EMBER_BOOST,ULT_MAGMA_POOL,ULT_HIVE|200")
         val fx = Blessings.effects(run, s)

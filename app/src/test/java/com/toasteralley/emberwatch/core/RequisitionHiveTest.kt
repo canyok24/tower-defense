@@ -9,14 +9,14 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Requisition and Hive: the two long-haul Ultimate Weapons (Mithril stats + Research Bay Duration / Cooldown lines). */
+/** Requisition and Hive: the two long-haul Ancients (Mithril stats + Research Bay Duration / Cooldown lines). */
 class RequisitionHiveTest {
     private fun rich() = SaveData().apply { mithril = 10_000_000 }
 
-    private fun loadout(vararg us: Ultimate, plus: Boolean = false, levels: Map<Pair<Ultimate, Int>, Int> = emptyMap()) =
-        UltimateLoadout(
+    private fun loadout(vararg us: Ancient, plus: Boolean = false, levels: Map<Pair<Ancient, Int>, Int> = emptyMap()) =
+        AncientLoadout(
             us.toSet(),
-            Ultimate.active.associateWith { u -> DoubleArray(3) { i -> u.stat(i).value(levels[u to i] ?: 0) } },
+            Ancient.active.associateWith { u -> DoubleArray(3) { i -> u.stat(i).value(levels[u to i] ?: 0) } },
             if (plus) us.toSet() else emptySet(),
         )
 
@@ -24,20 +24,20 @@ class RequisitionHiveTest {
 
     // ------------------------------------------------------------ roster, stats, unlocks
     @Test fun requisitionAndHiveArePlayableWithThreeMithrilStats() {
-        assertTrue(Ultimate.REQUISITION in Ultimate.active && Ultimate.HIVE in Ultimate.active)
-        assertEquals(9, Ultimate.active.size)
-        val r = Ultimate.REQUISITION
+        assertTrue(Ancient.REQUISITION in Ancient.active && Ancient.HIVE in Ancient.active)
+        assertEquals(9, Ancient.active.size)
+        val r = Ancient.REQUISITION
         assertEquals("Requisition", r.label); assertEquals("Requisition+", r.plusLabel)
         assertEquals(listOf("Cash Siphon", "Duration", "Cooldown"), r.stats.map { it.label })
         assertEquals(30, r.stat(0).maxLevel); assertEquals(1.5, r.stat(0).value(0), 1e-9); assertEquals(12.0, r.stat(0).value(30), 1e-9)
         assertEquals("x1.5", r.stat(0).format(0)); assertEquals("x12", r.stat(0).format(30))
-        val h = Ultimate.HIVE
+        val h = Ancient.HIVE
         assertEquals("Hive", h.label); assertEquals("Hive+", h.plusLabel)
         assertEquals(listOf("Drones", "Duration", "Cooldown"), h.stats.map { it.label })
         assertEquals(18, h.stat(0).maxLevel)
-        assertEquals(2, Ultimates.hiveDrones(0)); assertEquals(11, Ultimates.hiveDrones(9)); assertEquals(20, Ultimates.hiveDrones(18))
-        assertEquals(20, Ultimates.hiveDrones(99))
-        for (l in 0 until 18) assertEquals(1, Ultimates.hiveDrones(l + 1) - Ultimates.hiveDrones(l))
+        assertEquals(2, Ancients.hiveDrones(0)); assertEquals(11, Ancients.hiveDrones(9)); assertEquals(20, Ancients.hiveDrones(18))
+        assertEquals(20, Ancients.hiveDrones(99))
+        for (l in 0 until 18) assertEquals(1, Ancients.hiveDrones(l + 1) - Ancients.hiveDrones(l))
         for (u in listOf(r, h)) {
             assertEquals(30, u.stat(1).maxLevel); assertEquals(30.0, u.stat(1).value(0), 1e-9); assertEquals(60.0, u.stat(1).value(30), 1e-9)
             assertEquals(24, u.stat(2).maxLevel); assertEquals(300.0, u.stat(2).value(0), 1e-9); assertEquals(60.0, u.stat(2).value(24), 1e-9)
@@ -47,64 +47,64 @@ class RequisitionHiveTest {
 
     @Test fun unlockAndUpgradeRequisitionAndHiveWithMithril() {
         val s = rich()
-        assertFalse(Ultimates.canUpgrade(s, Ultimate.REQUISITION, 0))
-        assertTrue(Ultimates.unlock(s, Ultimate.HIVE))
+        assertFalse(Ancients.canUpgrade(s, Ancient.REQUISITION, 0))
+        assertTrue(Ancients.unlock(s, Ancient.HIVE))
         assertEquals(10_000_000L - 500, s.mithril)   // first slot costs 500 (1.3.68 ladder)
-        assertTrue(Ultimates.unlock(s, Ultimate.REQUISITION))
+        assertTrue(Ancients.unlock(s, Ancient.REQUISITION))
         assertEquals(10_000_000L - 500 - 1000, s.mithril)
-        for (u in listOf(Ultimate.REQUISITION, Ultimate.HIVE)) for (i in 0 until 3) {
+        for (u in listOf(Ancient.REQUISITION, Ancient.HIVE)) for (i in 0 until 3) {
             val st = u.stat(i)
-            repeat(st.maxLevel) { assertTrue(Ultimates.upgrade(s, u, i)) }
-            assertFalse(Ultimates.upgrade(s, u, i))
-            assertEquals(st.maxLevel, Ultimates.level(s, u, i))
+            repeat(st.maxLevel) { assertTrue(Ancients.upgrade(s, u, i)) }
+            assertFalse(Ancients.upgrade(s, u, i))
+            assertEquals(st.maxLevel, Ancients.level(s, u, i))
         }
-        assertFalse(Ultimates.plusAvailable(s))
-        Ultimate.active.filter { it != Ultimate.REQUISITION && it != Ultimate.HIVE }.forEach { assertTrue(Ultimates.unlock(s, it)) }
-        assertTrue(Ultimates.plusAvailable(s))
-        assertTrue(Ultimates.buyPlus(s, Ultimate.REQUISITION))
-        assertTrue(Ultimates.buyPlus(s, Ultimate.HIVE))
+        assertFalse(Ancients.plusAvailable(s))
+        Ancient.active.filter { it != Ancient.REQUISITION && it != Ancient.HIVE }.forEach { assertTrue(Ancients.unlock(s, it)) }
+        assertTrue(Ancients.plusAvailable(s))
+        assertTrue(Ancients.buyPlus(s, Ancient.REQUISITION))
+        assertTrue(Ancients.buyPlus(s, Ancient.HIVE))
     }
 
     // ------------------------------------------------------------ timing curves
     @Test fun cooldownCurve300To60WithMithrilThen40WithResearch() {
-        for (u in listOf(Ultimate.REQUISITION, Ultimate.HIVE)) {
+        for (u in listOf(Ancient.REQUISITION, Ancient.HIVE)) {
             val s = SaveData()
             val cd = u.stat(2)
             assertEquals("$u L0", 300.0, cd.value(0), 1e-9)
             for (l in 0..24) assertEquals("$u L$l", 300.0 - 10.0 * l, cd.value(l), 1e-6)
-            assertEquals(300.0, Ultimates.effectiveCooldown(s, u), 1e-9)
+            assertEquals(300.0, Ancients.effectiveCooldown(s, u), 1e-9)
             s.uwStats[u.name + ".2"] = 24
-            assertEquals("$u Mithril max", 60.0, Ultimates.effectiveCooldown(s, u), 1e-6)
-            val line = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_COOLDOWN else ResearchProject.HIVE_COOLDOWN
+            assertEquals("$u Mithril max", 60.0, Ancients.effectiveCooldown(s, u), 1e-6)
+            val line = if (u == Ancient.REQUISITION) ResearchProject.REQUISITION_COOLDOWN else ResearchProject.HIVE_COOLDOWN
             for (l in 1..10) {
                 s.research[line.saveKey] = l
-                assertEquals("$u research $l", 60.0 - 2.0 * l, Ultimates.effectiveCooldown(s, u), 1e-6)
+                assertEquals("$u research $l", 60.0 - 2.0 * l, Ancients.effectiveCooldown(s, u), 1e-6)
             }
-            assertEquals("$u fully maxed", 40.0, Ultimates.effectiveCooldown(s, u), 1e-6)
+            assertEquals("$u fully maxed", 40.0, Ancients.effectiveCooldown(s, u), 1e-6)
             s.research[line.saveKey] = 50   // never below 40 s
-            assertTrue(Ultimates.effectiveCooldown(s, u) >= 40.0)
+            assertTrue(Ancients.effectiveCooldown(s, u) >= 40.0)
         }
     }
 
     @Test fun uptimeCurve30To60WithMithrilThen120WithResearch() {
-        for (u in listOf(Ultimate.REQUISITION, Ultimate.HIVE)) {
+        for (u in listOf(Ancient.REQUISITION, Ancient.HIVE)) {
             val s = SaveData()
             for (l in 0..30) assertEquals("$u L$l", 30.0 + l, u.stat(1).value(l), 1e-6)
-            assertEquals(30.0, Ultimates.effectiveDuration(s, u), 1e-9)
+            assertEquals(30.0, Ancients.effectiveDuration(s, u), 1e-9)
             s.uwStats[u.name + ".1"] = 30
-            assertEquals(60.0, Ultimates.effectiveDuration(s, u), 1e-6)
-            val line = if (u == Ultimate.REQUISITION) ResearchProject.REQUISITION_DURATION else ResearchProject.HIVE_DURATION
+            assertEquals(60.0, Ancients.effectiveDuration(s, u), 1e-6)
+            val line = if (u == Ancient.REQUISITION) ResearchProject.REQUISITION_DURATION else ResearchProject.HIVE_DURATION
             for (l in 1..12) {
                 s.research[line.saveKey] = l
-                assertEquals("$u research $l", 60.0 + 5.0 * l, Ultimates.effectiveDuration(s, u), 1e-6)
+                assertEquals("$u research $l", 60.0 + 5.0 * l, Ancients.effectiveDuration(s, u), 1e-6)
             }
-            assertEquals("$u fully maxed: 2 minutes", 120.0, Ultimates.effectiveDuration(s, u), 1e-6)
+            assertEquals("$u fully maxed: 2 minutes", 120.0, Ancients.effectiveDuration(s, u), 1e-6)
             s.research[line.saveKey] = 40
-            assertEquals(120.0, Ultimates.effectiveDuration(s, u), 1e-6)
+            assertEquals(120.0, Ancients.effectiveDuration(s, u), 1e-6)
         }
     }
 
-    @Test fun researchLinesFollowTheBayPatternAndNeedTheUltimate() {
+    @Test fun researchLinesFollowTheBayPatternAndNeedTheAncient() {
         val lines = listOf(ResearchProject.REQUISITION_DURATION, ResearchProject.REQUISITION_COOLDOWN,
             ResearchProject.HIVE_DURATION, ResearchProject.HIVE_COOLDOWN)
         assertEquals(listOf(12, 10, 12, 10), lines.map { it.maxLevel })
@@ -123,7 +123,7 @@ class RequisitionHiveTest {
         val bay = ResearchBay(s)
         assertEquals("Unlock Requisition", (bay.check(ResearchProject.REQUISITION_DURATION) as ResearchBay.StartResult.Blocked).reason)
         assertEquals("Unlock Hive", (bay.check(ResearchProject.HIVE_COOLDOWN) as ResearchBay.StartResult.Blocked).reason)
-        Ultimates.unlock(s, Ultimate.REQUISITION); Ultimates.unlock(s, Ultimate.HIVE)
+        Ancients.unlock(s, Ancient.REQUISITION); Ancients.unlock(s, Ancient.HIVE)
         for (p in lines) assertEquals(p.name, ResearchBay.StartResult.Ok, bay.check(p))
     }
 
@@ -135,13 +135,13 @@ class RequisitionHiveTest {
         s.uwStats["HIVE.1"] = 30; s.uwStats["HIVE.2"] = 24
         s.research[ResearchProject.HIVE_DURATION.saveKey] = 12
         s.research[ResearchProject.HIVE_COOLDOWN.saveKey] = 10
-        val e = GameEngine(s, loadout(Ultimate.REQUISITION, Ultimate.HIVE), 1.0, seed = 3, godMode = true)
-        assertEquals(40f, e.cooldownOf(Ultimate.REQUISITION)!!, 1e-3f)
-        assertEquals(40f, e.cooldownOf(Ultimate.HIVE)!!, 1e-3f)
-        assertEquals(120f, e.longHaulDuration(Ultimate.REQUISITION), 1e-3f)
-        assertTrue(e.debugTrigger(Ultimate.REQUISITION))
+        val e = GameEngine(s, loadout(Ancient.REQUISITION, Ancient.HIVE), 1.0, seed = 3, godMode = true)
+        assertEquals(40f, e.cooldownOf(Ancient.REQUISITION)!!, 1e-3f)
+        assertEquals(40f, e.cooldownOf(Ancient.HIVE)!!, 1e-3f)
+        assertEquals(120f, e.longHaulDuration(Ancient.REQUISITION), 1e-3f)
+        assertTrue(e.debugTrigger(Ancient.REQUISITION))
         assertEquals(120f, e.requisitionTimer, 1e-3f)
-        assertTrue(e.debugTrigger(Ultimate.HIVE))
+        assertTrue(e.debugTrigger(Ancient.HIVE))
         assertEquals(120f, e.hiveTimer, 1e-3f)
     }
 
@@ -155,16 +155,16 @@ class RequisitionHiveTest {
     }
 
     @Test fun requisitionSiphonsBonusCashOnlyWhileActive() {
-        val base = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val base = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         val plain = killOne(base)
         assertTrue(plain > 0.0)
 
-        val e = GameEngine(SaveData(), loadout(Ultimate.REQUISITION), 1.0, seed = 3, godMode = true)
+        val e = GameEngine(SaveData(), loadout(Ancient.REQUISITION), 1.0, seed = 3, godMode = true)
         assertEquals(plain, killOne(e), plain * 1e-9)   // not active yet
-        assertTrue(e.debugTrigger(Ultimate.REQUISITION))
+        assertTrue(e.debugTrigger(Ancient.REQUISITION))
         assertEquals(30f, e.requisitionTimer, 1e-3f)
         val got = killOne(e)
-        assertEquals("plain=$plain got=$got reqCash=" + e.requisitionCash + " siphon=" + e.ultimates.v(Ultimate.REQUISITION, 0),
+        assertEquals("plain=$plain got=$got reqCash=" + e.requisitionCash + " siphon=" + e.ancients.v(Ancient.REQUISITION, 0),
             plain * 1.5, got, plain * 1e-6)   // L0 Cash Siphon x1.5
         steps(e, 30.5)
         assertEquals(0f, e.requisitionTimer, 0f)
@@ -175,14 +175,14 @@ class RequisitionHiveTest {
     }
 
     @Test fun maxedCashSiphonPaysTwelveTimesAndPlusBurstsEveryTenthDeath() {
-        val plain = killOne(GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true))
-        val maxed = loadout(Ultimate.REQUISITION, levels = mapOf((Ultimate.REQUISITION to 0) to 30))
+        val plain = killOne(GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = true))
+        val maxed = loadout(Ancient.REQUISITION, levels = mapOf((Ancient.REQUISITION to 0) to 30))
         val e = GameEngine(SaveData(), maxed, 1.0, seed = 3, godMode = true)
-        e.debugTrigger(Ultimate.REQUISITION)
+        e.debugTrigger(Ancient.REQUISITION)
         assertEquals(plain * 12.0, killOne(e), plain * 1e-6)
 
-        val p = GameEngine(SaveData(), loadout(Ultimate.REQUISITION, plus = true), 1.0, seed = 3, godMode = true)
-        p.debugTrigger(Ultimate.REQUISITION)
+        val p = GameEngine(SaveData(), loadout(Ancient.REQUISITION, plus = true), 1.0, seed = 3, godMode = true)
+        p.debugTrigger(Ancient.REQUISITION)
         var total = 0.0
         repeat(10) { total += killOne(p) }
         // 10 deaths at x1.5, plus one burst on the 10th death worth another x1.5
@@ -192,16 +192,16 @@ class RequisitionHiveTest {
 
     // ------------------------------------------------------------ Hive gameplay
     @Test fun hiveStartsWithTwoDronesAndCapsAtTwenty() {
-        val e0 = GameEngine(SaveData(), loadout(Ultimate.HIVE), 1.0, seed = 3, godMode = true)
+        val e0 = GameEngine(SaveData(), loadout(Ancient.HIVE), 1.0, seed = 3, godMode = true)
         assertEquals(2, e0.hiveDroneCount)
         e0.spawnMob(MobShape.ELLIPSE, 0.5f, 0.3f)
-        assertTrue(e0.debugTrigger(Ultimate.HIVE))
+        assertTrue(e0.debugTrigger(Ancient.HIVE))
         assertEquals(2, e0.hiveDrones.size)
         assertEquals(30f, e0.hiveTimer, 1e-3f)
 
-        val e18 = GameEngine(SaveData(), loadout(Ultimate.HIVE, levels = mapOf((Ultimate.HIVE to 0) to 18)), 1.0, seed = 3, godMode = true)
+        val e18 = GameEngine(SaveData(), loadout(Ancient.HIVE, levels = mapOf((Ancient.HIVE to 0) to 18)), 1.0, seed = 3, godMode = true)
         assertEquals(20, e18.hiveDroneCount)
-        e18.debugTrigger(Ultimate.HIVE)
+        e18.debugTrigger(Ancient.HIVE)
         assertEquals(20, e18.hiveDrones.size)
         assertEquals(20, e18.hiveDrones.map { it.x to it.y }.toSet().size)
         for (d in e18.hiveDrones) assertTrue(d.x in 0f..1f && d.y > 0f && d.y < e18.towerY)
@@ -211,10 +211,10 @@ class RequisitionHiveTest {
     }
 
     @Test fun hiveConvertsNonBossMobsIntoFriendliesThatHuntAndDamageEnemies() {
-        val e = GameEngine(SaveData(), loadout(Ultimate.HIVE, levels = mapOf((Ultimate.HIVE to 0) to 18)), 1.0, seed = 7, godMode = true)
+        val e = GameEngine(SaveData(), loadout(Ancient.HIVE, levels = mapOf((Ancient.HIVE to 0) to 18)), 1.0, seed = 7, godMode = true)
         val mobs = (0 until 6).map { i -> e.spawnMob(MobShape.ELLIPSE, 0.15f + 0.14f * i, 0.5f).also { it.hp = 1e12 } }
         val boss = e.spawnBoss().also { it.x = 0.5f; it.y = 0.6f; it.hp = 1e15 }   // cannot be converted: stays as a target
-        assertTrue(e.debugTrigger(Ultimate.HIVE))
+        assertTrue(e.debugTrigger(Ancient.HIVE))
         var guard = 0
         while (e.hiveAllies.isEmpty() && guard++ < 60 * 10) e.step()
         assertTrue("a drone bolt converted a mob", e.hiveAllies.isNotEmpty())
@@ -228,9 +228,9 @@ class RequisitionHiveTest {
     }
 
     @Test fun hiveNeverConvertsBosses() {
-        val e = GameEngine(SaveData(), loadout(Ultimate.HIVE, levels = mapOf((Ultimate.HIVE to 0) to 18)), 1.0, seed = 9, godMode = true)
+        val e = GameEngine(SaveData(), loadout(Ancient.HIVE, levels = mapOf((Ancient.HIVE to 0) to 18)), 1.0, seed = 9, godMode = true)
         val b = e.spawnBoss(); b.x = 0.5f; b.y = 0.4f; b.hp = 1e30
-        e.debugTrigger(Ultimate.HIVE)
+        e.debugTrigger(Ancient.HIVE)
         var convertedWhileOnlyBoss = 0
         repeat(60 * 8) {
             e.step()
@@ -246,10 +246,10 @@ class RequisitionHiveTest {
         // Bosses can never be converted, so they stay enemies and soak up friendly-unit hits and Hive+ splash.
         class Result(val bossLost: Double, val conversions: Int, val hiveDamage: Double, val splashFx: Int)
         fun run(plus: Boolean): Result {
-            val e = GameEngine(SaveData(), loadout(Ultimate.HIVE, plus = plus, levels = mapOf((Ultimate.HIVE to 0) to 18)), 1.0, seed = 11, godMode = true)
+            val e = GameEngine(SaveData(), loadout(Ancient.HIVE, plus = plus, levels = mapOf((Ancient.HIVE to 0) to 18)), 1.0, seed = 11, godMode = true)
             val bosses = (0 until 4).map { i -> e.spawnBoss().also { it.x = 0.46f + 0.025f * i; it.y = 0.5f; it.hp = 1e15 } }
             (0 until 6).forEach { i -> e.spawnMob(MobShape.ELLIPSE, 0.2f + 0.12f * i, 0.35f).hp = 1e15 }
-            e.debugTrigger(Ultimate.HIVE)
+            e.debugTrigger(Ancient.HIVE)
             var splashFx = 0
             repeat(60 * 25) {
                 e.step()
@@ -268,53 +268,53 @@ class RequisitionHiveTest {
         assertTrue("Hive+ splash adds damage: $info", plus.bossLost > plain.bossLost && plus.hiveDamage > plain.hiveDamage)
     }
 
-    @Test fun bothUltimatesRunAtCapWithoutNaN() {
-        val e = GameEngine(SaveData(), UltimateLoadout.all(level = 1000, plus = true), 1.0, startWave = 30, seed = 5, godMode = true)
+    @Test fun bothAncientsRunAtCapWithoutNaN() {
+        val e = GameEngine(SaveData(), AncientLoadout.all(level = 1000, plus = true), 1.0, startWave = 30, seed = 5, godMode = true)
         repeat(60 * 90) { e.step() }
         assertTrue(e.cash.isFinite() && e.hiveAllies.all { it.x.isFinite() && it.y.isFinite() })
     }
 
     // ------------------------------------------------------------ save compatibility
-    @Test fun oldSevenUltimateSaveLoadsUnchanged() {
+    @Test fun oldSevenAncientSaveLoadsUnchanged() {
         val old = JSONObject()
             .put("version", SaveData.CURRENT_VERSION)
             .put("mithril", 1234)
-            .put("uwUnlockOrder", JSONArray(listOf("GOLDEN_TOWER", "BLACK_HOLE", "DEATH_WAVE", "LIGHTHOUSE", "CHRONO_FIELD", "CHAIN_LIGHTNING", "POISON_SWAMP")))
-            .put("uwStats", JSONObject().put("GOLDEN_TOWER.0", 12).put("POISON_SWAMP.2", 7).put("LIGHTHOUSE.2", 3))
-            .put("uwPlus", JSONArray(listOf("GOLDEN_TOWER", "POISON_SWAMP")))
+            .put("uwUnlockOrder", JSONArray(listOf("EMBER_TOWER", "EMBER_VORTEX", "INFERNO_RING", "LIGHTHOUSE", "ASHFALL", "FIRECHAIN", "MAGMA_POOL")))
+            .put("uwStats", JSONObject().put("EMBER_TOWER.0", 12).put("MAGMA_POOL.2", 7).put("LIGHTHOUSE.2", 3))
+            .put("uwPlus", JSONArray(listOf("EMBER_TOWER", "MAGMA_POOL")))
         val s = SaveStore.fromJson(old)
         assertEquals(1234L, s.mithril)
-        assertEquals(7, Ultimates.unlockedCount(s))
-        assertEquals(12, Ultimates.level(s, Ultimate.GOLDEN_TOWER, 0))
-        assertEquals(7, Ultimates.level(s, Ultimate.POISON_SWAMP, 2))
-        assertEquals(4, Ultimates.lights(s))
-        assertEquals(2, Ultimates.plusCount(s))
-        assertFalse(Ultimates.isUnlocked(s, Ultimate.REQUISITION))
-        assertFalse(Ultimates.isUnlocked(s, Ultimate.HIVE))
+        assertEquals(7, Ancients.unlockedCount(s))
+        assertEquals(12, Ancients.level(s, Ancient.EMBER_TOWER, 0))
+        assertEquals(7, Ancients.level(s, Ancient.MAGMA_POOL, 2))
+        assertEquals(4, Ancients.lights(s))
+        assertEquals(2, Ancients.plusCount(s))
+        assertFalse(Ancients.isUnlocked(s, Ancient.REQUISITION))
+        assertFalse(Ancients.isUnlocked(s, Ancient.HIVE))
         // All seven owned: the 8th unlock is the next slot (7,750 on the 1.3.68 ladder), and Plus waits for all nine.
-        assertEquals(7750L, Ultimates.nextUnlockCost(s))
-        assertFalse(Ultimates.plusAvailable(s))
-        assertTrue(Ultimates.hasPlus(s, Ultimate.GOLDEN_TOWER))
+        assertEquals(7750L, Ancients.nextUnlockCost(s))
+        assertFalse(Ancients.plusAvailable(s))
+        assertTrue(Ancients.hasPlus(s, Ancient.EMBER_TOWER))
         val round = SaveStore.fromJson(SaveStore.toJson(s))
         assertEquals(s.uwUnlockOrder, round.uwUnlockOrder)
         assertEquals(s.uwStats, round.uwStats)
         assertEquals(s.uwPlus, round.uwPlus)
-        val loadout = UltimateLoadout.from(round)
+        val loadout = AncientLoadout.from(round)
         assertEquals(7, loadout.unlocked.size)
         assertNotNull(GameEngine(round, loadout, 1.0, seed = 1))
     }
 
     @Test fun newSaveWithRequisitionAndHiveRoundTrips() {
         val s = rich()
-        Ultimate.active.forEach { Ultimates.unlock(s, it) }
+        Ancient.active.forEach { Ancients.unlock(s, it) }
         s.uwStats["REQUISITION.0"] = 17; s.uwStats["HIVE.0"] = 18
         s.research[ResearchProject.HIVE_DURATION.saveKey] = 5
-        Ultimates.buyPlus(s, Ultimate.HIVE)
+        Ancients.buyPlus(s, Ancient.HIVE)
         val round = SaveStore.fromJson(SaveStore.toJson(s))
-        assertEquals(9, Ultimates.unlockedCount(round))
-        assertEquals(17, Ultimates.level(round, Ultimate.REQUISITION, 0))
-        assertEquals(20, Ultimates.hiveDrones(Ultimates.level(round, Ultimate.HIVE, 0)))
+        assertEquals(9, Ancients.unlockedCount(round))
+        assertEquals(17, Ancients.level(round, Ancient.REQUISITION, 0))
+        assertEquals(20, Ancients.hiveDrones(Ancients.level(round, Ancient.HIVE, 0)))
         assertEquals(5, round.level(ResearchProject.HIVE_DURATION))
-        assertTrue(Ultimates.hasPlus(round, Ultimate.HIVE))
+        assertTrue(Ancients.hasPlus(round, Ancient.HIVE))
     }
 }

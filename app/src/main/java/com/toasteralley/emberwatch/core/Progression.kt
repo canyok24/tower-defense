@@ -8,7 +8,7 @@ import kotlin.math.pow
 // =====================================================================  Enhancement
 /**
  * Enhancement window (The Forge): one global multiplier applied on top of every other
- * window's output (damage, health, regen, plating, perks, ultimates, cash and Ember income).
+ * window's output (damage, health, regen, plating, perks, ancients, cash and Ember income).
  * Dec 20, 2026: The Forge multiplies output stats only; percentage and chance stats are never multiplied.
  *
  * Formula (L = level):
@@ -71,15 +71,15 @@ enum class DiamondPerk(val label: String, val description: String, val maxLevel:
     fun cost(level: Int): Long = (5 + 3 * level + 0.15 * level * level).toLong()
 }
 
-// =====================================================================  Ultimate weapons
-/* Ultimate Weapons moved to core/Ultimates.kt (Mithril). The four Diamond UWs were removed in 1.3.0;
+// =====================================================================  Ancients
+/* Ancients moved to core/Ancients.kt (Mithril). The four Diamond Ancients were removed in 1.3.0;
  * SaveMigrations v6 refunds the Gems (formerly Diamonds) spent on them. */
 
 // =====================================================================  Gates
 object Gates {
     const val CRIT_WAVE = 5
     const val PERKS_WAVE = 15
-    const val ULTIMATES_WAVE = 20
+    const val ANCIENTS_WAVE = 20
     const val ENHANCEMENT_WAVE = 30
     fun open(requiredWave: Int, save: SaveData, bypass: Boolean) = bypass || save.bestWave >= requiredWave
 }

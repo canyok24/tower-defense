@@ -145,7 +145,7 @@ class AssaultFiveDeadStatsFixTest {
 
     /** Runs [seconds] of real engine combat against a cluster of tanky mobs around the tower. */
     private fun fight(save: SaveData, seconds: Double = 30.0, spread: Float = 0.08f): Result {
-        val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
+        val e = GameEngine(save, AncientLoadout.NONE, 1.0, seed = 11, godMode = true)
         val mobs = ArrayList<Mob>()
         for (k in 0 until 6) {
             val ang = k * Math.PI / 3
@@ -162,7 +162,7 @@ class AssaultFiveDeadStatsFixTest {
     }
 
     private fun clusterDamage(save: SaveData): Double {
-        val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
+        val e = GameEngine(save, AncientLoadout.NONE, 1.0, seed = 11, godMode = true)
         for (k in 0 until 6) {
             val ang = k * Math.PI / 3
             val m = e.spawnMob(MobShape.ELLIPSE, 0.5f + 0.08f * Math.cos(ang).toFloat(), e.towerY - 0.2f + 0.08f * Math.sin(ang).toFloat())

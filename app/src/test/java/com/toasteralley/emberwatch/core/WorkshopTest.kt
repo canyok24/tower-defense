@@ -149,7 +149,7 @@ class WorkshopTest {
         val s = SaveData().apply { workshop[Upgrade.ATTACK_SPEED.saveKey] = 200; workshop[Upgrade.DAMAGE.saveKey] = 0; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
         val rate = TowerStats.resolve(s).fireRate
         assertEquals(Upgrade.fireRateAt(200) * 1.25, rate, 1e-6)
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 7, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f); m.hp = 1e300
         repeat(600) { e.step() }                               // 10 s
         // batches (floor(accum) per tick): rate x 10 shots in 10 s
@@ -194,7 +194,7 @@ class WorkshopTest {
         assertEquals(a.maxHealth * 0.01, a.regenPerSec, 1e-9)
         assertEquals(b.regenPerSec / a.regenPerSec, b.maxHealth / a.maxHealth, 1e-9)
         // regen is flat HP/s in the engine
-        val e = GameEngine(base, UltimateLoadout.NONE, 1.0, seed = 1, godMode = false)
+        val e = GameEngine(base, AncientLoadout.NONE, 1.0, seed = 1, godMode = false)
         e.hurtTower(e.maxHealth * 0.5, piercing = true)
         val h = e.health
         repeat(60) { e.step() }
@@ -208,7 +208,7 @@ class WorkshopTest {
         val ceil = 0.028 * c.maxHealth
         assertEquals(ceil * (1.0 + TowerStats.CORE_REPAIR_OVER_CEILING_GAIN * Math.log(c.regenPerSec / ceil)), c.effectiveRegen(), 1e-12)
         assertTrue(c.effectiveRegen() > ceil)
-        val ec = GameEngine(capped, UltimateLoadout.NONE, 1.0, seed = 1)
+        val ec = GameEngine(capped, AncientLoadout.NONE, 1.0, seed = 1)
         ec.hurtTower(ec.maxHealth * 0.9, piercing = true)
         val hc = ec.health
         repeat(60) { ec.step() }
@@ -240,7 +240,7 @@ class WorkshopTest {
 
     @Test fun permanentAndRunLevelsStack() {
         val s = SaveData().apply { ember = 1e6; workshop[Upgrade.DAMAGE.saveKey] = 10 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1)
         val before = e.stats.damage
         assertEquals(TowerStats.resolve(s).damage, before, 1e-9)
         e.debugAddCash(1e6)
@@ -248,11 +248,11 @@ class WorkshopTest {
         assertEquals(11, e.totalLevel(Upgrade.DAMAGE))
         assertEquals(Upgrade.DAMAGE.value(11) * e.stats.enhancement, e.stats.damage, 1e-9)
         assertEquals(10, s.level(Upgrade.DAMAGE)) // permanent untouched; run levels reset with the next engine
-        assertEquals(0, GameEngine(s, UltimateLoadout.NONE, 1.0).runLevel(Upgrade.DAMAGE))
+        assertEquals(0, GameEngine(s, AncientLoadout.NONE, 1.0).runLevel(Upgrade.DAMAGE))
         // gate + max respected in-run
         assertEquals(BuyResult.LOCKED, e.buyRunUpgrade(Upgrade.SUPER_CRIT))
         s.workshop[Upgrade.RANGE.saveKey] = Upgrade.RANGE.maxLevel
-        assertEquals(BuyResult.MAXED, GameEngine(s, UltimateLoadout.NONE, 1.0).buyRunUpgrade(Upgrade.RANGE))
+        assertEquals(BuyResult.MAXED, GameEngine(s, AncientLoadout.NONE, 1.0).buyRunUpgrade(Upgrade.RANGE))
         // permanent purchase with bounty
         assertTrue(Workshop.buy(Upgrade.HULL_INTEGRITY, s, false))
         assertEquals(1, s.level(Upgrade.HULL_INTEGRITY))
@@ -261,7 +261,7 @@ class WorkshopTest {
 
     @Test fun freeUpgradeChanceApplied() {
         val s = SaveData().apply { bestWave = 100; workshop[Upgrade.FREE_ASSAULT.saveKey] = 50 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 42)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 42)
         e.debugAddCash(1e300)
         var spent = 0.0; var free = 0
         repeat(400) {
@@ -276,7 +276,7 @@ class WorkshopTest {
 
     @Test fun enemyDegradeLowersStatWave() {
         val s = SaveData().apply { workshop[Upgrade.D_WAVE.saveKey] = 50 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 100, seed = 3)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 100, seed = 3)
         val mobs = (1..400).map { e.spawnMob(MobShape.ELLIPSE) }
         val degraded = mobs.filter { it.statWave < 100 }
         assertTrue(degraded.size in 140..260)                      // ~50%
@@ -286,13 +286,13 @@ class WorkshopTest {
         assertTrue(low.maxHp < full.maxHp)
         assertEquals(WaveRules.hpScale(low.statWave) * WaveRules.veteran(MobProfiles.of(MobShape.ELLIPSE), low.statWave).hp, low.maxHp, low.maxHp * 1e-9)
         assertEquals(full.bounty, low.bounty, 1e-9)                  // rewards stay at the current wave
-        val none = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 100, seed = 3)
+        val none = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 100, seed = 3)
         assertTrue((1..200).all { none.spawnMob(MobShape.ELLIPSE).statWave == 100 })
     }
 
     @Test fun bountyAndTributeInPipelines() {
         val s = SaveData().apply { workshop[Upgrade.BOUNTY_GAIN.saveKey] = 10; workshop[Upgrade.TRIBUTE.saveKey] = 20 }
-        val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = 3.0, seed = 1)
+        val e = GameEngine(s, AncientLoadout.NONE, emberMultiplier = 3.0, seed = 1)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, 0.5f)
         val cash0 = e.cash
         e.hit(m, 1e12)
@@ -306,7 +306,7 @@ class WorkshopTest {
             var n = 0
             repeat(1000) { seed ->
                 val s = SaveData().apply { workshop[Upgrade.LAST_STAND.saveKey] = level }
-                val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = seed.toLong())
+                val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = seed.toLong())
                 e.hurtTower(e.maxHealth * 10, piercing = true)
                 if (e.health > 0) { n++; assertEquals(maxOf(1.0, e.maxHealth * 0.01), e.health, 1e-9) }
             }
@@ -318,7 +318,7 @@ class WorkshopTest {
 
     @Test fun wallAbsorbsBeforeTower() {
         val s = SaveData().apply { workshop[Upgrade.FORTIFICATION.saveKey] = 10 }   // wall = 50% of max HP
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1)
         assertEquals(e.maxHealth * 0.5, e.wallHp, 1e-9)
         val hp0 = e.health
         e.hurtTower(e.maxHealth * 0.3, piercing = false)
@@ -329,7 +329,7 @@ class WorkshopTest {
         assertEquals(hp0 - e.maxHealth * 0.1, e.health, 1e-9)
         assertTrue(e.wallRadius > GameEngine.TOWER_RADIUS)
         // contact mobs stop at the wall while it stands
-        val e2 = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 2)
+        val e2 = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 2)
         val m = e2.spawnMob(MobShape.ARROWHEAD, 0.5f, e2.worldH * 0.5f)
         repeat(60 * 20) { e2.step() }
         if (m.alive && m.engaged && e2.wallUp) assertTrue(kotlin.math.hypot(m.x - e2.towerX, m.y - e2.towerY) >= e2.wallRadius + m.radius - 1e-3f)
@@ -337,7 +337,7 @@ class WorkshopTest {
 
     @Test fun platingAndCounterfire() {
         val s = SaveData().apply { workshop[Upgrade.PLATING.saveKey] = 10; workshop[Upgrade.COUNTERFIRE.saveKey] = 50 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1)
         val abs = Upgrade.PLATING.value(10)
         val m = e.spawnMob(MobShape.ROUNDED_RECT, 0.5f, 1.0f)
         val hp0 = e.health; val mobHp = m.hp + m.shield
@@ -348,7 +348,7 @@ class WorkshopTest {
         e.hurtTower(abs / 2, piercing = false)
         assertEquals(hp0 - 5 - abs / 2, e.health, 1e-9)
         // A fresh engine's pool is full: a hit no bigger than Emberplate does 0.
-        val e2 = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 2)
+        val e2 = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 2)
         val hp2 = e2.health
         e2.hurtTower(abs / 2, piercing = false)
         assertEquals(hp2, e2.health, 1e-9)                       // Absolute Defense: a hit no bigger than the block does 0
@@ -356,7 +356,7 @@ class WorkshopTest {
 
     @Test fun recoveryCappedByMaxRecovery() {
         val s = SaveData().apply { workshop[Upgrade.RECOVERY_AMOUNT.saveKey] = 50 }  // 50%, max recovery 10%
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, startWave = 1)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, startWave = 1)
         e.hurtTower(e.maxHealth * 0.6, piercing = true)
         val hp = e.health
         repeat(60 * 40) { if (e.wave == 1) e.step() }

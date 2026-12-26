@@ -41,10 +41,10 @@ class BossFrequencyTest {
         assertEquals(10, WaveRules.BOSS_EVERY)
         assertEquals(WaveRules.BOSS_EVERY, BossFrequency.interval(0))
         // Existing saves have no BOSS_FREQUENCY key, so the engine still treats wave 10 as a boss wave.
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 10, seed = 3, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 10, seed = 3, godMode = true)
         repeat(60 * 20) { e.step() }
         assertTrue(e.mobs.any { it.isBoss })
-        val none = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 5, seed = 3, godMode = true)
+        val none = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 5, seed = 3, godMode = true)
         repeat(60 * 20) { none.step() }
         assertFalse(none.mobs.any { it.isBoss })
     }
@@ -52,7 +52,7 @@ class BossFrequencyTest {
     @Test fun researchedLevelSpawnsAtTheNewInterval() {
         val s = SaveData().apply { research[ResearchProject.BOSS_FREQUENCY.saveKey] = 5; bestWave = 100 }
         assertEquals(5, WaveRules.bossInterval(s))
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 5, seed = 3, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 5, seed = 3, godMode = true)
         repeat(60 * 20) { e.step() }
         assertTrue(e.mobs.any { it.isBoss && it.look.shape == MobShape.SPIRAL })
         // Reward formula is unchanged (still based on wave / 10, not the interval).

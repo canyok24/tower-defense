@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** Hub Workshop pop-up sits above the bottom bar (Workshop / Ultimates / The Forge / Store stay visible) and is trimmed ~1 inch from the top. */
+/** Hub Workshop pop-up sits above the bottom bar (Workshop / Ancients / The Forge / Store stay visible) and is trimmed ~1 inch from the top. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
 class WorkshopPopupLayoutTest {
@@ -48,7 +48,7 @@ class WorkshopPopupLayoutTest {
             assertTrue("pop-up host ends at or above the bottom bar ($tab)", top(panel) + panel.height <= top(bar))
             assertTrue("card ends above the bottom bar ($tab)", top(card) + card.height <= top(bar))
             assertTrue("Assault / Shield / Vault switcher is above the bottom bar ($tab)", top(sw) + sw.height <= top(bar))
-            for (t in listOf("nav:WORKSHOP", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:STORE")) {
+            for (t in listOf("nav:WORKSHOP", "nav:ANCIENTS", "nav:ENHANCEMENTS", "nav:STORE")) {
                 val cell = a.v(t)
                 assertEquals("$t visible", View.VISIBLE, cell.visibility)
                 assertTrue("$t below the card", top(cell) >= top(card) + card.height)
@@ -62,9 +62,9 @@ class WorkshopPopupLayoutTest {
         }
     }
 
-    @Test fun ultimatesAndForgePopupsAlsoEndAboveTheBottomBar() {
+    @Test fun ancientsAndForgePopupsAlsoEndAboveTheBottomBar() {
         val a = menu()
-        for (t in listOf("nav:ULTIMATES", "nav:ENHANCEMENTS")) {
+        for (t in listOf("nav:ANCIENTS", "nav:ENHANCEMENTS")) {
             a.v(t).performClick(); layout(a)
             val bar = a.v("navBar"); val card = a.v("progressionCard")
             assertTrue("$t card ends above the bottom bar", top(card) + card.height <= top(bar))
@@ -76,8 +76,8 @@ class WorkshopPopupLayoutTest {
         val a = menu()
         val panel = a.v("progressionPanel") as ProgressionPanel
         a.v("nav:WORKSHOP").performClick()
-        a.v("nav:ULTIMATES").performClick()
-        assertEquals(com.toasteralley.emberwatch.core.BulkPanel.ULTIMATES, panel.current)
+        a.v("nav:ANCIENTS").performClick()
+        assertEquals(com.toasteralley.emberwatch.core.BulkPanel.ANCIENTS, panel.current)
     }
 }
 

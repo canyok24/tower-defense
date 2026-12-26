@@ -28,8 +28,8 @@ import com.toasteralley.emberwatch.core.ResearchBay
 import com.toasteralley.emberwatch.core.RiftLeap
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.ResearchTab
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.Ancients
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.Workshop
 import com.toasteralley.emberwatch.core.WorkshopLabs
@@ -62,7 +62,7 @@ class FinishNow(val onClick: () -> Unit)
 internal fun bulkLabel(levels: Int, cost: Double) = "+$levels • ${c(cost)}"
 
 /**
- * Workshop / Ultimates / Enhancement buy button text: the row's CURRENT level counting up toward its max
+ * Workshop / Ancients / Enhancement buy button text: the row's CURRENT level counting up toward its max
  * ("Lv 12 / 50", or "MAX" when full). Never blank, never a currency amount; the cost is deducted on tap.
  */
 internal fun levelLabel(level: Int, max: Int): String = if (level >= max) "MAX" else "Lv $level / $max"
@@ -118,57 +118,57 @@ object WorkshopRows {
 }
 
 /**
- * ULTIMATES: nine Mithril Ultimate Weapons, three stats each (four for Magma Pool and Ashfall; bulk-buyable), then
- * Ultimate Weapon Plus. A locked Ultimate shows its name only inside its unlock tile (no heading above it, no "(locked)").
- * An unlocked Ultimate keeps its heading above its stat tiles.
+ * ANCIENTS: nine Mithril Ancients, three stats each (four for Magma Pool and Ashfall; bulk-buyable), then
+ * Ancient Plus. A locked Ancient shows its name only inside its unlock tile (no heading above it, no "(locked)").
+ * An unlocked Ancient keeps its heading above its stat tiles.
  */
-object UltimatesRows {
+object AncientsRows {
     fun build(out: RowSink) {
         val app = EmberwatchApp.instance
         val save = app.save
-        val tier = save.bulkTier(BulkPanel.ULTIMATES)
-        val next = Ultimates.nextUnlockCost(save)
-        for (u in Ultimate.active) {
-            if (!Ultimates.isUnlocked(save, u)) {
+        val tier = save.bulkTier(BulkPanel.ANCIENTS)
+        val next = Ancients.nextUnlockCost(save)
+        for (u in Ancient.active) {
+            if (!Ancients.isUnlocked(save, u)) {
                 val cost = next ?: 0
                 val can = next != null && save.mithril >= cost
                 // Locked unlock tile: the button shows the Mithril unlock price (by slot order) instead of "Lv 0 / 1".
                 out.row(u.label, "", if (next != null) "${"%,d".format(cost)} Mithril" else levelLabel(0, 1), true, dim = !can) {
-                    if (!can) notEnough("Mithril") else Ultimates.unlock(save, u)
+                    if (!can) notEnough("Mithril") else Ancients.unlock(save, u)
                 }
                 continue
             }
             out.section(u.label.uppercase())
             for (i in u.stats.indices) {
                 val st = u.stat(i)
-                val lightsRow = u == Ultimate.LIGHTHOUSE && i == 2
+                val lightsRow = u == Ancient.LIGHTHOUSE && i == 2
                 fun spec(): RowSpec {
-                    val l = Ultimates.level(save, u, i)
+                    val l = Ancients.level(save, u, i)
                     if (lightsRow) {
-                        val n = Ultimate.lightCount(l)
-                        return RowSpec("Lights  $n/${Ultimate.MAX_LIGHTS}", "", levelLabel(n, Ultimate.MAX_LIGHTS), l < st.maxLevel,
-                            dim = !BulkBuy.ultimateQuote(save, u, i, tier).any)
+                        val n = Ancient.lightCount(l)
+                        return RowSpec("Lights  $n/${Ancient.MAX_LIGHTS}", "", levelLabel(n, Ancient.MAX_LIGHTS), l < st.maxLevel,
+                            dim = !BulkBuy.ancientQuote(save, u, i, tier).any)
                     }
                     return RowSpec("${st.label}  Lv $l/${st.maxLevel}", st.format(l), levelLabel(l, st.maxLevel), l < st.maxLevel,
-                        dim = !BulkBuy.ultimateQuote(save, u, i, tier).any)
+                        dim = !BulkBuy.ancientQuote(save, u, i, tier).any)
                 }
-                val hold = shopHold("Mithril", ::spec, { Ultimates.level(save, u, i) >= st.maxLevel },
-                    { BulkBuy.ultimateQuote(save, u, i, tier).any }) { BulkBuy.buyUltimate(save, u, i, tier) }
+                val hold = shopHold("Mithril", ::spec, { Ancients.level(save, u, i) >= st.maxLevel },
+                    { BulkBuy.ancientQuote(save, u, i, tier).any }) { BulkBuy.buyAncient(save, u, i, tier) }
                 out.row(spec(), hold) {
-                    if (!BulkBuy.ultimateQuote(save, u, i, tier).any) notEnough("Mithril") else BulkBuy.buyUltimate(save, u, i, tier)
+                    if (!BulkBuy.ancientQuote(save, u, i, tier).any) notEnough("Mithril") else BulkBuy.buyAncient(save, u, i, tier)
                 }
             }
         }
-        out.section("ULTIMATE WEAPON PLUS")
-        if (!Ultimates.plusAvailable(save)) { out.note("Unlock all nine Ultimate Weapons to unlock Plus abilities."); return }
-        val pc = Ultimates.nextPlusCost(save)
-        for (u in Ultimate.active) {
-            val has = Ultimates.hasPlus(save, u)
+        out.section("ANCIENT PLUS")
+        if (!Ancients.plusAvailable(save)) { out.note("Unlock all nine Ancients to unlock Plus abilities."); return }
+        val pc = Ancients.nextPlusCost(save)
+        for (u in Ancient.active) {
+            val has = Ancients.hasPlus(save, u)
             val can = !has && pc != null && save.mithril >= pc
             // Not-yet-owned Plus: the button shows the Mithril Plus price instead of "Lv 0 / 1"; owned Plus stays MAX.
             val plusAction = if (has) levelLabel(1, 1) else if (pc != null) "${"%,d".format(pc)} Mithril" else levelLabel(0, 1)
             out.row(u.plusLabel, if (has) "On" else "Off", plusAction, !has, dim = !can) {
-                if (!can) notEnough("Mithril") else Ultimates.buyPlus(save, u)
+                if (!can) notEnough("Mithril") else Ancients.buyPlus(save, u)
             }
         }
     }

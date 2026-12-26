@@ -117,7 +117,7 @@ class FireRateUnboundedTest {
             assertEquals(200, s.level(u))
             assertFalse("L200 is the max", Workshop.buy(u, s, false))
             assertEquals(200, s.level(u))
-            val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
+            val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1)
             e.debugAddCash(1e15)
             assertTrue(e.isRunUpgradeMaxed(u))
             assertEquals(200, e.totalLevel(u))
@@ -169,7 +169,7 @@ class FireRateUnboundedTest {
     @Test(timeout = 120_000) fun damagePerSecondMatchesHighFireRatesOnBothCurves() {
         for (c in curves) on(c) {
             for (level in listOf(1000, 5000, 10_000, 1_000_000)) {
-                val e = GameEngine(withOverdrive(level), UltimateLoadout.NONE, 1.0, seed = 5, godMode = true)
+                val e = GameEngine(withOverdrive(level), AncientLoadout.NONE, 1.0, seed = 5, godMode = true)
                 val rate = e.stats.fireRate
                 assertTrue(rate > GameEngine.BATCH_FIRE_RATE)
                 val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.35f)
@@ -191,7 +191,7 @@ class FireRateUnboundedTest {
 
     @Test(timeout = 120_000) fun highRateWithManyEnemiesStaysFastOnBothCurves() {
         for (c in curves) on(c) {
-            val e = GameEngine(withOverdrive(1_000_000), UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
+            val e = GameEngine(withOverdrive(1_000_000), AncientLoadout.NONE, 1.0, seed = 11, godMode = true)
             assertTrue(e.stats.fireRate > GameEngine.BATCH_FIRE_RATE)
             repeat(200) {
                 val a = it * 0.6283f

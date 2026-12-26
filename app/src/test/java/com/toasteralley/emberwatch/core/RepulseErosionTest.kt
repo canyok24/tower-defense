@@ -13,7 +13,7 @@ class RepulseErosionTest {
     }
 
     private fun engine(stage: Int, wave: Int, workshop: Boolean, research: Boolean) =
-        GameEngine(save(workshop, research), UltimateLoadout.NONE, 1.0, stage = stage, startWave = wave, seed = 11, godMode = true)
+        GameEngine(save(workshop, research), AncientLoadout.NONE, 1.0, stage = stage, startWave = wave, seed = 11, godMode = true)
 
     @Test fun shareCurve() {
         assertEquals(1.0, WaveRules.repulseWorkshopShare(1), 0.0)

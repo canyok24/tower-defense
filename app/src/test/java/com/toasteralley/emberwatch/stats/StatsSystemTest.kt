@@ -13,8 +13,8 @@ import com.toasteralley.emberwatch.core.StatsContext
 import com.toasteralley.emberwatch.core.StatsPanelState
 import com.toasteralley.emberwatch.core.StatsRecovery
 import com.toasteralley.emberwatch.core.StatsReport
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WaveSeries
 import org.json.JSONObject
@@ -95,7 +95,7 @@ class StatsSystemTest {
         val l = LifetimeStats()
         l.record(runWith(123.0, 4, 2), died = true)
         l.spendEmber(EmberSpend.WORKSHOP, 77.0, Upgrade.entries.first())
-        l.spendMithril(Ultimate.entries.first(), 5)
+        l.spendMithril(Ancient.entries.first(), 5)
         l.storePurchases = 2; l.mithrilBought = 40; l.gemsSpentPerks = 9; l.enhancementLevelsBought = 3
         val back = LifetimeStats.fromJson(JSONObject(l.toJson().toString()))
         assertEquals(l.toJson().toString(), back.toJson().toString())
@@ -163,7 +163,7 @@ class StatsSystemTest {
     @Test fun liveStatsDefaultsOn() { assertTrue(SaveData().liveStats) }
 
     // ---- headless ----
-    private fun engine(god: Boolean = true) = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = god)
+    private fun engine(god: Boolean = true) = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = god)
 
     @Test(timeout = 20_000) fun headlessRunnerAdvancesAndStopsCleanly() {
         val e = engine()
@@ -183,7 +183,7 @@ class StatsSystemTest {
 
     @Test(timeout = 20_000) fun headlessRunnerStopsOnGameOverAndReports() {
         // A fresh tower dropped at a late wave falls within a few seconds of game time.
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = false, startWave = 3000)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = false, startWave = 3000)
         val ended = java.util.concurrent.CountDownLatch(1)
         var calls = 0
         val h = HeadlessRunner(e, frameMs = 1) { calls++; ended.countDown() }
@@ -262,7 +262,7 @@ class StatsSystemTest {
     }
 
     @Test fun nearMissFiresWhenAHitLeavesUnderTenPercent() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = false, startWave = 3000)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = false, startWave = 3000)
         var steps = 0
         while (!e.gameOver && steps++ < 600_000) e.step()
         assertTrue(e.gameOver)
@@ -292,7 +292,7 @@ class StatsSystemTest {
         fun time(enabled: Boolean): Long {
             Stats.enabled = enabled
             // Busy late-game field (god mode so it never ends) — the realistic hot path.
-            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true, startWave = 800)
+            val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = true, startWave = 800)
             repeat(600) { e.step() }
             val t = System.nanoTime()
             repeat(STEPS) { e.step() }

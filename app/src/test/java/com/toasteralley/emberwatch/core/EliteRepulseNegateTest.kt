@@ -14,7 +14,7 @@ class EliteRepulseNegateTest {
 
     private fun engine(repulse: Boolean = true) = GameEngine(SaveData().apply {
         if (repulse) workshop[Upgrade.REPULSE.saveKey] = Upgrade.REPULSE.maxLevel
-    }, UltimateLoadout.NONE, 1.0, startWave = 1000, seed = 4, godMode = true)
+    }, AncientLoadout.NONE, 1.0, startWave = 1000, seed = 4, godMode = true)
 
     @Test fun tiersAndChances() {
         assertEquals(0.05, EliteTier.LOW_NEGATE, 0.0)

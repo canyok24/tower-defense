@@ -13,7 +13,7 @@ import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 
 /**
- * Base for the progression menus (Workshop, Ultimate Weapons, Gem Perks,
+ * Base for the progression menus (Workshop, Ancients, Gem Perks,
  * Enhancement, Research Bay, Store, Settings). Layout is built in code: a header
  * with balances and a scrolling list of rows; [build] repopulates the list.
  */

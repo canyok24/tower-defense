@@ -16,7 +16,7 @@ class InstantEmberChainBarrageVisualTest {
             workshop[Upgrade.CHAIN_BARRAGE.saveKey] = extras
             if (batched) { workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000; research[ResearchProject.OD_FIRE_RATE.saveKey] = 1000 }
         }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 7, godMode = true)
         assertTrue(e.stats.lightSpeed)
         if (batched) assertTrue(e.effectiveFireRate > GameEngine.BATCH_FIRE_RATE) else assertTrue(e.effectiveFireRate <= GameEngine.BATCH_FIRE_RATE)
         repeat(mobCount) {
@@ -60,7 +60,7 @@ class InstantEmberChainBarrageVisualTest {
             research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 1
             workshop[Upgrade.CHAIN_BARRAGE.saveKey] = 49
         }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 9, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 9, godMode = true)
         repeat(60) {
             val a = it * 0.1047f
             val m = e.spawnMob(MobShape.ELLIPSE, 0.5f + cos(a) * (0.06f + (it % 4) * 0.035f), e.towerY - 0.18f + sin(a) * (0.05f + (it % 4) * 0.03f))

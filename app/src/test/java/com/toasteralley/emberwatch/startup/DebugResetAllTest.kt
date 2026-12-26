@@ -12,8 +12,8 @@ import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.StageUnlocks
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.Ancients
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.data.SaveStore
 import com.toasteralley.emberwatch.debug.DebugMenuActivity
@@ -87,8 +87,8 @@ class DebugResetAllTest {
         save.backgroundPlay = false
         save.speedIndex = 3
         for (u in Upgrade.entries) save.workshop[u.saveKey] = 5
-        for (u in Ultimate.active) {
-            Ultimates.unlock(save, u)
+        for (u in Ancient.active) {
+            Ancients.unlock(save, u)
             save.uwStats["${u.name}.0"] = 2
             save.uwPlus += u.name
         }
@@ -137,7 +137,7 @@ class DebugResetAllTest {
         for (p in ResearchProject.entries) assertEquals(p.name, 0, disk.level(p))
         assertEquals(0, disk.enhancement)
 
-        // Every shop row of all home tabs reports level 0 (locked Ultimates stay locked; research slots/toggles skipped).
+        // Every shop row of all home tabs reports level 0 (locked Ancients stay locked; research slots/toggles skipped).
         val home = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
         for (t in NavTab.entries) {
             home.v("nav:${t.name}").performClick(); home.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
@@ -169,7 +169,7 @@ class DebugResetAllTest {
             for (r in rows.filter { it.tag != "‹ Bays" }) {
                 val title = r.tag as String
                 val text = r.buttons().single().text.toString()
-                if (t == NavTab.ULTIMATES) {
+                if (t == NavTab.ANCIENTS) {
                     assertTrue("$title: locked or level 0 (was '$text')",
                         (text.startsWith("Lv 0 / ") || text == "Lv 0") || title.contains("locked", ignoreCase = true) || text.contains("Unlock") || text == "Unlock" || Regex("""[\d,]+ Mithril""").matches(text))   // 1.3.68: locked unlock tiles show the Mithril price
                 } else {

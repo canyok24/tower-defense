@@ -70,7 +70,7 @@ class StrikeDistanceCapTest {
             assertTrue(smallRange > GameEngine.rangeRadius(0, wh))
             assertTrue(smallRange <= cap + 1e-12)
             // Engine attack range uses the same capped value.
-            val e = GameEngine(full, UltimateLoadout.NONE, 1.0, seed = 3).also { it.worldH = wh }
+            val e = GameEngine(full, AncientLoadout.NONE, 1.0, seed = 3).also { it.worldH = wh }
             assertEquals(cap, e.attackRange, 1e-6)
         }
     }

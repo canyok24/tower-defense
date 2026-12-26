@@ -43,7 +43,7 @@ object LiveProgress {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.BEST_WAVE, wave.toLong(), nowMs)
     }
 
-    /** Workshop, in-run Workshop, Ultimate and The Forge levels bought. */
+    /** Workshop, in-run Workshop, Ancient and The Forge levels bought. */
     fun upgradesBought(save: SaveData, levels: Int, nowMs: Long = now()) {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.UPGRADES_BOUGHT, levels.toLong(), nowMs)
     }

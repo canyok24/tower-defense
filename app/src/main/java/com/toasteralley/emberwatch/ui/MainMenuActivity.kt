@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  * then a centered hollow outlined card; only the selected stage is shown, with its reward multiplier, best wave and a Milestones link),
  * and a single Battle button that starts the selected unlocked stage immediately.
  * The gear opens Settings as a pop-up panel on this screen. A bottom bar (always visible) has six tabs,
- * left to right: ASSAULT, SHIELD, LEDGER, ULTIMATES, FORGE, RESEARCH; each opens its panel as a pop-up.
+ * left to right: ASSAULT, SHIELD, LEDGER, ANCIENTS, FORGE, RESEARCH; each opens its panel as a pop-up.
  *
  * Hidden management override (debug builds only): hold the gear icon for 2 s, then tap
  * the EMBERWATCH title 5 times within 3 s.
@@ -123,7 +123,7 @@ class MainMenuActivity : AppCompatActivity() {
         settingsPanel = SettingsPanel(this, onProgressReset = { build() }) { build() }
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onClosed = { build() })
-        // Hub pop-ups end at the top of the bottom bar so Workshop, Ultimates, The Forge and Store stay visible.
+        // Hub pop-ups end at the top of the bottom bar so Workshop, Ancients, The Forge and Store stay visible.
         progressionPanel.bottomBarClearance = { progressionBar.height }
         frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Hidden-until-unlocked: after a milestone claim, rebuild the Workshop / Research panel if it is open so a

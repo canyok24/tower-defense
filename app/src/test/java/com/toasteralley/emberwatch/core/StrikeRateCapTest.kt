@@ -138,7 +138,7 @@ class StrikeRateCapTest {
     }
 
     @Test fun firestormBurstsAboveThe198SustainedCap() {
-        val e = GameEngine(firestormSave(85, 85, maxedRate = true), UltimateLoadout.NONE, 1.0, seed = 2, godMode = true)
+        val e = GameEngine(firestormSave(85, 85, maxedRate = true), AncientLoadout.NONE, 1.0, seed = 2, godMode = true)
         assertEquals(125.0, e.stats.fireRate, 1e-9)
         assertEquals(125.0, e.effectiveFireRate, 1e-9)
         var burstRate = 0.0
@@ -160,7 +160,7 @@ class StrikeRateCapTest {
 
     @Test fun firestormDoesNotRestartWhileRunning() {
         // chance 100% is impossible, so use 28% and check that no burst lasts longer than its duration
-        val e = GameEngine(firestormSave(85, 85), UltimateLoadout.NONE, 1.0, seed = 4, godMode = true)
+        val e = GameEngine(firestormSave(85, 85), AncientLoadout.NONE, 1.0, seed = 4, godMode = true)
         val duration = e.stats.rapidDuration
         assertEquals(5.55, duration.toDouble(), 1e-6)
         var active = 0f

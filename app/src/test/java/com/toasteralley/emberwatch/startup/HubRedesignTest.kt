@@ -166,7 +166,7 @@ class HubRedesignTest {
     @Test fun battleAndBottomBarStayReachable() {
         val a = menu()
         assertNotNull(a.v("battle")); assertNotNull(a.v("navBar"))
-        for (t in listOf("WORKSHOP", "ULTIMATES", "ENHANCEMENTS", "STORE")) assertNotNull(t, a.window.decorView.findViewWithTag<View>("nav:" + t))
+        for (t in listOf("WORKSHOP", "ANCIENTS", "ENHANCEMENTS", "STORE")) assertNotNull(t, a.window.decorView.findViewWithTag<View>("nav:" + t))
         assertNotNull(a.window.decorView.findViewWithTag<View>("sidebar:research"))
         assertNotNull(a.v("gear"))
     }

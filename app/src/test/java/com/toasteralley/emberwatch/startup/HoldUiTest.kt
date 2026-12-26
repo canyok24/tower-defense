@@ -124,7 +124,7 @@ class HoldUiTest {
         assertEquals(n, save.level(u))
     }
 
-    @Test fun holdOnAnEnhancementAndAnUltimateRow() {
+    @Test fun holdOnAnEnhancementAndAnAncientRow() {
         save.ember = 1e30
         val a = menu(); a.v("nav:ENHANCEMENTS").performClick()
         val cap = com.toasteralley.emberwatch.core.Enhancement.ENHANCEMENT_CAP

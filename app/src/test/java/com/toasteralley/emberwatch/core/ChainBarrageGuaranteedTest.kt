@@ -101,7 +101,7 @@ class ChainBarrageGuaranteedTest {
 
     /** Counts enemy projectiles per tower volley in real combat against a ring of tanky enemies. */
     private fun volleySizes(level: Int, enemies: Int, seconds: Double = 20.0): List<Int> {
-        val e = GameEngine(save(level), UltimateLoadout.NONE, 1.0, seed = 11L, godMode = true)
+        val e = GameEngine(save(level), AncientLoadout.NONE, 1.0, seed = 11L, godMode = true)
         for (k in 0 until enemies) {
             val ang = k * 2 * Math.PI / enemies
             val m = e.spawnMob(MobShape.ELLIPSE, 0.5f + 0.08f * Math.cos(ang).toFloat(), e.towerY - 0.2f + 0.08f * Math.sin(ang).toFloat())
@@ -127,7 +127,7 @@ class ChainBarrageGuaranteedTest {
 
     @Test fun volleysAreDeterministicAcrossSeeds() {
         for (seed in listOf(1, 2, 3, 7)) {
-            val e = GameEngine(save(3), UltimateLoadout.NONE, 1.0, seed = seed.toLong(), godMode = true)
+            val e = GameEngine(save(3), AncientLoadout.NONE, 1.0, seed = seed.toLong(), godMode = true)
             for (k in 0 until 6) {
                 val ang = k * Math.PI / 3
                 val m = e.spawnMob(MobShape.ELLIPSE, 0.5f + 0.08f * Math.cos(ang).toFloat(), e.towerY - 0.2f + 0.08f * Math.sin(ang).toFloat())

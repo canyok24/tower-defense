@@ -27,7 +27,7 @@ import com.toasteralley.emberwatch.core.RunRewards
 import com.toasteralley.emberwatch.core.GameAchievement
 import com.toasteralley.emberwatch.core.GameEvent
 import com.toasteralley.emberwatch.core.GameEvents
-import com.toasteralley.emberwatch.core.Ultimate
+import com.toasteralley.emberwatch.core.Ancient
 import com.toasteralley.emberwatch.core.HeadlessRunner
 import com.toasteralley.emberwatch.core.LiveStatsPolicy
 import com.toasteralley.emberwatch.core.RunRecord
@@ -531,8 +531,8 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
             override fun heal() = synchronized(engine) { engine.debugHeal() }
             override fun resume() { resumeRun() }
             override fun openStats() { this@GameActivity.openStats() }
-            override fun ultimateNames() = Ultimate.active.map { it.label }
-            override fun triggerUltimate(index: Int) = synchronized(engine) { engine.debugTrigger(Ultimate.active[index], forceUnlock = true) }
+            override fun ancientNames() = Ancient.active.map { it.label }
+            override fun triggerAncient(index: Int) = synchronized(engine) { engine.debugTrigger(Ancient.active[index], forceUnlock = true) }
         })
     }
 

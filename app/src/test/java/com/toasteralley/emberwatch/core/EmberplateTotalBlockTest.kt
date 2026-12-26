@@ -18,7 +18,7 @@ class EmberplateTotalBlockTest {
             workshop[Upgrade.HULL_INTEGRITY.saveKey] = hull
             if (barrier > 0) workshop[Upgrade.BARRIER.saveKey] = barrier
         }
-        return GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, bypassGates = true)
+        return GameEngine(s, AncientLoadout.NONE, 1.0, seed = 7, bypassGates = true)
     }
 
     private fun block(e: GameEngine) = TowerStats.resolve(e.save, e.runLevels, e.worldH).defenseAbs
@@ -131,7 +131,7 @@ class EmberplateTotalBlockTest {
 
     @Test fun inRunCashPurchaseRaisesThePool() {
         val s = SaveData().apply { workshop[u.saveKey] = 24; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 9_000 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 7, bypassGates = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 7, bypassGates = true)
         // give the run cash by killing is awkward; use the save refresh path if cash is short
         val before = block(e)
         e.hurtTower(before, piercing = false)

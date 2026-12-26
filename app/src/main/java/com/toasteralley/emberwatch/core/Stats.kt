@@ -99,32 +99,32 @@ enum class DamageKind(val label: String) {
     SATELLITE("Satellites"),
     PULSE("Pulse"),
     CHARGE("Charges"),
-    GOLDEN_TOWER("Ember Tower"),
-    BLACK_HOLE("Ember Vortex"),
-    DEATH_WAVE("Inferno Ring"),
+    EMBER_TOWER("Ember Tower"),
+    EMBER_VORTEX("Ember Vortex"),
+    INFERNO_RING("Inferno Ring"),
     LIGHTHOUSE("Watchfire"),
-    CHAIN_LIGHTNING("Firechain"),
+    FIRECHAIN("Firechain"),
     SMART_MISSILES("Ember Seekers"),
     INNER_LAND_MINES("Cinder Traps"),
-    POISON_SWAMP("Magma Pool"),
-    CHRONO_FIELD("Ashfall"),
+    MAGMA_POOL("Magma Pool"),
+    ASHFALL("Ashfall"),
     OTHER("Other"),
     HIVE("Hive"),
     REQUISITION("Requisition");
 
     companion object {
-        fun ofUltimate(u: Ultimate) = when (u) {
-            Ultimate.GOLDEN_TOWER -> GOLDEN_TOWER
-            Ultimate.BLACK_HOLE -> BLACK_HOLE
-            Ultimate.DEATH_WAVE -> DEATH_WAVE
-            Ultimate.LIGHTHOUSE -> LIGHTHOUSE
-            Ultimate.CHAIN_LIGHTNING -> CHAIN_LIGHTNING
-            Ultimate.SMART_MISSILES -> SMART_MISSILES
-            Ultimate.INNER_LAND_MINES -> INNER_LAND_MINES
-            Ultimate.POISON_SWAMP -> POISON_SWAMP
-            Ultimate.CHRONO_FIELD -> CHRONO_FIELD
-            Ultimate.REQUISITION -> REQUISITION
-            Ultimate.HIVE -> HIVE
+        fun ofAncient(u: Ancient) = when (u) {
+            Ancient.EMBER_TOWER -> EMBER_TOWER
+            Ancient.EMBER_VORTEX -> EMBER_VORTEX
+            Ancient.INFERNO_RING -> INFERNO_RING
+            Ancient.LIGHTHOUSE -> LIGHTHOUSE
+            Ancient.FIRECHAIN -> FIRECHAIN
+            Ancient.SMART_MISSILES -> SMART_MISSILES
+            Ancient.INNER_LAND_MINES -> INNER_LAND_MINES
+            Ancient.MAGMA_POOL -> MAGMA_POOL
+            Ancient.ASHFALL -> ASHFALL
+            Ancient.REQUISITION -> REQUISITION
+            Ancient.HIVE -> HIVE
         }
     }
 }
@@ -285,7 +285,7 @@ class PersonalBest(var date: String = "", var stage: Int = 1, var wave: Int = 0)
 class UwLevelEvent(var date: String = "", var uw: String = "", var stat: Int = 0, var level: Int = 0) {
     fun toJson() = JSONObject().pd("d", date).pd("u", uw).pd("s", stat).pd("l", level)
     companion object {
-        fun fromJson(j: JSONObject) = UwLevelEvent(j.optString("d"), j.optString("u"), j.optInt("s"), j.optInt("l"))
+        fun fromJson(j: JSONObject) = UwLevelEvent(j.optString("d"), AncientSaveKeys.canonicalName(j.optString("u")), j.optInt("s"), j.optInt("l"))
     }
 }
 
@@ -334,7 +334,7 @@ class RunStats {
     var elitesKilled: Long = 0
     var enemiesReached: Long = 0
     var enemiesSlowed: Long = 0
-    /** Enemies held in place by Ember Vortex (Ultimate crowd control). */
+    /** Enemies held in place by Ember Vortex (Ancient crowd control). */
     var enemiesStunned: Long = 0
     var enemiesDegraded: Long = 0
     var closestApproach: Float = Float.POSITIVE_INFINITY
@@ -372,7 +372,7 @@ class RunStats {
     var pausedMs: Long = 0
     var gameSec: Double = 0.0
     val timeAtSpeedMs = LongArray(Stats.SPEED_COUNT)
-    val uwActivations = LongArray(Ultimate.entries.size)
+    val uwActivations = LongArray(Ancient.entries.size)
     var timeToWave100Ms: Long = 0
     var timeToWave100Game: Double = 0.0
     var timeToWave1000Ms: Long = 0
@@ -395,9 +395,9 @@ class RunStats {
         for (i in boughtByUpgrade.indices) if (boughtByUpgrade[i] > n) { n = boughtByUpgrade[i]; b = i }
         return if (b < 0 || n == 0L) null else Upgrade.entries[b]
     }
-    fun damagePerActivation(u: Ultimate): Double {
+    fun damagePerActivation(u: Ancient): Double {
         val a = uwActivations[u.ordinal]
-        return if (a <= 0) 0.0 else damageByKind[DamageKind.ofUltimate(u).ordinal] / a
+        return if (a <= 0) 0.0 else damageByKind[DamageKind.ofAncient(u).ordinal] / a
     }
 
     fun recordHit(dealt: Double, over: Double, kind: DamageKind, crit: Int, trueAmt: Double, gameTime: Float) {
@@ -508,7 +508,7 @@ class LifetimeStats {
     var elitesKilled: Long = 0
     var enemiesReached: Long = 0
     var enemiesSlowed: Long = 0
-    /** Enemies held in place by Ember Vortex (Ultimate crowd control). */
+    /** Enemies held in place by Ember Vortex (Ancient crowd control). */
     var enemiesStunned: Long = 0
     var enemiesDegraded: Long = 0
     var closestApproach: Float = Float.POSITIVE_INFINITY
@@ -541,9 +541,9 @@ class LifetimeStats {
     var pausedMs: Long = 0
     var gameSec: Double = 0.0
     val timeAtSpeedMs = LongArray(Stats.SPEED_COUNT)
-    val uwActivations = LongArray(Ultimate.entries.size)
-    val uwDamage = DoubleArray(Ultimate.entries.size)
-    val mithrilSpentByUw = LongArray(Ultimate.entries.size)
+    val uwActivations = LongArray(Ancient.entries.size)
+    val uwDamage = DoubleArray(Ancient.entries.size)
+    val mithrilSpentByUw = LongArray(Ancient.entries.size)
     var fastestTo100Ms: Long = 0
     var fastestTo100Game: Double = 0.0
     var fastestTo1000Ms: Long = 0
@@ -557,7 +557,7 @@ class LifetimeStats {
     val emberSpentByUpgrade = DoubleArray(Upgrade.entries.size)
     var gemsSpentRush: Long = 0
     var gemsSpentSlots: Long = 0
-    var mithrilSpentUltimates: Long = 0
+    var mithrilSpentAncients: Long = 0
     var researchLevels: Long = 0
     var researchTimeMs: Long = 0
     var rushTimeSavedMs: Long = 0
@@ -575,7 +575,7 @@ class LifetimeStats {
     var daysPlayed: Int = 0
     var streak: Int = 0
     var bestStreak: Int = 0
-    // Store & Ultimates
+    // Store & Ancients
     var storePurchases: Long = 0
     var mithrilBought: Long = 0
     var gemsBought: Long = 0
@@ -605,7 +605,7 @@ class LifetimeStats {
         val spent = emberSpent[EmberSpend.WORKSHOP.ordinal]
         return if (spent <= 0) 0.0 else damageDealt / spent
     }
-    fun damagePerActivation(u: Ultimate): Double {
+    fun damagePerActivation(u: Ancient): Double {
         val a = uwActivations[u.ordinal]
         return if (a <= 0) 0.0 else uwDamage[u.ordinal] / a
     }
@@ -637,9 +637,9 @@ class LifetimeStats {
     /** Deep copy (used for the onStop run snapshot). */
     fun copy(): LifetimeStats = fromJson(toJson())
 
-    fun spendMithril(uw: Ultimate, amount: Long) {
+    fun spendMithril(uw: Ancient, amount: Long) {
         if (amount <= 0) return
-        mithrilSpentUltimates += amount
+        mithrilSpentAncients += amount
         mithrilSpentByUw[uw.ordinal] += amount
     }
 
@@ -689,9 +689,9 @@ class LifetimeStats {
         for (i in boughtByTab.indices) boughtByTab[i] += run.boughtByTab[i]
         realMs += run.realMs; activeRealMs += run.activeRealMs; pausedMs += run.pausedMs; gameSec += run.gameSec
         for (i in timeAtSpeedMs.indices) timeAtSpeedMs[i] += run.timeAtSpeedMs[i]
-        for (u in Ultimate.entries) {
+        for (u in Ancient.entries) {
             uwActivations[u.ordinal] += run.uwActivations[u.ordinal]
-            uwDamage[u.ordinal] = WaveRules.finiteSum(uwDamage[u.ordinal], run.damageByKind[DamageKind.ofUltimate(u).ordinal])
+            uwDamage[u.ordinal] = WaveRules.finiteSum(uwDamage[u.ordinal], run.damageByKind[DamageKind.ofAncient(u).ordinal])
         }
         if (run.timeToWave100Ms > 0 && (fastestTo100Ms == 0L || run.timeToWave100Ms < fastestTo100Ms)) {
             fastestTo100Ms = run.timeToWave100Ms; fastestTo100Game = run.timeToWave100Game
@@ -762,7 +762,7 @@ class LifetimeStats {
         pd("runsPlayed", runsPlayed); pd("deaths", deaths); pd("quits", quits)
         pd("realMs", realMs); pd("activeRealMs", activeRealMs); pd("pausedMs", pausedMs); pd("gameSec", gameSec)
         pd("timeAtSpeedMs", arrL(timeAtSpeedMs)); pd("uwActivations", arrL(uwActivations)); pd("uwDamage", arrD(uwDamage))
-        pd("mithrilSpentByUw", arrL(mithrilSpentByUw)); pd("mithrilSpentUltimates", mithrilSpentUltimates)
+        pd("mithrilSpentByUw", arrL(mithrilSpentByUw)); pd("mithrilSpentUltimates", mithrilSpentAncients)
         pd("fastestTo100Ms", fastestTo100Ms); pd("fastestTo100Game", fastestTo100Game)
         pd("fastestTo1000Ms", fastestTo1000Ms); pd("fastestTo1000Game", fastestTo1000Game)
         pd("mostEmberOneRun", mostEmberOneRun); pd("longestRunMs", longestRunMs)
@@ -830,7 +830,7 @@ class LifetimeStats {
             s.runsPlayed = j.optLong("runsPlayed"); s.deaths = j.optLong("deaths"); s.quits = j.optLong("quits")
             s.realMs = j.optLong("realMs"); s.activeRealMs = j.optLong("activeRealMs"); s.pausedMs = j.optLong("pausedMs"); s.gameSec = j.optDouble("gameSec", 0.0)
             lArr("timeAtSpeedMs", s.timeAtSpeedMs); lArr("uwActivations", s.uwActivations); dArr("uwDamage", s.uwDamage)
-            lArr("mithrilSpentByUw", s.mithrilSpentByUw); s.mithrilSpentUltimates = j.optLong("mithrilSpentUltimates")
+            lArr("mithrilSpentByUw", s.mithrilSpentByUw); s.mithrilSpentAncients = j.optLong("mithrilSpentUltimates")
             s.fastestTo100Ms = j.optLong("fastestTo100Ms"); s.fastestTo100Game = j.optDouble("fastestTo100Game", 0.0)
             s.fastestTo1000Ms = j.optLong("fastestTo1000Ms"); s.fastestTo1000Game = j.optDouble("fastestTo1000Game", 0.0)
             s.mostEmberOneRun = j.optDouble("mostEmberOneRun", 0.0); s.longestRunMs = j.optLong("longestRunMs")

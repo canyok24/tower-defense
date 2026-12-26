@@ -39,7 +39,7 @@
             android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" />
         <activity android:name=".ui.WorkshopActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".ui.UltimatesActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.AncientsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.PerksActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.EnhancementActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.ResearchActivity" android:exported="false" android:screenOrientation="portrait" />

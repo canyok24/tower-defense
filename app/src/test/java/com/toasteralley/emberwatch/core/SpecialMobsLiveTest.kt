@@ -16,7 +16,7 @@ class SpecialMobsLiveTest {
     private val special = dangerous + bossLevel + MobShape.YIN_YANG
 
     private fun engine(stage: Int, wave: Int, seed: Long = 1, enh: Int = 0) =
-        GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, stage = stage, startWave = wave, enhancementLevel = enh, seed = seed, godMode = true)
+        GameEngine(SaveData(), AncientLoadout.NONE, 1.0, stage = stage, startWave = wave, enhancementLevel = enh, seed = seed, godMode = true)
 
     @Test fun allElevenSpawnInALiveStageOneRunByWaveOneThousand() {
         val e = engine(1, 1)
@@ -112,7 +112,7 @@ class SpecialMobsLiveTest {
         val loaded = SaveStore.fromJson(org.json.JSONObject(json))
         assertEquals(1000, loaded.enhancement)
         for (w in listOf(499, 500, 750, 900, 1000, 20_001)) {
-            val e = GameEngine(loaded, UltimateLoadout.NONE, 1.0, startWave = w, enhancementLevel = loaded.enhancement, seed = 2, godMode = true)
+            val e = GameEngine(loaded, AncientLoadout.NONE, 1.0, startWave = w, enhancementLevel = loaded.enhancement, seed = 2, godMode = true)
             val seen = HashSet<MobTier>()
             // 4 s / 2 s waves: sample only while the run is still on wave w (later waves unlock more tiers).
             repeat(60 * 40) { e.step(); if (e.wave == w) e.mobs.filter { !it.isBoss && !it.isChild }.forEach { seen += it.look.shape.tier } }

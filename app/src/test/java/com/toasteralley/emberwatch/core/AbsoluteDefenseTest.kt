@@ -51,7 +51,7 @@ class AbsoluteDefenseTest {
     @Test fun hitsNeverGoBelowZero() {
         val save = SaveData().apply { workshop[u.saveKey] = 100 }
         val block = TowerStats.resolve(save).defenseAbs
-        val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 1)
+        val e = GameEngine(save, AncientLoadout.NONE, 1.0, seed = 1)
         val hp0 = e.health
         e.hurtTower(block * 0.01, piercing = false)
         e.hurtTower(block * 0.5, piercing = false)
@@ -59,7 +59,7 @@ class AbsoluteDefenseTest {
         // 1.3.64: shared pool. 0.51 x block was already spent, so a hit of block lets 0.51 x block through.
         e.hurtTower(block, piercing = false)
         assertEquals(hp0 - block * 0.51, e.health, 1e-9)
-        val solo = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 3)
+        val solo = GameEngine(save, AncientLoadout.NONE, 1.0, seed = 3)
         val s0 = solo.health
         solo.hurtTower(block, piercing = false)
         assertEquals(s0, solo.health, 0.0)
@@ -70,7 +70,7 @@ class AbsoluteDefenseTest {
         val hp1 = e.health
         e.hurtTower(block + 3.0, piercing = true)
         assertEquals(hp1 - (block + 3.0), e.health, 1e-9)
-        val fresh = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 2)
+        val fresh = GameEngine(save, AncientLoadout.NONE, 1.0, seed = 2)
         val f0 = fresh.health
         fresh.hurtTower(block + 3.0, piercing = true)
         assertEquals(f0 - 3.0, fresh.health, 1e-9)
@@ -81,7 +81,7 @@ class AbsoluteDefenseTest {
         val save = SaveData().apply { workshop[Upgrade.BARRIER.saveKey] = 40; workshop[u.saveKey] = 100 }
         val st = TowerStats.resolve(save)
         assertEquals(Upgrade.BARRIER.value(40), st.defense, 1e-12)
-        val e = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 1)
+        val e = GameEngine(save, AncientLoadout.NONE, 1.0, seed = 1)
         val raw = st.defenseAbs * 10
         val hp0 = e.health
         e.hurtTower(raw, piercing = false)

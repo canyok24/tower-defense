@@ -258,7 +258,7 @@ class RiftLeapTest {
             }
             setup()
         }
-        return GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = start, seed = 7).also {
+        return GameEngine(s, AncientLoadout.NONE, 1.0, startWave = start, seed = 7).also {
             it.testForceLeap = forceLeap
             it.testForceLeapSize = forceSize
         }

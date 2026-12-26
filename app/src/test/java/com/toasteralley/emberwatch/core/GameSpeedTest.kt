@@ -161,7 +161,7 @@ class GameSpeedTest {
         assertEquals(2, GameSpeeds.cycleIndex(s, 1))
         assertEquals(0, GameSpeeds.cycleIndex(s, 2))
         assertEquals(1, GameSpeeds.cycleIndex(s, 4))   // 4x locked: clamp to 1x, cycle to 1.5x
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         e.cycleSpeed(); assertEquals(1.5f, e.speed, 0f)
         e.cycleSpeed(); assertEquals(2f, e.speed, 0f)
         e.cycleSpeed(); assertEquals(1f, e.speed, 0f)
@@ -172,7 +172,7 @@ class GameSpeedTest {
 
     @Test fun levelOneUnlocksOnePointFiveOnly() {
         val s = lvl(1)
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         assertEquals(1f, e.speed, 0f)
         e.cycleSpeed(); assertEquals(1.5f, e.speed, 0f)
         assertEquals("1.5x", GameSpeeds.label(e.speed))
@@ -187,7 +187,7 @@ class GameSpeedTest {
         val s = SaveData().apply { speedIndex = 4 }
         SaveMigrations.normalize(s)
         assertEquals(0, s.speedIndex)
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         assertEquals(1f, e.speed, 0f)
         e.speedIndex = 14
         assertEquals(1f, e.speed, 0f)
@@ -195,7 +195,7 @@ class GameSpeedTest {
 
     @Test fun fifteenXRunsCorrectStepsPerFrame() {
         val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         assertEquals(15f, e.speed, 0f)
         val t0 = e.time
         e.advance(GameEngine.STEP)
@@ -220,7 +220,7 @@ class GameSpeedTest {
         assertEquals(4, m.level(ResearchProject.BOUNTY_BONUS))
         GameSpeeds.OLD_KEYS.forEach { assertFalse(it in m.research) }
         assertEquals(3, m.speedIndex)   // still 3x after the v13 index shift
-        assertEquals(3f, GameEngine(m, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true).speed, 0f)
+        assertEquals(3f, GameEngine(m, AncientLoadout.NONE, 1.0, seed = 1, godMode = true).speed, 0f)
     }
 
     @Test fun v7InProgressNextTierKeepsRemainingTime() {
@@ -277,7 +277,7 @@ class GameSpeedTest {
         // A current (v13) save is not shifted again.
         val cur = SaveStore.fromJson(SaveStore.toJson(SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 1 }))
         assertEquals(1, cur.speedIndex)
-        assertEquals(1.5f, GameEngine(cur, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true).speed, 0f)
+        assertEquals(1.5f, GameEngine(cur, AncientLoadout.NONE, 1.0, seed = 1, godMode = true).speed, 0f)
     }
 }
 
@@ -287,7 +287,7 @@ class GameSpeedCycleTest {
     @Test fun allFifteenResearchedCycleIsExactly1To15IncludingHalfAndWraps() {
         val s = SaveData().apply { GameSpeeds.unlockAll(this) }
         assertEquals(ALL, GameSpeeds.unlocked(s))
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         val seen = ArrayList<Float>()
         seen += e.speed
         repeat(16) { e.cycleSpeed(); seen += e.speed }
@@ -297,7 +297,7 @@ class GameSpeedCycleTest {
 
     @Test fun maxSpeedIsFifteenXNeverSixteen() {
         val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         assertEquals(15f, e.speed, 0f)
         e.cycleSpeed(); assertEquals(1f, e.speed, 0f)   // wraps at 15x
     }
@@ -334,7 +334,7 @@ class GameSpeedCycleTest {
             val s = SaveData().apply { version = 6; speedIndex = old; ember = 5.0 }
             val m = SaveMigrations.migrate(s, 6, LegacyFields())
             assertEquals("old index $old", 0, m.speedIndex)
-            val e = GameEngine(m, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+            val e = GameEngine(m, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
             assertEquals(1f, e.speed, 0f)
             e.cycleSpeed(); assertEquals(1f, e.speed, 0f)
         }
@@ -356,7 +356,7 @@ class FrameBudgetTest {
         // Dec 22, 2026: a tiny budget still limits combat steps per frame, but owed game time is no longer dropped:
         // it is carried forward, and past the combat backlog bound the wave schedule is advanced on its own.
         val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 1, godMode = true)
         val t0 = e.time
         e.advance(0.1f, budgetNanos = 1L)
         // 0.1 s x 15 = 1.5 s owed: one combat step runs, up to 1 s stays owed for combat, the rest moves the wave clock.
@@ -370,7 +370,7 @@ class FrameBudgetTest {
     }
     @Test(timeout = 20_000) fun everyFrameOfAMaxedRunAtMaxSpeedFinishesQuickly() {
         val s = SaveData().apply { GameSpeeds.unlockAll(this); speedIndex = 15 }
-        val e = GameEngine(s, UltimateLoadout.all(1000, true), 1.0, startWave = 200, seed = 3, godMode = true)
+        val e = GameEngine(s, AncientLoadout.all(1000, true), 1.0, startWave = 200, seed = 3, godMode = true)
         repeat(60 * 30) { e.advance(0.1f, budgetNanos = 10_000_000L) }
         assertTrue(e.wave >= 200)
     }

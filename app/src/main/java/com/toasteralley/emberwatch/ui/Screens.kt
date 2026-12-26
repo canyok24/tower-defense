@@ -17,9 +17,9 @@ import com.toasteralley.emberwatch.core.ResearchBay
 import com.toasteralley.emberwatch.core.ResearchProject
 import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.TowerStats
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.UltimateNames
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.AncientNames
+import com.toasteralley.emberwatch.core.Ancients
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.Workshop
 import com.toasteralley.emberwatch.core.WorkshopTab
@@ -29,16 +29,16 @@ private fun c(v: Double) = NumberFormat.compact(v)
 
 /**
  * 1. Workshop: four tabs, ASSAULT / SHIELD / LEDGER (Ember buys permanent levels here; the in-run
- * panel sells temporary levels of the same upgrades for Cash) and ULTIMATES (Mithril).
+ * panel sells temporary levels of the same upgrades for Cash) and ANCIENTS (Mithril).
  */
 open class WorkshopActivity : ListScreenActivity() {
     override val screenTitle = "Workshop"
     override val backdrop: Int get() = Palette.WS_BG
-    private var tab: WorkshopTab? = WorkshopTab.ASSAULT     // null = ULTIMATES tab
-    protected open val startOnUltimates = false
+    private var tab: WorkshopTab? = WorkshopTab.ASSAULT     // null = ANCIENTS tab
+    protected open val startOnAncients = false
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
-        if (startOnUltimates) tab = null
+        if (startOnAncients) tab = null
         super.onCreate(savedInstanceState)
     }
 
@@ -47,12 +47,12 @@ open class WorkshopActivity : ListScreenActivity() {
             orientation = android.widget.LinearLayout.HORIZONTAL
             val lp = { android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) } }
             for (t in WorkshopTab.entries) addView(emberButton(t.label, t != tab) { tab = t; build() }.apply { textSize = 12f }, lp())
-            addView(emberButton(UltimateNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { textSize = 12f }, lp())
+            addView(emberButton(AncientNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { textSize = 12f }, lp())
         })
         val t = tab
         if (t == null) {
-            addBulkSelector(BulkPanel.ULTIMATES)
-            UltimatesRows.build(sink)
+            addBulkSelector(BulkPanel.ANCIENTS)
+            AncientsRows.build(sink)
         } else {
             val panel = WorkshopRows.panelOf(t)
             list.addView(android.widget.LinearLayout(this).apply {
@@ -64,9 +64,9 @@ open class WorkshopActivity : ListScreenActivity() {
     }
 }
 
-/** 2. Pause-menu "Ultimates": the Workshop's ULTIMATES tab (replaces the old Diamond Ultimate Weapons screen). */
-class UltimatesActivity : WorkshopActivity() {
-    override val startOnUltimates = true
+/** 2. Pause-menu "Ancients": the Workshop's ANCIENTS tab (replaces the old Diamond Ancients screen). */
+class AncientsActivity : WorkshopActivity() {
+    override val startOnAncients = true
 }
 
 /** 3. Gem Perks. */
@@ -204,7 +204,7 @@ class StoreActivity : ListScreenActivity() {
                 if (has) "Owned" else price ?: p.listPrice, !has) { app.billing.launchPurchase(this, p.id) }
         }
         section("STONES")
-        note("Mithril unlocks and upgrades Ultimate Weapons. Consumable: buy as often as you like. You have ${save.mithril}.")
+        note("Mithril unlocks and upgrades Ancients. Consumable: buy as often as you like. You have ${save.mithril}.")
         for (p in com.toasteralley.emberwatch.core.StonePacks.ALL) {
             val price = app.billing.priceOf(p.id)
             addRow(p.title, "${p.mithril} Mithril" + (if (price == null) "\nUnavailable until published on Google Play" else ""),

@@ -9,7 +9,7 @@ import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.StageDefinitions
 import com.toasteralley.emberwatch.core.StageUnlocks
 import com.toasteralley.emberwatch.core.Stages
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.game.GameView
@@ -46,7 +46,7 @@ class HideLockedTilesTest {
     }
 
     private fun runView(): GameView {
-        val engine = GameEngine(save, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val engine = GameEngine(save, AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         val view = GameView(ApplicationProvider.getApplicationContext(), engine)
         ReflectionHelpers.callInstanceMethod<Unit>(view, "layout",
             ReflectionHelpers.ClassParameter.from(Int::class.java, 1080), ReflectionHelpers.ClassParameter.from(Int::class.java, 2400))

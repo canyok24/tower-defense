@@ -15,7 +15,7 @@ class HollowEyeTest {
             workshop[Upgrade.FORTIFICATION.saveKey] = Upgrade.FORTIFICATION.maxLevel
             workshop[Upgrade.REPULSE.saveKey] = Upgrade.REPULSE.maxLevel
         }
-    }, UltimateLoadout.NONE, 1.0, stage = stage, startWave = wave, seed = 7, godMode = !defenses)
+    }, AncientLoadout.NONE, 1.0, stage = stage, startWave = wave, seed = 7, godMode = !defenses)
 
     private fun eyes(e: GameEngine) = e.mobs.filter { it.alive && it.look.shape == MobShape.HOLLOW_EYE }
 

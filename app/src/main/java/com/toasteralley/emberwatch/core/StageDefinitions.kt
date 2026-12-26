@@ -38,7 +38,7 @@ data class StageDef(
  *  hpMult(n), damageMult(n) = product of continuity steps (see STAGE_CONTINUITY): wave 1 of stage N+1 is 85% of
  *                      stage N at its unlock wave, so every stage starts clearly harder than the last.
  *  Anchor: the stage 25 wave-20,000 boss (~4.1e18 HP + 50% shield) takes a fully researched tower
- *  (~2.1e14 damage per shot, before crits and Ultimate Weapons) about 30,000 hits (~20 s at 1,500/s).
+ *  (~2.1e14 damage per shot, before crits and Ancients) about 30,000 hits (~20 s at 1,500/s).
  *  speedMult(n)      = 1 + 0.03 x (n-1)                      (stage 5: x1.12)
  *  bountyMult(n)       = REWARD_MULTIPLIER[n-1]                 (1.6, 2.9, 4.1, 5.8, 7.9)
  *

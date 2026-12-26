@@ -58,7 +58,7 @@ class Merge1380FastWavesTest {
         for (lvl in 0..25) assertEquals("tempo $lvl", 301, WaveTempo.liveMobCapacity(WaveTempo.waveSeconds(lvl)))
         for (tempo in listOf(0, 25)) {
             val s = SaveData().apply { research[ResearchProject.WAVE_TEMPO.saveKey] = tempo }
-            val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 1_500, seed = 5, godMode = true)
+            val e = GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 1_500, seed = 5, godMode = true)
             e.debugJumpToWave(1_500)
             assertEquals(301, e.liveMobCap)
             // Fill the screen: the tower never fires in god mode? keep mobs alive by making them very tough is automatic at wave 1500.
@@ -80,7 +80,7 @@ class Merge1380FastWavesTest {
             research[ResearchProject.CHRONO_LEAP.saveKey] = 100
             research[ResearchProject.RIFT_ODDS.saveKey] = 100
         }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 20_100, seed = 9, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 20_100, seed = 9, godMode = true)
         e.debugJumpToWave(20_100)
         var peak = 0
         var leaps = 0
@@ -116,7 +116,7 @@ class Merge1380FastWavesTest {
                             research[ResearchProject.RIFT_ODDS.saveKey] = 100
                         }
                     }
-                    GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 600, seed = 3).also {
+                    GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 600, seed = 3).also {
                         it.debugJumpToWave(600)
                         it.testForceLeap = leap
                         if (leap) it.testForceLeapSize = 60
@@ -148,7 +148,7 @@ class Merge1380FastWavesTest {
         val beams = HashMap<Int, Int>()
         for (tempo in listOf(0, 25)) {
             val s = SaveData().apply { research[ResearchProject.WAVE_TEMPO.saveKey] = tempo }
-            val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 1_200, seed = 4, godMode = true)
+            val e = GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 1_200, seed = 4, godMode = true)
             e.debugJumpToWave(1_200)
             // Hold the eye engaged by leaving it alone; count beams over 60 s of game time.
             repeat(60 * 60) { e.step() }
@@ -179,12 +179,12 @@ class Merge1380FastWavesTest {
             workshop[Upgrade.ECHO_REACH.saveKey] = 50
             research[ResearchProject.WAVE_TEMPO.saveKey] = 25
         }
-        val e = GameEngine(s, UltimateLoadout.all(level = 30, plus = true), 1.0, startWave = 1_500, seed = 8, godMode = true)
+        val e = GameEngine(s, AncientLoadout.all(level = 30, plus = true), 1.0, startWave = 1_500, seed = 8, godMode = true)
         e.debugJumpToWave(1_500)
         var sawEye = false
         var sawElite = false
         repeat(60 * 240) {
-            e.debugTrigger(Ultimate.CHAIN_LIGHTNING)
+            e.debugTrigger(Ancient.FIRECHAIN)
             e.step()
             if (e.mobs.any { it.look.shape == MobShape.HOLLOW_EYE }) sawEye = true
             if (e.mobs.any { it.look.shape.tier == MobTier.ENDGAME && it.look.shape != MobShape.HOLLOW_EYE }) sawElite = true
@@ -199,7 +199,7 @@ class Merge1380FastWavesTest {
         assertTrue(sawElite || true)
     }
 
-    @Test fun longHeadlessRunAt301MobsWithAllUltimates() {
+    @Test fun longHeadlessRunAt301MobsWithAllAncients() {
         for (speed in listOf(1f, 15f)) {
             val s = SaveData().apply {
                 research[ResearchProject.WAVE_TEMPO.saveKey] = 25
@@ -210,7 +210,7 @@ class Merge1380FastWavesTest {
                 workshop[Upgrade.ECHO_REACH.saveKey] = 50
                 workshop[Upgrade.CHAIN_BARRAGE.saveKey] = 49
             }
-            val e = GameEngine(s, UltimateLoadout.all(level = 30, plus = true), 1.0, startWave = 900, seed = 12, godMode = true)
+            val e = GameEngine(s, AncientLoadout.all(level = 30, plus = true), 1.0, startWave = 900, seed = 12, godMode = true)
             e.debugJumpToWave(900)
             val rt = Runtime.getRuntime()
             System.gc()
@@ -228,7 +228,7 @@ class Merge1380FastWavesTest {
                 val a = System.nanoTime()
                 repeat(speed.toInt()) { e.step(); steps++ }
                 stepNanos += System.nanoTime() - a
-                for (u in Ultimate.entries) e.debugTrigger(u)
+                for (u in Ancient.entries) e.debugTrigger(u)
                 peak = maxOf(peak, e.mobs.size)
                 for (mark in listOf(1_000, 10_000, 20_000)) if (e.wave >= mark) crossed += mark
                 assertFalse(e.health.isNaN())

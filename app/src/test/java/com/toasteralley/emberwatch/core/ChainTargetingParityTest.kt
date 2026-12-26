@@ -7,7 +7,7 @@ import java.security.MessageDigest
 /**
  * Ricochet and Firechain now pick each next target in one allocation-free pass using per-chain stamps.
  * The expected fingerprints were recorded on the step 1 commit (661db60), before that change, from the same
- * heavy loadout at Stage 1 wave 20,001 with 60, 150 and 300 live mobs, with and without ultimates, two seeds.
+ * heavy loadout at Stage 1 wave 20,001 with 60, 150 and 300 live mobs, with and without ancients, two seeds.
  * Each fingerprint hashes the wave, kills, Cash, Ember, tower health, shots, and every mob's shape, position,
  * HP, shield and state, after 600, 1200, 1800 and 2400 steps.
  */
@@ -57,14 +57,14 @@ class ChainTargetingParityTest {
     }
 
     private fun run(uw: Boolean, n: Int, seed: Long): List<String> {
-        val load = if (uw) UltimateLoadout.all(level = 30, plus = true) else UltimateLoadout.NONE
+        val load = if (uw) AncientLoadout.all(level = 30, plus = true) else AncientLoadout.NONE
         val e = GameEngine(heavySave(), load, 1.0, stage = 1, startWave = 20_001, seed = seed, godMode = true)
         e.debugJumpToWave(20_001)
         val rng = kotlin.random.Random(seed.toInt())
         val out = ArrayList<String>()
         topUp(e, n, rng)
         for (i in 0 until 2400) {
-            if (uw) for (u in listOf(Ultimate.GOLDEN_TOWER, Ultimate.BLACK_HOLE, Ultimate.DEATH_WAVE, Ultimate.CHRONO_FIELD, Ultimate.POISON_SWAMP, Ultimate.REQUISITION, Ultimate.HIVE)) e.debugTrigger(u)
+            if (uw) for (u in listOf(Ancient.EMBER_TOWER, Ancient.EMBER_VORTEX, Ancient.INFERNO_RING, Ancient.ASHFALL, Ancient.MAGMA_POOL, Ancient.REQUISITION, Ancient.HIVE)) e.debugTrigger(u)
             e.step()
             topUp(e, n, rng)
             if (i % 600 == 599) out += fingerprint(e)
@@ -74,7 +74,7 @@ class ChainTargetingParityTest {
 
     @Test fun ricochetAndFirechainResultsMatchTheCodeBeforeTheSpeedup() {
         for ((uw, n, seed, want) in cases) {
-            assertEquals("ultimates=$uw mobs=$n seed=$seed", want, run(uw, n, seed))
+            assertEquals("ancients=$uw mobs=$n seed=$seed", want, run(uw, n, seed))
         }
     }
 

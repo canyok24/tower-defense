@@ -81,7 +81,7 @@ object SettingsRows {
         save.stageBestWave.clear(); save.stageMilestonesClaimed.clear()
         save.workshop.clear(); save.workshopEmberUnlocks.clear(); save.perks.clear(); save.research.clear()
         save.masteries.clear(); save.activeMastery.clear()
-        // Mithril, Ultimates and Mithril event awards are kept: Mithril can be bought with real money.
+        // Mithril, Ancients and Mithril event awards are kept: Mithril can be bought with real money.
         save.activeResearch.clear(); save.enhancement = 0
     }
 }

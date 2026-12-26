@@ -156,7 +156,7 @@ class FirestormChanceTest {
         assertEquals(0.28, Upgrade.FIRESTORM_CHANCE_COMBINED_MAX, 0.0)
         val s = save(chance = 85, firestorm = 85, research = 200)
         assertEquals(0.28, TowerStats.resolve(s).rapidChance, 1e-12)
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         assertEquals(0.28, e.stats.rapidChance, 1e-12)
     }
 
@@ -194,9 +194,9 @@ class FirestormChanceTest {
             assertTrue("L$l with max research and max The Forge: $c", c <= 0.28 + 1e-12)
             assertEquals("L$l", minOf(0.28, curve(l) + 0.20), c, 1e-12)
         }
-        val e = GameEngine(save(chance = 33, research = 200).apply { enhancement = 1000 }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
+        val e = GameEngine(save(chance = 33, research = 200).apply { enhancement = 1000 }, AncientLoadout.NONE, 1.0, seed = 7, godMode = true)
         assertEquals(minOf(0.28, curve(33) + 0.20), e.stats.rapidChance, 1e-12)
-        val top = GameEngine(save(chance = 85, research = 200).apply { enhancement = 1000 }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)
+        val top = GameEngine(save(chance = 85, research = 200).apply { enhancement = 1000 }, AncientLoadout.NONE, 1.0, seed = 7, godMode = true)
         assertEquals(0.28, top.stats.rapidChance, 1e-12)
     }
 
@@ -239,7 +239,7 @@ class FirestormChanceTest {
      * Uses a low trigger chance so a second burst rarely starts on the step the first one ends.
      */
     private fun measure(s: SaveData, seconds: Double = 400.0): Burst {
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 11, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, seed = 11, godMode = true)
         for (k in 0 until 6) {
             val ang = k * Math.PI / 3
             val m = e.spawnMob(MobShape.ELLIPSE, 0.5f + 0.08f * Math.cos(ang).toFloat(), e.towerY - 0.2f + 0.08f * Math.sin(ang).toFloat())
@@ -294,7 +294,7 @@ class FirestormChanceTest {
     // ------------------------------------------------------------------ in-run Cash
 
     @Test fun inRunCashBuysRaiseFirestormChanceDuringARun() {
-        val e = GameEngine(save(), UltimateLoadout.NONE, 1.0, seed = 5, godMode = true, startWave = 10)
+        val e = GameEngine(save(), AncientLoadout.NONE, 1.0, seed = 5, godMode = true, startWave = 10)
         GameEngine::class.java.getDeclaredField("cash").apply { isAccessible = true }.setDouble(e, 1e30)
         assertTrue(e.isRunUpgradeOpen(fc))
         assertEquals(0.0, e.stats.rapidChance, 0.0)

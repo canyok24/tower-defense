@@ -16,9 +16,9 @@ import com.toasteralley.emberwatch.core.SessionTracker
 import com.toasteralley.emberwatch.core.Stats
 import com.toasteralley.emberwatch.core.StatsContext
 import com.toasteralley.emberwatch.core.StatsReport
-import com.toasteralley.emberwatch.core.Ultimate
+import com.toasteralley.emberwatch.core.Ancient
 import com.toasteralley.emberwatch.core.Upgrade
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.core.addRunEndEmber
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -27,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Round4StatsTest {
-    private fun eng(save: SaveData = SaveData(), god: Boolean = false, start: Int = 1, uw: UltimateLoadout = UltimateLoadout.NONE) =
+    private fun eng(save: SaveData = SaveData(), god: Boolean = false, start: Int = 1, uw: AncientLoadout = AncientLoadout.NONE) =
         GameEngine(save, uw, 1.0, seed = 5, godMode = god, startWave = start)
 
     @Test fun emberSourcesAddUpToTotalEmberEarned() {
@@ -93,19 +93,19 @@ class Round4StatsTest {
         assertEquals(0.75, x.interestCapPct(), 1e-9)
     }
 
-    @Test fun ultimateUptimeIsBoundedByRunTime() {
-        val e = eng(god = true, start = 50, uw = UltimateLoadout.all(5))
+    @Test fun ancientUptimeIsBoundedByRunTime() {
+        val e = eng(god = true, start = 50, uw = AncientLoadout.all(5))
         repeat(60 * 90) { e.step() }
         val up = e.runStats.r4.uwActiveSec
         val gs = e.runStats.gameSec
-        for (u in Ultimate.entries) assertTrue("${u.label} ${up[u.ordinal]} <= $gs", up[u.ordinal] <= gs + 1e-3)
-        assertEquals(gs, up[Ultimate.LIGHTHOUSE.ordinal], 0.05)
-        assertTrue("some timed Ultimate fired", Ultimate.entries.count { up[it.ordinal] > 0 } >= 3)
+        for (u in Ancient.entries) assertTrue("${u.label} ${up[u.ordinal]} <= $gs", up[u.ordinal] <= gs + 1e-3)
+        assertEquals(gs, up[Ancient.LIGHTHOUSE.ordinal], 0.05)
+        assertTrue("some timed Ancient fired", Ancient.entries.count { up[it.ordinal] > 0 } >= 3)
     }
 
     @Test fun defenseCountersTickInARealRun() {
         val save = SaveData().apply { workshop[Upgrade.CHARGES.saveKey] = 20; bestWave = 200 }
-        val e = eng(save, god = true, start = 60, uw = UltimateLoadout.all(3))   // start 60: with the steeper mob HP curve, wave-200 mobs survive at the tower and fill the 100-mob cap
+        val e = eng(save, god = true, start = 60, uw = AncientLoadout.all(3))   // start 60: with the steeper mob HP curve, wave-200 mobs survive at the tower and fill the 100-mob cap
         repeat(20) { _ ->
             repeat(60 * 3) { e.step() }
         }
@@ -149,7 +149,7 @@ class Round4StatsTest {
             StatsReport.ECONOMY to listOf(Round4Report.EFFICIENCY, Round4Report.EMBER_SOURCES),
             StatsReport.ENEMIES to listOf(Round4Report.BOSSES),
             StatsReport.SURVIVAL to listOf(Round4Report.DEFENSE),
-            StatsReport.STORE to listOf(Round4Report.ULTIMATES),
+            StatsReport.STORE to listOf(Round4Report.ANCIENTS),
             StatsReport.HABITS to listOf(Round4Report.SESSIONS),
         )
         for (secs in listOf(StatsReport.run(r, life, StatsContext()), StatsReport.lifetime(life, StatsContext()))) {

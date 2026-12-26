@@ -25,7 +25,7 @@ enum class GameAchievement(val label: String, val stones: Long) {
     FIRST_BOSS("First Spiral Boss", 10),
     WAVE_50("Reach wave 50", 15),
     STAGE_2("Unlock Stage 2", 25),
-    FIRST_ULTIMATE("Unlock an Ultimate Weapon", 10),
+    FIRST_ANCIENT("Unlock an Ancient", 10),
     WORKSHOP_MAXED("Max every Workshop upgrade", 250),
 }
 
@@ -76,7 +76,7 @@ object GameEvents {
         if (save.totalRuns >= 1) add(GameEvent.Achievement(GameAchievement.FIRST_RUN))
         if (save.bestWave >= 50) add(GameEvent.Achievement(GameAchievement.WAVE_50))
         if (Stages.isUnlocked(save, 2)) add(GameEvent.Achievement(GameAchievement.STAGE_2))
-        if (save.uwUnlockOrder.isNotEmpty()) add(GameEvent.Achievement(GameAchievement.FIRST_ULTIMATE))
+        if (save.uwUnlockOrder.isNotEmpty()) add(GameEvent.Achievement(GameAchievement.FIRST_ANCIENT))
         if (MasteryLab.maxedWorkshopCount(save) == MasteryLab.TOTAL_WORKSHOP) add(GameEvent.Achievement(GameAchievement.WORKSHOP_MAXED))
     }
 

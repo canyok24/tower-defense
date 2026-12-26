@@ -9,7 +9,7 @@ import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.HollowEye
 import com.toasteralley.emberwatch.core.MobShape
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.game.GameView
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,7 +32,7 @@ class HollowEyeRenderTest {
 
     private fun frame(charge: Float, beam: Boolean, name: String) {
         ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData())
-        val e = GameEngine(EmberwatchApp.instance.save, UltimateLoadout.NONE, 1.0, startWave = 1000, seed = 3, godMode = true)
+        val e = GameEngine(EmberwatchApp.instance.save, AncientLoadout.NONE, 1.0, startWave = 1000, seed = 3, godMode = true)
         val v = GameView(ApplicationProvider.getApplicationContext<Application>(), e)
         ReflectionHelpers.callInstanceMethod<Unit>(v, "layout",
             ReflectionHelpers.ClassParameter.from(Int::class.java, W), ReflectionHelpers.ClassParameter.from(Int::class.java, H))

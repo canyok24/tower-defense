@@ -43,8 +43,8 @@ import com.toasteralley.emberwatch.ui.Fonts
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.core.SecretGesture
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.Ancients
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
@@ -382,7 +382,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         // Plain black battlefield: no grid, no lane or path line.
         c.drawColor(Palette.FIELD)
         if (e.goldenTimer > 0f) drawEmberTowerField(c, e)
-        drawUltimatesUnder(c)
+        drawAncientsUnder(c)
         // Fortification (Shield tab): a ring around the tower whose brightness tracks its HP
         if (e.stats.wallMaxHp > 0) {
             val frac = (e.wallHp / e.stats.wallMaxHp).toFloat().coerceIn(0f, 1f)
@@ -448,7 +448,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         }
         fill.color = Palette.EMBER_FILL
         for (s in e.enemyShots) c.drawCircle(sx(s.x), sy(s.y), 4f * density, fill)
-        drawUltimatesOver(c)
+        drawAncientsOver(c)
         drawHive(c)
         drawFx(c)
         drawTower(c)
@@ -457,7 +457,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawBossBar(c)
         if (e.requisitionTimer > 0f) {
             // Requisition: sleek 4-segment rotating Burnished Gold collector ring tightly outside the Ember Tower ring.
-            val full = e.longHaulDuration(Ultimate.REQUISITION).coerceAtLeast(1f)
+            val full = e.longHaulDuration(Ancient.REQUISITION).coerceAtLeast(1f)
             val env = uwEnvelope(e.requisitionTimer, full, 0.35f)
             val rr = GameEngine.TOWER_RADIUS * scale * 1.36f
             val cx = sx(e.towerX); val cy = sy(e.towerY)
@@ -609,7 +609,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         // Inset by half the stroke so the outer edge stays at TOWER_RADIUS (gameplay size).
         val r = (GameEngine.TOWER_RADIUS * scale - width / 2f).coerceAtLeast(width)
         if (e.goldenTimer > 0f) {
-            val full = e.ultimates.v(Ultimate.GOLDEN_TOWER, 1).toFloat().coerceAtLeast(1f)
+            val full = e.ancients.v(Ancient.EMBER_TOWER, 1).toFloat().coerceAtLeast(1f)
             val env = uwEnvelope(e.goldenTimer, full, 0.35f)
             val pulse = 0.5f + 0.5f * sin(e.time * 4.5f)
             // Wide soft outer molten-gold halo, pulsing, fading in and out with the effect.
@@ -658,7 +658,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val margin = 8f * density
         var x0 = margin
         // The cooldown pips sit at the left of the same strip; start the bar to their right.
-        val pips = Ultimate.active.count { e.has(it) }
+        val pips = Ancient.active.count { e.has(it) }
         if (pips > 0) x0 = margin + pipStep(pips) * pips + 4f * density
         val x1 = w - margin
         val cy = top + bh / 2f
@@ -843,20 +843,20 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, if (WorkshopTab.entries[i] == tab) BtnStyle.ACTIVE else BtnStyle.LIT, PANEL_CARD_ALPHA) }
         drawUpgradeList(c)
         } // end if (!collapsed)
-        // ultimate cooldown pips just above the bar (cooldown-based UWs; Watchfire / Firechain are always on)
+        // ancient cooldown pips just above the bar (cooldown-based Ancients; Watchfire / Firechain are always on)
         var x = 8 * density
         val cy = bar.top - 14 * density
-        val pipCount = Ultimate.active.count { e.has(it) }
+        val pipCount = Ancient.active.count { e.has(it) }
         val step = pipStep(pipCount)
         val k = (step / (46f * density)).coerceAtMost(1f)
-        for (uw in Ultimate.active) {
+        for (uw in Ancient.active) {
             if (!e.has(uw)) continue
             val full = e.cooldownOf(uw)
             val cd = if (full == null || full <= 0f) 0f else ((e.uwCooldown[uw] ?: 0f).coerceAtLeast(0f) / full).coerceIn(0f, 1f)
             val pr = 7 * density * k
             stroke.color = Palette.LINE_SOFT; c.drawCircle(x + pr, cy, pr, stroke)
-            val activeNow = (uw == Ultimate.REQUISITION && e.requisitionTimer > 0f) || (uw == Ultimate.HIVE && e.hiveTimer > 0f)
-            fill.color = if (uw == Ultimate.GOLDEN_TOWER || uw == Ultimate.REQUISITION) Palette.GOLD else Palette.EMBER
+            val activeNow = (uw == Ancient.REQUISITION && e.requisitionTimer > 0f) || (uw == Ancient.HIVE && e.hiveTimer > 0f)
+            fill.color = if (uw == Ancient.EMBER_TOWER || uw == Ancient.REQUISITION) Palette.GOLD else Palette.EMBER
             fill.alpha = if (cd <= 0f || activeNow) 255 else 90
             tmp.set(x, cy - pr, x + 2 * pr, cy + pr)
             c.drawArc(tmp, -90f, 360f * (1 - cd), true, fill); fill.alpha = 255
@@ -911,18 +911,18 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.restore()
     }
 
-    /** Horizontal pitch of the Ultimate cooldown pips: 46 dp, squeezed so up to nine pips fit the screen width. */
+    /** Horizontal pitch of the Ancient cooldown pips: 46 dp, squeezed so up to nine pips fit the screen width. */
     private fun pipStep(pips: Int): Float =
         if (pips <= 0) 46f * density else minOf(46f * density, (w - 16f * density) / pips)
 
-    private fun uwShort(u: Ultimate) = when (u) {
-        Ultimate.GOLDEN_TOWER -> "Tower"; Ultimate.BLACK_HOLE -> "Vortex"; Ultimate.DEATH_WAVE -> "Ring"
-        Ultimate.LIGHTHOUSE -> "Watch"; Ultimate.CHRONO_FIELD -> "Ash"; Ultimate.CHAIN_LIGHTNING -> "Fchain"
-        Ultimate.SMART_MISSILES -> "Seek"; Ultimate.INNER_LAND_MINES -> "Traps"; Ultimate.POISON_SWAMP -> "Pool"
-        Ultimate.REQUISITION -> "Req"; Ultimate.HIVE -> "Hive"
+    private fun uwShort(u: Ancient) = when (u) {
+        Ancient.EMBER_TOWER -> "Tower"; Ancient.EMBER_VORTEX -> "Vortex"; Ancient.INFERNO_RING -> "Ring"
+        Ancient.LIGHTHOUSE -> "Watch"; Ancient.ASHFALL -> "Ash"; Ancient.FIRECHAIN -> "Fchain"
+        Ancient.SMART_MISSILES -> "Seek"; Ancient.INNER_LAND_MINES -> "Traps"; Ancient.MAGMA_POOL -> "Pool"
+        Ancient.REQUISITION -> "Req"; Ancient.HIVE -> "Hive"
     }
 
-    /** Smooth 0..1 fade-in/fade-out envelope for timed ultimate effects. */
+    /** Smooth 0..1 fade-in/fade-out envelope for timed ancient effects. */
     private fun uwEnvelope(remaining: Float, fullDuration: Float, ramp: Float = 0.35f): Float {
         if (remaining <= 0f) return 0f
         val fadeOut = (remaining / ramp).coerceIn(0f, 1f)
@@ -940,17 +940,17 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
      * Magma Pool (top-down): a faint red-orange magma tint over the drawn band, still perceptible when looked for,
      * with barely-there drifting crust plates, ember veins and bubbles, and the molten horizon line from the
      * liked clean design. Kept extremely subtle so the battlefield stays almost all black even with every
-     * ultimate active. The drawn band follows the gameplay lava coverage (35% of the field at Damage L0, 85% at
+     * ancient active. The drawn band follows the gameplay lava coverage (35% of the field at Damage L0, 85% at
      * L30) and reaches the whole battlefield only at Damage L30. Gameplay coverage is unchanged.
      */
     private fun drawMagmaBlanket(c: Canvas, e: GameEngine) {
         val cov = e.magmaCoverage
-        val drawn = bandVisualCoverage(cov, Ultimates.MAGMA_COVERAGE_MIN, Ultimates.MAGMA_COVERAGE_MAX)
-        val fullScreen = cov >= Ultimates.MAGMA_COVERAGE_MAX - 1e-6
+        val drawn = bandVisualCoverage(cov, Ancients.MAGMA_COVERAGE_MIN, Ancients.MAGMA_COVERAGE_MAX)
+        val fullScreen = cov >= Ancients.MAGMA_COVERAGE_MAX - 1e-6
         val top = if (fullScreen) fieldTop else sy(e.bandTop(drawn))
         val bottom = if (fullScreen) fieldBottom else sy(e.towerY)
         if (bottom <= top) return
-        val full = e.ultimates.v(Ultimate.POISON_SWAMP, 1).toFloat().coerceAtLeast(1f)
+        val full = e.ancients.v(Ancient.MAGMA_POOL, 1).toFloat().coerceAtLeast(1f)
         val env = uwEnvelope(e.swampTimer, full, 0.4f)
         val hgt = bottom - top
         val t = e.time
@@ -1034,17 +1034,17 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /**
      * Ashfall (top-down): a faint pale ashen tint over the covered band, still perceptible when looked for, with
      * delicate drifting ash flakes and wisps, bounded by the hairline horizon from the liked clean design. Kept
-     * extremely subtle so the battlefield stays almost all black even with every ultimate active. The drawn band
+     * extremely subtle so the battlefield stays almost all black even with every ancient active. The drawn band
      * follows the gameplay coverage (Coverage stat 20% at L0 .. 60% at L20, plus Ashfall Coverage Research up to
      * 85%) and reaches the whole battlefield only when coverage is maxed at 85%. Gameplay coverage is unchanged.
      */
     private fun drawAshfallBlanket(c: Canvas, e: GameEngine) {
         val cov = e.ashfallCoverage
-        val fullScreen = cov >= Ultimates.ASHFALL_MAX_COVERAGE - 1e-6
+        val fullScreen = cov >= Ancients.ASHFALL_MAX_COVERAGE - 1e-6
         val top = if (fullScreen) fieldTop else sy(e.ashfallBandTop)
         val bottom = if (fullScreen) fieldBottom else sy(e.towerY)
         if (bottom <= top) return
-        val full = e.ultimates.v(Ultimate.CHRONO_FIELD, 0).toFloat().coerceAtLeast(1f)
+        val full = e.ancients.v(Ancient.ASHFALL, 0).toFloat().coerceAtLeast(1f)
         val env = uwEnvelope(e.chronoTimer, full, 0.35f)
         val hgt = bottom - top
         val t = e.time
@@ -1107,7 +1107,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
      * tower are drawn separately in drawTower. Warm gold and ember colours only (zero blue/purple).
      */
     private fun drawEmberTowerField(c: Canvas, e: GameEngine) {
-        val full = e.ultimates.v(Ultimate.GOLDEN_TOWER, 1).toFloat().coerceAtLeast(1f)
+        val full = e.ancients.v(Ancient.EMBER_TOWER, 1).toFloat().coerceAtLeast(1f)
         val env = uwEnvelope(e.goldenTimer, full, 0.35f)
         if (env <= 0f) return
         val pulse = 0.5f + 0.5f * sin(e.time * 2.2f)
@@ -1195,8 +1195,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
     private val firechainPath = android.graphics.Path()
 
-    /** Field-level top-down UW effects drawn under the mobs: Magma Pool, Ashfall, Watchfire, Ember Vortex. */
-    private fun drawUltimatesUnder(c: Canvas) {
+    /** Field-level top-down Ancient effects drawn under the mobs: Magma Pool, Ashfall, Watchfire, Ember Vortex. */
+    private fun drawAncientsUnder(c: Canvas) {
         val e = engine
         if (e.swampTimer > 0f) drawMagmaBlanket(c, e)
         if (e.chronoTimer > 0f) drawAshfallBlanket(c, e)
@@ -1205,7 +1205,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     /**
-     * Watchfire (top-down, inspired by Spotlight): whisper-light translucent searchlight beams with crisp
+     * Watchfire: whisper-light translucent searchlight beams with crisp
      * thin golden boundary rays so the #000000 battlefield stays pure black even with 4 lights active.
      */
     private fun drawWatchfire(c: Canvas, e: GameEngine) {
@@ -1246,15 +1246,15 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     /**
-     * Ember Vortex (top-down, inspired by Black Hole): dark event-horizon core, luminous accretion ring,
+     * Ember Vortex: dark event-horizon core, luminous accretion ring,
      * 3 rotating inward-spiraling gravitational arms, and a clean outer pull-radius boundary ring.
      */
     private fun drawEmberVortex(c: Canvas, e: GameEngine) {
-        val full = e.ultimates.v(Ultimate.BLACK_HOLE, 1).toFloat().coerceAtLeast(1f)
+        val full = e.ancients.v(Ancient.EMBER_VORTEX, 1).toFloat().coerceAtLeast(1f)
         val env = uwEnvelope(e.blackHoleTimer, full, 0.35f)
         val scaleIn = 0.35f + 0.65f * env
         val cx = sx(e.blackHoleX); val cy = sy(e.blackHoleY)
-        val r = e.ultimates.v(Ultimate.BLACK_HOLE, 0).toFloat() * scale * scaleIn
+        val r = e.ancients.v(Ancient.EMBER_VORTEX, 0).toFloat() * scale * scaleIn
         val coreR = r * 0.18f
         val t = e.time
 
@@ -1304,7 +1304,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** Hive (top-down): compact hollow geometric gold hex drones, crisp conversion bolts, and clean friendly unit markers. */
     private fun drawHive(c: Canvas) {
         val e = engine
-        val full = e.longHaulDuration(Ultimate.HIVE).coerceAtLeast(1f)
+        val full = e.longHaulDuration(Ancient.HIVE).coerceAtLeast(1f)
         val env = if (e.hiveTimer > 0f) uwEnvelope(e.hiveTimer, full, 0.35f) else 1f
         for (d in e.hiveDrones) {
             val x = sx(d.x); val y = sy(d.y)
@@ -1353,10 +1353,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val hiveHex = android.graphics.Path()
 
     /**
-     * Inferno Ring (top-down, inspired by Death Wave): sleek 3-layer expanding shockwave with a soft
+     * Inferno Ring: sleek 3-layer expanding shockwave with a soft
      * crimson trailing wake, vivid scarlet-orange body, and razor-thin Warm Cream leading edge.
      */
-    private fun drawUltimatesOver(c: Canvas) {
+    private fun drawAncientsOver(c: Canvas) {
         val e = engine
         val cx = sx(e.towerX); val cy = sy(e.towerY)
         val maxR = hypot(w, fieldBottom - fieldTop).coerceAtLeast(1f)

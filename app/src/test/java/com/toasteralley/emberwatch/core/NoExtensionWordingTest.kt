@@ -72,14 +72,14 @@ class NoExtensionWordingTest {
             assertClean("Mastery.${k.name}.label", k.label)
             assertClean("Mastery.${k.name}.description", k.description)
         }
-        for (k in Ultimate.entries) {
-            assertClean("Ultimate.${k.name}.label", k.label)
-            assertClean("Ultimate.${k.name}.description", k.description)
-            assertClean("Ultimate.${k.name}.plusLabel", k.plusLabel)
-            assertClean("Ultimate.${k.name}.plusDescription", k.plusDescription)
+        for (k in Ancient.entries) {
+            assertClean("Ancient.${k.name}.label", k.label)
+            assertClean("Ancient.${k.name}.description", k.description)
+            assertClean("Ancient.${k.name}.plusLabel", k.plusLabel)
+            assertClean("Ancient.${k.name}.plusDescription", k.plusDescription)
             for (s in k.stats) {
-                assertClean("Ultimate.${k.name}.stat ${s.label}", s.label)
-                assertClean("Ultimate.${k.name}.stat unit ${s.label}", s.unit)
+                assertClean("Ancient.${k.name}.stat ${s.label}", s.label)
+                assertClean("Ancient.${k.name}.stat unit ${s.label}", s.unit)
             }
         }
         for (k in GameAchievement.entries) assertClean("GameAchievement.${k.name}", k.label)

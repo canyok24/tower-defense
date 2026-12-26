@@ -6,8 +6,8 @@ data class LegacyFields(
     val selectedTier: Int = 1,
     /** Pre-v5 saves stored the currency under "coins" (now "bounty"). */
     val coins: Double? = null,
-    /** Pre-v6 Diamond Ultimate Weapon levels (Ember Nova, Frost Lattice, Chain Arc, Gravity Well). */
-    val oldUltimates: Map<String, Int> = emptyMap(),
+    /** Pre-v6 Diamond Ancient levels (Ember Nova, Frost Lattice, Chain Arc, Gravity Well). */
+    val oldAncients: Map<String, Int> = emptyMap(),
     /** Pre-v8 active Research Bay rows whose project name is no longer an enum value (GAME_SPEED_2X…15X). */
     val oldActiveResearch: List<LegacyActiveResearch> = emptyList(),
 )
@@ -58,6 +58,8 @@ object SaveMigrations {
         // Saves already on the 24-milestone ladder (v14+) were settled by migrateLadderV14; the old
         // settlement would subtract the retired flat awards again from newly reached rows.
         if (StageMithril.LADDER_V14_KEY !in save.awardedEvents && save.version < 14) StageMithril.settle(save)
+        // Ancients: saves written before the internal rename stored the earlier enum names.
+        AncientSaveKeys.normalize(save)
         return save
     }
 
@@ -136,16 +138,16 @@ object SaveMigrations {
     }
 
     val OLD_DIAMOND_UWS = setOf("EMBER_NOVA", "FROST_LATTICE", "CHAIN_ARC", "GRAVITY_WELL")
-    /** Pre-1.3.20 unlock / Plus tables (nine UWs). Used only to refund the two retired weapons. */
+    /** Pre-1.3.20 unlock / Plus tables (nine Ancients). Used only to refund the two retired weapons. */
     val LEGACY_UW_UNLOCK_COSTS = longArrayOf(5, 50, 150, 300, 600, 1000, 1700, 2900, 3000)
     val LEGACY_UW_PLUS_COSTS = longArrayOf(500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000)
     val RETIRED_UWS = setOf("SMART_MISSILES", "INNER_LAND_MINES")
 
     /**
      * Refund every Mithril spent unlocking, upgrading, or buying Plus for the retired
-     * Ultimate Weapons, then drop them from the save. Idempotent: a second call refunds 0.
+     * Ancients, then drop them from the save. Idempotent: a second call refunds 0.
      */
-    fun refundRetiredUltimates(save: SaveData): Long {
+    fun refundRetiredAncients(save: SaveData): Long {
         val retiredUnlocks = save.uwUnlockOrder.withIndex().filter { it.value in RETIRED_UWS }
         val retiredPlus = save.uwPlus.filter { it in RETIRED_UWS }
         val retiredStats = save.uwStats.filterKeys { it.substringBefore('.') in RETIRED_UWS }
@@ -156,7 +158,7 @@ object SaveMigrations {
         for ((key, lvl) in retiredStats) {
             val name = key.substringBefore('.')
             val stat = key.substringAfter('.').toIntOrNull() ?: continue
-            val u = Ultimate.entries.firstOrNull { it.name == name } ?: continue
+            val u = Ancient.entries.firstOrNull { it.name == name } ?: continue
             if (stat !in u.stats.indices) continue
             for (l in 0 until lvl.coerceAtLeast(0)) refund += u.stat(stat).cost(l)
         }
@@ -166,9 +168,9 @@ object SaveMigrations {
             for (i in newN until oldN) refund += LEGACY_UW_PLUS_COSTS.getOrElse(i) { 0L }
         }
         save.mithril += refund
-        save.lifetime.mithrilSpentUltimates = (save.lifetime.mithrilSpentUltimates - refund).coerceAtLeast(0)
+        save.lifetime.mithrilSpentAncients = (save.lifetime.mithrilSpentAncients - refund).coerceAtLeast(0)
         for (name in RETIRED_UWS) {
-            val u = Ultimate.entries.firstOrNull { it.name == name }
+            val u = Ancient.entries.firstOrNull { it.name == name }
             if (u != null) save.lifetime.mithrilSpentByUw[u.ordinal] = 0
             save.uwUnlockOrder.removeAll { it == name }
             save.uwPlus.remove(name)
@@ -178,7 +180,7 @@ object SaveMigrations {
     }
 
 
-    /** Diamonds spent to reach [level] on an old UW: unlock 20, then level k -> k+1 cost 8 + 6k. */
+    /** Diamonds spent to reach [level] on an old Ancient: unlock 20, then level k -> k+1 cost 8 + 6k. */
     fun oldUwDiamondsSpent(level: Int): Long {
         if (level <= 0) return 0
         var total = 20L
@@ -331,9 +333,9 @@ object SaveMigrations {
             v = 5
         }
         if (v < 6) {
-            // v5 -> v6: the four Diamond UWs are removed (replaced by the nine Stone Ultimates).
+            // v5 -> v6: the four Diamond Ancients are removed (replaced by the nine Stone Ancients).
             // Refund every Diamond spent on them.
-            save.gems += legacy.oldUltimates.filterKeys { it in OLD_DIAMOND_UWS }.values.sumOf { oldUwDiamondsSpent(it) }
+            save.gems += legacy.oldAncients.filterKeys { it in OLD_DIAMOND_UWS }.values.sumOf { oldUwDiamondsSpent(it) }
             v = 6
         }
         if (v < 7) {
@@ -373,7 +375,7 @@ object SaveMigrations {
         if (v < 12) {
             // v11 -> v12: Smart Missiles and Inner Land Mines are retired. Refund Mithril
             // spent unlocking, upgrading, or buying Plus for them, then drop their slots.
-            refundRetiredUltimates(save)
+            refundRetiredAncients(save)
             v = 12
         }
         if (v < 13) {

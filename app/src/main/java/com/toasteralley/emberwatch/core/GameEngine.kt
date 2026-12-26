@@ -73,7 +73,7 @@ class EnemyShot(var x: Float, var y: Float, val vx: Float, val vy: Float, val da
 
 class Mine(val x: Float, val y: Float) { var alive = true }
 
-/** Ultimate Weapon objects (rendered as simple primitives). */
+/** Ancient objects (rendered as simple primitives). */
 class DeathWave(var r: Float, var stored: Double) { var alive = true; val hit = HashSet<Mob>() }
 class Missile(var x: Float, var y: Float, var target: Mob?, val damage: Double) { var vx = 0f; var vy = -1f; var alive = true }
 class UwMine(val x: Float, val y: Float, var charges: Int) { var alive = true }
@@ -121,8 +121,8 @@ enum class BuyResult { BOUGHT, FREE, NO_CASH, MAXED, LOCKED }
  */
 class GameEngine(
     val save: SaveData,
-    /** Ultimate Weapons (Mithril): unlocked set, stat values and Plus abilities. */
-    val ultimates: UltimateLoadout = UltimateLoadout.from(save),
+    /** Ancients (Mithril): unlocked set, stat values and Plus abilities. */
+    val ancients: AncientLoadout = AncientLoadout.from(save),
     /** Packs x research x enhancement x stage x Ember Siphon (Ember Gain is applied separately). */
     var emberMultiplier: Double = 1.0,
     val stage: Int = 1,
@@ -231,17 +231,17 @@ class GameEngine(
         /** Seconds between contact hits while a melee mob touches the tower (bosses: [BOSS_CONTACT_COOLDOWN]). */
         const val CONTACT_COOLDOWN = 1f
         const val BOSS_CONTACT_COOLDOWN = 1.5f
-        // Ultimate Weapons
+        // Ancients
         const val CHRONO_RADIUS = 0.6f
         const val SWAMP_RADIUS = 0.18f
         /** How long a wave-end "FREE +1 <upgrade>" notice stays on screen. */
         const val WAVE_FREE_NOTICE_SECONDS = 2.5f
         const val CHAIN_RANGE = 0.4f
-        const val BLACK_HOLE_PULL = 0.35f       // world units/s
-        const val BLACK_HOLE_DPS = 5.0          // x tower damage per second
-        const val DEATH_WAVE_SPEED = 0.6f       // x worldH per second
-        const val DEATH_WAVE_SPACING = 0.5f
-        const val DEATH_WAVE_STORE = 0.25       // fraction of a victim's max HP stored per kill
+        const val EMBER_VORTEX_PULL = 0.35f       // world units/s
+        const val EMBER_VORTEX_DPS = 5.0          // x tower damage per second
+        const val INFERNO_RING_SPEED = 0.6f       // x worldH per second
+        const val INFERNO_RING_SPACING = 0.5f
+        const val INFERNO_RING_STORE = 0.25       // fraction of a victim's max HP stored per kill
         const val MISSILE_SPEED = 0.9f
         const val MISSILE_SPLASH = 0.1f
         const val UW_MINE_RING = 0.25f
@@ -266,7 +266,7 @@ class GameEngine(
 
     /** Drone positions for [n] Hive drones, spread on a honeycomb lattice over the upper-middle field. */
     fun hiveDroneLayout(n: Int, worldH: Float): List<Pair<Float, Float>> {
-        val count = n.coerceIn(1, Ultimates.HIVE_MAX_DRONES)
+        val count = n.coerceIn(1, Ancients.HIVE_MAX_DRONES)
         val out = ArrayList<Pair<Float, Float>>(count)
         // Candidate lattice: rows top -> bottom, columns staggered; pick evenly spread candidates.
         val cand = ArrayList<Pair<Float, Float>>()
@@ -320,7 +320,7 @@ class GameEngine(
 
     /** Radius of the Wall (Shield tab): a ring around the tower; mobs press on it while it stands. */
     val wallRadius get() = TOWER_RADIUS + 0.02f + WALL_OFFSET
-    /** True while [m] is inside the visible field (off-field spawns cannot be targeted or hit by UWs). */
+    /** True while [m] is inside the visible field (off-field spawns cannot be targeted or hit by Ancients). */
     fun onField(m: Mob) = m.x > -m.radius && m.x < 1f + m.radius && m.y > -m.radius && m.y < worldH + m.radius
 
     val mobs = ArrayList<Mob>()
@@ -334,7 +334,7 @@ class GameEngine(
     /** Blessings picked this run (per-run; a new engine is a new run). */
     val blessings = BlessingRun(save, startWave.coerceAtLeast(1))
     private val blessingRng = Random(seed xor 0x0C0B_0051L)
-    /** Resolved enemy-side and ultimate blessing effects for this run. */
+    /** Resolved enemy-side and ancient blessing effects for this run. */
     var blessingEffects: BlessingEffects = Blessings.effects(blessings, save); private set
     /** Blessings Auto-Pick chose since the UI last collected them (toast text source). */
     private val blessingAutoPicked = ArrayList<Blessing>()
@@ -441,8 +441,8 @@ class GameEngine(
     fun takeRiftLeapToasts(): List<String> { pendingRiftLeap = 0; val t = pendingRiftLeapToasts.toList(); pendingRiftLeapToasts.clear(); return t }
     var bossAlive = false; private set
 
-    // ultimates
-    val uwCooldown = HashMap<Ultimate, Float>()
+    // ancients
+    val uwCooldown = HashMap<Ancient, Float>()
     var goldenTimer = 0f; private set
     var blackHoleTimer = 0f; private set
     var blackHoleX = 0.5f; private set
@@ -499,7 +499,7 @@ class GameEngine(
         runStats.lowestHealth = health
         runStats.lowestHealthPct = 1.0
         save.speedIndex = speedIndex
-        for (uw in ultimates.unlocked) cooldownOf(uw)?.let { uwCooldown[uw] = it * 0.5f }
+        for (uw in ancients.unlocked) cooldownOf(uw)?.let { uwCooldown[uw] = it * 0.5f }
         shockTimer = stats.shockPeriod.toFloat()
         mineTimer = stats.mineInterval.toFloat()
         startWave(wave, resetCadence = true)
@@ -508,15 +508,15 @@ class GameEngine(
     }
 
     // ------------------------------------------------------------------ Blessings
-    /** Ultimates owned for Ultimate Blessings (debug force-unlocks count once the engine is fully built). */
-    private fun ownsUltimate(u: Ultimate) = ultimates.has(u) || debugUnlockedSafe(u)
-    private fun debugUnlockedSafe(u: Ultimate): Boolean {
+    /** Ancients owned for Ancient Blessings (debug force-unlocks count once the engine is fully built). */
+    private fun ownsAncient(u: Ancient) = ancients.has(u) || debugUnlockedSafe(u)
+    private fun debugUnlockedSafe(u: Ancient): Boolean {
         @Suppress("SENSELESS_COMPARISON")
         return debugUnlocked != null && u in debugUnlocked
     }
 
     private fun refreshBlessingOffer() {
-        blessingAutoPicked += blessings.refreshOffer(::ownsUltimate, blessingRng)
+        blessingAutoPicked += blessings.refreshOffer(::ownsAncient, blessingRng)
     }
 
     /** Notes the current wave for the blessing cadence and refreshes the waiting offer. */
@@ -534,7 +534,7 @@ class GameEngine(
     /** Picks [b] from the waiting Blessing choice. */
     fun chooseBlessing(b: Blessing): Boolean {
         refreshBlessingOffer()
-        if (!blessings.choose(b, ::ownsUltimate)) return false
+        if (!blessings.choose(b, ::ownsAncient)) return false
         blessings.noteWave(wave)
         blessingEffects = Blessings.effects(blessings, save)
         refreshStats()
@@ -629,7 +629,7 @@ class GameEngine(
         updateShots(dt)
         updateEnemyShots(dt)
         updateDefenses(dt)
-        updateUltimates(dt)
+        updateAncients(dt)
         updateFx(dt)
         mobs.removeAll { !it.alive }
         mines.removeAll { !it.alive }
@@ -1030,7 +1030,7 @@ class GameEngine(
     }
 
     /**
-     * Counterfire damage to [m]: exactly [amount], not scaled by armor shred, Chrono Field or Watchfire,
+     * Counterfire damage to [m]: exactly [amount], not scaled by armor shred, Ashfall or Watchfire,
      * routed through [hit] so shields, kills, rewards and stats behave as for any other hit.
      */
     private fun counterfireHit(m: Mob, amount: Double) {
@@ -1386,25 +1386,25 @@ class GameEngine(
         enemyShots.removeAll { !it.alive }
     }
 
-    /** Damage kinds dealt by the ultimates (Heirlooms' Super Crit / Ultimate Damage bonus applies to these). */
-    private val ULTIMATE_DAMAGE_KINDS = setOf(
-        DamageKind.BLACK_HOLE, DamageKind.DEATH_WAVE, DamageKind.CHAIN_LIGHTNING, DamageKind.INNER_LAND_MINES,
+    /** Damage kinds dealt by the ancients (Heirlooms' Super Crit / Ancient Damage bonus applies to these). */
+    private val ANCIENT_DAMAGE_KINDS = setOf(
+        DamageKind.EMBER_VORTEX, DamageKind.INFERNO_RING, DamageKind.FIRECHAIN, DamageKind.INNER_LAND_MINES,
         DamageKind.SMART_MISSILES, DamageKind.HIVE,
     )
 
     /** [shots] > 1 means [dmg] is the sum of that many tower shots (batched fire): per-shot procs scale with it. */
-    private val ultimateKinds = setOf(
-        DamageKind.GOLDEN_TOWER, DamageKind.BLACK_HOLE, DamageKind.DEATH_WAVE, DamageKind.LIGHTHOUSE,
-        DamageKind.CHAIN_LIGHTNING, DamageKind.SMART_MISSILES, DamageKind.INNER_LAND_MINES,
-        DamageKind.POISON_SWAMP, DamageKind.CHRONO_FIELD, DamageKind.HIVE,
+    private val ancientKinds = setOf(
+        DamageKind.EMBER_TOWER, DamageKind.EMBER_VORTEX, DamageKind.INFERNO_RING, DamageKind.LIGHTHOUSE,
+        DamageKind.FIRECHAIN, DamageKind.SMART_MISSILES, DamageKind.INNER_LAND_MINES,
+        DamageKind.MAGMA_POOL, DamageKind.ASHFALL, DamageKind.HIVE,
     )
 
-    /** Runes damage multipliers for a hit on [m]: Cataclysm (bosses / elites), Incineration (ultimates and Burn). */
+    /** Runes damage multipliers for a hit on [m]: Cataclysm (bosses / elites), Incineration (ancients and Burn). */
     private fun runeHitMultiplier(m: Mob, kind: DamageKind): Double {
         val b = runeBonuses
         var mult = 1.0
         if (b.cataclysm != 1.0 && (m.isBoss || m.look.shape.tier == MobTier.ENDGAME)) mult *= b.cataclysm
-        if (b.incineration != 1.0 && (kind == DamageKind.BURN || kind in ultimateKinds)) mult *= b.incineration
+        if (b.incineration != 1.0 && (kind == DamageKind.BURN || kind in ancientKinds)) mult *= b.incineration
         return mult
     }
 
@@ -1426,8 +1426,8 @@ class GameEngine(
     fun hit(m: Mob, dmg: Double, source: HitSource = HitSource.OTHER, kind: DamageKind = DamageKind.OTHER, crit: Int = 0, shots: Int = 1) {
         if (!m.alive) return
         var d = dmg * (1 + m.rend) * chronoVulnerability(m) * watchfireMultiplierOn(m)
-        // Heirlooms: Super Crit / Ultimate Damage heirlooms also raise ultimate damage.
-        if (stats.heirloomUltimateMult != 1.0 && kind in ULTIMATE_DAMAGE_KINDS) d *= stats.heirloomUltimateMult
+        // Heirlooms: Super Crit / Ancient Damage heirlooms also raise ancient damage.
+        if (stats.heirloomAncientMult != 1.0 && kind in ANCIENT_DAMAGE_KINDS) d *= stats.heirloomAncientMult
         d *= runeHitMultiplier(m, kind)
         // Magma Pool: tower hits (and their bounces) on enemies standing in the lava deal x Damage, and x1.5 more with Magma Pool+.
         if (source == HitSource.TOWER || source == HitSource.BOUNCE) d *= magmaAmplify(m)
@@ -1592,19 +1592,19 @@ class GameEngine(
             runEmber += lootEmber; runStats.emberEarned += lootEmber; lootEmber += lootEmber
         }
         // Magma Pool: while the lava is on the field, mob kills pay Ember x Ember Multiplier (x1.0 .. x4.0) and +25% Tribute.
-        if (swampTimer > 0f && has(Ultimate.POISON_SWAMP)) {
-            val emberBonus = lootEmber * (uv(Ultimate.POISON_SWAMP, 3).coerceAtLeast(1.0) - 1.0)
+        if (swampTimer > 0f && has(Ancient.MAGMA_POOL)) {
+            val emberBonus = lootEmber * (uv(Ancient.MAGMA_POOL, 3).coerceAtLeast(1.0) - 1.0)
             if (emberBonus > 0.0 && emberBonus.isFinite()) { runEmber += emberBonus; runStats.emberEarned += emberBonus; lootEmber += emberBonus }
-            val cashBonus = lootCash * (Ultimates.MAGMA_TRIBUTE_BONUS - 1.0)
+            val cashBonus = lootCash * (Ancients.MAGMA_TRIBUTE_BONUS - 1.0)
             if (cashBonus > 0.0 && cashBonus.isFinite()) { cash += cashBonus; runStats.cashEarned += cashBonus; lootCash += cashBonus }
         }
         // Requisition: while active, every mob death pays extra cash so the death pays x Cash Siphon in total.
         if (requisitionTimer > 0f) {
-            val siphon = 1.0 + (uv(Ultimate.REQUISITION, 0).coerceAtLeast(1.0) - 1.0) * blessingEffects.requisitionSiphonMult
+            val siphon = 1.0 + (uv(Ancient.REQUISITION, 0).coerceAtLeast(1.0) - 1.0) * blessingEffects.requisitionSiphonMult
             val bonus = lootCash * (siphon - 1.0)
             if (bonus > 0.0 && bonus.isFinite()) { cash += bonus; runStats.cashEarned += bonus; requisitionCash += bonus }
             requisitionDeaths++
-            if (ultimates.plus(Ultimate.REQUISITION) && requisitionDeaths % Ultimates.REQUISITION_BURST_EVERY == 0) {
+            if (ancients.plus(Ancient.REQUISITION) && requisitionDeaths % Ancients.REQUISITION_BURST_EVERY == 0) {
                 val burst = lootCash * siphon
                 if (burst > 0.0 && burst.isFinite()) { cash += burst; runStats.cashEarned += burst; requisitionCash += burst }
                 addFx(Fx(FxKind.SIPHON, m.x, m.y, towerX, towerY, 0.6f, 1))
@@ -1612,7 +1612,7 @@ class GameEngine(
             addFx(Fx(FxKind.SIPHON, m.x, m.y, towerX, towerY, 0.45f))
         }
         // Ember Tower+: every kill during the effect pays +100% of its base Ember
-        if (goldenTimer > 0f && ultimates.plus(Ultimate.GOLDEN_TOWER)) lootEmber += earnEmber(m.bounty, src)
+        if (goldenTimer > 0f && ancients.plus(Ancient.EMBER_TOWER)) lootEmber += earnEmber(m.bounty, src)
         if (stats.chargeDropChance > 0 && rng.nextDouble() < stats.chargeDropChance && mines.size < MAX_MINES) {
             mines += Mine(m.x, m.y)
         }
@@ -1727,51 +1727,51 @@ class GameEngine(
         }
     }
 
-    // ------------------------------------------------------------------ ultimates (Mithril)
-    /** Management override: UWs force-enabled for this run (stats at the save's levels). */
-    private val debugUnlocked = HashSet<Ultimate>()
-    fun has(u: Ultimate) = ultimates.has(u) || u in debugUnlocked
-    private fun uv(u: Ultimate, i: Int) = ultimates.v(u, i)
+    // ------------------------------------------------------------------ ancients (Mithril)
+    /** Management override: Ancients force-enabled for this run (stats at the save's levels). */
+    private val debugUnlocked = HashSet<Ancient>()
+    fun has(u: Ancient) = ancients.has(u) || u in debugUnlocked
+    private fun uv(u: Ancient, i: Int) = ancients.v(u, i)
 
-    /** Cooldown of a cooldown-based UW (null for the always-on Watchfire and per-hit Firechain). */
-    fun cooldownOf(u: Ultimate): Float? = when (u) {
-        Ultimate.GOLDEN_TOWER, Ultimate.BLACK_HOLE, Ultimate.DEATH_WAVE, Ultimate.CHRONO_FIELD,
-        Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES -> uv(u, 2).toFloat()
-        Ultimate.POISON_SWAMP -> ultimates.magmaCooldown.toFloat()   // Mithril Cooldown minus Magma Pool Cooldown Research (min 10 s)
-        Ultimate.REQUISITION, Ultimate.HIVE -> Ultimates.effectiveCooldown(save, u).toFloat()
-        Ultimate.LIGHTHOUSE, Ultimate.CHAIN_LIGHTNING -> null
+    /** Cooldown of a cooldown-based Ancient (null for the always-on Watchfire and per-hit Firechain). */
+    fun cooldownOf(u: Ancient): Float? = when (u) {
+        Ancient.EMBER_TOWER, Ancient.EMBER_VORTEX, Ancient.INFERNO_RING, Ancient.ASHFALL,
+        Ancient.SMART_MISSILES, Ancient.INNER_LAND_MINES -> uv(u, 2).toFloat()
+        Ancient.MAGMA_POOL -> ancients.magmaCooldown.toFloat()   // Mithril Cooldown minus Magma Pool Cooldown Research (min 10 s)
+        Ancient.REQUISITION, Ancient.HIVE -> Ancients.effectiveCooldown(save, u).toFloat()
+        Ancient.LIGHTHOUSE, Ancient.FIRECHAIN -> null
     }
 
     /** Uptime of one activation of Requisition / Hive (Mithril Duration + Research Bay Duration Research). */
-    fun longHaulDuration(u: Ultimate) = Ultimates.effectiveDuration(save, u).toFloat()
+    fun longHaulDuration(u: Ancient) = Ancients.effectiveDuration(save, u).toFloat()
 
     /** Seconds of Requisition / Hive uptime left. */
-    fun activeLeft(u: Ultimate) = when (u) {
-        Ultimate.REQUISITION -> requisitionTimer
-        Ultimate.HIVE -> hiveTimer
+    fun activeLeft(u: Ancient) = when (u) {
+        Ancient.REQUISITION -> requisitionTimer
+        Ancient.HIVE -> hiveTimer
         else -> 0f
     }
 
     /** Hive drones per activation at the current Drones level (2 at L0 .. 20 at L18). */
-    val hiveDroneCount: Int get() = (Math.round(uv(Ultimate.HIVE, 0)).toInt().coerceIn(Ultimates.HIVE_MIN_DRONES, Ultimates.HIVE_MAX_DRONES) + blessingEffects.hiveExtraDrones).coerceAtMost(Ultimates.HIVE_MAX_DRONES + 2)
+    val hiveDroneCount: Int get() = (Math.round(uv(Ancient.HIVE, 0)).toInt().coerceIn(Ancients.HIVE_MIN_DRONES, Ancients.HIVE_MAX_DRONES) + blessingEffects.hiveExtraDrones).coerceAtMost(Ancients.HIVE_MAX_DRONES + 2)
 
-    /** Ultimate uptime, O(1) per Ultimate per step (mines check stops at the first live one). */
+    /** Ancient uptime, O(1) per Ancient per step (mines check stops at the first live one). */
     private fun noteUwUptime(dt: Float) {
         val a = runStats.r4.uwActiveSec
-        for (u in Ultimate.entries) {
-            if (!ultimates.has(u)) continue
+        for (u in Ancient.entries) {
+            if (!ancients.has(u)) continue
             val on = when (u) {
-                Ultimate.GOLDEN_TOWER -> goldenTimer > 0f
-                Ultimate.BLACK_HOLE -> blackHoleTimer > 0f
-                Ultimate.DEATH_WAVE -> deathWaves.isNotEmpty() || pendingDeathWaves > 0
-                Ultimate.LIGHTHOUSE -> true          // always-on sweeping lights
-                Ultimate.CHRONO_FIELD -> chronoTimer > 0f
-                Ultimate.CHAIN_LIGHTNING -> true     // passive on every tower hit
-                Ultimate.SMART_MISSILES -> missiles.isNotEmpty()
-                Ultimate.INNER_LAND_MINES -> uwMines.any { it.alive }
-                Ultimate.POISON_SWAMP -> swampTimer > 0f
-                Ultimate.REQUISITION -> requisitionTimer > 0f
-                Ultimate.HIVE -> hiveTimer > 0f
+                Ancient.EMBER_TOWER -> goldenTimer > 0f
+                Ancient.EMBER_VORTEX -> blackHoleTimer > 0f
+                Ancient.INFERNO_RING -> deathWaves.isNotEmpty() || pendingDeathWaves > 0
+                Ancient.LIGHTHOUSE -> true          // always-on sweeping lights
+                Ancient.ASHFALL -> chronoTimer > 0f
+                Ancient.FIRECHAIN -> true     // passive on every tower hit
+                Ancient.SMART_MISSILES -> missiles.isNotEmpty()
+                Ancient.INNER_LAND_MINES -> uwMines.any { it.alive }
+                Ancient.MAGMA_POOL -> swampTimer > 0f
+                Ancient.REQUISITION -> requisitionTimer > 0f
+                Ancient.HIVE -> hiveTimer > 0f
             }
             if (on) a[u.ordinal] += dt
         }
@@ -1779,7 +1779,7 @@ class GameEngine(
 
     fun goldenMult(): Double {
         if (goldenTimer <= 0f) return 1.0
-        val m = uv(Ultimate.GOLDEN_TOWER, 0)
+        val m = uv(Ancient.EMBER_TOWER, 0)
         return 1.0 + (m - 1.0) * blessingEffects.emberTowerBonusMult   // Blessings: Ember Tower Blessing
     }
 
@@ -1789,9 +1789,9 @@ class GameEngine(
      */
     fun bandTop(coverage: Double): Float = (towerY * (1.0 - coverage.coerceIn(0.0, 1.0))).toFloat()
     /** Ashfall coverage of the field: Coverage stat (20% .. 60%) plus Ashfall Coverage Research, up to 85%. */
-    val ashfallCoverage: Double get() = ultimates.ashfallCoverage.coerceIn(0.0, Ultimates.ASHFALL_MAX_COVERAGE)
+    val ashfallCoverage: Double get() = ancients.ashfallCoverage.coerceIn(0.0, Ancients.ASHFALL_MAX_COVERAGE)
     /** Magma Pool lava coverage of the field: 35% at Damage L0 rising evenly to 85% at Damage L30. */
-    val magmaCoverage: Double get() = (Ultimates.magmaCoverage(ultimates.magmaDamageLevel) + blessingEffects.magmaCoverageBonus).coerceAtMost(1.0)
+    val magmaCoverage: Double get() = (Ancients.magmaCoverage(ancients.magmaDamageLevel) + blessingEffects.magmaCoverageBonus).coerceAtMost(1.0)
     val ashfallBandTop: Float get() = bandTop(ashfallCoverage)
     val magmaBandTop: Float get() = bandTop(magmaCoverage)
     private fun inBand(m: Mob, top: Float) = m.y + m.radius >= top && m.y - m.radius <= towerY + TOWER_RADIUS * 4f
@@ -1805,8 +1805,8 @@ class GameEngine(
     /** Magma Pool damage multiplier on tower hits inside the lava (x1 outside it or while inactive); Magma Pool+ adds x1.5. */
     fun magmaAmplify(m: Mob): Double {
         if (!inSwamp(m)) return 1.0
-        val mult = uv(Ultimate.POISON_SWAMP, 0).coerceAtLeast(1.0)
-        val withPlus = if (ultimates.plus(Ultimate.POISON_SWAMP)) mult * 1.5 else mult
+        val mult = uv(Ancient.MAGMA_POOL, 0).coerceAtLeast(1.0)
+        val withPlus = if (ancients.plus(Ancient.MAGMA_POOL)) mult * 1.5 else mult
         return withPlus * blessingEffects.magmaDamageMult
     }
     /** Ashfall slows enemies inside its covered band. */
@@ -1814,24 +1814,24 @@ class GameEngine(
         var f = 1f
         // Rune of Mire: every enemy moves slower.
         if (runeBonuses.enemySlow > 0.0) f *= (1.0 - runeBonuses.enemySlow).coerceAtLeast(0.2).toFloat()
-        if (inChrono(m)) f *= (1 - (uv(Ultimate.CHRONO_FIELD, 1) * blessingEffects.ashfallSlowMult).coerceAtMost(0.95)).toFloat()
+        if (inChrono(m)) f *= (1 - (uv(Ancient.ASHFALL, 1) * blessingEffects.ashfallSlowMult).coerceAtMost(0.95)).toFloat()
         return f
     }
     /** Ashfall+: enemies in the covered band take +50% damage. */
-    private fun chronoVulnerability(m: Mob) = (if (inChrono(m) && ultimates.plus(Ultimate.CHRONO_FIELD)) 1.5 else 1.0) * (if (inChrono(m)) blessingEffects.ashfallDamageMult else 1.0)
+    private fun chronoVulnerability(m: Mob) = (if (inChrono(m) && ancients.plus(Ancient.ASHFALL)) 1.5 else 1.0) * (if (inChrono(m)) blessingEffects.ashfallDamageMult else 1.0)
 
     // ---- Watchfire: sweeping cones from the tower (1–4 lights; overlapping stacks multiplicatively)
     private val LIGHT_SPEEDS = floatArrayOf(0.80f, 0.58f, -0.72f, 1.05f)
-    val watchfireLights: Int get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 2).toInt().coerceIn(1, Ultimate.MAX_LIGHTS) else 0
+    val watchfireLights: Int get() = if (has(Ancient.LIGHTHOUSE)) uv(Ancient.LIGHTHOUSE, 2).toInt().coerceIn(1, Ancient.MAX_LIGHTS) else 0
     val watchfireConverged: Boolean get() = save.level(ResearchProject.WATCHFIRE_CONVERGENCE) > 0
     /** Shared per-cone damage multiplier (x1.5 at L0 … x5 at max). */
-    val watchfireMult: Double get() = if (has(Ultimate.LIGHTHOUSE)) uv(Ultimate.LIGHTHOUSE, 0) * blessingEffects.watchfireMultBonus else 1.0
+    val watchfireMult: Double get() = if (has(Ancient.LIGHTHOUSE)) uv(Ancient.LIGHTHOUSE, 0) * blessingEffects.watchfireMultBonus else 1.0
     /** Cone width in degrees, including Watchfire+ and Convergence (360°). */
     val watchfireAngleDeg: Double get() {
-        if (!has(Ultimate.LIGHTHOUSE)) return 0.0
+        if (!has(Ancient.LIGHTHOUSE)) return 0.0
         if (watchfireConverged) return 360.0
-        val bonus = if (ultimates.plus(Ultimate.LIGHTHOUSE)) Ultimate.PLUS_ANGLE_BONUS else 0.0
-        return ((uv(Ultimate.LIGHTHOUSE, 1) + bonus) * blessingEffects.watchfireAngleMult).coerceIn(0.0, 360.0)
+        val bonus = if (ancients.plus(Ancient.LIGHTHOUSE)) Ancient.PLUS_ANGLE_BONUS else 0.0
+        return ((uv(Ancient.LIGHTHOUSE, 1) + bonus) * blessingEffects.watchfireAngleMult).coerceIn(0.0, 360.0)
     }
     /** Direction (radians, 0 = up) of light [i]. Lights are evenly spaced and sweep at different speeds. */
     fun lightDirection(i: Int): Float {
@@ -1854,36 +1854,36 @@ class GameEngine(
         return k
     }
     /** Watchfire multiplier on [m] (x1 when unlit). Overlapping cones stack as mult^k. */
-    fun watchfireMultiplierOn(m: Mob) = Ultimates.watchfireMultiplier(watchfireMult, conesCovering(m))
+    fun watchfireMultiplierOn(m: Mob) = Ancients.watchfireMultiplier(watchfireMult, conesCovering(m))
 
     // ---- Firechain: chance per tower hit
     private fun chainLightning(from: Mob, shots: Int = 1) {
-        if (!has(Ultimate.CHAIN_LIGHTNING)) return
-        val plus = ultimates.plus(Ultimate.CHAIN_LIGHTNING)
-        val chance = uv(Ultimate.CHAIN_LIGHTNING, 2) + if (plus) 0.10 else 0.0
+        if (!has(Ancient.FIRECHAIN)) return
+        val plus = ancients.plus(Ancient.FIRECHAIN)
+        val chance = uv(Ancient.FIRECHAIN, 2) + if (plus) 0.10 else 0.0
         val events = if (shots == 1) (if (rng.nextDouble() < chance) 1 else 0) else procEvents(chance, shots)
         if (events == 0) return
-        val dmg = effectiveDamage * uv(Ultimate.CHAIN_LIGHTNING, 0) * (if (plus) 2.0 else 1.0) * blessingEffects.firechainDamageMult * events
+        val dmg = effectiveDamage * uv(Ancient.FIRECHAIN, 0) * (if (plus) 2.0 else 1.0) * blessingEffects.firechainDamageMult * events
         var px = from.x; var py = from.y
         if (chainStamp == Int.MAX_VALUE) { chainStamp = 0; for (o in mobs) o.chainMark = 0 }
         val stamp = ++chainStamp
         from.chainMark = stamp
-        repeat(uv(Ultimate.CHAIN_LIGHTNING, 1).toInt() + blessingEffects.firechainExtraTargets) {
+        repeat(uv(Ancient.FIRECHAIN, 1).toInt() + blessingEffects.firechainExtraTargets) {
             val next = nearestUnstamped(px, py, CHAIN_RANGE, stamp, bounce = false) ?: return
             addFx(Fx(FxKind.FIRECHAIN, px, py, next.x, next.y, 0.32f))
             next.chainMark = stamp; px = next.x; py = next.y
-            hit(next, dmg, HitSource.OTHER, DamageKind.CHAIN_LIGHTNING)
+            hit(next, dmg, HitSource.OTHER, DamageKind.FIRECHAIN)
         }
     }
 
-    private fun updateUltimates(dt: Float) {
+    private fun updateAncients(dt: Float) {
         if (goldenTimer > 0) goldenTimer -= dt
         if (chronoTimer > 0) chronoTimer -= dt
         if (requisitionTimer > 0) requisitionTimer = (requisitionTimer - dt).coerceAtLeast(0f)
         updateHive(dt)
         var anyMob = false
         for (mi in mobs.indices) { val m = mobs[mi]; if (m.alive && onField(m)) { anyMob = true; break } }
-        for (uw in ultimates.unlocked) {
+        for (uw in ancients.unlocked) {
             if (uw.isRetired) continue
             val full = cooldownOf(uw) ?: continue
             val cd = (uwCooldown[uw] ?: 0f) - dt
@@ -1895,35 +1895,35 @@ class GameEngine(
         // Ember Vortex: pull to the point and crush
         if (blackHoleTimer > 0) {
             blackHoleTimer -= dt
-            val r = (uv(Ultimate.BLACK_HOLE, 0) * blessingEffects.vortexRadiusMult).toFloat()
-            val plus = ultimates.plus(Ultimate.BLACK_HOLE)
+            val r = (uv(Ancient.EMBER_VORTEX, 0) * blessingEffects.vortexRadiusMult).toFloat()
+            val plus = ancients.plus(Ancient.EMBER_VORTEX)
             val mobCount = mobs.size
             for (mi in 0 until mobCount) {
                 val m = mobs[mi]
                 if (!m.alive || (m.isBoss && !plus)) continue
                 val dx = blackHoleX - m.x; val dy = blackHoleY - m.y; val d = len(dx, dy)
                 if (d > r + m.radius) continue
-                if (d > 0.005f) { val pull = minOf(d, BLACK_HOLE_PULL * dt); m.x += dx / d * pull; m.y += dy / d * pull }
+                if (d > 0.005f) { val pull = minOf(d, EMBER_VORTEX_PULL * dt); m.x += dx / d * pull; m.y += dy / d * pull }
                 m.engaged = false
-                hit(m, effectiveDamage * BLACK_HOLE_DPS * (if (plus) 5.0 else 1.0) * blessingEffects.vortexDamageMult * dt, HitSource.OTHER, DamageKind.BLACK_HOLE)
+                hit(m, effectiveDamage * EMBER_VORTEX_DPS * (if (plus) 5.0 else 1.0) * blessingEffects.vortexDamageMult * dt, HitSource.OTHER, DamageKind.EMBER_VORTEX)
             }
         }
         // Inferno Ring
         if (pendingDeathWaves > 0) {
             deathWaveDelay -= dt
-            if (deathWaveDelay <= 0f) { deathWaves += DeathWave(TOWER_RADIUS, 0.0); pendingDeathWaves--; deathWaveDelay = DEATH_WAVE_SPACING }
+            if (deathWaveDelay <= 0f) { deathWaves += DeathWave(TOWER_RADIUS, 0.0); pendingDeathWaves--; deathWaveDelay = INFERNO_RING_SPACING }
         }
         for (w in deathWaves) {
             // Inferno Ring is an expanding ring centred on the tower (it used to sweep up the lane).
-            w.r += DEATH_WAVE_SPEED * worldH * dt
-            val dmg = effectiveDamage * uv(Ultimate.DEATH_WAVE, 0) * blessingEffects.infernoDamageMult
+            w.r += INFERNO_RING_SPEED * worldH * dt
+            val dmg = effectiveDamage * uv(Ancient.INFERNO_RING, 0) * blessingEffects.infernoDamageMult
             val mobCount = mobs.size
             for (mi in 0 until mobCount) {
               val m = mobs[mi]
               if (m.alive && m !in w.hit && abs(distToTower(m) - w.r) < m.radius + 0.02f) {
                 w.hit += m
-                hit(m, dmg + w.stored, HitSource.OTHER, DamageKind.DEATH_WAVE)
-                if (!m.alive) w.stored = minOf(Ultimates.MAX_MULT, w.stored + m.maxHp * DEATH_WAVE_STORE * (if (ultimates.plus(Ultimate.DEATH_WAVE)) 3.0 else 1.0))
+                hit(m, dmg + w.stored, HitSource.OTHER, DamageKind.INFERNO_RING)
+                if (!m.alive) w.stored = minOf(Ancients.MAX_MULT, w.stored + m.maxHp * INFERNO_RING_STORE * (if (ancients.plus(Ancient.INFERNO_RING)) 3.0 else 1.0))
             }
             }
             if (w.r > len(1f, worldH) + 0.1f) w.alive = false
@@ -1938,7 +1938,7 @@ class GameEngine(
             val dx = t.x - ms.x; val dy = t.y - ms.y; val d = len(dx, dy)
             if (d <= msp * dt + t.radius) {
                 ms.alive = false
-                if (ultimates.plus(Ultimate.SMART_MISSILES)) {
+                if (ancients.plus(Ancient.SMART_MISSILES)) {
                     addFx(Fx(FxKind.NOVA, t.x, t.y, MISSILE_SPLASH, 0f, 0.25f))
                     val hitList = scratchMobs
                     hitList.clear()
@@ -1960,7 +1960,7 @@ class GameEngine(
             if (trig == null) continue
             if (Stats.enabled) runStats.r4.minesTriggered++
             addFx(Fx(FxKind.NOVA, mine.x, mine.y, UW_MINE_SPLASH, 0f, 0.3f))
-            val dmg = effectiveDamage * uv(Ultimate.INNER_LAND_MINES, 0)
+            val dmg = effectiveDamage * uv(Ancient.INNER_LAND_MINES, 0)
             val hitList = scratchMobs
             hitList.clear()
             val uwCount = mobs.size
@@ -2028,7 +2028,7 @@ class GameEngine(
 
     private fun updateHiveAllies(dt: Float) {
         if (hiveAllies.isEmpty()) return
-        val plus = ultimates.plus(Ultimate.HIVE)
+        val plus = ancients.plus(Ancient.HIVE)
         for (a in hiveAllies) {
             if (!a.alive) continue
             a.hitCooldown -= dt
@@ -2064,8 +2064,8 @@ class GameEngine(
         hiveAllies.removeAll { !it.alive }
     }
 
-    /** Fires a cooldown-based ultimate weapon now. Returns false if it had nothing to do. */
-    fun trigger(uw: Ultimate): Boolean {
+    /** Fires a cooldown-based ancient now. Returns false if it had nothing to do. */
+    fun trigger(uw: Ancient): Boolean {
         if (uw.isRetired || !has(uw)) return false
         var front: Mob? = null
         var frontD = Float.POSITIVE_INFINITY
@@ -2074,23 +2074,23 @@ class GameEngine(
             if (m.alive && onField(m)) { val dd = distToTower(m); if (front == null || dd < frontD) { front = m; frontD = dd } }
         }
         when (uw) {
-            Ultimate.GOLDEN_TOWER -> { goldenTimer = (uv(uw, 1) * blessingEffects.emberTowerDurationMult).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
-            Ultimate.BLACK_HOLE -> {
+            Ancient.EMBER_TOWER -> { goldenTimer = (uv(uw, 1) * blessingEffects.emberTowerDurationMult).toFloat(); addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f)) }
+            Ancient.EMBER_VORTEX -> {
                 front ?: return false
                 blackHoleX = front.x; blackHoleY = front.y; blackHoleTimer = uv(uw, 1).toFloat()
             }
-            Ultimate.DEATH_WAVE -> { pendingDeathWaves += uv(uw, 1).toInt(); deathWaveDelay = 0f }
-            Ultimate.CHRONO_FIELD -> chronoTimer = uv(uw, 0).toFloat()
-            Ultimate.SMART_MISSILES, Ultimate.INNER_LAND_MINES -> return false
-            Ultimate.POISON_SWAMP -> {
+            Ancient.INFERNO_RING -> { pendingDeathWaves += uv(uw, 1).toInt(); deathWaveDelay = 0f }
+            Ancient.ASHFALL -> chronoTimer = uv(uw, 0).toFloat()
+            Ancient.SMART_MISSILES, Ancient.INNER_LAND_MINES -> return false
+            Ancient.MAGMA_POOL -> {
                 swampTimer = uv(uw, 1).toFloat(); swampTick = 0f
             }
-            Ultimate.LIGHTHOUSE, Ultimate.CHAIN_LIGHTNING -> return false
-            Ultimate.REQUISITION -> {
+            Ancient.LIGHTHOUSE, Ancient.FIRECHAIN -> return false
+            Ancient.REQUISITION -> {
                 requisitionTimer = (longHaulDuration(uw) * blessingEffects.requisitionDurationMult).toFloat(); requisitionDeaths = 0
                 addFx(Fx(FxKind.GOLDEN, towerX, towerY, 0f, 0f, 0.8f))
             }
-            Ultimate.HIVE -> {
+            Ancient.HIVE -> {
                 hiveTimer = (longHaulDuration(uw) * blessingEffects.hiveDurationMult).toFloat()
                 hiveDrones.clear(); hiveBolts.clear()
                 val layout = hiveDroneLayout(hiveDroneCount, worldH)
@@ -2101,8 +2101,8 @@ class GameEngine(
         return true
     }
 
-    /** Management override: fire any unlocked UW immediately and reset its cooldown. */
-    fun debugTrigger(uw: Ultimate, forceUnlock: Boolean = false): Boolean {
+    /** Management override: fire any unlocked Ancient immediately and reset its cooldown. */
+    fun debugTrigger(uw: Ancient, forceUnlock: Boolean = false): Boolean {
         if (forceUnlock && !has(uw)) debugUnlocked += uw
         val ok = trigger(uw)
         if (ok) cooldownOf(uw)?.let { uwCooldown[uw] = it }
@@ -2250,7 +2250,7 @@ class GameEngine(
         speedIndex = s.speedIndex
         deathDefies = s.deathDefies
         PausedRunSnapshot.restoreStats(runStats, s.stats)
-        for ((name, cd) in s.uwCooldowns) Ultimate.entries.firstOrNull { it.name == name }?.let { uwCooldown[it] = cd }
+        for ((name, cd) in s.uwCooldowns) AncientSaveKeys.fromSavedName(name)?.let { uwCooldown[it] = cd }
         gameOver = false
         paused = true
     }

@@ -20,7 +20,7 @@ class WaveEndFreeUpgradeTest {
         workshop[u.saveKey] = WorkshopLabs.effectiveMax(u, this)
     }
 
-    private fun engine(s: SaveData, seed: Long = 7) = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = seed, godMode = true)
+    private fun engine(s: SaveData, seed: Long = 7) = GameEngine(s, AncientLoadout.NONE, 1.0, seed = seed, godMode = true)
 
     private fun levels(e: GameEngine) = Upgrade.entries.associateWith { e.runLevel(it) }
     private fun gained(before: Map<Upgrade, Int>, e: GameEngine) = Upgrade.entries.filter { e.runLevel(it) > before.getValue(it) }

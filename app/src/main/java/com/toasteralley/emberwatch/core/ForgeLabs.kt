@@ -18,7 +18,7 @@ enum class ForgeUpgrade(
 ) {
     FORGE(
         "The Forge",
-        "Multiplies output only: damage, health, regen, plating, perks, ultimates, cash and Ember income. Percentage and chance stats are not multiplied",
+        "Multiplies output only: damage, health, regen, plating, perks, ancients, cash and Ember income. Percentage and chance stats are not multiplied",
         Enhancement.ENHANCEMENT_CAP,
         Gates.ENHANCEMENT_WAVE,
     );

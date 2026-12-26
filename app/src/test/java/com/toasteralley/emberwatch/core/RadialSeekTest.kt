@@ -17,7 +17,7 @@ class RadialSeekTest {
     }
 
     @Test fun mobsAndBossesSpawnOnTheTopEdgeAwayFromTheTower() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         var bottom = false
         repeat(400) {
             val m = if (it % 20 == 0) e.spawnBoss() else e.spawnMob(MobShape.ELLIPSE)
@@ -33,7 +33,7 @@ class RadialSeekTest {
         val margin = GameEngine.SPAWN_X_MARGIN
         for (seed in listOf(1L, 2L, 3L, 7L, 11L, 42L, 1234L)) {
             for (wave in listOf(1, 50, 500)) {
-                val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = wave, seed = seed, godMode = true)
+                val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = wave, seed = seed, godMode = true)
                 val xs = HashSet<Int>()
                 var bosses = 0; var regular = 0; var minX = 1f; var maxX = 0f
                 var leftHalf = 0; var rightHalf = 0
@@ -59,7 +59,7 @@ class RadialSeekTest {
 
     @Test fun everyEnemyChargesStraightAtTheTowerRegardlessOfSpawnFields() {
         for (wave in listOf(5, 150, 700)) {
-            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = wave, seed = 7, godMode = true)
+            val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = wave, seed = 7, godMode = true)
             val tracked = ArrayList<Mob>()
             for (s in MobShape.SPAWNABLE) tracked += e.spawnMob(s)
             tracked += e.spawnBoss()
@@ -89,7 +89,7 @@ class RadialSeekTest {
     }
 
     @Test fun meleeMobStopsExactlyAtCircleContactAndHitsOnACooldown() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 1, seed = 4)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 1, seed = 4)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, e.towerY - 0.5f)
         val contact = GameEngine.TOWER_RADIUS + m.radius
         val hp0 = e.health
@@ -113,7 +113,7 @@ class RadialSeekTest {
     }
 
     @Test fun bossHitsHarderOnItsOwnCooldownAndNeverDies() {
-        val e = GameEngine(SaveData().apply { workshop[Upgrade.HULL_INTEGRITY.saveKey] = 900 }, UltimateLoadout.NONE, 1.0, startWave = 10, seed = 5)
+        val e = GameEngine(SaveData().apply { workshop[Upgrade.HULL_INTEGRITY.saveKey] = 900 }, AncientLoadout.NONE, 1.0, startWave = 10, seed = 5)
         val boss = e.spawnBoss()
         boss.x = e.towerX; boss.y = e.towerY - GameEngine.TOWER_RADIUS - boss.radius - 0.001f
         var hits = 0; var lastHp = e.health
@@ -127,7 +127,7 @@ class RadialSeekTest {
     }
 
     @Test fun repulseKnockbackPushesAwayFromTheTowerThenTheMobCharges() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 1, seed = 6, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 1, seed = 6, godMode = true)
         val m = e.spawnMob(MobShape.ELLIPSE, e.towerX + 0.3f, e.towerY)   // to the side: no lane involved
         repeat(60 * 10) { isolated(e, m); m.hp = 1e300; e.step() }
         assertTrue(m.engaged)
@@ -141,11 +141,11 @@ class RadialSeekTest {
     }
 
     @Test fun deathWaveIsAnExpandingRingAroundTheTower() {
-        val e = GameEngine(SaveData(), UltimateLoadout.all(level = 1000), 1.0, startWave = 5, seed = 8, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.all(level = 1000), 1.0, startWave = 5, seed = 8, godMode = true)
         val side = e.spawnMob(MobShape.ELLIPSE, e.towerX + 0.35f, e.towerY)
         val above = e.spawnMob(MobShape.ELLIPSE, e.towerX, e.towerY - 0.35f)
         val h0 = side.hp; val h1 = above.hp
-        e.trigger(Ultimate.DEATH_WAVE)
+        e.trigger(Ancient.INFERNO_RING)
         repeat(60) { for (o in e.mobs) if (o !== side && o !== above) o.alive = false; e.step() }
         assertTrue("a mob to the SIDE is hit by the ring", side.hp < h0 || !side.alive)
         assertTrue("a mob above is hit by the same ring", above.hp < h1 || !above.alive)
@@ -153,7 +153,7 @@ class RadialSeekTest {
 
     @Test fun splashKillThatSplitsAMobDoesNotThrowConcurrentModification() {
         val s = SaveData().apply { workshop[Upgrade.SPLASH.saveKey] = 60 }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, startWave = 1, seed = 9, godMode = true)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, startWave = 1, seed = 9, godMode = true)
         val splitter = MobShape.entries.first { MobProfiles.of(it).splits }
         val a = e.spawnMob(MobShape.ELLIPSE, 0.5f, 0.5f)
         var splits = 0

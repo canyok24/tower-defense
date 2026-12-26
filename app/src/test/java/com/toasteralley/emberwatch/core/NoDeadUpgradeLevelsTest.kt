@@ -138,7 +138,7 @@ class NoDeadUpgradeLevelsTest {
     // ------------------------------------------------------------------ real engine checks on a fresh save
 
     private fun engine(u: Upgrade? = null, l: Int = 0, god: Boolean = true) =
-        GameEngine(SaveData().apply { if (u != null) workshop[u.saveKey] = l }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = god)
+        GameEngine(SaveData().apply { if (u != null) workshop[u.saveKey] = l }, AncientLoadout.NONE, 1.0, seed = 7, godMode = god)
 
     @Test fun dependentShieldStatsWorkInEngineOnFreshSave() {
         for (u in listOf(Upgrade.RECONSTRUCTION, Upgrade.SATELLITE_SPIN)) {
@@ -158,7 +158,7 @@ class NoDeadUpgradeLevelsTest {
 
     @Test fun ashdropsHealOnFreshSaveWithoutRekindle() {
         var healedWaves = 0
-        val e = GameEngine(SaveData().apply { workshop[Upgrade.PARCEL_CHANCE.saveKey] = 120 }, UltimateLoadout.NONE, 1.0, seed = 3, godMode = false)
+        val e = GameEngine(SaveData().apply { workshop[Upgrade.PARCEL_CHANCE.saveKey] = 120 }, AncientLoadout.NONE, 1.0, seed = 3, godMode = false)
         repeat(40) {
             e.hurtTower(e.maxHealth * 0.8, piercing = true)
             val before = e.health
@@ -170,7 +170,7 @@ class NoDeadUpgradeLevelsTest {
 
     @Test fun rekindleOverflowAndYieldCeilingPayCashOnFreshSave() {
         fun waveCash(setup: SaveData.() -> Unit): Double {
-            val e = GameEngine(SaveData().apply(setup), UltimateLoadout.NONE, 1.0, seed = 5, godMode = true)
+            val e = GameEngine(SaveData().apply(setup), AncientLoadout.NONE, 1.0, seed = 5, godMode = true)
             val c = e.cash
             e.debugFinishWave()
             return e.cash - c

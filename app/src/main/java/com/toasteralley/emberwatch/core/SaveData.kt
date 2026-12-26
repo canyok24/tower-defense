@@ -27,11 +27,11 @@ class SaveData {
     var legacyUnlockedStage: Int = 1
     val workshop: MutableMap<String, Int> = mutableMapOf()
     val perks: MutableMap<String, Int> = mutableMapOf()
-    /** Mithril (was Stones): premium + event currency for Ultimate Weapons. */
+    /** Mithril (was Stones): premium + event currency for Ancients. */
     var mithril: Long = 0
-    /** UW names in the order they were unlocked (slot order sets the unlock price). */
+    /** Ancient names in the order they were unlocked (slot order sets the unlock price). */
     val uwUnlockOrder: MutableList<String> = mutableListOf()
-    /** UW stat levels keyed "ULTIMATE.statIndex". */
+    /** Ancient stat levels keyed "ANCIENT.statIndex". */
     val uwStats: MutableMap<String, Int> = mutableMapOf()
     val uwPlus: MutableSet<String> = mutableSetOf()
     /** Once-only Stone event keys already paid (GameEvents). */

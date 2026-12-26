@@ -30,7 +30,7 @@ object DebugTools {
     fun openInGame(activity: Activity, hooks: InGameDebug) {
         if (!BuildConfig.DEBUG) { hooks.resume(); return }
         val items = arrayOf("+1 wave", "+10 waves", "Jump to wave N…", "Force-spawn Spiral Boss",
-            "God mode: ${if (hooks.godMode()) "ON → turn off" else "OFF → turn on"}", "+1M cash", "Full heal", "Trigger an Ultimate now…", "Open Stats")
+            "God mode: ${if (hooks.godMode()) "ON → turn off" else "OFF → turn on"}", "+1M cash", "Full heal", "Trigger an Ancient now…", "Open Stats")
         AlertDialog.Builder(activity).setTitle("Management override")
             .setItems(items) { _, which ->
                 when (which) {
@@ -42,8 +42,8 @@ object DebugTools {
                     5 -> hooks.addCash(1_000_000.0)
                     6 -> hooks.heal()
                     7 -> {
-                        AlertDialog.Builder(activity).setTitle("Trigger Ultimate").setItems(hooks.ultimateNames().toTypedArray()) { _, i ->
-                            hooks.triggerUltimate(i); hooks.resume()
+                        AlertDialog.Builder(activity).setTitle("Trigger Ancient").setItems(hooks.ancientNames().toTypedArray()) { _, i ->
+                            hooks.triggerAncient(i); hooks.resume()
                         }.setOnCancelListener { hooks.resume() }.show().styleTileDialog()
                         return@setItems
                     }

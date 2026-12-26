@@ -51,7 +51,7 @@ class MobSizeTest {
     }
 
     @Test fun spawnedMobsUseTheCompactRadiusForHitsAndDrawing() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, seed = 5, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, seed = 5, godMode = true)
         for (s in MobShape.SPAWNABLE) {
             val m = e.spawnMob(s, 0.5f, 0.2f)
             assertEquals(s.name, MobProfiles.of(s).radius * m.look.size.scale, m.radius, 1e-7f)

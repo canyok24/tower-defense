@@ -61,7 +61,7 @@ class EnemyPoolTest {
     /** Below wave 500 the mix is exactly the old The Forge-capped mix (common + mid only). */
     @Test fun belowWave500OnlyCommonAndMidSpawnInTheEngine() {
         for (stage in 1..5) for (start in listOf(200, 450)) {
-            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, stage = stage, startWave = start, enhancementLevel = 0, seed = 1, godMode = true)
+            val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, stage = stage, startWave = start, enhancementLevel = 0, seed = 1, godMode = true)
             repeat(60 * 60) { e.step() }
             assertTrue(e.wave < 500)
             assertTrue(e.mobs.isNotEmpty())
@@ -71,7 +71,7 @@ class EnemyPoolTest {
 
     @Test fun engineUsesTheWavePoolWhateverTheForgeLevel() {
         for (enh in listOf(0, 1000, 6000)) {
-            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 600, enhancementLevel = enh, seed = 1, godMode = true)
+            val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 600, enhancementLevel = enh, seed = 1, godMode = true)
             val seen = HashSet<MobTier>()
             repeat(60 * 60) { e.step(); e.mobs.filter { !it.isBoss }.forEach { seen += it.look.shape.tier } }
             assertTrue("enh " + enh + " saw " + seen, MobTier.DANGEROUS in seen)

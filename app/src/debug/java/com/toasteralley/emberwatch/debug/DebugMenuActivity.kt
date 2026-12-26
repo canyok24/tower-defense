@@ -11,9 +11,9 @@ import com.toasteralley.emberwatch.core.Products
 import com.toasteralley.emberwatch.core.Enhancement
 import com.toasteralley.emberwatch.core.StageDefinitions
 import com.toasteralley.emberwatch.core.Stages
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.UltimateNames
-import com.toasteralley.emberwatch.core.Ultimates
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.AncientNames
+import com.toasteralley.emberwatch.core.Ancients
 import com.toasteralley.emberwatch.core.Upgrade
 import com.toasteralley.emberwatch.core.WorkshopTab
 import com.toasteralley.emberwatch.core.ProgressionReset
@@ -28,7 +28,7 @@ import com.toasteralley.emberwatch.ui.PerksActivity
 import com.toasteralley.emberwatch.ui.ResearchActivity
 import com.toasteralley.emberwatch.ui.SettingsActivity
 import com.toasteralley.emberwatch.ui.StoreActivity
-import com.toasteralley.emberwatch.ui.UltimatesActivity
+import com.toasteralley.emberwatch.ui.AncientsActivity
 import com.toasteralley.emberwatch.ui.WorkshopActivity
 
 /** DEBUG SOURCE SET ONLY - management override menu. */
@@ -62,7 +62,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Open Workshop", "Permanent Ember upgrades", "Open") { startActivity(Intent(this, WorkshopActivity::class.java)) }
         addRow("Open Research Bay", "Timed research projects", "Open") { startActivity(Intent(this, ResearchActivity::class.java)) }
         addRow("Open Research", "Mastery tab (endgame)", "Open") { startActivity(Intent(this, MasteryActivity::class.java)) }
-        addRow("Open Ultimates", "Ultimate Weapons and Mithril", "Open") { startActivity(Intent(this, UltimatesActivity::class.java)) }
+        addRow("Open Ancients", "Ancients and Mithril", "Open") { startActivity(Intent(this, AncientsActivity::class.java)) }
         addRow("Open Gem Perks", "Gem purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
         addRow("Open The Forge", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
         addRow("Open Store", "Ember packs and Mithril", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
@@ -135,41 +135,41 @@ class DebugMenuActivity : ListScreenActivity() {
             "all game speeds", unlocked = GameSpeeds.allUnlocked(save),
             unlock = { GameSpeeds.unlockAll(save); toast("All game speeds unlocked") },
             lock = { GameSpeeds.lockAll(save) })
-        section(UltimateNames.TAB.uppercase() + " (STONES)")
+        section(AncientNames.TAB.uppercase() + " (STONES)")
         addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
         addRow("Mithril", "${save.mithril}", "Set") { setMithril() }
-        for (u in Ultimate.active) {
-            val on = Ultimates.isUnlocked(save, u)
+        for (u in Ancient.active) {
+            val on = Ancients.isUnlocked(save, u)
             unlockRow(u.label, "Toggle without spending Mithril" + if (on) " (slot #${save.uwUnlockOrder.indexOf(u.name) + 1})" else "",
                 u.label, unlocked = on,
                 unlock = { if (u.name !in save.uwUnlockOrder) save.uwUnlockOrder += u.name },
                 lock = { save.uwUnlockOrder.remove(u.name); save.uwPlus.remove(u.name) })
         }
-        unlockRow("Unlock all Ultimates", "All nine, free. Lock also clears Plus (stats are kept).",
-            "all Ultimates", unlocked = Ultimate.active.all { Ultimates.isUnlocked(save, it) },
-            unlock = { Ultimate.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } },
+        unlockRow("Unlock all Ancients", "All nine, free. Lock also clears Plus (stats are kept).",
+            "all Ancients", unlocked = Ancient.active.all { Ancients.isUnlocked(save, it) },
+            unlock = { Ancient.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name } },
             lock = { save.uwUnlockOrder.clear(); save.uwPlus.clear() })
-        addRow("Set an Ultimate stat level", "Pick a UW stat and set its level", "Pick") {
-            val opts = Ultimate.active.flatMap { u -> (0 until 3).map { u to it } }
-            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Ultimate stat")
-                .setItems(opts.map { (u, i) -> "${u.label} · ${u.stat(i).label} (Lv ${Ultimates.level(save, u, i)}/${u.stat(i).maxLevel})" }.toTypedArray()) { _, k ->
+        addRow("Set an Ancient stat level", "Pick an Ancient stat and set its level", "Pick") {
+            val opts = Ancient.active.flatMap { u -> (0 until 3).map { u to it } }
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Ancient stat")
+                .setItems(opts.map { (u, i) -> "${u.label} · ${u.stat(i).label} (Lv ${Ancients.level(save, u, i)}/${u.stat(i).maxLevel})" }.toTypedArray()) { _, k ->
                     val (u, i) = opts[k]
                     DebugTools.askNumber(this, "${u.label} ${u.stat(i).label} (0-${u.stat(i).maxLevel})") {
                         save.uwStats["${u.name}.$i"] = it.toInt().coerceIn(0, u.stat(i).maxLevel); app.persist(); build()
                     }
                 }.show().styleTileDialog()
         }
-        addRow("Max all Ultimate stats", "Every stat of every UW to its cap", "Max") {
-            Ultimate.active.forEach { u -> for (i in 0 until 3) save.uwStats["${u.name}.$i"] = u.stat(i).maxLevel }
+        addRow("Max all Ancient stats", "Every stat of every Ancient to its cap", "Max") {
+            Ancient.active.forEach { u -> for (i in 0 until 3) save.uwStats["${u.name}.$i"] = u.stat(i).maxLevel }
         }
-        unlockRow("Unlock all Ultimate Weapon Plus", "All nine Plus abilities, free (also unlocks all nine UWs). Lock clears Plus only; the weapons stay unlocked.",
-            "all Plus", unlocked = Ultimate.active.all { Ultimates.hasPlus(save, it) },
-            unlock = { Ultimate.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name } },
+        unlockRow("Unlock all Ancient Plus", "All nine Plus abilities, free (also unlocks all nine Ancients). Lock clears Plus only; the weapons stay unlocked.",
+            "all Plus", unlocked = Ancient.active.all { Ancients.hasPlus(save, it) },
+            unlock = { Ancient.active.forEach { if (it.name !in save.uwUnlockOrder) save.uwUnlockOrder += it.name; save.uwPlus += it.name } },
             lock = { save.uwPlus.clear() })
-        addRow("Reset Ultimates", "Locks all UWs, clears stats and Plus (Mithril unchanged)", "Reset") {
+        addRow("Reset Ancients", "Locks all Ancients, clears stats and Plus (Mithril unchanged)", "Reset") {
             save.uwUnlockOrder.clear(); save.uwStats.clear(); save.uwPlus.clear()
         }
-        note("Trigger any Ultimate now: in a run, open the in-run override (hold pause 2 s, tap WAVE 5x) → Trigger an Ultimate now.")
+        note("Trigger any Ancient now: in a run, open the in-run override (hold pause 2 s, tap WAVE 5x) → Trigger an Ancient now.")
         addRow("Set any workshop level", "Pick an ASSAULT / SHIELD / VAULT upgrade and set its permanent level", "Pick") {
             val ups = Upgrade.entries
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Workshop upgrade")
@@ -192,7 +192,7 @@ class DebugMenuActivity : ListScreenActivity() {
             unlock = { ResearchBay(save).unlockAllSlots() },
             lock = { ResearchBay(save).lockExtraSlots() })
         addRow("Get 10,000 Gems", "+10,000 Gems (rush / slots testing). Balance: ${"%,d".format(save.gems)}", "Get") { DebugGrants.getGems(save); toast("Gems +10,000") }
-        addRow("Get 10,000 Mithril", "+10,000 Mithril (Ultimates testing). Balance: ${"%,d".format(save.mithril)}", "Get") { DebugGrants.getMithril(save); toast("Mithril +10,000") }
+        addRow("Get 10,000 Mithril", "+10,000 Mithril (Ancients testing). Balance: ${"%,d".format(save.mithril)}", "Get") { DebugGrants.getMithril(save); toast("Mithril +10,000") }
         addRow("Get 10,000 Ember", "+10,000 Ember (Workshop testing). Balance: ${NumberFormat.compact(save.ember)}", "Get") { DebugGrants.getEmber(save); toast("Ember +10,000") }
         addRow("Grant Ember", "Add a typed amount of Ember (supports 1e15). Balance: ${NumberFormat.compact(save.ember)}", "Add") {
             askAmount("Grant Ember") { amt -> if (DebugGrants.grantEmber(save, amt)) { app.persist(); build(); toast("Ember +${NumberFormat.compact(amt!!)}") } else toast("Enter a positive amount") }
@@ -265,7 +265,7 @@ class DebugMenuActivity : ListScreenActivity() {
     private fun showResetAllDialog() {
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Reset everything?")
-            .setMessage("This wipes everything back to a brand-new account: Ember, Gems, Mithril, every workshop row, Ultimates, The Forge, Research Bay and Mastery, research slots, Gem Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
+            .setMessage("This wipes everything back to a brand-new account: Ember, Gems, Mithril, every workshop row, Ancients, The Forge, Research Bay and Mastery, research slots, Gem Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
             .setPositiveButton("Reset All") { _, _ -> confirmResetAll() }
             .setNegativeButton("Cancel", null)
             .show().styleTileDialog()

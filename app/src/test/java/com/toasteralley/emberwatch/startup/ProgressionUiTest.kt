@@ -58,15 +58,15 @@ class ProgressionUiTest {
         val a = menu()
         val bar = a.v("navRow") as LinearLayout
         assertEquals(View.VISIBLE, bar.visibility)
-        assertEquals(listOf("ASSAULT", "SHIELD", "VAULT", "ULTIMATES", "THE FORGE", "RESEARCH"), NavTab.entries.map { it.label })
+        assertEquals(listOf("ASSAULT", "SHIELD", "VAULT", "ANCIENTS", "THE FORGE", "RESEARCH"), NavTab.entries.map { it.label })
         assertEquals("internal key unchanged", "ENHANCEMENTS", NavTab.ENHANCEMENTS.name)
-        // Grouped hub bar: WORKSHOP (Assault / Shield / Vault tray), ULTIMATES, FORGE, STORE. Research Bay is in the pull-out menu.
-        assertEquals(listOf("nav:WORKSHOP", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:STORE"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
+        // Grouped hub bar: WORKSHOP (Assault / Shield / Vault tray), ANCIENTS, FORGE, STORE. Research Bay is in the pull-out menu.
+        assertEquals(listOf("nav:WORKSHOP", "nav:ANCIENTS", "nav:ENHANCEMENTS", "nav:STORE"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
         for (i in 1 until bar.childCount - 1) {
             val cell = bar.getChildAt(i) as LinearLayout
             val img = cell.getChildAt(0) as ImageView
             assertNotNull("icon", img.drawable)
-            assertEquals(if (i == 1) "ULTIMATES" else "THE FORGE", (cell.getChildAt(1) as TextView).text.toString())
+            assertEquals(if (i == 1) "ANCIENTS" else "THE FORGE", (cell.getChildAt(1) as TextView).text.toString())
             assertTrue("touch target >= 48dp", cell.minimumHeight >= (48 * ctx.resources.displayMetrics.density).toInt())
             assertTrue(cell.contentDescription.isNotEmpty())
         }
@@ -255,7 +255,7 @@ class ProgressionUiTest {
         assertEquals(View.VISIBLE, panel!!.visibility)
         assertNull("no bottom tab bar on the pause menu", panel.findViewWithTag("navBar"))
         assertNull("no Research tab on the pause menu", panel.findViewWithTag("nav:RESEARCH"))
-        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "The Forge", "Store", "Settings"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ancients", "Gem Perks", "The Forge", "Store", "Settings"))
             assertNull("$gone removed from pause menu", panel.findViewWithTag(gone))
         val buttons = mutableListOf<android.widget.Button>()
         fun walk(v: View) {
@@ -324,18 +324,18 @@ class ProgressionUiTest {
         assertTrue(erow.buttons().single().isEnabled)
         a.v("progressionClose").performClick()
 
-        a.v("nav:ULTIMATES").performClick()
-        // 1.3.68: locked Ultimate unlock buttons show their Mithril price; nothing else shows a cost.
+        a.v("nav:ANCIENTS").performClick()
+        // 1.3.68: locked Ancient unlock buttons show their Mithril price; nothing else shows a cost.
         assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("•") || t.contains("Need") })
         assertFalse(p.buttons().any { val t = it.text.toString(); t.contains("Mithril") && !Regex("""[\d.,]+[KMBT]? Mithril""").matches(t) })
-        for (u in com.toasteralley.emberwatch.core.Ultimate.active) {
+        for (u in com.toasteralley.emberwatch.core.Ancient.active) {
             val row = a.v(u.label)
             assertTrue(u.label, row.buttons().single().isEnabled)
             row.performClick()
         }
-        for (u in com.toasteralley.emberwatch.core.Ultimate.active) {
+        for (u in com.toasteralley.emberwatch.core.Ancient.active) {
             for (i in u.stats.indices) {
-                if (u == com.toasteralley.emberwatch.core.Ultimate.LIGHTHOUSE && i == 2) {
+                if (u == com.toasteralley.emberwatch.core.Ancient.LIGHTHOUSE && i == 2) {
                     val row = a.v("Lights  1/4")
                     assertTrue("Lights", row.buttons().single().isEnabled)
                     assertEquals("Lv 1 / 4", row.buttons().single().text.toString())

@@ -26,13 +26,13 @@ enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon
     ASSAULT("ASSAULT", BulkPanel.ASSAULT, R.drawable.ic_nav_assault, "Assault upgrades"),
     SHIELD("SHIELD", BulkPanel.SHIELD, R.drawable.ic_nav_shield, "Shield upgrades"),
     LEDGER("VAULT", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Vault upgrades"),
-    ULTIMATES("ULTIMATES", BulkPanel.ULTIMATES, R.drawable.ic_nav_ultimates, "Ultimate weapons"),
+    ANCIENTS("ANCIENTS", BulkPanel.ANCIENTS, R.drawable.ic_nav_ancients, "Ancients"),
     ENHANCEMENTS("THE FORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "The Forge"),
     RESEARCH("RESEARCH", BulkPanel.RESEARCH, R.drawable.ic_nav_research, "Research Bay");
 }
 
 /**
- * Bottom bar with the six progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, FORGE (enum key ENHANCEMENTS), RESEARCH.
+ * Bottom bar with the six progression tabs: ASSAULT, SHIELD, LEDGER, ANCIENTS, FORGE (enum key ENHANCEMENTS), RESEARCH.
  * Each cell is an icon over a one-line label (auto-shrinks and ellipsizes on a 360dp phone with six tabs), at least
  * 48 dp tall. Tags: "navBar" for the bar, "nav:ASSAULT" etc. per tab.
  */
@@ -49,7 +49,7 @@ class ProgressionBar(
         leftMargin = activity.dp(2); rightMargin = activity.dp(2)
     }
 
-    /** Hub bottom-bar icon box (dp): the standard 26 dp used by ULTIMATES, FORGE and STORE; WORKSHOP is sized down to it. */
+    /** Hub bottom-bar icon box (dp): the standard 26 dp used by ANCIENTS, FORGE and STORE; WORKSHOP is sized down to it. */
     private val hubIconDp = 26
 
     init {
@@ -61,12 +61,12 @@ class ProgressionBar(
             orientation = HORIZONTAL
             for (t in NavTab.entries) addView(cell(t), lp())
         } else {
-            // Main-menu hub: four tiles, WORKSHOP (opens the Workshop directly), ULTIMATES, FORGE, STORE.
+            // Main-menu hub: four tiles, WORKSHOP (opens the Workshop directly), ANCIENTS, FORGE, STORE.
             // Research Bay moved to the top-right pull-out menu. No pop-up tray: the 3-tab switcher lives inside the Workshop.
             orientation = VERTICAL
             val row = LinearLayout(activity).apply { orientation = HORIZONTAL; tag = "navRow" }
             row.addView(workshopCell(), lp())
-            row.addView(cell(NavTab.ULTIMATES), lp())
+            row.addView(cell(NavTab.ANCIENTS), lp())
             row.addView(cell(NavTab.ENHANCEMENTS), lp())
             row.addView(storeCell(onStore), lp())
             // Hidden 0-size aliases so callers/tests that open a Workshop tab by tag on the hub still work (no visible tray).
@@ -149,9 +149,9 @@ class ProgressionBar(
 }
 
 /**
- * One pop-up for every progression panel (ASSAULT, SHIELD, LEDGER, ULTIMATES, ENHANCEMENTS, RESEARCH).
+ * One pop-up for every progression panel (ASSAULT, SHIELD, LEDGER, ANCIENTS, ENHANCEMENTS, RESEARCH).
  * Header with title and balance, the bulk-buy selector, a scrolling list of the same rows the full screens
- * use ([WorkshopRows], [UltimatesRows], [EnhancementRows], [ResearchRows]). The selected tier is remembered
+ * use ([WorkshopRows], [AncientsRows], [EnhancementRows], [ResearchRows]). The selected tier is remembered
  * per panel in the save. Used on the Home screen and inside a run (from the pause overlay).
  * Closes with X, back (host calls [close]) or a tap outside the card. The Research panel refreshes each second.
  */
@@ -224,7 +224,7 @@ class ProgressionPanel(
             val m = activity.dp(12); setMargins(m, activity.dp(28), m, activity.dp(28))
         })
         if (hubOverlay) {
-            // Hub: the pop-up host stops at the top of the bottom bar (Workshop, Ultimates, The Forge, Store),
+            // Hub: the pop-up host stops at the top of the bottom bar (Workshop, Ancients, The Forge, Store),
             // so the bar stays fully visible and tappable under every hub pop-up.
             clipChildren = true
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitAboveBottomBar() }
@@ -281,7 +281,7 @@ class ProgressionPanel(
         val p = current ?: return
         val save = EmberwatchApp.instance.save
         balance.text = when (p) {
-            BulkPanel.ULTIMATES -> "Mithril ${save.mithril}"
+            BulkPanel.ANCIENTS -> "Mithril ${save.mithril}"
             BulkPanel.RESEARCH -> "Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems}"
             BulkPanel.ENHANCEMENTS -> "Ember ${NumberFormat.compact(save.ember)} · The Forge Lv ${save.enhancement}"
             else -> "Ember ${NumberFormat.compact(save.ember)}"
@@ -320,7 +320,7 @@ class ProgressionPanel(
         val save = app.save
         title.text = when (p) {
             BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Vault"
-            BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "The Forge"; BulkPanel.RESEARCH -> "Research Bay"
+            BulkPanel.ANCIENTS -> "Ancients"; BulkPanel.ENHANCEMENTS -> "The Forge"; BulkPanel.RESEARCH -> "Research Bay"
         }
         updateBalance()
         selectorHost.removeAllViews(); cycleHost.removeAllViews()
@@ -380,7 +380,7 @@ class ProgressionPanel(
         when (p) {
             BulkPanel.ASSAULT, BulkPanel.SHIELD, BulkPanel.LEDGER ->
                 WorkshopRows.build(workshop!!, sink, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() })
-            BulkPanel.ULTIMATES -> UltimatesRows.build(sink)
+            BulkPanel.ANCIENTS -> AncientsRows.build(sink)
             BulkPanel.ENHANCEMENTS -> EnhancementRows.build(sink)
             BulkPanel.RESEARCH -> { bayNav.onChange = { persist(); rebuild() }
                 ResearchRows.build(sink, researchQuery, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() }, nav = bayNav) }

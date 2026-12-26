@@ -7,8 +7,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.core.Ultimate
-import com.toasteralley.emberwatch.core.UltimateLoadout
+import com.toasteralley.emberwatch.core.Ancient
+import com.toasteralley.emberwatch.core.AncientLoadout
 import com.toasteralley.emberwatch.game.GameView
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,9 +31,9 @@ class EmberTowerRenderTest {
     private fun frame(active: Boolean, seconds: Float = 1.5f): Frame {
         ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData())
         EmberwatchApp.instance.save.runPanelCollapsed = true
-        val e = GameEngine(EmberwatchApp.instance.save, UltimateLoadout.NONE, 1.0, seed = 3, godMode = true)
+        val e = GameEngine(EmberwatchApp.instance.save, AncientLoadout.NONE, 1.0, seed = 3, godMode = true)
         if (active) {
-            assertTrue(e.debugTrigger(Ultimate.GOLDEN_TOWER, forceUnlock = true))
+            assertTrue(e.debugTrigger(Ancient.EMBER_TOWER, forceUnlock = true))
             var t = 0f
             while (t < seconds) { e.advance(1f / 30f); t += 1f / 30f }
             assertTrue("Ember Tower is active", e.goldenTimer > 0f)

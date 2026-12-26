@@ -35,7 +35,7 @@ class BottomBarPolishTest {
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().also { ShadowLooper.idleMainLooper() }.get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing " + tag, it) }
     private fun rect(v: View): Rect { val l = IntArray(2); v.getLocationOnScreen(l); return Rect(l[0], l[1], l[0] + v.width, l[1] + v.height) }
-    private val keys = listOf("WORKSHOP", "ULTIMATES", "ENHANCEMENTS", "STORE")
+    private val keys = listOf("WORKSHOP", "ANCIENTS", "ENHANCEMENTS", "STORE")
 
     private fun render(a: MainMenuActivity): Bitmap {
         val d = a.window.decorView

@@ -63,7 +63,7 @@ class MobTest {
     }
 
     @Test fun spiralBossEveryTenWaves() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 10, seed = 3, godMode = true)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, 1.0, startWave = 10, seed = 3, godMode = true)
         repeat(60 * 20) { e.step() }
         assertTrue(e.mobs.any { it.isBoss && it.look.shape == MobShape.SPIRAL })
         val boss = e.mobs.first { it.isBoss }
@@ -83,7 +83,7 @@ class MobTest {
     }
 
     @Test fun bossRewardFeedsBountyEconomy() {
-        val e = GameEngine(SaveData(), UltimateLoadout.NONE, emberMultiplier = 2.0, startWave = 30, seed = 9)
+        val e = GameEngine(SaveData(), AncientLoadout.NONE, emberMultiplier = 2.0, startWave = 30, seed = 9)
         val boss = e.spawnBoss()
         val before = e.runEmber
         e.hit(boss, Double.MAX_VALUE)

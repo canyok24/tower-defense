@@ -43,7 +43,7 @@ class TributeL1000Test {
     /** Cash gained from killing one fresh ellipse on [stage]. */
     private fun killCash(stage: Int, tributeLevel: Int = 0): Double {
         val s = SaveData().apply { workshop[Upgrade.TRIBUTE.saveKey] = tributeLevel }
-        val e = GameEngine(s, UltimateLoadout.NONE, 1.0, stage = stage, seed = 7)
+        val e = GameEngine(s, AncientLoadout.NONE, 1.0, stage = stage, seed = 7)
         val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, 0.5f)
         val before = e.cash
         e.hit(m, 1e30)
