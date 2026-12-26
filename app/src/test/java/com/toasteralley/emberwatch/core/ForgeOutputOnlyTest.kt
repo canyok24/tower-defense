@@ -177,4 +177,20 @@ class ForgeOutputOnlyTest {
         assertTrue(note, note.contains("Percentage and chance stats are not multiplied"))
         assertTrue(ForgeUpgrade.FORGE.description.contains("output only"))
     }
+
+    @Test fun forgeCostRebalanceKeepsMultipliersAndRaisesEmberPrices() {
+        assertEquals(1.0, Enhancement.multiplier(0), 1e-9)
+        assertEquals(2.0, Enhancement.multiplier(10), 1e-9)
+        assertEquals(5.86, Enhancement.multiplier(50), 0.005)
+        assertEquals(9.57, Enhancement.multiplier(100), 0.005)
+        assertEquals(19.87, Enhancement.multiplier(250), 0.005)
+        assertEquals(39.46, Enhancement.multiplier(500), 0.005)
+        assertEquals(100.0, Enhancement.multiplier(1000), 1e-6)
+        assertEquals(150.0, Enhancement.maxMultiplier(), 1e-6)
+        assertEquals(5e9, Enhancement.cost(0), 0.0)
+        assertTrue(Enhancement.cumulativeCost(10) in 35e15..50e15)
+        assertTrue(Enhancement.cumulativeCost(70) in 441e21..1e24)
+        assertTrue(Enhancement.cost(999) >= 1e27 && Enhancement.cost(999).isFinite())
+        for (l in 0 until 1000) assertTrue("L$l", Enhancement.cost(l + 1) > Enhancement.cost(l))
+    }
 }

@@ -46,15 +46,33 @@ object Enhancement {
     fun maxMultiplier(): Double = multiplier(ENHANCEMENT_CAP) * ForgeLabs.maxMultiplierBonus()
 
     /**
-     * Ember to buy level [level] + 1. Steep but finite:
-     *   L <  100: 25,000 x 1.09^L                 (L99 ~ 1.27e8)
-     *   L >= 100: cost(100) x 1.035^(L-100)       (L500 ~ 1.3e14, L999 ~ 3.6e21)
-     * Beyond the current cap the 1.035 growth continues (L5000 ~ 4e81), still a finite Double.
+     * Ember to buy level [level] + 1. Endgame gating: steep, strictly increasing, and finite.
+     * The multiplier curve above is unchanged; only the Ember price is rebalanced (Dec 26, 2026)
+     * so The Forge never outpaces the locked progression pace.
+     *   L <  10:        5e9 x 5.75^L                                   (entry L0 -> L1 = 5.00B)
+     *   10 <= L < 70:   cost(9) x 1.285^(L - 9)
+     *   L >= 70:        cost(70) x 1.016^(L - 70)                      (L999 ~ 3.83e29)
+     * Cumulative Ember: to L10 ~ 41.6aa (quadrillion), to L70 ~ 530ac (sextillion),
+     * to L1,000 ~ 2.43af (nonillion). Past the cap the 1.016 growth continues and stays a finite Double.
      */
-    fun cost(level: Int): Double =
-        if (level < SOFT_KNEE) 25_000.0 * 1.09.pow(level)
-        else 25_000.0 * 1.09.pow(SOFT_KNEE) * 1.035.pow(level - SOFT_KNEE)
-    const val SOFT_KNEE = 100
+    fun cost(level: Int): Double {
+        val l = level.coerceAtLeast(0)
+        val atEarlyKnee = ENTRY_COST * EARLY_RATIO.pow(EARLY_KNEE - 1)   // cost(9)
+        return when {
+            l < EARLY_KNEE -> ENTRY_COST * EARLY_RATIO.pow(l)
+            l < LATE_KNEE -> atEarlyKnee * MID_RATIO.pow(l - (EARLY_KNEE - 1))
+            else -> atEarlyKnee * MID_RATIO.pow(LATE_KNEE - (EARLY_KNEE - 1)) * LATE_RATIO.pow(l - LATE_KNEE)
+        }
+    }
+    const val ENTRY_COST = 5_000_000_000.0
+    const val EARLY_RATIO = 5.75
+    const val MID_RATIO = 1.285
+    const val LATE_RATIO = 1.016
+    const val EARLY_KNEE = 10
+    const val LATE_KNEE = 70
+
+    /** Total Ember spent to raise The Forge from level 0 to [level]. */
+    fun cumulativeCost(level: Int): Double = (0 until level.coerceAtLeast(0)).sumOf { cost(it) }
 }
 
 // =====================================================================  Gem perks

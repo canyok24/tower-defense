@@ -567,20 +567,23 @@ P = ln(50 / 1.05^20) / ln(100) ≈ 0.6376  → multiplier(1000) = 100 exactly
 ```
 Sample values: L10 = 2.00, L20 = 3.11, L50 = 5.86, L100 = 9.57, L500 = 39.5, L1000 = 100. The formula is defined past the cap (L6000 ≈ 41,000x) for future releases.
 
-**Cost curve** (Ember to buy the next level, `Enhancement.cost`). Steep but finite:
+**Cost curve** (Ember to buy the next level, `Enhancement.cost`). Rebalanced Dec 26, 2026 for endgame gating; the multiplier curve is unchanged. Steep, strictly increasing, and finite:
 ```
-L < 100 : 25,000 × 1.09^L
-L ≥ 100 : cost(100) × 1.035^(L − 100)     (≈ 31x more per 100 levels)
+L < 10        : 5,000,000,000 × 5.75^L
+10 ≤ L < 70   : cost(9) × 1.285^(L − 9)
+L ≥ 70        : cost(70) × 1.016^(L − 70)
 ```
-| Level | Cost of next level |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 25.0K |
-| 99 | 127M |
-| 100 | 138M |
-| 500 | 131T |
-| 999 | 3.73ac (3.7e21) |
+| Level | Cost of next level | Cumulative Ember to reach this level |
+|---|---|---|
+| 0 (buy L1) | 5.00B | 0 |
+| 10 | 44.1aa | 41.6aa (quadrillion) |
+| 50 | 1.00ac | 3.52ac |
+| 70 | 151ac | 530ac (sextillion) |
+| 100 | 243ac | 6.29ad |
+| 500 | 139ad | 8.69ae |
+| 999 | 383ae | 23.9af |
 
-The total cost from 0 to 1,000 is about 1.1e23. Even L5000 (about 4e81) is still a finite Double.
+The total cost from 0 to 1,000 is about 2.43e31. Past the cap the 1.016 growth continues and stays a finite Double.
 
 **Number formatting** (`NumberFormat.compact`): K, M, B, T, then two-letter suffixes aa (1e15), ab (1e18), ac (1e21) … az, ba … zz (up to 1e2043). Every finite Double formats, for example "3.73ac". The multiplier applies to every magnitude stat (health, damage, regen, plating, thorns, cash and Ember amounts, interest cap, Starting Cash, and so on), to the bonus part of factors such as Ember Gain, Tribute and the crit / super-crit factors, and to percent and chance bonuses after which the existing caps still apply (Barrier 90%, Drain 5%, Last Stand 30%, Interest 10%, free-upgrade chances 25%, and the other chance caps). Ultimate-weapon damage scales with attack. Count and geometry stats (orb / bounce / target counts, radii, range, periods, projectile speed, fire rate) stay unscaled. Damage-derived values (orbs, shockwave, mines, wall HP) inherit The Forge from health or damage and are not multiplied again.
 

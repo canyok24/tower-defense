@@ -91,10 +91,10 @@ class BulkBuyTest {
     }
 
     @Test fun enhancementBulkBuy() {
-        val save = SaveData().apply { ember = 1e30 }
+        val save = SaveData().apply { ember = 1e33 }   // The Forge endgame costs run past 1e30 by L1,000
         val expected = (0 until 100).sumOf { Enhancement.cost(it) }
         assertEquals(100, BulkBuy.buyEnhancement(save, BulkTier.X100))
-        assertEquals(100, save.enhancement); assertEquals(1e30 - expected, save.ember, 1e18)
+        assertEquals(100, save.enhancement); assertEquals(1e33 - expected, save.ember, 1e18)
         assertEquals(100L, save.lifetime.enhancementLevelsBought)
         BulkBuy.buyEnhancement(save, BulkTier.MAX)
         assertEquals(Enhancement.ENHANCEMENT_CAP, save.enhancement)
