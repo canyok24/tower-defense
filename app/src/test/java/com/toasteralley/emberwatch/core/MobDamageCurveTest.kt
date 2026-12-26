@@ -23,7 +23,7 @@ class MobDamageCurveTest {
         assertEquals(5_606_987.64, WaveRules.damageScale(10_000), 0.005)
         assertEquals(3_859_735_036.58, WaveRules.damageScale(20_000), 0.5)
         assertTrue(WaveRules.damageScale(20_000) in 3.8e9..3.9e9)
-        // Spiral Boss baseline damage is x25 the ellipse baseline (before the 0.12 enemy damage scale).
+        // Boss baseline damage is x25 the ellipse baseline (before the 0.12 enemy damage scale).
         assertEquals(96_493_375_914.49, WaveRules.damageScale(20_000) * MobProfiles.of(MobShape.SPIRAL).damage, 5.0)
     }
 

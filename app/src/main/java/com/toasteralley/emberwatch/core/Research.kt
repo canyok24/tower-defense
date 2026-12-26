@@ -52,7 +52,7 @@ enum class ResearchProject(
         "-0.3% research Ember cost per level (-29.7% at max). Does not discount its own levels.", 99, 0),
     /** 5 levels: L1 = boss every 9 waves … L5 = every 5. L0 (unresearched) stays every 10. */
     BOSS_FREQUENCY("Boss Frequency",
-        "Each level makes the Spiral Boss appear one wave sooner (L0 = every 10 waves, L5 = every 5).", 5, 10),
+        "Each level makes the Boss appear one wave sooner (L0 = every 10 waves, L5 = every 5).", 5, 10),
     /** 10 levels (L0 = locked): restart the run on the same stage after the tower falls; see [AutoRestart]. */
     AUTO_RESTART("Auto Restart",
         "Restarts the run on the same stage by itself after the tower falls. Level 1 waits 60 min; level 10 waits 25 s.", 10, 15),
@@ -328,6 +328,66 @@ enum class ResearchProject(
             OD_EMBER, OD_TRIBUTE, OD_INTEREST -> ResearchTab.LEDGER
             else -> ResearchTab.CORE
         }
+    }
+
+    /**
+     * Brief one-line explanation shown inside this line's Research Bay tile (Dec 26, 2026): what one level does.
+     * Kept to [TILE_LINE_MAX] characters so it fits one line of a three-across tile on a phone.
+     */
+    val tileLine: String get() = when (this) {
+        LIGHT_SPEED_SHOTS -> "Shots hit instantly"
+        STARTING_CASH -> "+30 starting cash"
+        LAB_DAMAGE -> "+6% Strike damage"
+        LAB_HEALTH -> "+6% max Health"
+        LAB_ATTACK_SPEED -> "+" + StrikeRate.pctText((StrikeRate.BREECH_MAX - 1) / 30) + " Strike Rate"
+        PROJECTILE_VELOCITY -> "+12% shot speed"
+        BOUNTY_BONUS -> "+4% all Ember earned"
+        CORE_YIELD -> "+10% all Ember earned"
+        GAME_SPEED -> "Unlocks faster speeds"
+        RESEARCH_SPEED -> "+0.02x research speed"
+        RESEARCH_DISCOUNT -> "-0.3% research cost"
+        BOSS_FREQUENCY -> "Bosses 1 wave sooner"
+        AUTO_RESTART -> "Restarts runs for you"
+        CHRONO_LEAP -> "Longer wave leaps"
+        RIFT_ODDS -> "Leaps open more often"
+        GHOST_GARRISON -> "Runs go on while away"
+        WATCHFIRE_CONVERGENCE -> "Lights cover the field"
+        WAVE_TEMPO -> "-0.52 s wave spawn time"
+        BELLOWS_DRAW -> "Unlocks bigger buy sizes"
+        BLESSING_CHOICES -> "+1 Blessing to pick from"
+        BLESSING_STANDARD_BONUS -> "+1% Standard Blessings"
+        BLESSING_TRADE_OFF_MASTERY -> "+3% gain, -3% cost"
+        FIRST_BLESSING -> "Start with a Blessing"
+        BAN_BLESSINGS -> "+1 Blessing ban slot"
+        BLESSING_AUTO_PICK -> "Picks Blessings for you"
+        OD_DAMAGE -> "Multiplies Strike"
+        OD_FIRE_RATE -> "Multiplies Strike Rate"
+        OD_RANGE -> "Multiplies Distance"
+        OD_HULL -> "Multiplies max Health"
+        OD_REPAIR -> "Multiplies Heal"
+        OD_BARRIER -> "Multiplies Barrier"
+        OD_EMBER -> "Multiplies Ember Gain"
+        OD_TRIBUTE -> "Multiplies Tribute"
+        OD_INTEREST -> "Multiplies Interest"
+        FORGE_EXT -> "+0.5% The Forge output"
+        REQUISITION_DURATION -> "+5 s Requisition time"
+        REQUISITION_COOLDOWN -> "-2 s Requisition wait"
+        HIVE_DURATION -> "+5 s Hive time"
+        HIVE_COOLDOWN -> "-2 s Hive cooldown"
+        MAGMA_COOLDOWN -> "-2 s Magma Pool wait"
+        ASHFALL_COVERAGE -> "+2.5% Ashfall coverage"
+        DAMAGE_EXT -> "+0.01% Strike damage"
+        ATTACK_SPEED_EXT -> "+0.01% Strike Rate"
+        PLATING_EXT -> "+0.01% Emberplate"
+        RAPID_FIRE_EXT -> "+0.1% Firestorm chance"
+        DRAIN_EXT -> "+0.5% Drain"
+        REPULSE_EXT -> "+1% Repulse chance"
+        FREE_ASSAULT_EXT -> "Raises Free Assault odds"
+        FREE_SHIELD_EXT -> "Raises Free Shield odds"
+        FREE_LEDGER_EXT -> "Raises Free Vault odds"
+        else -> WorkshopLabs.upgradeOf(this)?.let {
+            "+" + WorkshopLabs.extrasPerLevel(it) + " " + tileCapName(it) + " max Lv"
+        } ?: baseDescription
     }
 
     /** Short caption on a Research Bay tile. The tile's tag stays [label] so tests stay unique. */
@@ -737,6 +797,20 @@ object Overdrive {
     /** Multiplier of one line for a save (completed levels only). Strike Rate Overdrive uses its own smaller curve (Dec 23, 2026). */
     fun of(save: SaveData, p: ResearchProject): Double =
         if (p == ResearchProject.OD_FIRE_RATE) StrikeRate.overdrive(save.level(p)) else mult(save.level(p))
+}
+
+/** Longest [ResearchProject.tileLine] that fits one line of a three-across Research Bay tile. */
+const val TILE_LINE_MAX = 25
+
+/** Compact Workshop stat name used inside [ResearchProject.tileLine]. */
+private fun tileCapName(u: Upgrade) = when (u.label) {
+    "Strike Distance" -> "Distance"
+    "Firestorm Duration" -> "Firestorm"
+    "Interest Per Wave" -> "Interest"
+    "Tribute Per Wave" -> "Wave Tribute"
+    "Extra Heal Chance" -> "Extra Heal"
+    "Boss Heal Chance" -> "Boss Heal"
+    else -> u.label
 }
 
 private fun shortUpgradeLabel(label: String) = when (label) {

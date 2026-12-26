@@ -18,7 +18,7 @@ data class LegacyActiveResearch(val project: String, val targetLevel: Int, val s
 /** Pure save migrations (unit-tested; SaveStore only extracts the raw fields). */
 object SaveMigrations {
     /**
-     * Dec 26, 2026: Hull Integrity -> Health and Core Repair -> Heal. Saves written before the rename store the
+     * Dec 26, 2026: the Shield stats became Health and Heal. Saves written before the rename store the
      * Workshop levels as HULL_INTEGRITY / CORE_REPAIR and the Mastery levels as HULL_INTEGRITY_MASTERY /
      * CORE_REPAIR_MASTERY. Move them onto the new keys on every load so existing saves keep their levels.
      */

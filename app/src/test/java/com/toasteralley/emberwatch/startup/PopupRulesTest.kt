@@ -48,7 +48,7 @@ import org.robolectric.util.ReflectionHelpers
 class PopupRulesTest {
     private val app get() = EmberwatchApp.instance
     private val save get() = app.save
-    @Before fun fresh() { ReflectionHelpers.setField(app, "save", SaveData().apply { ember = 1e15; gems = 1_000_000; mithril = 100_000; bestWave = 5000; WorkshopUnlocks.unlockAll(this) }) }
+    @Before fun fresh() { ReflectionHelpers.setField(app, "save", SaveData().apply { ember = 1e15; gems = 1_000_000; mithril = 100_000; bestWave = 5000; stageBestWave[1] = 5000 /* opens the Research Bay (Stage 1 Wave 40) */; WorkshopUnlocks.unlockAll(this) }) }
 
     private fun View.all(): List<View> { val o = mutableListOf<View>(); fun w(v: View) { o += v; if (v is ViewGroup) for (i in 0 until v.childCount) w(v.getChildAt(i)) }; w(this); return o }
     private fun android.app.Activity.v(tag: String): View = window.decorView.all().first { it.tag == tag }
@@ -158,7 +158,7 @@ class PopupRulesTest {
     private fun researchTile(a: android.app.Activity, p: ResearchProject) = a.window.decorView.all().first { it is ViewGroup && it.tag == p.label }
 
     @Test fun startingAResearchAppliesOnTapWithNoPopup() {
-        val a = menu(); a.v("nav:RESEARCH").performClick(); idle()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); idle(); if (a.has("bay:0")) { a.v("bay:0").performClick(); idle() }
         val p = ResearchProject.LAB_DAMAGE
         val ember = save.ember
         val dialogs = showingDialogs()
@@ -170,7 +170,7 @@ class PopupRulesTest {
     }
 
     @Test fun startingAResearchFromTheResearchScreenAppliesOnTapWithNoPopup() {
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get(); if (a.has("bay:0")) { a.v("bay:0").performClick(); idle() }
         val p = ResearchProject.LAB_DAMAGE
         val dialogs = showingDialogs()
         researchTile(a, p).performClick(); idle()
@@ -182,7 +182,7 @@ class PopupRulesTest {
         val p = ResearchProject.LAB_DAMAGE
         val now = System.currentTimeMillis()
         save.activeResearch += ActiveResearch(p, 1, now, now + 3_600_000L, 0)
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get(); if (a.has("bay:0")) { a.v("bay:0").performClick(); idle() }
         researchTile(a, p).performClick(); idle()
         assertNull("no start pop-up for a running line", latestDialogCard("researchStartDialog"))
         assertEquals(2, save.activeResearch.single().targetLevel)
@@ -192,7 +192,7 @@ class PopupRulesTest {
         val p = ResearchProject.LAB_DAMAGE
         val now = System.currentTimeMillis()
         save.activeResearch += ActiveResearch(p, 1, now, now + 3_600_000L, 0)
-        val a = menu(); a.v("nav:RESEARCH").performClick(); idle()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); idle(); if (a.has("bay:0")) { a.v("bay:0").performClick(); idle() }
         val gems = save.gems
         researchTile(a, p).all().first { it.tag == "finishNow" }.performClick(); idle()
         val card = latestDialogCard("finishNowDialog")
@@ -210,7 +210,7 @@ class PopupRulesTest {
         val p = ResearchProject.LAB_DAMAGE
         val now = System.currentTimeMillis()
         save.activeResearch += ActiveResearch(p, 1, now, now + 3_600_000L, 0)
-        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get(); if (a.has("bay:0")) { a.v("bay:0").performClick(); idle() }
         researchTile(a, p).all().first { it.tag == "finishNow" }.performClick(); idle()
         assertNotNull("Finish Now Gem-cost pop-up", latestDialogCard("finishNowDialog"))
     }

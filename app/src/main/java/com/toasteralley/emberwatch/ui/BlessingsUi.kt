@@ -292,13 +292,16 @@ class BlessingsUi(
             c.addView(label(Blessings.tag(b, stacks).uppercase(), 11f, if (b.category == BlessingCategory.TRADE_OFF) GOLD else accent, bold = true))
             c.addView(label(b.label, 17f, accent, bold = true))
             val desc = Blessings.describe(b, save, stacks + 1)
-            if (b.category == BlessingCategory.TRADE_OFF && desc.contains("  /  ")) {
-                val (gain, cost) = desc.split("  /  ", limit = 2)
-                c.addView(label(gain, 13f, CREAM))
-                c.addView(label(cost, 13f, EMBER, bold = true))
-            } else {
-                c.addView(label(desc, 13f, CREAM))
-            }
+            // One brief line per Blessing card; a Trade-Off shows its gain in cream and its cost in Ember Orange.
+            val line: CharSequence = if (b.category == BlessingCategory.TRADE_OFF && desc.contains("  /  ")) {
+                android.text.SpannableString(desc).apply {
+                    setSpan(android.text.style.ForegroundColorSpan(EMBER), desc.indexOf("  /  ") + 5, desc.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            } else desc
+            c.addView(label("", 13f, CREAM).apply {
+                text = line; tag = "blessingLine"; maxLines = 1
+                setAutoSizeTextTypeUniformWithConfiguration(10, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20)))
             p.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         }
         p.addView(button("Later", CREAM) { closeModal() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

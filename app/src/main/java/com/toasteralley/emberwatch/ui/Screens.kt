@@ -45,14 +45,20 @@ open class WorkshopActivity : ListScreenActivity() {
         if (startOnAncients && !com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(app.bypassGates)) finish()
     }
 
+    /** Tab names stay on one line on narrow phones (they used to wrap as "ASSAUL / T"). */
+    private fun android.widget.Button.oneLine() {
+        maxLines = 1; setPadding(dp(4), paddingTop, dp(4), paddingBottom)
+        setAutoSizeTextTypeUniformWithConfiguration(7, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+    }
+
     override fun buildRows() {
         list.addView(android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             val lp = { android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) } }
             for (t in WorkshopTab.entries) addView(emberButton(
-                if (t == WorkshopTab.LEDGER && vaultLocked()) t.label + " (LOCKED)" else t.label, t != tab) { tab = t; build() }.apply { textSize = 12f }, lp())
+                if (t == WorkshopTab.LEDGER && vaultLocked()) t.label + " (LOCKED)" else t.label, t != tab) { tab = t; build() }.apply { oneLine() }, lp())
             if (com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(app.bypassGates))
-                addView(emberButton(AncientNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { textSize = 12f }, lp())
+                addView(emberButton(AncientNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { oneLine() }, lp())
         })
         if (tab == null && !com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(app.bypassGates)) tab = WorkshopTab.ASSAULT
         val t = tab
@@ -83,7 +89,7 @@ class PerksActivity : ListScreenActivity() {
     override val screenTitle = "Gem Perks"
     override fun buildRows() {
         if (!Gates.open(Gates.PERKS_WAVE, save, app.bypassGates)) { note("Locked: reach wave ${Gates.PERKS_WAVE}."); return }
-        note("Gems come from Spiral Boss kills and first-time milestones (every 10 best-wave).")
+        note("Gems come from Boss kills and first-time milestones (every 10 best-wave).")
         for (p in DiamondPerk.entries) {
             fun spec(): RowSpec {
                 val lvl = save.level(p); val cost = p.cost(lvl); val maxed = lvl >= p.maxLevel

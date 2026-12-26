@@ -29,7 +29,7 @@ object DebugTools {
     /** In-run override dialog (opened via hold-pause-2s + tap WAVE label 5x). */
     fun openInGame(activity: Activity, hooks: InGameDebug) {
         if (!BuildConfig.DEBUG) { hooks.resume(); return }
-        val items = arrayOf("+1 wave", "+10 waves", "Jump to wave N…", "Force-spawn Spiral Boss",
+        val items = arrayOf("+1 wave", "+10 waves", "Jump to wave N…", "Force-spawn Boss",
             "God mode: ${if (hooks.godMode()) "ON → turn off" else "OFF → turn on"}", "+1M cash", "Full heal", "Trigger an Ancient now…", "Open Stats")
         AlertDialog.Builder(activity).setTitle("Management override")
             .setItems(items) { _, which ->

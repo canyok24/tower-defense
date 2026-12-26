@@ -120,7 +120,8 @@ object WorkshopRows {
 /**
  * ANCIENTS: nine Mithril Ancients, three stats each (four for Magma Pool and Ashfall; bulk-buyable), then
  * Ancient Plus. A locked Ancient shows its name only inside its unlock tile (no heading above it, no "(locked)").
- * An unlocked Ancient keeps its heading above its stat tiles.
+ * An unlocked Ancient keeps its heading above its stat tiles. Locked or unlocked, every Ancient shows its detailed
+ * description: what it does, its overlaps, and how it reaches the other game systems (Dec 26, 2026).
  */
 object AncientsRows {
     fun build(out: RowSink) {
@@ -133,12 +134,13 @@ object AncientsRows {
                 val cost = next ?: 0
                 val can = next != null && save.mithril >= cost
                 // Locked unlock tile: the button shows the Mithril unlock price (by slot order) instead of "Lv 0 / 1".
-                out.row(u.label, "", if (next != null) "${"%,d".format(cost)} Mithril" else levelLabel(0, 1), true, dim = !can) {
+                out.row(u.label, u.description, if (next != null) "${"%,d".format(cost)} Mithril" else levelLabel(0, 1), true, dim = !can) {
                     if (!can) notEnough("Mithril") else Ancients.unlock(save, u)
                 }
                 continue
             }
             out.section(u.label.uppercase())
+            out.note(u.description)
             for (i in u.stats.indices) {
                 val st = u.stat(i)
                 val lightsRow = u == Ancient.LIGHTHOUSE && i == 2
@@ -167,7 +169,7 @@ object AncientsRows {
             val can = !has && pc != null && save.mithril >= pc
             // Not-yet-owned Plus: the button shows the Mithril Plus price instead of "Lv 0 / 1"; owned Plus stays MAX.
             val plusAction = if (has) levelLabel(1, 1) else if (pc != null) "${"%,d".format(pc)} Mithril" else levelLabel(0, 1)
-            out.row(u.plusLabel, if (has) "On" else "Off", plusAction, !has, dim = !can) {
+            out.row(u.plusLabel, u.plusDescription + if (has) " (On)" else " (Off)", plusAction, !has, dim = !can) {
                 if (!can) notEnough("Mithril") else Ancients.buyPlus(save, u)
             }
         }
@@ -244,7 +246,7 @@ object ResearchRows {
     }
 
     /**
-     * One tappable Research Bay tile: monogram icon, short name, a compact status line, and a
+     * One tappable Research Bay tile: monogram icon, short name, a one-line explanation, a compact status line, and a
      * Lv N / max (or MAX) button tagged `rowButton`. The tile itself is tagged with [p].label.
      * Hold-to-repeat still adds one level at a time (50/s after 250 ms).
      */
@@ -259,6 +261,12 @@ object ResearchRows {
         val descView = ctx.label(status, 9f, Palette.TEXT_DIM).apply {
             gravity = Gravity.CENTER; maxLines = if (p == ResearchProject.WAVE_TEMPO) 5 else 3
             visibility = if (status.isEmpty()) View.GONE else View.VISIBLE
+        }
+        // Dec 26, 2026: every Research Bay tile explains itself in one brief line (what one level does).
+        val lineView = ctx.label(p.tileLine, 9f, Palette.LINE).apply {
+            tag = "researchLine"
+            gravity = Gravity.CENTER; maxLines = 1
+            setAutoSizeTextTypeUniformWithConfiguration(7, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         val click = { onClick(); afterBuy() }
         val button = ctx.emberButton(spec.action ?: "", spec.enabled, spec.dim, onClick = click).apply {
@@ -282,6 +290,7 @@ object ResearchRows {
             isFocusable = spec.enabled
             addView(icon, LinearLayout.LayoutParams(ctx.dp(36), ctx.dp(36)).apply { bottomMargin = ctx.dp(4) })
             addView(nameView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(lineView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(16)))
             addView(descView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(4) })
             if (finish != null) {

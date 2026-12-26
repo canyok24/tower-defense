@@ -304,7 +304,7 @@ class MainMenuActivity : AppCompatActivity() {
     private fun refreshCurrency() {
         val root = findViewById<View>(android.R.id.content) ?: return
         (root.findViewWithTag<TextView>("hubEmber"))?.text = "Ember " + NumberFormat.compact(save.ember)
-        (root.findViewWithTag<TextView>("hubGems"))?.text = "Gems " + save.gems
+        (root.findViewWithTag<TextView>("hubGems"))?.text = "Gems " + (if (save.gems < 100_000) save.gems.toString() else NumberFormat.compact(save.gems.toDouble()))
     }
 
     /** While a run is paused with the in-run "Emberwatch" button, Battle reads "RESUME RUN" + "Stage X · Wave Y". */

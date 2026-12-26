@@ -36,7 +36,7 @@ import java.time.Duration
 class HoldUiTest {
     private val save get() = EmberwatchApp.instance.save
     private val looper get() = shadowOf(Looper.getMainLooper())
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5 }); ShadowToast.reset() }
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[1] = 100 /* opens the Research Bay */ }); ShadowToast.reset() }
 
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
@@ -135,9 +135,9 @@ class HoldUiTest {
 
     @Test fun holdOnAResearchRowKeepsAddingLevelsToOneTimer() {
         save.ember = 1e30; save.researchSlotsUnlocked = 1
-        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); looper.idle(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick(); looper.idle()
         val p = ResearchProject.OD_DAMAGE
-        a.v(p.label).performClick(); looper.idle()          // 1.3.63: the start applies on tap, no pop-up
+        a.v(p.label).performClick(); looper.idle(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick(); looper.idle()          // starting closes the picker, so reopen the bay; 1.3.63: the start applies on tap, no pop-up
         assertEquals(1, save.activeResearch.single().targetLevel)
         val row = a.v(p.label)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(250); idle(1000)
@@ -150,8 +150,8 @@ class HoldUiTest {
 
     @Test fun holdOnAResearchRowStopsAtMaxedLine() {
         save.ember = 1e30; save.research[ResearchProject.OD_DAMAGE.saveKey] = 990
-        val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
-        a.v(ResearchProject.OD_DAMAGE.label).performClick(); looper.idle()
+        val a = menu(); a.v("nav:RESEARCH").performClick(); looper.idle(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick(); looper.idle()
+        a.v(ResearchProject.OD_DAMAGE.label).performClick(); looper.idle(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick(); looper.idle()
         val row = a.v(ResearchProject.OD_DAMAGE.label)
         row.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN)); idle(3000)
         assertEquals(1000, save.activeResearch.single().targetLevel)

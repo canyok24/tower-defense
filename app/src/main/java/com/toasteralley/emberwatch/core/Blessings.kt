@@ -54,7 +54,7 @@ enum class Blessing(
     TRADE_FURNACE_MENDING(BlessingCategory.TRADE_OFF, "Furnace Mending"),
     TRADE_SIEGE_FOCUS(BlessingCategory.TRADE_OFF, "Siege Focus"),
     TRADE_RICH_SPOILS(BlessingCategory.TRADE_OFF, "Rich Spoils"),
-    TRADE_CLOSE_MARKSMEN(BlessingCategory.TRADE_OFF, "Close Marksmen"),
+    TRADE_CLOSE_MARKSMEN(BlessingCategory.TRADE_OFF, "Close Archers"),
 
     // ---------------------------------------------------------------- Ancient Blessings (single pick, owned ancients)
     // Enum name ULT_EMBER_BOOST is kept: it is the saved ban / run-snapshot key, so existing saves keep this blessing.
@@ -69,7 +69,7 @@ enum class Blessing(
     ULT_WATCHFIRE(BlessingCategory.ANCIENT, "Watchfire Blessing", Ancient.LIGHTHOUSE);
 
     companion object {
-        /** Blessings renamed from Hull Integrity / Core Repair to Health / Heal: earlier saves stored the old names. */
+        /** Blessings now named Health / Heal: earlier saves stored other keys for them. */
         private val LEGACY_NAMES = mapOf("HULL_INTEGRITY" to HEALTH, "CORE_REPAIR" to HEAL)
 
         /** Resolves a saved blessing name, including the names used before the Health / Heal rename. */
@@ -264,7 +264,7 @@ object Blessings {
         val m = tradeOffMastery(save)
         fun p(per: Double) = pct(per * s)
         return when (b) {
-            Blessing.WAVE_REQUIREMENT -> "Blessings arrive " + p(WAVE_REQUIREMENT_PER_STACK) + " sooner per stack (floor " + MIN_INTERVAL + " waves)"
+            Blessing.WAVE_REQUIREMENT -> "Blessings arrive " + p(WAVE_REQUIREMENT_PER_STACK) + " sooner per stack"
             Blessing.STRIKE -> "Tower Strike +" + p(STRIKE_PER_STACK) + " per stack"
             Blessing.HEALTH -> "Health +" + p(HULL_PER_STACK) + " per stack"
             Blessing.HEAL -> "Heal +" + p(HEAL_PER_STACK) + " per stack"
@@ -273,7 +273,7 @@ object Blessings {
             Blessing.EMBER_GAIN -> "Ember Gain +" + p(EMBER_GAIN_PER_STACK) + " per stack"
             Blessing.TRIBUTE -> "Tribute +" + p(TRIBUTE_PER_STACK) + " per stack"
             Blessing.FREE_UPGRADE_CHANCE -> "Free Upgrade Chance +" + p(FREE_UPGRADE_PER_STACK) + " per stack"
-            Blessing.STRIKE_RATE -> "Strike Rate +" + p(STRIKE_RATE_PER_STACK) + " per stack (sustained cap 198/s)"
+            Blessing.STRIKE_RATE -> "Strike Rate +" + p(STRIKE_RATE_PER_STACK) + " per stack"
             Blessing.INTEREST -> "Interest +" + p(INTEREST_PER_STACK) + " per stack"
             Blessing.RICOCHET_TARGETS -> "Ricochet Targets +" + RICOCHET_PER_STACK + " per stack"
 
@@ -282,17 +282,17 @@ object Blessings {
             Blessing.TRADE_FURNACE_MENDING -> "Heal " + mult(masteredGain(8.0, m)) + "  /  Health -" + pct(masteredCost(0.60, m))
             Blessing.TRADE_SIEGE_FOCUS -> "Tower Strike " + mult(masteredGain(1.65, m)) + "  /  Boss HP " + mult(1.0 + masteredCost(7.0, m))
             Blessing.TRADE_RICH_SPOILS -> "Tribute " + mult(masteredGain(1.50, m)) + "  /  Enemy Speed +" + pct(masteredCost(0.40, m))
-            Blessing.TRADE_CLOSE_MARKSMEN -> "Ranged Enemy Strike " + mult(1.0 + masteredCost(1.5, m)) + "  /  Ranged Distance -" + pct(masteredGain(1.40, m) - 1.0)
+            Blessing.TRADE_CLOSE_MARKSMEN -> "Archers stop " + pct(masteredGain(1.40, m) - 1.0) + " closer  /  Archer Strike " + mult(1.0 + masteredCost(1.5, m))
 
-            Blessing.ULT_EMBER_BOOST -> "Ember Tower lasts " + pct(EMBER_TOWER_DURATION - 1) + " longer and its bonus is " + pct(EMBER_TOWER_BONUS - 1) + " stronger"
-            Blessing.ULT_EMBER_VORTEX -> "Ember Vortex radius +" + pct(VORTEX_RADIUS - 1) + " and damage +" + pct(VORTEX_DAMAGE - 1)
-            Blessing.ULT_INFERNO_RING -> "Inferno Ring damage +" + pct(INFERNO_DAMAGE - 1)
-            Blessing.ULT_ASHFALL -> "Ashfall slow +" + pct(ASHFALL_SLOW - 1) + " and damage on enemies in the ash +" + pct(ASHFALL_DAMAGE - 1)
-            Blessing.ULT_FIRECHAIN -> "Firechain damage +" + pct(FIRECHAIN_DAMAGE - 1) + " and +" + FIRECHAIN_EXTRA_TARGETS + " targets"
-            Blessing.ULT_MAGMA_POOL -> "Magma Pool coverage +" + pct(MAGMA_COVERAGE_BONUS) + " of the field and damage +" + pct(MAGMA_DAMAGE - 1)
-            Blessing.ULT_REQUISITION -> "Requisition lasts " + pct(REQUISITION_DURATION - 1) + " longer and siphons +" + pct(REQUISITION_SIPHON - 1) + " more cash"
-            Blessing.ULT_HIVE -> "Hive +" + HIVE_EXTRA_DRONES + " drones and lasts " + pct(HIVE_DURATION - 1) + " longer"
-            Blessing.ULT_WATCHFIRE -> "Watchfire damage multiplier +" + pct(WATCHFIRE_MULT - 1) + " and cone width +" + pct(WATCHFIRE_ANGLE - 1)
+            Blessing.ULT_EMBER_BOOST -> "Ember Tower: +" + pct(EMBER_TOWER_DURATION - 1) + " time, +" + pct(EMBER_TOWER_BONUS - 1) + " bonus"
+            Blessing.ULT_EMBER_VORTEX -> "Ember Vortex: +" + pct(VORTEX_RADIUS - 1) + " size, +" + pct(VORTEX_DAMAGE - 1) + " damage"
+            Blessing.ULT_INFERNO_RING -> "Inferno Ring: +" + pct(INFERNO_DAMAGE - 1) + " damage"
+            Blessing.ULT_ASHFALL -> "Ashfall: +" + pct(ASHFALL_SLOW - 1) + " slow, +" + pct(ASHFALL_DAMAGE - 1) + " damage in the ash"
+            Blessing.ULT_FIRECHAIN -> "Firechain: +" + pct(FIRECHAIN_DAMAGE - 1) + " damage, +" + FIRECHAIN_EXTRA_TARGETS + " targets"
+            Blessing.ULT_MAGMA_POOL -> "Magma Pool: +" + pct(MAGMA_COVERAGE_BONUS) + " field, +" + pct(MAGMA_DAMAGE - 1) + " damage"
+            Blessing.ULT_REQUISITION -> "Requisition: +" + pct(REQUISITION_DURATION - 1) + " time, +" + pct(REQUISITION_SIPHON - 1) + " cash"
+            Blessing.ULT_HIVE -> "Hive: +" + HIVE_EXTRA_DRONES + " drones, +" + pct(HIVE_DURATION - 1) + " time"
+            Blessing.ULT_WATCHFIRE -> "Watchfire: +" + pct(WATCHFIRE_MULT - 1) + " multiplier, +" + pct(WATCHFIRE_ANGLE - 1) + " width"
         }
     }
 

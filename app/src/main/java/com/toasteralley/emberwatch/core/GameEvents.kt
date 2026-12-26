@@ -9,7 +9,7 @@ package com.toasteralley.emberwatch.core
 sealed interface GameEvent {
     /** Best wave (any stage) went from [oldBest] to [newBest]. */
     data class BestWave(val oldBest: Int, val newBest: Int) : GameEvent
-    /** A Spiral Boss died on [stage] (used for the First Spiral Boss achievement; no Mithril). */
+    /** A Boss died on [stage] (used for the First Boss achievement; no Mithril). */
     data class BossKill(val stage: Int) : GameEvent
     /** Wave [wave] was cleared in a run (the run has reached wave + 1). Repeatable. */
     data class WaveCleared(val wave: Int) : GameEvent
@@ -22,7 +22,7 @@ sealed interface GameEvent {
 
 enum class GameAchievement(val label: String, val stones: Long) {
     FIRST_RUN("First run", 5),
-    FIRST_BOSS("First Spiral Boss", 10),
+    FIRST_BOSS("First Boss", 10),
     WAVE_50("Reach wave 50", 15),
     STAGE_2("Unlock Stage 2", 25),
     FIRST_ANCIENT("Unlock an Ancient", 10),
