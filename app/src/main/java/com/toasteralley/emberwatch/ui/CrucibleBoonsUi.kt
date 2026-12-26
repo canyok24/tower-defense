@@ -1,13 +1,20 @@
 package com.toasteralley.emberwatch.ui
 
 import android.app.Activity
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -21,7 +28,8 @@ import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.SaveData
 
 /**
- * In-battle Crucible Boons UI: a top-edge "Crucible Boon Ready" pill with a compact "Boons" button,
+ * In-battle Crucible Boons UI: a "Crucible Boon Ready" indicator with a compact "Boons" button, parked on the
+ * right edge directly under the in-run pause (II) button and below the top HUD,
  * the boon choice modal, and the Active Boons panel (ban list and Auto-Pick toggle).
  *
  * Palette: pure black #000000, Ember Orange #FF7A1A, Warm Cream #F6E7CC, Burnished Gold #E3C77A and
@@ -43,6 +51,22 @@ class CrucibleBoonsUi(
         const val FORGED_GOLD = 0xFFF6D68A.toInt()
         const val CREAM_DIM = 0xFFB9AD96.toInt()
         const val READY_TEXT = "Crucible Boon Ready"
+
+        /** Top HUD height in GameView (hudH = 64 dp), measured from the status bar / cutout inset. */
+        const val HUD_HEIGHT_DP = 64
+        /** Gap between the HUD bottom and the Boons button. */
+        const val GAP_BELOW_HUD_DP = 7
+        /** Right inset of the pause (II) button in GameView (gearBtn right = w - 10 dp). */
+        const val PAUSE_RIGHT_INSET_DP = 10
+        /** Diagonal corner cut, matching the cut-corner in-run tiles. */
+        const val CORNER_CUT_DP = 7
+
+        /** Top margin of the Boons control: status bar / cutout inset + 64 dp HUD + 7 dp gap, so it always clears the HUD. */
+        fun boonsTopMarginPx(statusBarInsetTopPx: Int, density: Float): Int =
+            statusBarInsetTopPx.coerceAtLeast(0) + ((HUD_HEIGHT_DP + GAP_BELOW_HUD_DP) * density + 0.5f).toInt()
+
+        /** Right margin that lines the Boons control up with the pause button's right edge. */
+        fun boonsRightMarginPx(density: Float): Int = (PAUSE_RIGHT_INSET_DP * density + 0.5f).toInt()
 
         fun attach(activity: Activity, root: FrameLayout, engineProvider: () -> GameEngine, persist: () -> Unit): CrucibleBoonsUi =
             CrucibleBoonsUi(activity, root, engineProvider, persist).also { it.start() }
@@ -72,36 +96,75 @@ class CrucibleBoonsUi(
     }
 
     private fun start() {
-        pillRow.orientation = LinearLayout.HORIZONTAL
-        pillRow.gravity = Gravity.CENTER_VERTICAL
-        readyPill.apply {
-            text = READY_TEXT
-            tag = "crucibleBoonReady"
-            setTextColor(BLACK)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            background = pill(EMBER, EMBER)
-            visibility = View.GONE
-            setOnClickListener { openChoice() }
-        }
+        pillRow.orientation = LinearLayout.VERTICAL
+        pillRow.gravity = Gravity.END
+        pillRow.tag = "crucibleBoonsRow"
         boonsButton.apply {
             text = "Boons"
             tag = "crucibleBoonsButton"
             setTextColor(CREAM)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(10), dp(5), dp(10), dp(5))
-            background = pill(BLACK, EMBER)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            background = chamfered(BLACK, EMBER)
             setOnClickListener { openActive() }
         }
-        pillRow.addView(readyPill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        pillRow.addView(boonsButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6) })
-        root.addView(pillRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-            topMargin = dp(66)
+        readyPill.apply {
+            text = READY_TEXT
+            tag = "crucibleBoonReady"
+            setTextColor(BLACK)
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            background = chamfered(EMBER, EMBER)
+            visibility = View.GONE
+            setOnClickListener { openChoice() }
+        }
+        // Boons sits directly under the pause button; the ready indicator stacks under Boons so nothing runs off-screen.
+        pillRow.addView(boonsButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END })
+        pillRow.addView(readyPill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.END; topMargin = dp(4)
         })
+        root.addView(pillRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+            topMargin = boonsTopMarginPx(0, density)
+            rightMargin = boonsRightMarginPx(density)
+        })
+        // Follow the real status bar / display cutout inset, the same inset GameView uses for the HUD top.
+        ViewCompat.setOnApplyWindowInsetsListener(pillRow) { _, insets ->
+            placeBelowHud(topInsetOf(insets))
+            insets
+        }
+        pillRow.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                ViewCompat.getRootWindowInsets(v)?.let { placeBelowHud(topInsetOf(it)) }
+                ViewCompat.requestApplyInsets(v)
+            }
+            override fun onViewDetachedFromWindow(v: View) {}
+        })
+        ViewCompat.getRootWindowInsets(root)?.let { placeBelowHud(topInsetOf(it)) }
         handler.post(ticker)
     }
+
+    private fun topInsetOf(insets: WindowInsetsCompat): Int =
+        insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).top
+
+    private fun placeBelowHud(insetTopPx: Int) {
+        val lp = pillRow.layoutParams as? FrameLayout.LayoutParams ?: return
+        val top = boonsTopMarginPx(insetTopPx, density)
+        val right = boonsRightMarginPx(density)
+        val gravity = Gravity.TOP or Gravity.END
+        if (lp.topMargin == top && lp.rightMargin == right && lp.gravity == gravity) return
+        lp.topMargin = top
+        lp.rightMargin = right
+        lp.gravity = gravity
+        pillRow.layoutParams = lp
+    }
+
+    /** Crisp cut-corner rectangle: top-left and bottom-right corners cut diagonally, flat fill and flat outline. */
+    private fun chamfered(fill: Int, stroke: Int) =
+        ChamferedBoonDrawable(fill, stroke, dp(1).coerceAtLeast(1).toFloat(), CORNER_CUT_DP * density)
 
     private fun pill(fill: Int, stroke: Int) = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
@@ -304,4 +367,40 @@ class CrucibleBoonsUi(
         })
         openModal("active", p)
     }
+}
+
+/**
+ * In-run Boons button background: a rectangle with the top-left and bottom-right corners cut off diagonally,
+ * the same angular shape as the in-run pause button. Flat [fill] and flat [stroke], no gradient or glow.
+ */
+class ChamferedBoonDrawable(
+    val fill: Int,
+    val stroke: Int,
+    private val strokePx: Float,
+    private val cutPx: Float,
+) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val w = b.width().toFloat(); val h = b.height().toFloat()
+        if (w <= 0f || h <= 0f) return
+        canvas.save(); canvas.translate(b.left.toFloat(), b.top.toFloat())
+        val half = strokePx / 2f
+        paint.shader = null
+        paint.style = Paint.Style.FILL
+        paint.color = fill
+        canvas.drawPath(HubTileStyle.cutPath(w, h, cutPx, half), paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = strokePx
+        paint.strokeJoin = Paint.Join.MITER
+        paint.color = stroke
+        canvas.drawPath(HubTileStyle.cutPath(w, h, cutPx, half), paint)
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
