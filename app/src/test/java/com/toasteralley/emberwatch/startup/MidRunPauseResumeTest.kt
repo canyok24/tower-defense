@@ -103,7 +103,7 @@ class MidRunPauseResumeTest {
         assertTrue(text, text.contains("Stage " + e.stage + " · Wave " + e.wave))
         assertNotNull(root(m).findViewWithTag<View>("abandonPausedRun"))
         // Hub entries stay usable while paused.
-        assertNotNull(root(m).findViewWithTag<View>("cinderRunes"))
+        assertNotNull(root(m).findViewWithTag<View>("runes"))
     }
 
     @Test(timeout = 60_000) fun resumeInSameProcessReturnsTheExactLiveRun() {

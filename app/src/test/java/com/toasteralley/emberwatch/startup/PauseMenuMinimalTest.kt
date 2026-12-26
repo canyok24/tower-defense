@@ -52,7 +52,7 @@ class PauseMenuMinimalTest {
         assertTrue("both buttons visible", buttons.all { it.visibility == View.VISIBLE })
         val texts = all.filterIsInstance<TextView>().map { it.text.toString() }.filter { it.isNotBlank() }
         assertEquals("only the title and the three buttons carry text: $texts", listOf("PAUSED", "Resume", "Emberwatch", "Abandon Run"), texts)
-        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "Emberforge", "Store", "Settings"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "The Forge", "Store", "Settings"))
             assertEquals("$gone removed", null, p.findViewWithTag<View>(gone))
         assertEquals("bottom tab bar removed", null, p.findViewWithTag<View>("nav:ASSAULT"))
     }

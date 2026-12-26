@@ -76,18 +76,18 @@ class SaveData {
      */
     val workshopEmberUnlocks: MutableSet<String> = mutableSetOf()
     var workshopUnlocksSeeded: Boolean = true
-    // ------------------------------------------------------------------ Cinder Runes (additive keys; older saves load empty)
-    /** Copies drawn per Cinder Rune (rune id -> copies, 0..80). */
+    // ------------------------------------------------------------------ Runes (additive keys; older saves load empty)
+    /** Copies drawn per Rune (rune id -> copies, 0..80). */
     val runeCopies: MutableMap<String, Int> = mutableMapOf()
-    /** Equipped Cinder Rune ids, in slot order. */
+    /** Equipped Rune ids, in slot order. */
     val runeEquipped: MutableList<String> = mutableListOf()
-    /** Unlocked Cinder Rune loadout slots (4..16). */
+    /** Unlocked Rune loadout slots (4..16). */
     var runeSlotsUnlocked: Int = 4
-    /** Cinder Rune ids with Runic Tempering unlocked. */
-    val runeTempered: MutableSet<String> = mutableSetOf()
+    /** Rune ids with Rune Proficiency unlocked. Additive key "runeProficient"; older saves stored it as "runeTempered". */
+    val runeProficient: MutableSet<String> = mutableSetOf()
     /** Saved loadout presets (comma-joined rune ids), up to 3. */
     val runePresets: MutableList<String> = mutableListOf()
-    /** Preset (0..2) the Cinder Runes loadout currently shows; equips auto-save into it. */
+    /** Preset (0..2) the Runes loadout currently shows; equips auto-save into it. */
     var runeActivePreset: Int = 0
     fun bulkTier(p: BulkPanel): BulkTier = BulkTier.parse(bulkTiers[p.name])
     fun setBulkTier(p: BulkPanel, t: BulkTier) { bulkTiers[p.name] = t.name }
@@ -106,8 +106,8 @@ class SaveData {
      * or null when no run is paused. Additive key "pausedRunSnapshot".
      */
     var pausedRunSnapshot: String? = null
-    /** Warbands progress. Additive key "warbandState"; older saves load with a fresh state. */
-    var warbandState: WarbandState = WarbandState()
+    /** Guilds progress. Additive key "guildState"; older saves stored it as "warbandState", and load with a fresh state when neither is present. */
+    var guildState: GuildState = GuildState()
     /** Hearth Festivals progress, including owned Trophies. Additive key "festivalState". */
     var festivalState: FestivalState = FestivalState()
     /** Owned Trophies: stored inside [festivalState], so there is one copy in the save. */

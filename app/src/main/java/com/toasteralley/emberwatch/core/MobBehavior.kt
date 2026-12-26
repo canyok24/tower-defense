@@ -316,7 +316,7 @@ object WaveRules {
 }
 
 /**
- * Which normal-mob tiers can spawn, unlocked by wave (the same on every stage). Emberforge level no longer
+ * Which normal-mob tiers can spawn, unlocked by wave (the same on every stage). The Forge level no longer
  * gates mobs: its cap of 1,000 sat below the old 1,001 / 5,001 thresholds, so 11 shapes could never spawn.
  *   wave < 500       : common + mid (unchanged mix)
  *   wave >= 500      : + dangerous (four-point star, six-point star, chevron, dart, chamfered cross)

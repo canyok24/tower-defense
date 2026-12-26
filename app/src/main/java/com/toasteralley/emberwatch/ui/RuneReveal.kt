@@ -1,11 +1,11 @@
 package com.toasteralley.emberwatch.ui
 
-import com.toasteralley.emberwatch.core.CinderRune
-import com.toasteralley.emberwatch.core.CinderRunes
+import com.toasteralley.emberwatch.core.Rune
+import com.toasteralley.emberwatch.core.Runes
 
-/** One drawn Cinder Rune as shown on its reveal card. */
+/** One drawn Rune as shown on its reveal card. */
 data class RuneRevealCard(
-    val rune: CinderRune,
+    val rune: Rune,
     /** Copies owned after this draw landed (including earlier cards of the same rune in a 10x draw). */
     val copiesAfter: Int,
     val rankAfter: Int,
@@ -20,18 +20,18 @@ data class RuneRevealCard(
         else -> null
     }
 
-    /** Copies needed for the next rank (cumulative), or [CinderRunes.MAX_COPIES] at Rank 7. */
+    /** Copies needed for the next rank (cumulative), or [Runes.MAX_COPIES] at Rank 7. */
     val nextRankCopies: Int
-        get() = if (rankAfter >= CinderRunes.MAX_RANK) CinderRunes.MAX_COPIES else CinderRunes.RANK_COPIES[rankAfter.coerceAtLeast(0)]
+        get() = if (rankAfter >= Runes.MAX_RANK) Runes.MAX_COPIES else Runes.RANK_COPIES[rankAfter.coerceAtLeast(0)]
 
     val progressText: String
-        get() = if (rankAfter >= CinderRunes.MAX_RANK) "MAX" else copiesAfter.toString() + "/" + nextRankCopies
+        get() = if (rankAfter >= Runes.MAX_RANK) "MAX" else copiesAfter.toString() + "/" + nextRankCopies
 
     /** 0..1 fill of the copy progress bar toward the next rank. */
     val progress: Float
         get() {
-            if (rankAfter >= CinderRunes.MAX_RANK) return 1f
-            val floor = if (rankAfter <= 0) 0 else CinderRunes.RANK_COPIES[rankAfter - 1]
+            if (rankAfter >= Runes.MAX_RANK) return 1f
+            val floor = if (rankAfter <= 0) 0 else Runes.RANK_COPIES[rankAfter - 1]
             val span = (nextRankCopies - floor).coerceAtLeast(1)
             return ((copiesAfter - floor).toFloat() / span).coerceIn(0f, 1f)
         }
@@ -115,14 +115,14 @@ class RuneRevealSession {
          * Classifies each drawn rune against the copies owned before the draw, walking the draw in order so a
          * rune drawn twice in one 10x draw is judged on its running copy count.
          */
-        fun classify(copiesBefore: Map<String, Int>, drawn: List<CinderRune>): List<RuneRevealCard> {
+        fun classify(copiesBefore: Map<String, Int>, drawn: List<Rune>): List<RuneRevealCard> {
             val running = HashMap(copiesBefore)
             return drawn.map { r ->
-                val prev = (running[r.id] ?: 0).coerceIn(0, CinderRunes.MAX_COPIES)
-                val after = (prev + 1).coerceAtMost(CinderRunes.MAX_COPIES)
+                val prev = (running[r.id] ?: 0).coerceIn(0, Runes.MAX_COPIES)
+                val after = (prev + 1).coerceAtMost(Runes.MAX_COPIES)
                 running[r.id] = after
-                val prevRank = CinderRunes.rankForCopies(prev)
-                val newRank = CinderRunes.rankForCopies(after)
+                val prevRank = Runes.rankForCopies(prev)
+                val newRank = Runes.rankForCopies(after)
                 RuneRevealCard(
                     rune = r,
                     copiesAfter = after,

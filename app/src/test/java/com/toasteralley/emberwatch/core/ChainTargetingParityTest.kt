@@ -49,7 +49,7 @@ class ChainTargetingParityTest {
 
     private fun topUp(e: GameEngine, target: Int, rng: kotlin.random.Random) {
         var live = e.mobs.count { it.alive }
-        while (live < target) { e.spawnMob(WaveRules.pickShape(maxOf(e.wave, 1_000), rng)  /* all special tiers unlocked; was Emberforge level Int.MAX_VALUE */); live++ }
+        while (live < target) { e.spawnMob(WaveRules.pickShape(maxOf(e.wave, 1_000), rng)  /* all special tiers unlocked; was The Forge level Int.MAX_VALUE */); live++ }
         if (live > target + target / 20) {
             var extra = live - target
             for (i in e.mobs.indices.reversed()) { if (extra <= 0) break; if (!e.mobs[i].isBoss) { e.mobs.removeAt(i); extra-- } }

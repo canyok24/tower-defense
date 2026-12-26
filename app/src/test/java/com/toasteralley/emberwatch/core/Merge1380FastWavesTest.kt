@@ -104,7 +104,7 @@ class Merge1380FastWavesTest {
         assertTrue(e.wave > 20_100)
     }
 
-    @Test fun riftLootUsesWaveMobCountAt4sAnd2sAndIgnoresEmberforge() {
+    @Test fun riftLootUsesWaveMobCountAt4sAnd2sAndIgnoresForge() {
         for (tempo in listOf(0, 25)) {
             for (enh in listOf(0, 1000)) {
                 val mk = { leap: Boolean ->

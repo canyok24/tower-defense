@@ -64,7 +64,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Open Research", "Mastery tab (endgame)", "Open") { startActivity(Intent(this, MasteryActivity::class.java)) }
         addRow("Open Ultimates", "Ultimate Weapons and Mithril", "Open") { startActivity(Intent(this, UltimatesActivity::class.java)) }
         addRow("Open Gem Perks", "Gem purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
-        addRow("Open Emberforge", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
+        addRow("Open The Forge", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
         addRow("Open Store", "Ember packs and Mithril", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
         addRow("Open Stats", "Full-screen stats: lifetime and history", "Open") { startActivity(Intent(this, com.toasteralley.emberwatch.ui.StatsActivity::class.java)) }
         addRow("Open Settings", "Restore purchases / reset", "Open") { startActivity(Intent(this, SettingsActivity::class.java)) }
@@ -73,8 +73,8 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Bypass progression gates", "Opens every menu, research gate and stage", if (save.debugBypassGates) "ON" else "OFF") {
             save.debugBypassGates = !save.debugBypassGates
         }
-        addRow("Emberforge level", "${save.enhancement} (cap ${Enhancement.ENHANCEMENT_CAP}; may exceed cap; mob tiers unlock by wave, not by Emberforge)", "Set") {
-            DebugTools.askNumber(this, "Emberforge level (0-100000)") { save.enhancement = it.toInt().coerceIn(0, 100_000); app.persist(); build() }
+        addRow("The Forge level", "${save.enhancement} (cap ${Enhancement.ENHANCEMENT_CAP}; may exceed cap; mob tiers unlock by wave, not by The Forge)", "Set") {
+            DebugTools.askNumber(this, "The Forge level (0-100000)") { save.enhancement = it.toInt().coerceIn(0, 100_000); app.persist(); build() }
         }
         addRow("Stage ${save.selectedStage} best cleared wave", "${Stages.best(save, save.selectedStage)} (pays milestones up to it)", "Set") {
             DebugTools.askNumber(this, "Waves cleared on stage ${save.selectedStage}") {
@@ -265,7 +265,7 @@ class DebugMenuActivity : ListScreenActivity() {
     private fun showResetAllDialog() {
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Reset everything?")
-            .setMessage("This wipes everything back to a brand-new account: Ember, Gems, Mithril, every workshop row, Ultimates, Emberforge, Research Bay and Mastery, research slots, Gem Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
+            .setMessage("This wipes everything back to a brand-new account: Ember, Gems, Mithril, every workshop row, Ultimates, The Forge, Research Bay and Mastery, research slots, Gem Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
             .setPositiveButton("Reset All") { _, _ -> confirmResetAll() }
             .setNegativeButton("Cancel", null)
             .show().styleTileDialog()

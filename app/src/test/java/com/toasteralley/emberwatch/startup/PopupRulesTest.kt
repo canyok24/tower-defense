@@ -138,13 +138,13 @@ class PopupRulesTest {
         }
     }
 
-    @Test fun ultimatesAndEmberforgeRowsBuyOnTapWithNoPopup() {
+    @Test fun ultimatesAndForgeRowsBuyOnTapWithNoPopup() {
         val a = menu()
         a.v("nav:ENHANCEMENTS").performClick(); idle()
         val e0 = save.enhancement
         a.v("Level $e0 / ${Enhancement.ENHANCEMENT_CAP}").performClick(); idle()
         assertEquals(e0 + 1, save.enhancement)
-        a.assertNoUpgradePopup("Emberforge")
+        a.assertNoUpgradePopup("The Forge")
         a.v("progressionClose").performClick(); idle()
 
         a.v("nav:ULTIMATES").performClick(); idle()

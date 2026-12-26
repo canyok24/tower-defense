@@ -76,8 +76,8 @@ class WorkshopResearchDurationCurveTest {
     }
 
     @Test fun nonWorkshopLinesAreUnchanged() {
-        val forge = ResearchProject.EMBERFORGE_EXT
-        assertEquals("Emberforge keeps 10 min at L0", 10 * MIN, forge.durationMs(0))
+        val forge = ResearchProject.FORGE_EXT
+        assertEquals("The Forge keeps 10 min at L0", 10 * MIN, forge.durationMs(0))
         val old = (10.0 * MIN * (WEEK.toDouble() / (10.0 * MIN)).pow(5.0 / (forge.maxLevel - 1))).toLong()
         assertEquals(old, forge.durationMs(5))
         assertEquals(30 * MIN, ResearchProject.RESEARCH_SPEED.durationMs(0))

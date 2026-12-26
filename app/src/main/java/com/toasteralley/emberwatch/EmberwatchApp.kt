@@ -29,7 +29,7 @@ class EmberwatchApp : Application() {
         if (com.toasteralley.emberwatch.core.StatsRecovery.recover(save)) saveStore.save(save)
         // Heirlooms: retroactively unlock every heirloom whose career milestone is already cleared.
         if (com.toasteralley.emberwatch.core.ForgeHeirlooms.evaluateOnLoad(save).isNotEmpty()) saveStore.save(save)
-        // Warbands / Hearth Festivals: pay any shop reward still waiting in the save.
+        // Guilds / Hearth Festivals: pay any shop reward still waiting in the save.
         if (com.toasteralley.emberwatch.core.LiveProgress.drainRewards(save)) saveStore.save(save)
         // Sessions: first activity started -> last activity stopped (Habits > Sessions).
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

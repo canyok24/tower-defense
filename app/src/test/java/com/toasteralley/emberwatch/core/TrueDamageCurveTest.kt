@@ -6,37 +6,37 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 1.3.31: True Damage is 1% per Workshop level (50% at L50). Dec 20, 2026: Emberforge no longer scales
- * True Damage (it used a ×1–×2 logarithmic factor); percentage stats are never Emberforge-scaled.
+ * 1.3.31: True Damage is 1% per Workshop level (50% at L50). Dec 20, 2026: The Forge no longer scales
+ * True Damage (it used a ×1–×2 logarithmic factor); percentage stats are never The Forge-scaled.
  */
 class TrueDamageCurveTest {
     private val u = Upgrade.TRUE_DAMAGE
     private val maxEnh = Enhancement.maxMultiplier()
     private fun live(l: Int, enh: Double) =
-        (u.value(l) * Upgrade.trueDamageEmberforgeFactor(enh)).coerceAtMost(EnhancementCaps.TRUE_DAMAGE)
+        (u.value(l) * Upgrade.trueDamageForgeFactor(enh)).coerceAtMost(EnhancementCaps.TRUE_DAMAGE)
 
-    @Test fun workshopIsOnePercentPerLevelWithNoEmberforge() {
+    @Test fun workshopIsOnePercentPerLevelWithNoForge() {
         assertEquals(0.0, u.value(0), 0.0)
         assertEquals(0.01, u.value(1), 1e-15)
         assertEquals(0.10, u.value(10), 1e-15)
         assertEquals(0.25, u.value(25), 1e-15)
         assertEquals(0.50, u.value(50), 1e-15)
         assertEquals(0.50, live(u.maxLevel, 1.0), 1e-15)
-        assertEquals(1.0, Upgrade.trueDamageEmberforgeFactor(1.0), 0.0)
+        assertEquals(1.0, Upgrade.trueDamageForgeFactor(1.0), 0.0)
     }
 
-    @Test fun emberforgeNeverScalesTrueDamage() {
-        // Dec 20, 2026: Emberforge multiplies output stats only; True Damage is a percentage and keeps its Workshop value.
+    @Test fun forgeNeverScalesTrueDamage() {
+        // Dec 20, 2026: The Forge multiplies output stats only; True Damage is a percentage and keeps its Workshop value.
         val mid = Enhancement.multiplier(100)
         for (enh in listOf(1.0, mid, maxEnh, maxEnh * 10)) {
-            assertEquals("enh=$enh", 1.0, Upgrade.trueDamageEmberforgeFactor(enh), 0.0)
+            assertEquals("enh=$enh", 1.0, Upgrade.trueDamageForgeFactor(enh), 0.0)
             for (l in 0..u.maxLevel) assertEquals("L$l enh=$enh", u.value(l), live(l, enh), 0.0)
         }
-        assertEquals(1.0, Upgrade.trueDamageEmberforgeFactor(0.5), 0.0)
+        assertEquals(1.0, Upgrade.trueDamageForgeFactor(0.5), 0.0)
         assertEquals(0.50, live(u.maxLevel, maxEnh), 0.0)
     }
 
-    @Test fun towerStatsKeepsTrueDamageAtItsWorkshopValueUnderAnyEmberforge() {
+    @Test fun towerStatsKeepsTrueDamageAtItsWorkshopValueUnderAnyForge() {
         val base = SaveData().apply { workshop[u.saveKey] = 50 }
         assertEquals(0.50, TowerStats.resolve(base).trueDamage, 1e-12)
 
@@ -46,11 +46,11 @@ class TrueDamageCurveTest {
         val maxed = SaveData().apply {
             workshop[u.saveKey] = 50
             enhancement = Enhancement.ENHANCEMENT_CAP
-            research[ResearchProject.EMBERFORGE_EXT.saveKey] = EmberforgeLabs.lineLevels(EmberforgeUpgrade.EMBERFORGE)
+            research[ResearchProject.FORGE_EXT.saveKey] = ForgeLabs.lineLevels(ForgeUpgrade.FORGE)
         }
         assertEquals(maxEnh, Enhancement.multiplier(maxed), 1e-12)
         assertEquals(0.50, TowerStats.resolve(maxed).trueDamage, 1e-12)
-        // Output stats still use the full Emberforge multiplier.
+        // Output stats still use the full The Forge multiplier.
         assertEquals(maxEnh, TowerStats.resolve(maxed).enhancement, 1e-12)
         assertEquals(TowerStats.resolve(base).damage * maxEnh, TowerStats.resolve(maxed).damage, TowerStats.resolve(base).damage * 1e-9)
     }
@@ -62,7 +62,7 @@ class TrueDamageCurveTest {
         assertEquals("25.0%", u.format(25))
         assertEquals("50.0%", u.format(50))
         val mid = Enhancement.multiplier(100)
-        // Dec 20, 2026: the display is not Emberforge-scaled either.
+        // Dec 20, 2026: the display is not The Forge-scaled either.
         for (enh in listOf(mid, maxEnh)) {
             assertEquals("50.0%", u.formatEnhanced(50, enh, showBase = false))
             assertEquals("25.0%", u.formatEnhanced(25, enh, showBase = false))

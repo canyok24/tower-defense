@@ -37,13 +37,13 @@ class EnhancementTest {
         assertTrue(Enhancement.multiplier(Enhancement.ENHANCEMENT_CAP) in 99.99..100.01)
     }
 
-    @Test fun emberforgeResearchMultipliesTheLiveFactor() {
+    @Test fun forgeResearchMultipliesTheLiveFactor() {
         val s = SaveData().apply { enhancement = 10 }
         assertEquals(Enhancement.multiplier(10), Enhancement.multiplier(s), 1e-12)
-        s.research[ResearchProject.EMBERFORGE_EXT.saveKey] = 100
-        assertEquals(100, ResearchProject.EMBERFORGE_EXT.maxLevel)
-        assertEquals(1.50, ResearchProject.EMBERFORGE_EXT.effect(100), 1e-12)
+        s.research[ResearchProject.FORGE_EXT.saveKey] = 100
+        assertEquals(100, ResearchProject.FORGE_EXT.maxLevel)
+        assertEquals(1.50, ResearchProject.FORGE_EXT.effect(100), 1e-12)
         assertEquals(Enhancement.multiplier(10) * 1.50, Enhancement.multiplier(s), 1e-12)
-        assertEquals(ResearchTab.EMBERFORGE, ResearchProject.EMBERFORGE_EXT.tab)
+        assertEquals(ResearchTab.FORGE, ResearchProject.FORGE_EXT.tab)
     }
 }

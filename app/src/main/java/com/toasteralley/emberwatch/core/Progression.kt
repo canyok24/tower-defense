@@ -7,9 +7,9 @@ import kotlin.math.pow
 
 // =====================================================================  Enhancement
 /**
- * Enhancement window (Emberforge): one global multiplier applied on top of every other
+ * Enhancement window (The Forge): one global multiplier applied on top of every other
  * window's output (damage, health, regen, plating, perks, ultimates, cash and Ember income).
- * Dec 20, 2026: Emberforge multiplies output stats only; percentage and chance stats are never multiplied.
+ * Dec 20, 2026: The Forge multiplies output stats only; percentage and chance stats are never multiplied.
  *
  * Formula (L = level):
  *   base(L) = 1 + 0.1*L                    for L <= 10   (1.1, 1.2 ... 2.0 at L10)
@@ -39,11 +39,11 @@ object Enhancement {
 
     fun multiplier(level: Int): Double = base(level) * milestoneBonus(level)
 
-    /** Live Emberforge factor, including Research Bay lines that boost it. */
-    fun multiplier(save: SaveData): Double = multiplier(save.enhancement) * EmberforgeLabs.multiplierBonus(save)
+    /** Live The Forge factor, including Research Bay lines that boost it. */
+    fun multiplier(save: SaveData): Double = multiplier(save.enhancement) * ForgeLabs.multiplierBonus(save)
 
-    /** Fully researched Emberforge factor: cap level times every Emberforge research line at max. */
-    fun maxMultiplier(): Double = multiplier(ENHANCEMENT_CAP) * EmberforgeLabs.maxMultiplierBonus()
+    /** Fully researched The Forge factor: cap level times every research line of The Forge at max. */
+    fun maxMultiplier(): Double = multiplier(ENHANCEMENT_CAP) * ForgeLabs.maxMultiplierBonus()
 
     /**
      * Ember to buy level [level] + 1. Steep but finite:

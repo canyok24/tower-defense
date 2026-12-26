@@ -18,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** Warbands, Hearth Festivals and Trophies wired into the save, tower stats, play hooks and hub; Research Bay gate. */
+/** Guilds, Hearth Festivals and Trophies wired into the save, tower stats, play hooks and hub; Research Bay gate. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
 class LiveSystemsIntegrationTest {
@@ -40,24 +40,24 @@ class LiveSystemsIntegrationTest {
     private fun roundTrip(d: SaveData) = SaveStore.fromJson(JSONObject(SaveStore.toJson(d).toString()))
     private fun joined(d: SaveData = SaveData()) = d.also {
         it.stageBestWave[3] = 10
-        assertNull(Warbands.join(it.warbandState, it, "kilnwardens", System.currentTimeMillis()))
+        assertNull(Guilds.join(it.guildState, it, "kilnwardens", System.currentTimeMillis()))
     }
 
-    @Test fun warbandFestivalAndTrophyStateSurviveASaveAndLoad() {
+    @Test fun guildFestivalAndTrophyStateSurviveASaveAndLoad() {
         val d = joined()
-        d.warbandState.guildCrests = 321
-        d.warbandState.watchwardenBits = 44
-        d.warbandState.coreLevels[WatchwardenCore.ASSAULT] = 7
+        d.guildState.guildCrests = 321
+        d.guildState.watchwardenBits = 44
+        d.guildState.coreLevels[WatchwardenCore.ASSAULT] = 7
         d.trophyCollection.grant("trophy_s1_sovereign", TrophySource.GUILD_SHOP)
         d.festivalState.medals = 99
         d.rerollShards = 12
         LiveProgress.waveCleared(d, 42)
         val b = roundTrip(d)
-        assertEquals("kilnwardens", b.warbandState.warbandId)
-        assertEquals(321, b.warbandState.guildCrests)
-        assertEquals(44, b.warbandState.watchwardenBits)
-        assertEquals(7, b.warbandState.coreLevel(WatchwardenCore.ASSAULT))
-        assertEquals(1L, b.warbandState.contractProgress["contract_waves"])
+        assertEquals("kilnwardens", b.guildState.guildId)
+        assertEquals(321, b.guildState.guildCrests)
+        assertEquals(44, b.guildState.watchwardenBits)
+        assertEquals(7, b.guildState.coreLevel(WatchwardenCore.ASSAULT))
+        assertEquals(1L, b.guildState.contractProgress["contract_waves"])
         assertTrue(b.trophyCollection.isOwned("trophy_s1_sovereign"))
         assertEquals(TrophySource.GUILD_SHOP, b.trophyCollection.sources["trophy_s1_sovereign"])
         assertEquals(99, b.festivalState.medals)
@@ -67,9 +67,9 @@ class LiveSystemsIntegrationTest {
 
     @Test fun olderSavesLoadWithSafeDefaultsAndKeepTheirHeirlooms() {
         val j = SaveStore.toJson(SaveData().also { it.forgeHeirlooms += ForgeHeirlooms.CATALOG.first().id })
-        for (k in listOf("warbandState", "festivalState", "rerollShards")) j.remove(k)
+        for (k in listOf("guildState", "festivalState", "rerollShards")) j.remove(k)
         val d = SaveStore.fromJson(JSONObject(j.toString()))
-        assertFalse(d.warbandState.inWarband)
+        assertFalse(d.guildState.inGuild)
         assertEquals(0, d.trophyCollection.ownedCount)
         assertEquals(0L, d.rerollShards)
         assertTrue(ForgeHeirlooms.CATALOG.first().id in d.forgeHeirlooms)
@@ -80,7 +80,7 @@ class LiveSystemsIntegrationTest {
         val base = TowerStats.resolve(d)
         val researchBase = ResearchBay.speedMultiplier(d)
         Trophies.CATALOG.forEach { d.trophyCollection.grant(it.id, TrophySource.FESTIVAL_SHOP) }
-        WatchwardenCore.entries.forEach { d.warbandState.coreLevels[it] = 20 }
+        WatchwardenCore.entries.forEach { d.guildState.coreLevels[it] = 20 }
         val t = Trophies.bonuses(d.trophyCollection)
         val core = Math.pow(1.01, 20.0)
         val s = TowerStats.resolve(d)
@@ -99,10 +99,10 @@ class LiveSystemsIntegrationTest {
     @Test fun shopRewardsDrainOnceIntoTheBalances() {
         val d = joined()
         d.festivalState.medals = 1000
-        d.warbandState.guildCrests = 1000
+        d.guildState.guildCrests = 1000
         val gems = d.gems; val mithril = d.mithril; val ember = d.ember
         for (id in listOf("fs_gems_small", "fs_mithril", "fs_reroll", "fs_embers")) assertTrue(id, HearthFestivals.buy(d.festivalState, id, season3))
-        for (id in listOf("gs_gems", "gs_mithril", "gs_embers")) assertTrue(id, Warbands.buy(d.warbandState, d.festivalState, id, season3))
+        for (id in listOf("gs_gems", "gs_mithril", "gs_embers")) assertTrue(id, Guilds.buy(d.guildState, d.festivalState, id, season3))
         assertTrue(LiveProgress.drainRewards(d))
         assertEquals(gems + 45, d.gems)
         assertEquals(mithril + 18, d.mithril)
@@ -125,12 +125,12 @@ class LiveSystemsIntegrationTest {
         RunRewards.applyRunEnd(d, 33, 1)
         assertEquals(1L, p["fm_runs_3"])
         assertEquals(33L, p["fm_best_wave_150"])
-        assertEquals(1L, d.warbandState.contractProgress["contract_runs"])
+        assertEquals(1L, d.guildState.contractProgress["contract_runs"])
         LiveProgress.bossFelled(d)
         assertEquals(1L, p["fm_bosses_5"])
-        assertEquals(1L, d.warbandState.contractProgress["contract_bosses"])
-        assertEquals(LiveProgress.POINTS_PER_RUN + LiveProgress.POINTS_PER_BOSS, d.warbandState.playerContribution)
-        assertEquals(d.warbandState.playerContribution.toLong(), d.warbandState.seasonalPoints)
+        assertEquals(1L, d.guildState.contractProgress["contract_bosses"])
+        assertEquals(LiveProgress.POINTS_PER_RUN + LiveProgress.POINTS_PER_BOSS, d.guildState.playerContribution)
+        assertEquals(d.guildState.playerContribution.toLong(), d.guildState.seasonalPoints)
     }
 
     @Test fun aLiveRunReportsWavesAndMobsOnceEvenAfterAPauseAndRestore() {
@@ -152,22 +152,22 @@ class LiveSystemsIntegrationTest {
         assertEquals("restored kills are not counted twice", e.kills.toLong(), p["fm_mobs_2500"])
     }
 
-    @Test fun guildEntryShowsTheUnlockTextThenOpensWarbandsAndDebugBypassOpensItEarly() {
+    @Test fun guildEntryShowsTheUnlockTextThenOpensGuildsAndDebugBypassOpensItEarly() {
         var a = menu()
         a.v("sidebar:guild").performClick(); idle()
         assertTrue(texts(a.v("hubNoticePanel")).any { "Unlocks at Stage 3 Wave 10" in it })
-        assertNull(a.find("warbandsScreen"))
+        assertNull(a.find("guildsScreen"))
         save.debugBypassGates = true
         a = menu()
         a.v("sidebar:guild").performClick(); idle()
-        assertEquals(View.VISIBLE, a.v("warbandsScreen").visibility)
+        assertEquals(View.VISIBLE, a.v("guildsScreen").visibility)
         a.onBackPressedDispatcher.onBackPressed(); idle()
-        assertNull(a.find("warbandsScreen"))
+        assertNull(a.find("guildsScreen"))
         save.debugBypassGates = false
         save.stageBestWave[3] = 10
         a = menu()
         a.v("sidebar:guild").performClick(); idle()
-        assertEquals(View.VISIBLE, a.v("warbandsScreen").visibility)
+        assertEquals(View.VISIBLE, a.v("guildsScreen").visibility)
     }
 
     @Test fun festivalsOpenFromTheStageCardAndAPurchasePaysAtOnce() {
@@ -189,7 +189,7 @@ class LiveSystemsIntegrationTest {
         val d = joined()
         d.trophyCollection.grant("trophy_s1_iron", TrophySource.FESTIVAL_SHOP); d.rerollShards = 3
         ProgressionReset.resetAll(d)
-        assertFalse(d.warbandState.inWarband); assertEquals(0, d.trophyCollection.ownedCount); assertEquals(0L, d.rerollShards)
+        assertFalse(d.guildState.inGuild); assertEquals(0, d.trophyCollection.ownedCount); assertEquals(0L, d.rerollShards)
     }
 
     // ---------------------------------------------------------------- Research Bay gate: Stage 1 Wave 100

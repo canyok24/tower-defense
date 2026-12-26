@@ -182,7 +182,7 @@ class BottomBarPolishTest {
         fun walk(v: View) { if (v is TextView) names += v; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
         walk(a.v("hubBonusKey"))
         val shown = names.map { it.text.toString() }
-        for (n in listOf("Ember Gain", "Packs", "Ember Ledger", "Ember Siphon", "Emberforge", "Milestones")) assertTrue("bonus lists " + n, shown.contains(n))
+        for (n in listOf("Ember Gain", "Packs", "Ember Ledger", "Ember Siphon", "The Forge", "Milestones")) assertTrue("bonus lists " + n, shown.contains(n))
         for (tv in names.filter { it.tag == null && it.text.isNotEmpty() && !it.text.toString().startsWith("x") }) {
             val lay = tv.layout ?: continue
             assertEquals("bonus label '" + tv.text + "' not ellipsized", 0, lay.getEllipsisCount(0))

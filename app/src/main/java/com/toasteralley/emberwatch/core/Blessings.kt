@@ -17,7 +17,7 @@ import kotlin.random.Random
  * lives as long as the run's engine does (pause, background play and Ghost Garrison all keep the same engine).
  * Permanent preferences (ban list, Auto-Pick toggle) live on [SaveData].
  *
- * Kept modular on purpose so Cinder Runes and Heirlooms can merge beside it: the only hooks are
+ * Kept modular on purpose so Runes and Heirlooms can merge beside it: the only hooks are
  * [GameEngine] (run state, cadence, stat application, enemy-side effects), [TowerStats] via [applyToStats],
  * [SaveData] (two additive keys), and six Research Bay lines.
  */

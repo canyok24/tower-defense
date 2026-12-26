@@ -9,7 +9,7 @@ import java.io.File
 
 /**
  * The game has no "extension": Research Bay lines are named "<Upgrade> Research"
- * (for example "Emberforge Research"). No player-facing text may say "extension".
+ * (for example "The Forge Research"). No player-facing text may say "extension".
  */
 class NoExtensionWordingTest {
 
@@ -23,7 +23,7 @@ class NoExtensionWordingTest {
     }
 
     @Test fun researchBayLinesUseResearchNaming() {
-        assertEquals("Emberforge Research", ResearchProject.EMBERFORGE_EXT.label)
+        assertEquals("The Forge Research", ResearchProject.FORGE_EXT.label)
         for (u in Upgrade.entries) {
             val p = WorkshopLabs.PROJECTS[u] ?: continue   // Hull Integrity has no Research Bay line
             assertEquals("${u.name} Research Bay line label", researchLabel(u), p.label)
@@ -40,7 +40,7 @@ class NoExtensionWordingTest {
             assertEquals(p.name, p.saveKey)
             assertTrue("${p.name} keeps its _EXT save key", p.saveKey.endsWith("_EXT"))
         }
-        assertEquals("EMBERFORGE_EXT", ResearchProject.EMBERFORGE_EXT.saveKey)
+        assertEquals("FORGE_EXT", ResearchProject.FORGE_EXT.saveKey)
     }
 
     @Test fun noExtensionWordingInUserVisibleText() {
@@ -91,9 +91,9 @@ class NoExtensionWordingTest {
             assertClean("NavTab.${k.name}.label", k.label)
             assertClean("NavTab.${k.name}.description", k.description)
         }
-        for (k in EmberforgeUpgrade.entries) {
-            assertClean("EmberforgeUpgrade.${k.name}.label", k.label)
-            assertClean("EmberforgeUpgrade.${k.name}.description", k.description)
+        for (k in ForgeUpgrade.entries) {
+            assertClean("ForgeUpgrade.${k.name}.label", k.label)
+            assertClean("ForgeUpgrade.${k.name}.description", k.description)
         }
 
         val run = RunStats()

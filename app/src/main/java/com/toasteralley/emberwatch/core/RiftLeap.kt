@@ -163,7 +163,7 @@ object RiftLeap {
      * bounty scale for Ember and its cash scale for Cash, this is what those mobs pay when killed.
      */
     fun ordinaryMobKillUnits(w: Int): Double {
-        // Dec 22, 2026 merge: special mob tiers unlock by wave (EnemyPool), no longer by Emberforge level.
+        // Dec 22, 2026 merge: special mob tiers unlock by wave (EnemyPool), no longer by The Forge level.
         val allowed = EnemyPool.allowedTiers(w)
         val weights = WaveRules.tierWeights(w).filter { (t, v) -> v > 0 && t in allowed }
             .ifEmpty { mapOf(MobTier.COMMON to 1.0) }

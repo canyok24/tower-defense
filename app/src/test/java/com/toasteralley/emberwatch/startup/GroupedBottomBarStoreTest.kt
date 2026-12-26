@@ -25,7 +25,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** Grouped main-menu bottom bar (Workshop / Ultimates / Emberforge / Store) and the Store > Promotions page. */
+/** Grouped main-menu bottom bar (Workshop / Ultimates / The Forge / Store) and the Store > Promotions page. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
 class GroupedBottomBarStoreTest {
@@ -34,7 +34,7 @@ class GroupedBottomBarStoreTest {
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing " + tag, it) }
     private fun tags(g: ViewGroup) = (0 until g.childCount).map { g.getChildAt(it).tag }
 
-    @Test fun bottomBarHasFourTilesWorkshopUltimatesEmberforgeStore() {
+    @Test fun bottomBarHasFourTilesWorkshopUltimatesForgeStore() {
         val a = menu()
         val row = a.v("navRow") as ViewGroup
         assertEquals(listOf("nav:WORKSHOP", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:STORE"), tags(row))
@@ -46,7 +46,7 @@ class GroupedBottomBarStoreTest {
             assertTrue("touch target", cell.height >= 48 * a.resources.displayMetrics.density - 1)
         }
         val labels = (0 until row.childCount).map { ((row.getChildAt(it) as ViewGroup).getChildAt(1) as TextView).text.toString() }
-        assertEquals(listOf("WORKSHOP", "ULTIMATES", "EMBERFORGE", "STORE"), labels)
+        assertEquals(listOf("WORKSHOP", "ULTIMATES", "THE FORGE", "STORE"), labels)
     }
 
     @Test fun workshopTileOpensTheWorkshopDirectlyWithoutATrayAndSwitcherMovesBetweenTheThreeTabs() {
@@ -79,7 +79,7 @@ class GroupedBottomBarStoreTest {
         assertNull("still no tray", a.window.decorView.findViewWithTag<View>("workshopTray"))
     }
 
-    @Test fun ultimatesAndEmberforgeOpenTheirOwnPanels() {
+    @Test fun ultimatesAndForgeOpenTheirOwnPanels() {
         val a = menu()
         val panel = a.v("progressionPanel") as ProgressionPanel
         a.v("nav:ULTIMATES").performClick()

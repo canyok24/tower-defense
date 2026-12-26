@@ -1,11 +1,12 @@
 package com.toasteralley.emberwatch.core
 
 import android.view.View
+import org.json.JSONObject
 import android.view.ViewGroup
 import android.widget.TextView
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.ui.FestivalsAndTrophiesScreen
-import com.toasteralley.emberwatch.ui.WarbandsScreen
+import com.toasteralley.emberwatch.ui.GuildsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -18,10 +19,10 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** Warbands, Hearth Festivals and the 40 collectible Trophies. */
+/** Guilds, Hearth Festivals and the 40 collectible Trophies. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
-class WarbandsFestivalsTrophiesTest {
+class GuildsFestivalsTrophiesTest {
 
     private val day = 24L * 60 * 60 * 1000
     private val season1 = HearthFestivals.EPOCH_MS + day
@@ -37,10 +38,10 @@ class WarbandsFestivalsTrophiesTest {
         return listOf(
             File(root, "$pkg/core/Trophies.kt"),
             File(root, "$pkg/core/HearthFestivals.kt"),
-            File(root, "$pkg/core/Warbands.kt"),
-            File(root, "$pkg/ui/WarbandsScreen.kt"),
+            File(root, "$pkg/core/Guilds.kt"),
+            File(root, "$pkg/ui/GuildsScreen.kt"),
             File(root, "$pkg/ui/FestivalsAndTrophiesScreen.kt"),
-            File(testRoot, "$pkg/core/WarbandsFestivalsTrophiesTest.kt"),
+            File(testRoot, "$pkg/core/GuildsFestivalsTrophiesTest.kt"),
         ).onEach { assertTrue("missing ${it.path}", it.isFile) }
     }
 
@@ -179,174 +180,174 @@ class WarbandsFestivalsTrophiesTest {
         assertEquals(setOf(1, 2), legacy)
     }
 
-    // ------------------------------------------------------------------ Warbands
+    // ------------------------------------------------------------------ Guilds
 
-    @Test fun warbandsUnlockAtStage3Wave10WithDebugBypass() {
-        assertFalse(Warbands.isUnlocked(lockedSave()))
-        assertTrue(Warbands.isUnlocked(unlockedSave()))
-        assertTrue(Warbands.isUnlocked(lockedSave(), debugBypass = true))
-        val w = WarbandState()
-        assertNotNull(Warbands.join(w, lockedSave(), "kilnwardens", season1))
-        assertFalse(w.inWarband)
-        assertNull(Warbands.join(w, lockedSave(), "kilnwardens", season1, debugBypass = true))
-        assertTrue(w.inWarband)
+    @Test fun guildsUnlockAtStage3Wave10WithDebugBypass() {
+        assertFalse(Guilds.isUnlocked(lockedSave()))
+        assertTrue(Guilds.isUnlocked(unlockedSave()))
+        assertTrue(Guilds.isUnlocked(lockedSave(), debugBypass = true))
+        val w = GuildState()
+        assertNotNull(Guilds.join(w, lockedSave(), "kilnwardens", season1))
+        assertFalse(w.inGuild)
+        assertNull(Guilds.join(w, lockedSave(), "kilnwardens", season1, debugBypass = true))
+        assertTrue(w.inGuild)
     }
 
-    @Test fun createAndJoinWarbands() {
-        val w = WarbandState()
-        assertNotNull(Warbands.create(w, unlockedSave(), "ab", "AB", season1))
-        assertNull(Warbands.create(w, unlockedSave(), "Ember Guard", "embr", season1))
+    @Test fun createAndJoinGuilds() {
+        val w = GuildState()
+        assertNotNull(Guilds.create(w, unlockedSave(), "ab", "AB", season1))
+        assertNull(Guilds.create(w, unlockedSave(), "Ember Guard", "embr", season1))
         assertEquals("EMBR", w.emblemTag)
         assertTrue(w.founded)
-        assertEquals(4, Warbands.mates(w).size)
-        assertNotNull("already in a Warband", Warbands.join(w, unlockedSave(), "kilnwardens", season1))
-        Warbands.leave(w)
-        assertNull(Warbands.join(w, unlockedSave(), "obsidian_watch", season1))
-        assertEquals("Obsidian Watch", w.warbandName)
+        assertEquals(4, Guilds.mates(w).size)
+        assertNotNull("already in a Guild", Guilds.join(w, unlockedSave(), "kilnwardens", season1))
+        Guilds.leave(w)
+        assertNull(Guilds.join(w, unlockedSave(), "obsidian_watch", season1))
+        assertEquals("Obsidian Watch", w.guildName)
         assertFalse(w.founded)
-        assertEquals(4, Warbands.STARTER_WARBANDS.size)
+        assertEquals(4, Guilds.STARTER_GUILDS.size)
     }
 
     @Test fun weeklyChestsPayGuildCrestsAndBitsForSoloPlayers() {
-        val w = WarbandState()
-        Warbands.join(w, unlockedSave(), "ashen_brotherhood", season1)
-        assertTrue("mates alone reach the top chest", Warbands.weeklyTotal(w, season1) >= 600)
+        val w = GuildState()
+        Guilds.join(w, unlockedSave(), "ashen_brotherhood", season1)
+        assertTrue("mates alone reach the top chest", Guilds.weeklyTotal(w, season1) >= 600)
         var crests = 0
-        for (c in Warbands.CHESTS) {
-            val got = Warbands.claimChest(w, c.id, season1)
+        for (c in Guilds.CHESTS) {
+            val got = Guilds.claimChest(w, c.id, season1)
             assertNotNull(got)
             crests += got!!.guildCrests
-            assertNull("claimed once per week", Warbands.claimChest(w, c.id, season1))
+            assertNull("claimed once per week", Guilds.claimChest(w, c.id, season1))
         }
         assertEquals(crests, w.guildCrests)
         assertEquals(85, w.watchwardenBits)
-        assertTrue(Warbands.contribute(w, 50, season1))
+        assertTrue(Guilds.contribute(w, 50, season1))
         assertEquals(50, w.playerContribution)
         // Next week chests reset.
-        Warbands.syncWeek(w, season1 + 7 * day)
+        Guilds.syncWeek(w, season1 + 7 * day)
         assertTrue(w.claimedChests.isEmpty())
         assertEquals(0, w.playerContribution)
-        assertNotNull(Warbands.claimChest(w, "chest_bronze", season1 + 7 * day))
+        assertNotNull(Guilds.claimChest(w, "chest_bronze", season1 + 7 * day))
     }
 
     @Test fun guildShopSellsReturningLegacyTrophyForGuildCrests() {
-        val w = WarbandState()
+        val w = GuildState()
         val f = FestivalState()
         val s3 = seasonStart(3)
-        Warbands.join(w, unlockedSave(), "kilnwardens", s3)
+        Guilds.join(w, unlockedSave(), "kilnwardens", s3)
         HearthFestivals.syncSeason(f, s3)
-        for (c in Warbands.CHESTS) Warbands.claimChest(w, c.id, s3)
+        for (c in Guilds.CHESTS) Guilds.claimChest(w, c.id, s3)
         w.guildCrests += 2_000
-        val stock = Warbands.legacyStock(f, s3)
+        val stock = Guilds.legacyStock(f, s3)
         assertTrue(stock.isNotEmpty())
         assertTrue(stock.all { it.seasonId in 1..2 })
         val trophy = stock.first()
         val before = w.guildCrests
-        assertTrue(Warbands.buy(w, f, "gs_${trophy.id}", s3))
+        assertTrue(Guilds.buy(w, f, "gs_${trophy.id}", s3))
         assertTrue(f.trophies.isOwned(trophy.id))
         assertEquals(TrophySource.GUILD_SHOP, f.trophies.sources[trophy.id])
         assertEquals(before - trophy.rarity.guildCrestPrice, w.guildCrests)
-        assertFalse(Warbands.legacyStock(f, s3).any { it.id == trophy.id })
+        assertFalse(Guilds.legacyStock(f, s3).any { it.id == trophy.id })
 
-        assertTrue(Warbands.buy(w, f, "gs_gems", s3))
+        assertTrue(Guilds.buy(w, f, "gs_gems", s3))
         assertEquals(20L, w.pendingRewards.gems)
-        assertTrue(Warbands.buy(w, f, "gs_mithril", s3))
+        assertTrue(Guilds.buy(w, f, "gs_mithril", s3))
         assertEquals(8L, w.pendingRewards.mithril)
-        assertTrue(Warbands.buy(w, f, "gs_embers", s3))
+        assertTrue(Guilds.buy(w, f, "gs_embers", s3))
         assertEquals(40_000L, w.pendingRewards.embers)
         w.guildCrests = 0
-        assertFalse(Warbands.buy(w, f, "gs_bits", s3))
+        assertFalse(Guilds.buy(w, f, "gs_bits", s3))
     }
 
     @Test fun watchwardenCoreUpgradesGrantPassiveBonuses() {
-        val w = WarbandState()
+        val w = GuildState()
         val f = FestivalState()
-        Warbands.join(w, unlockedSave(), "cinder_covenant", season1)
+        Guilds.join(w, unlockedSave(), "cinder_covenant", season1)
         w.watchwardenBits = 1_000
-        assertEquals(1.0, Warbands.coreMultiplier(w, WatchwardenCore.EMBER), 1e-12)
-        assertTrue(Warbands.upgradeCore(w, WatchwardenCore.EMBER))
-        assertTrue(Warbands.upgradeCore(w, WatchwardenCore.EMBER))
-        assertTrue(Warbands.upgradeCore(w, WatchwardenCore.ASSAULT))
+        assertEquals(1.0, Guilds.coreMultiplier(w, WatchwardenCore.EMBER), 1e-12)
+        assertTrue(Guilds.upgradeCore(w, WatchwardenCore.EMBER))
+        assertTrue(Guilds.upgradeCore(w, WatchwardenCore.EMBER))
+        assertTrue(Guilds.upgradeCore(w, WatchwardenCore.ASSAULT))
         assertEquals(2, w.coreLevel(WatchwardenCore.EMBER))
         assertEquals(1_000 - 10 - 15 - 10, w.watchwardenBits)
-        val b = Warbands.bonuses(w, f)
+        val b = Guilds.bonuses(w, f)
         assertEquals(1.01 * 1.01, b.emberGain, 1e-12)
         assertEquals(1.01, b.attackDamage, 1e-12)
         assertEquals(1.0, b.hull, 1e-12)
         f.trophies.grant("trophy_s1_iron", TrophySource.FESTIVAL_MILESTONE)
-        assertEquals(1.01 * 1.01 * 1.02, Warbands.bonuses(w, f).emberGain, 1e-12)
+        assertEquals(1.01 * 1.01 * 1.02, Guilds.bonuses(w, f).emberGain, 1e-12)
         w.watchwardenBits = 0
-        assertFalse(Warbands.upgradeCore(w, WatchwardenCore.AEGIS))
+        assertFalse(Guilds.upgradeCore(w, WatchwardenCore.AEGIS))
         assertEquals(setOf("Ember Core", "Assault Core", "Aegis Core", "Bounty Core"), WatchwardenCore.entries.map { it.label }.toSet())
     }
 
-    @Test fun weeklyWarbandContractsAreSharedGoalsDistinctFromChests() {
-        val w = WarbandState()
-        Warbands.join(w, unlockedSave(), "ashen_brotherhood", season1)
-        val kinds = Warbands.CONTRACTS.map { it.kind }.toSet()
-        assertEquals(setOf(WarbandContractKind.SHARED_BOSS_KILLS, WarbandContractKind.TOTAL_WAVES_CLEARED, WarbandContractKind.RUN_MILESTONES), kinds)
-        val bosses = Warbands.contract("contract_bosses")!!
+    @Test fun weeklyGuildContractsAreSharedGoalsDistinctFromChests() {
+        val w = GuildState()
+        Guilds.join(w, unlockedSave(), "ashen_brotherhood", season1)
+        val kinds = Guilds.CONTRACTS.map { it.kind }.toSet()
+        assertEquals(setOf(GuildContractKind.SHARED_BOSS_KILLS, GuildContractKind.TOTAL_WAVES_CLEARED, GuildContractKind.RUN_MILESTONES), kinds)
+        val bosses = Guilds.contract("contract_bosses")!!
         // Mates alone never finish a contract: the player has to contribute.
-        assertFalse(Warbands.contractComplete(w, bosses, season1))
-        assertNull(Warbands.claimContract(w, bosses.id, season1))
-        assertTrue(Warbands.recordContractProgress(w, WarbandContractKind.SHARED_BOSS_KILLS, 20, season1))
-        assertEquals(20L, Warbands.playerContractProgress(w, bosses))
-        assertTrue(Warbands.mateContractProgress(w, bosses, season1) > 0)
-        Warbands.recordContractProgress(w, WarbandContractKind.SHARED_BOSS_KILLS, 40, season1)
-        assertTrue(Warbands.contractComplete(w, bosses, season1))
+        assertFalse(Guilds.contractComplete(w, bosses, season1))
+        assertNull(Guilds.claimContract(w, bosses.id, season1))
+        assertTrue(Guilds.recordContractProgress(w, GuildContractKind.SHARED_BOSS_KILLS, 20, season1))
+        assertEquals(20L, Guilds.playerContractProgress(w, bosses))
+        assertTrue(Guilds.mateContractProgress(w, bosses, season1) > 0)
+        Guilds.recordContractProgress(w, GuildContractKind.SHARED_BOSS_KILLS, 40, season1)
+        assertTrue(Guilds.contractComplete(w, bosses, season1))
         val before = w.guildCrests
-        val got = Warbands.claimContract(w, bosses.id, season1)
+        val got = Guilds.claimContract(w, bosses.id, season1)
         assertNotNull(got)
         assertEquals(before + bosses.guildCrests, w.guildCrests)
-        assertNull("claimed once per week", Warbands.claimContract(w, bosses.id, season1))
+        assertNull("claimed once per week", Guilds.claimContract(w, bosses.id, season1))
         // Runs contract is untouched by boss progress.
-        assertEquals(0L, Warbands.playerContractProgress(w, Warbands.contract("contract_runs")!!))
+        assertEquals(0L, Guilds.playerContractProgress(w, Guilds.contract("contract_runs")!!))
         // Next week contracts reset.
-        Warbands.syncWeek(w, season1 + 7 * day)
+        Guilds.syncWeek(w, season1 + 7 * day)
         assertTrue(w.claimedContracts.isEmpty())
-        assertEquals(0L, Warbands.playerContractProgress(w, bosses))
+        assertEquals(0L, Guilds.playerContractProgress(w, bosses))
     }
 
     @Test fun guildCrestsArePermanentAcrossWeeksAndSeasons() {
-        val w = WarbandState()
-        Warbands.join(w, unlockedSave(), "kilnwardens", season1)
-        for (c in Warbands.CHESTS) Warbands.claimChest(w, c.id, season1)
+        val w = GuildState()
+        Guilds.join(w, unlockedSave(), "kilnwardens", season1)
+        for (c in Guilds.CHESTS) Guilds.claimChest(w, c.id, season1)
         val crests = w.guildCrests
         val bits = w.watchwardenBits
         assertTrue(crests > 0)
-        Warbands.syncWeek(w, season1 + 21 * day)
+        Guilds.syncWeek(w, season1 + 21 * day)
         assertEquals(crests, w.guildCrests)
         // Many Festival Seasons later (well past Season 10) the balance is unchanged.
-        Warbands.syncWeek(w, seasonStart(10) + 40 * HearthFestivals.SEASON_LENGTH_MS)
+        Guilds.syncWeek(w, seasonStart(10) + 40 * HearthFestivals.SEASON_LENGTH_MS)
         assertEquals(crests, w.guildCrests)
         assertEquals(bits, w.watchwardenBits)
-        Warbands.leave(w)
+        Guilds.leave(w)
         assertEquals(crests, w.guildCrests)
-        assertEquals(crests, WarbandState.fromJson(w.toJson().toString()).guildCrests)
+        assertEquals(crests, GuildState.fromJson(w.toJson().toString()).guildCrests)
     }
 
     // ------------------------------------------------------------------ Persistence
 
     @Test fun jsonRoundTrips() {
-        val w = WarbandState()
+        val w = GuildState()
         val f = FestivalState()
         val s3 = seasonStart(3)
-        Warbands.create(w, unlockedSave(), "Hearthbound", "HRTH", s3)
-        for (c in Warbands.CHESTS) Warbands.claimChest(w, c.id, s3)
-        Warbands.contribute(w, 75, s3)
+        Guilds.create(w, unlockedSave(), "Hearthbound", "HRTH", s3)
+        for (c in Guilds.CHESTS) Guilds.claimChest(w, c.id, s3)
+        Guilds.contribute(w, 75, s3)
         w.watchwardenBits += 100
-        Warbands.upgradeCore(w, WatchwardenCore.AEGIS)
-        Warbands.buy(w, f, "gs_gems", s3)
-        val legacy = Warbands.legacyStock(f, s3).first()
-        Warbands.buy(w, f, "gs_${legacy.id}", s3)
+        Guilds.upgradeCore(w, WatchwardenCore.AEGIS)
+        Guilds.buy(w, f, "gs_gems", s3)
+        val legacy = Guilds.legacyStock(f, s3).first()
+        Guilds.buy(w, f, "gs_${legacy.id}", s3)
         HearthFestivals.recordProgress(f, FestivalMissionKind.BOSSES_FELLED, 5, s3)
         f.medals += 100
         HearthFestivals.claimMission(f, "fm_bosses_5", s3)
         HearthFestivals.buy(f, "fs_reroll", s3)
 
-        val w2 = WarbandState.fromJson(w.toJson().toString())
+        val w2 = GuildState.fromJson(w.toJson().toString())
         assertEquals(w.toJson().toString(), w2.toJson().toString())
-        assertEquals("Hearthbound", w2.warbandName)
+        assertEquals("Hearthbound", w2.guildName)
         assertTrue(w2.founded)
         assertEquals(w.guildCrests, w2.guildCrests)
         assertEquals(1, w2.coreLevel(WatchwardenCore.AEGIS))
@@ -358,15 +359,15 @@ class WarbandsFestivalsTrophiesTest {
         assertEquals(TrophySource.GUILD_SHOP, f2.trophies.sources[legacy.id])
         assertEquals(5L, f2.pendingRewards.rerollShards)
 
-        assertFalse(WarbandState.fromJson(null as String?).inWarband)
+        assertFalse(GuildState.fromJson(null as String?).inGuild)
         assertEquals(0, FestivalState.fromJson("not json").medals)
     }
 
     // ------------------------------------------------------------------ Screens
 
-    @Test fun screensBuildAllTabsWithWarbandAndFestivalText() {
+    @Test fun screensBuildAllTabsWithGuildAndFestivalText() {
         val ctx = RuntimeEnvironment.getApplication()
-        val w = WarbandState()
+        val w = GuildState()
         val f = FestivalState()
         val s3 = seasonStart(3)
         val festivals = FestivalsAndTrophiesScreen(ctx, f, w, clock = { s3 })
@@ -381,33 +382,33 @@ class WarbandsFestivalsTrophiesTest {
         festivals.selectTab(FestivalsAndTrophiesScreen.Tab.MISSIONS)
         assertNotNull(find(festivals, "festivalMission:fm_waves_50"))
 
-        val warbands = WarbandsScreen(ctx, w, f, unlockedSave(), clock = { s3 })
-        warbands.open()
-        assertNotNull(find(warbands, "warbandCreate"))
-        Warbands.join(w, unlockedSave(), "kilnwardens", s3)
-        for (t in WarbandsScreen.Tab.entries) {
-            warbands.selectTab(t)
-            assertNotNull(find(warbands, "warbandsTab:${t.name}"))
+        val guilds = GuildsScreen(ctx, w, f, unlockedSave(), clock = { s3 })
+        guilds.open()
+        assertNotNull(find(guilds, "guildCreate"))
+        Guilds.join(w, unlockedSave(), "kilnwardens", s3)
+        for (t in GuildsScreen.Tab.entries) {
+            guilds.selectTab(t)
+            assertNotNull(find(guilds, "guildsTab:${t.name}"))
         }
-        warbands.selectTab(WarbandsScreen.Tab.SHOP)
-        assertNotNull(find(warbands, "guildShop:gs_gems"))
-        warbands.selectTab(WarbandsScreen.Tab.WATCHWARDEN)
-        for (c in WatchwardenCore.entries) assertNotNull(find(warbands, "watchwardenCore:${c.name}"))
+        guilds.selectTab(GuildsScreen.Tab.SHOP)
+        assertNotNull(find(guilds, "guildShop:gs_gems"))
+        guilds.selectTab(GuildsScreen.Tab.WATCHWARDEN)
+        for (c in WatchwardenCore.entries) assertNotNull(find(guilds, "watchwardenCore:${c.name}"))
 
-        val locked = WarbandsScreen(ctx, WarbandState(), FestivalState(), lockedSave(), clock = { s3 })
+        val locked = GuildsScreen(ctx, GuildState(), FestivalState(), lockedSave(), clock = { s3 })
         locked.open()
-        assertNotNull(find(locked, "warbandsLocked"))
+        assertNotNull(find(locked, "guildsLocked"))
 
         val texts = ArrayList<String>()
         collectText(festivals, texts)
-        collectText(warbands, texts)
+        collectText(guilds, texts)
         assertTrue(texts.any { it.contains("Guild Crests") })
         assertTrue(texts.none { it.contains("Guild " + "Coins") })
     }
 
     @Test fun screenActionsClaimAndBuy() {
         val ctx = RuntimeEnvironment.getApplication()
-        val w = WarbandState()
+        val w = GuildState()
         val f = FestivalState()
         val s3 = seasonStart(3)
         HearthFestivals.recordProgress(f, FestivalMissionKind.WAVES_CLEARED, 60, s3)
@@ -416,10 +417,10 @@ class WarbandsFestivalsTrophiesTest {
         find(festivals, "festivalClaim:fm_waves_50")!!.performClick()
         assertEquals(20, f.medals)
 
-        Warbands.join(w, unlockedSave(), "kilnwardens", s3)
-        val warbands = WarbandsScreen(ctx, w, f, unlockedSave(), clock = { s3 })
-        warbands.open()
-        find(warbands, "warbandChestClaim:chest_gold")!!.performClick()
+        Guilds.join(w, unlockedSave(), "kilnwardens", s3)
+        val guilds = GuildsScreen(ctx, w, f, unlockedSave(), clock = { s3 })
+        guilds.open()
+        find(guilds, "guildChestClaim:chest_gold")!!.performClick()
         assertEquals(180, w.guildCrests)
     }
 
@@ -433,11 +434,11 @@ class WarbandsFestivalsTrophiesTest {
                 assertTrue("cool colour in ${file.name}: ${m.value}", b <= g && b <= r)
             }
         }
-        for (c in WarbandsScreen.PALETTE + FestivalsAndTrophiesScreen.PALETTE) {
+        for (c in GuildsScreen.PALETTE + FestivalsAndTrophiesScreen.PALETTE) {
             val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
             assertTrue(b <= g && b <= r)
         }
-        assertEquals(0xFF000000.toInt(), WarbandsScreen.BLACK)
+        assertEquals(0xFF000000.toInt(), GuildsScreen.BLACK)
         assertEquals(0xFFE3C77A.toInt(), FestivalsAndTrophiesScreen.GOLD)
     }
 
@@ -457,7 +458,31 @@ class WarbandsFestivalsTrophiesTest {
             for (re in banned) assertFalse("${file.name} matches /${re.pattern}/", re.containsMatchIn(text))
         }
         val labels = Trophies.CATALOG.flatMap { listOf(it.name, it.lore, it.statLabel) } +
-            HearthFestivals.MISSIONS.map { it.title } + Warbands.STARTER_WARBANDS.map { it.name + " " + it.motto }
+            HearthFestivals.MISSIONS.map { it.title } + Guilds.STARTER_GUILDS.map { it.name + " " + it.motto }
         assertTrue(labels.isNotEmpty())
+    }
+
+@Test fun olderSaveKeysStillRestoreGuildMembershipAndProgress() {
+        val d = unlockedSave()
+        assertNull(Guilds.join(d.guildState, d, "kilnwardens", season1))
+        d.guildState.guildCrests = 77
+        val j = com.toasteralley.emberwatch.data.SaveStore.toJson(d)
+        // Saves written before the rename stored the Guilds object under "warbandState",
+        // with the membership fields "warbandId" and "warbandName".
+        val g = j.getJSONObject("guildState")
+        g.put("warbandId", g.remove("guildId"))
+        g.put("warbandName", g.remove("guildName"))
+        j.put("warbandState", j.remove("guildState"))
+        val back = com.toasteralley.emberwatch.data.SaveStore.fromJson(JSONObject(j.toString()))
+        assertTrue(back.guildState.inGuild)
+        assertEquals("kilnwardens", back.guildState.guildId)
+        assertEquals(d.guildState.guildName, back.guildState.guildName)
+        assertTrue(back.guildState.guildName.isNotEmpty())
+        assertEquals(77, back.guildState.guildCrests)
+        val written = com.toasteralley.emberwatch.data.SaveStore.toJson(back)
+        assertTrue(written.has("guildState"))
+        assertFalse(written.has("warbandState"))
+        assertTrue(written.getJSONObject("guildState").has("guildId"))
+        assertFalse(written.getJSONObject("guildState").has("warbandId"))
     }
 }

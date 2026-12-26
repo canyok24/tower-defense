@@ -176,9 +176,9 @@ object UltimatesRows {
 
 /** ENHANCEMENTS: the global multiplier. Shared by [EnhancementActivity] and the bottom-bar pop-up. */
 object EnhancementRows {
-    /** Dec 20, 2026: shown on the Emberforge screen and its pop-up. */
+    /** Dec 20, 2026: shown on The Forge screen and its pop-up. */
     const val OUTPUT_ONLY_NOTE =
-        "Emberforge multiplies output only: damage, health, regen, plating, Firestrike, cash and Ember income. " +
+        "The Forge multiplies output only: damage, health, regen, plating, Firestrike, cash and Ember income. " +
             "Percentage and chance stats are not multiplied."
 
     fun build(out: RowSink) {
@@ -189,7 +189,7 @@ object EnhancementRows {
         val q = BulkBuy.enhancementQuote(save, tier)
         fun spec(): RowSpec {
             val l = save.enhancement
-            // Tag stays "Level n / cap" so existing tests can find the row; the shown name is Emberforge (no duplicated level).
+            // Tag stays "Level n / cap" so existing tests can find the row; the shown name is The Forge (no duplicated level).
             return RowSpec("Level $l / ${Enhancement.ENHANCEMENT_CAP}", "×${"%.2f".format(Enhancement.multiplier(save))}",
                 levelLabel(l, Enhancement.ENHANCEMENT_CAP), l < Enhancement.ENHANCEMENT_CAP, dim = !BulkBuy.enhancementQuote(save, tier).any)
         }
@@ -336,7 +336,7 @@ object ResearchRows {
 
     /**
      * Research Bay list: compact slots, then every non-retired line as icon tiles in named
-     * groups (Core, Assault, Shield, Ledger, Emberforge). All groups are open at once.
+     * groups (Core, Assault, Shield, Ledger, The Forge). All groups are open at once.
      * Search filters the groups and hides empties. Tapping a tile researches one level;
      * hold-to-repeat still adds one level at a time (50/s after 250 ms).
      */

@@ -18,23 +18,23 @@ import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.Trophies
 import com.toasteralley.emberwatch.core.Trophy
 import com.toasteralley.emberwatch.core.TrophyRarity
-import com.toasteralley.emberwatch.core.WarbandChest
-import com.toasteralley.emberwatch.core.WarbandContract
-import com.toasteralley.emberwatch.core.WarbandState
-import com.toasteralley.emberwatch.core.Warbands
+import com.toasteralley.emberwatch.core.GuildChest
+import com.toasteralley.emberwatch.core.GuildContract
+import com.toasteralley.emberwatch.core.GuildState
+import com.toasteralley.emberwatch.core.Guilds
 import com.toasteralley.emberwatch.core.WatchwardenCore
 
 /**
- * Full-screen Warbands screen with three tabs: Warband Hall, Guild Shop and Watchwarden.
+ * Full-screen Guilds screen with three tabs: Guild Hall, Guild Shop and Watchwarden.
  * Obsidian black backdrop, Burnished Gold headings and rims, Ember Orange accents, Warm Cream text.
  *
- * Works on the [WarbandState] and [FestivalState] passed in (Trophy ownership lives in the Festival
+ * Works on the [GuildState] and [FestivalState] passed in (Trophy ownership lives in the Festival
  * state). [onChanged] fires after any change so the host can pay
  * rewards and persist. Opened from the hub side menu.
  */
-class WarbandsScreen(
+class GuildsScreen(
     context: Context,
-    val warband: WarbandState,
+    val guild: GuildState,
     val festival: FestivalState,
     private val save: SaveData,
     private val debugBypass: () -> Boolean = { false },
@@ -43,7 +43,7 @@ class WarbandsScreen(
     private val onClosed: () -> Unit = {},
 ) : FrameLayout(context) {
 
-    enum class Tab(val label: String) { HALL("Warband Hall"), SHOP("Guild Shop"), WATCHWARDEN("Watchwarden") }
+    enum class Tab(val label: String) { HALL("Guild Hall"), SHOP("Guild Shop"), WATCHWARDEN("Watchwarden") }
 
     companion object {
         const val BLACK = 0xFF000000.toInt()
@@ -54,7 +54,7 @@ class WarbandsScreen(
         const val CREAM = 0xFFF6E7CC.toInt()
         val PALETTE = listOf(BLACK, GOLD, GOLD_LIGHT, GOLD_DARK, EMBER, CREAM)
 
-        /** Suggested names offered as chips, so a Warband can be founded without typing. */
+        /** Suggested names offered as chips, so a Guild can be founded without typing. */
         val NAME_SUGGESTIONS = listOf("Ember Guard", "Hearthbound", "Cinder Pact", "Forge Kin")
         val TAG_SUGGESTIONS = listOf("EMBR", "HRTH", "CNDR", "FRGE")
     }
@@ -62,16 +62,16 @@ class WarbandsScreen(
     private val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val tabs = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
     private val header = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val nameInput = styledInput("Warband name", Warbands.NAME_MAX, "warbandNameInput")
-    private val tagInput = styledInput("Tag", Warbands.TAG_MAX, "warbandTagInput")
+    private val nameInput = styledInput("Guild name", Guilds.NAME_MAX, "guildNameInput")
+    private val tagInput = styledInput("Tag", Guilds.TAG_MAX, "guildTagInput")
     var tab: Tab = Tab.HALL; private set
     var message: String = ""; private set
 
     val isOpen get() = visibility == View.VISIBLE
-    val isUnlocked get() = Warbands.isUnlocked(save, debugBypass())
+    val isUnlocked get() = Guilds.isUnlocked(save, debugBypass())
 
     init {
-        tag = "warbandsScreen"
+        tag = "guildsScreen"
         visibility = View.GONE
         setBackgroundColor(BLACK)
         isClickable = true
@@ -84,14 +84,14 @@ class WarbandsScreen(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(8), dp(8), dp(4))
-            addView(context.label("WARBANDS", 20f, GOLD, bold = true).apply {
-                tag = "warbandsTitle"
+            addView(context.label("GUILDS", 20f, GOLD, bold = true).apply {
+                tag = "guildsTitle"
                 typeface = Fonts.ui(bold = true)
                 letterSpacing = 0.06f
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(context.label("✕", 22f, CREAM).apply {
-                tag = "warbandsClose"
-                contentDescription = "Close Warbands"
+                tag = "guildsClose"
+                contentDescription = "Close Guilds"
                 gravity = Gravity.CENTER
                 minWidth = dp(48); minHeight = dp(48)
                 setOnClickListener { close() }
@@ -100,7 +100,7 @@ class WarbandsScreen(
         chrome.addView(header.apply { setPadding(dp(16), 0, dp(16), dp(6)) })
         chrome.addView(tabs.apply { setPadding(dp(12), 0, dp(12), dp(6)) })
         chrome.addView(ScrollView(context).apply {
-            tag = "warbandsScroll"
+            tag = "guildsScroll"
             addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(chrome, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -133,7 +133,7 @@ class WarbandsScreen(
     fun open(startTab: Tab = tab) {
         tab = startTab
         message = ""
-        Warbands.syncWeek(warband, clock())
+        Guilds.syncWeek(guild, clock())
         rebuild()
         visibility = View.VISIBLE
         bringToFront()
@@ -195,30 +195,30 @@ class WarbandsScreen(
 
     fun rebuild() {
         val now = clock()
-        Warbands.syncWeek(warband, now)
+        Guilds.syncWeek(guild, now)
 
         header.removeAllViews()
-        if (warband.inWarband) {
-            header.addView(context.label("[${warband.emblemTag}] ${warband.warbandName}", 15f, GOLD_LIGHT, bold = true).apply {
-                tag = "warbandsName"
+        if (guild.inGuild) {
+            header.addView(context.label("[${guild.emblemTag}] ${guild.guildName}", 15f, GOLD_LIGHT, bold = true).apply {
+                tag = "guildsName"
             })
         } else {
-            header.addView(context.label(if (isUnlocked) "No Warband yet" else Warbands.unlockText(), 15f, GOLD_LIGHT, bold = true).apply {
-                tag = "warbandsName"
+            header.addView(context.label(if (isUnlocked) "No Guild yet" else Guilds.unlockText(), 15f, GOLD_LIGHT, bold = true).apply {
+                tag = "guildsName"
             })
         }
         header.addView(context.label(
-            "Guild Crests ${warband.guildCrests}   ·   Watchwarden Bits ${warband.watchwardenBits}", 13f, CREAM,
-        ).apply { tag = "warbandsBalance"; setPadding(0, dp(2), 0, 0) })
+            "Guild Crests ${guild.guildCrests}   ·   Watchwarden Bits ${guild.watchwardenBits}", 13f, CREAM,
+        ).apply { tag = "guildsBalance"; setPadding(0, dp(2), 0, 0) })
         if (message.isNotEmpty()) header.addView(context.label(message, 12f, EMBER, bold = true).apply {
-            tag = "warbandsMessage"; setPadding(0, dp(2), 0, 0)
+            tag = "guildsMessage"; setPadding(0, dp(2), 0, 0)
         })
 
         tabs.removeAllViews()
         for (t in Tab.entries) {
             val selected = t == tab
             tabs.addView(context.label(t.label, 12f, if (selected) HubTileStyle.INK else CREAM, bold = true).apply {
-                tag = "warbandsTab:${t.name}"
+                tag = "guildsTab:${t.name}"
                 gravity = Gravity.CENTER
                 setPadding(dp(6), dp(8), dp(6), dp(8))
                 background = if (selected) TileKit.drawable(resources.displayMetrics.density, TileTone.BATTLE, cutDp = 8f) else roundedBg(BLACK, GOLD_DARK, dp(8).toFloat())
@@ -231,9 +231,9 @@ class WarbandsScreen(
         list.setPadding(dp(16), dp(2), dp(16), dp(24))
         if (!isUnlocked) {
             list.addView(card(TileTone.DIM).apply {
-                tag = "warbandsLocked"
-                addView(context.label("Warbands are locked", 15f, GOLD, bold = true))
-                addView(context.label("${Warbands.unlockText()} to found or join a Warband.", 13f, CREAM).apply { setPadding(0, dp(4), 0, 0) })
+                tag = "guildsLocked"
+                addView(context.label("Guilds are locked", 15f, GOLD, bold = true))
+                addView(context.label("${Guilds.unlockText()} to found or join a Guild.", 13f, CREAM).apply { setPadding(0, dp(4), 0, 0) })
             }, rowLp())
             return
         }
@@ -247,68 +247,68 @@ class WarbandsScreen(
     // ------------------------------------------------------------------ Hall
 
     private fun buildHall(now: Long) {
-        if (!warband.inWarband) {
+        if (!guild.inGuild) {
             buildJoinOrCreate()
             return
         }
-        val info = card(TileTone.GOLD).apply { tag = "warbandInfo" }
-        info.addView(context.label(if (warband.founded) "Your founded Warband" else "Starter Warband", 12f, Palette.TEXT_SOFT))
-        info.addView(context.label("[${warband.emblemTag}] ${warband.warbandName}", 17f, GOLD_LIGHT, bold = true))
+        val info = card(TileTone.GOLD).apply { tag = "guildInfo" }
+        info.addView(context.label(if (guild.founded) "Your founded Guild" else "Starter Guild", 12f, Palette.TEXT_SOFT))
+        info.addView(context.label("[${guild.emblemTag}] ${guild.guildName}", 17f, GOLD_LIGHT, bold = true))
         info.addView(context.label(
-            "Weekly contribution ${Warbands.weeklyTotal(warband, now)}  (you ${warband.playerContribution} + mates ${Warbands.matesContribution(warband)})",
+            "Weekly contribution ${Guilds.weeklyTotal(guild, now)}  (you ${guild.playerContribution} + mates ${Guilds.matesContribution(guild)})",
             13f, CREAM,
-        ).apply { tag = "warbandContribution"; setPadding(0, dp(4), 0, 0) })
-        info.addView(context.label("Seasonal points ${warband.seasonalPoints}", 12f, Palette.TEXT_SOFT))
+        ).apply { tag = "guildContribution"; setPadding(0, dp(4), 0, 0) })
+        info.addView(context.label("Seasonal points ${guild.seasonalPoints}", 12f, Palette.TEXT_SOFT))
         list.addView(info, rowLp())
 
-        list.addView(section("Warband Mates"))
-        for (m in Warbands.mates(warband)) {
+        list.addView(section("Guild Mates"))
+        for (m in Guilds.mates(guild)) {
             list.addView(card().apply {
                 orientation = LinearLayout.HORIZONTAL
-                tag = "warbandMate:${m.name}"
+                tag = "guildMate:${m.name}"
                 addView(context.label(m.name, 13f, CREAM, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(context.label("${m.weeklyContribution} / week", 12f, GOLD_LIGHT))
             }, rowLp(4))
         }
 
-        list.addView(section("Weekly Warband Contracts"))
+        list.addView(section("Weekly Guild Contracts"))
         list.addView(context.label(
-            "Shared weekly goals for the whole Warband. Your progress and your mates' progress count together.",
+            "Shared weekly goals for the whole Guild. Your progress and your mates' progress count together.",
             12f, Palette.TEXT_SOFT,
-        ).apply { tag = "warbandContractsIntro"; setPadding(0, 0, 0, dp(4)) })
-        for (c in Warbands.CONTRACTS) list.addView(contractRow(c, now), rowLp(6))
+        ).apply { tag = "guildContractsIntro"; setPadding(0, 0, 0, dp(4)) })
+        for (c in Guilds.CONTRACTS) list.addView(contractRow(c, now), rowLp(6))
 
-        list.addView(section("Weekly Warband Chests"))
-        for (c in Warbands.CHESTS) list.addView(chestRow(c, now), rowLp(6))
+        list.addView(section("Weekly Guild Chests"))
+        for (c in Guilds.CHESTS) list.addView(chestRow(c, now), rowLp(6))
 
-        list.addView(button("Leave Warband", true, "warbandLeave") {
-            Warbands.leave(warband)
-            message = "You left the Warband. Guild Crests, Bits and Cores are kept."
+        list.addView(button("Leave Guild", true, "guildLeave") {
+            Guilds.leave(guild)
+            message = "You left the Guild. Guild Crests, Bits and Cores are kept."
             onChanged(); rebuild()
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
     }
 
-    private fun contractRow(c: WarbandContract, now: Long): View {
-        val progress = Warbands.contractProgress(warband, c, now)
-        val complete = Warbands.contractComplete(warband, c, now)
-        val claimed = Warbands.contractClaimed(warband, c)
+    private fun contractRow(c: GuildContract, now: Long): View {
+        val progress = Guilds.contractProgress(guild, c, now)
+        val complete = Guilds.contractComplete(guild, c, now)
+        val claimed = Guilds.contractClaimed(guild, c)
         val row = card(if (complete && !claimed) TileTone.LIT else TileTone.TILE).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            tag = "warbandContract:${c.id}"
+            tag = "guildContract:${c.id}"
         }
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         text.addView(context.label(c.title, 14f, CREAM, bold = true))
         text.addView(context.label(
-            "${c.kind.label} · $progress / ${c.target}  (you ${Warbands.playerContractProgress(warband, c)} + mates ${Warbands.mateContractProgress(warband, c, now)})",
+            "${c.kind.label} · $progress / ${c.target}  (you ${Guilds.playerContractProgress(guild, c)} + mates ${Guilds.mateContractProgress(guild, c, now)})",
             12f, if (complete) GOLD_LIGHT else Palette.TEXT_SOFT,
         ))
         text.addView(context.label("Reward: ${c.guildCrests} Guild Crests · ${c.watchwardenBits} Bits", 12f, Palette.TEXT_SOFT))
         row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(
             if (claimed) context.label("Claimed", 12f, Palette.TEXT_DIM, bold = true)
-            else button("Claim", complete, "warbandContractClaim:${c.id}") {
-                val got = Warbands.claimContract(warband, c.id, clock())
+            else button("Claim", complete, "guildContractClaim:${c.id}") {
+                val got = Guilds.claimContract(guild, c.id, clock())
                 message = if (got != null) "+${got.guildCrests} Guild Crests, +${got.watchwardenBits} Watchwarden Bits" else ""
                 onChanged(); rebuild()
             }
@@ -316,13 +316,13 @@ class WarbandsScreen(
         return row
     }
 
-    private fun chestRow(c: WarbandChest, now: Long): View {
-        val unlocked = Warbands.chestUnlocked(warband, c, now)
-        val claimed = Warbands.chestClaimed(warband, c)
+    private fun chestRow(c: GuildChest, now: Long): View {
+        val unlocked = Guilds.chestUnlocked(guild, c, now)
+        val claimed = Guilds.chestClaimed(guild, c)
         val row = card(if (unlocked && !claimed) TileTone.LIT else TileTone.TILE).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            tag = "warbandChest:${c.id}"
+            tag = "guildChest:${c.id}"
         }
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         text.addView(context.label(c.name, 14f, CREAM, bold = true))
@@ -332,8 +332,8 @@ class WarbandsScreen(
         row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(
             if (claimed) context.label("Claimed", 12f, Palette.TEXT_DIM, bold = true)
-            else button("Claim", unlocked, "warbandChestClaim:${c.id}") {
-                val got = Warbands.claimChest(warband, c.id, clock())
+            else button("Claim", unlocked, "guildChestClaim:${c.id}") {
+                val got = Guilds.claimChest(guild, c.id, clock())
                 message = if (got != null) "+${got.guildCrests} Guild Crests, +${got.watchwardenBits} Watchwarden Bits" else ""
                 onChanged(); rebuild()
             }
@@ -342,42 +342,42 @@ class WarbandsScreen(
     }
 
     private fun buildJoinOrCreate() {
-        list.addView(section("Found a Warband"))
-        val create = card(TileTone.GOLD).apply { tag = "warbandCreateCard" }
+        list.addView(section("Found a Guild"))
+        val create = card(TileTone.GOLD).apply { tag = "guildCreateCard" }
         detach(nameInput); detach(tagInput)
         create.addView(nameInput, rowLp(0))
         create.addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            for (n in NAME_SUGGESTIONS) addView(chip(n, "warbandNameSuggestion:$n") { nameInput.setText(n) },
+            for (n in NAME_SUGGESTIONS) addView(chip(n, "guildNameSuggestion:$n") { nameInput.setText(n) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(6) })
         }, rowLp(6))
         create.addView(tagInput, rowLp(8))
         create.addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            for (t in TAG_SUGGESTIONS) addView(chip(t, "warbandTagSuggestion:$t") { tagInput.setText(t) },
+            for (t in TAG_SUGGESTIONS) addView(chip(t, "guildTagSuggestion:$t") { tagInput.setText(t) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(6) })
         }, rowLp(6))
-        create.addView(button("Found Warband", true, "warbandCreate") {
-            val err = Warbands.create(warband, save, nameInput.text.toString(), tagInput.text.toString(), clock(), debugBypass())
-            message = err ?: "Warband founded. Simulated mates join you right away."
+        create.addView(button("Found Guild", true, "guildCreate") {
+            val err = Guilds.create(guild, save, nameInput.text.toString(), tagInput.text.toString(), clock(), debugBypass())
+            message = err ?: "Guild founded. Simulated mates join you right away."
             if (err == null) onChanged()
             rebuild()
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         list.addView(create, rowLp(0))
 
-        list.addView(section("Join a Starter Warband"))
-        for (s in Warbands.STARTER_WARBANDS) {
+        list.addView(section("Join a Starter Guild"))
+        for (s in Guilds.STARTER_GUILDS) {
             val row = card().apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                tag = "starterWarband:${s.id}"
+                tag = "starterGuild:${s.id}"
             }
             val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             text.addView(context.label("[${s.emblemTag}] ${s.name}", 14f, CREAM, bold = true))
             text.addView(context.label("${s.motto} · ${s.mates.size} mates", 12f, Palette.TEXT_SOFT))
             row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(button("Join", true, "starterWarbandJoin:${s.id}") {
-                val err = Warbands.join(warband, save, s.id, clock(), debugBypass())
+            row.addView(button("Join", true, "starterGuildJoin:${s.id}") {
+                val err = Guilds.join(guild, save, s.id, clock(), debugBypass())
                 message = err ?: "Joined ${s.name}"
                 if (err == null) onChanged()
                 rebuild()
@@ -389,15 +389,15 @@ class WarbandsScreen(
     // ------------------------------------------------------------------ Guild Shop
 
     private fun buildShop(now: Long) {
-        if (!warband.inWarband) {
+        if (!guild.inGuild) {
             list.addView(card(TileTone.DIM).apply {
-                tag = "guildShopNoWarband"
-                addView(context.label("Join or found a Warband to use the Guild Shop.", 13f, CREAM))
+                tag = "guildShopNoGuild"
+                addView(context.label("Join or found a Guild to use the Guild Shop.", 13f, CREAM))
             }, rowLp())
             return
         }
         list.addView(section("Guild Shop · spend Guild Crests"))
-        val items = Warbands.guildShopItems(festival, now)
+        val items = Guilds.guildShopItems(festival, now)
         for (item in items.filter { it.reward != GuildShopReward.LEGACY_TROPHY }) list.addView(shopRow(item), rowLp(6))
         list.addView(section("Returning Legacy Trophies"))
         val legacy = items.filter { it.reward == GuildShopReward.LEGACY_TROPHY }
@@ -423,9 +423,9 @@ class WarbandsScreen(
         else "${item.amount} ${item.reward.label}"
         text.addView(context.label("$detail · ${item.costCrests} Guild Crests", 12f, Palette.TEXT_SOFT))
         row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val soldOut = Warbands.purchasesLeft(warband, item) <= 0
-        row.addView(button(if (soldOut) "Sold out" else "Buy", Warbands.canBuy(warband, festival, item), "guildShopBuy:${item.id}") {
-            message = if (Warbands.buy(warband, festival, item.id, clock())) "Bought ${item.name}" else "Not enough Guild Crests"
+        val soldOut = Guilds.purchasesLeft(guild, item) <= 0
+        row.addView(button(if (soldOut) "Sold out" else "Buy", Guilds.canBuy(guild, festival, item), "guildShopBuy:${item.id}") {
+            message = if (Guilds.buy(guild, festival, item.id, clock())) "Bought ${item.name}" else "Not enough Guild Crests"
             onChanged(); rebuild()
         })
         return row
@@ -437,7 +437,7 @@ class WarbandsScreen(
         val intro = card(TileTone.GOLD).apply { tag = "watchwardenIntro" }
         intro.addView(context.label("WATCHWARDEN", 16f, GOLD_LIGHT, bold = true))
         intro.addView(context.label(
-            "Your Warband companion. Upgrade its four Cores with Watchwarden Bits for permanent passive bonuses.",
+            "Your Guild companion. Upgrade its four Cores with Watchwarden Bits for permanent passive bonuses.",
             12f, Palette.TEXT_SOFT,
         ).apply { setPadding(0, dp(2), 0, 0) })
         list.addView(intro, rowLp())
@@ -445,23 +445,23 @@ class WarbandsScreen(
     }
 
     private fun coreRow(core: WatchwardenCore): View {
-        val level = warband.coreLevel(core)
-        val maxed = level >= Warbands.CORE_MAX_LEVEL
+        val level = guild.coreLevel(core)
+        val maxed = level >= Guilds.CORE_MAX_LEVEL
         val row = card(if (level > 0) TileTone.LIT else TileTone.TILE).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             tag = "watchwardenCore:${core.name}"
         }
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        text.addView(context.label("${core.label}  ·  Level $level / ${Warbands.CORE_MAX_LEVEL}", 14f, CREAM, bold = true))
-        val mult = Warbands.coreMultiplier(warband, core)
+        text.addView(context.label("${core.label}  ·  Level $level / ${Guilds.CORE_MAX_LEVEL}", 14f, CREAM, bold = true))
+        val mult = Guilds.coreMultiplier(guild, core)
         text.addView(context.label("${core.description} +${Trophy.pct(mult - 1.0)}", 12f, GOLD_LIGHT))
         row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val cost = Warbands.coreUpgradeCost(level)
+        val cost = Guilds.coreUpgradeCost(level)
         row.addView(
             if (maxed) context.label("Max", 12f, GOLD_LIGHT, bold = true)
-            else button("Upgrade · $cost Bits", Warbands.canUpgradeCore(warband, core), "watchwardenUpgrade:${core.name}") {
-                message = if (Warbands.upgradeCore(warband, core)) "${core.label} upgraded" else "Not enough Watchwarden Bits"
+            else button("Upgrade · $cost Bits", Guilds.canUpgradeCore(guild, core), "watchwardenUpgrade:${core.name}") {
+                message = if (Guilds.upgradeCore(guild, core)) "${core.label} upgraded" else "Not enough Watchwarden Bits"
                 onChanged(); rebuild()
             }
         )

@@ -92,7 +92,7 @@ data class TowerStats(
         /** Former tower fire-rate ceiling (1500/s). Since the Dec 23, 2026 redesign the sustained Strike Rate cap is StrikeRate.SUSTAINED_CAP (198/s). */
         const val MAX_FIRE_RATE = 1500.0
         /**
-         * 1.3.24 crit tuning (Emberforge no longer scales crit factors). Fully researched:
+         * 1.3.24 crit tuning (The Forge no longer scales crit factors). Fully researched:
          * crit = (1.5 + 0.15 x 50) x 1.026^40 x 2 (Mastery) ~ x50; super crit = 1 + (2.75 x 2 - 1) x 2 = x10.
          * Retired legacy crit levels are clamped to the same ceilings.
          */
@@ -105,10 +105,10 @@ data class TowerStats(
          * Resolution: workshop level = permanent + [runLevels] (in-run, indexed by
          * Upgrade.ordinal). Then perks -> research -> enhancement.
          *
-         * Enhancement (Emberforge) multiplies output only (Dec 20, 2026):
+         * Enhancement (The Forge) multiplies output only (Dec 20, 2026):
          *  - output stats (damage, max HP, regen, plating, Firestrike, cash/Ember
          *    per wave, interest cap, starting cash) are multiplied by [enh]
-         *  - percent / chance stats are NOT multiplied by Emberforge; they keep their
+         *  - percent / chance stats are NOT multiplied by The Forge; they keep their
          *    existing caps
          *  - factors that start at 1 (Ember Gain, Tribute) scale the
          *    bonus part: 1 + (v − 1) × enh. Crit and super-crit factors are NOT scaled (1.3.24).
@@ -128,7 +128,7 @@ data class TowerStats(
             fun mastered(u: Upgrade, l: Int, mastery: Mastery) = u.value(0) + (WorkshopLabs.researchValue(u, l) - u.value(0)) * (1 + m(mastery))
             /** Flat / magnitude: full multiplier. */
             fun mag(x: Double) = x * enh
-            /** 0-based percent or chance, clamped to the existing cap. Dec 20, 2026: never multiplied by Emberforge. */
+            /** 0-based percent or chance, clamped to the existing cap. Dec 20, 2026: never multiplied by The Forge. */
             fun chance(x: Double, cap: Double) = x.coerceAtMost(cap)
             /**
              * 1.3.63: past the base max level, Research Bay levels keep adding their growth on top of
@@ -172,7 +172,7 @@ data class TowerStats(
                 (1 + m(Mastery.CRIT_FACTOR_MASTERY))
             val sc = p(DiamondPerk.SUPER_CRITS)
             val perkSuperChance = chance((0.01 * sc).coerceAtMost(EnhancementCaps.SUPER_CRIT_PERK_CHANCE), EnhancementCaps.SUPER_CRIT_PERK_CHANCE)
-            // 1.3.24: Emberforge no longer multiplies crit or super-crit factors.
+            // 1.3.24: The Forge no longer multiplies crit or super-crit factors.
             val perkSuperFactor = 1.0 + SUPER_CRIT_PERK_STEP * sc
             fun v(u: Upgrade) = WorkshopLabs.researchValue(u, lv(u))
             fun s2(u: Upgrade) = WorkshopLabs.researchSecondary(u, lv(u))
@@ -208,19 +208,19 @@ data class TowerStats(
                 else MAX_SUPER_CRIT_FACTOR + 0.01 * (rawSuperCritFactor - MAX_SUPER_CRIT_FACTOR)
             // Heirlooms: permanent passive collection; same-stat bonuses stack multiplicatively.
             val heirlooms = ForgeHeirlooms.bonuses(save)
-            // Trophies and Watchwarden Cores: permanent multipliers. [warband] already folds the Trophies of its four stats in.
+            // Trophies and Watchwarden Cores: permanent multipliers. [guild] already folds the Trophies of its four stats in.
             val trophies = Trophies.bonuses(save.trophyCollection)
-            val warband = Warbands.bonuses(save.warbandState, save.festivalState)
+            val guild = Guilds.bonuses(save.guildState, save.festivalState)
             val resolved = TowerStats(
-                maxHealth = health * heirlooms.hull * warband.hull,
-                damage = dmg * heirlooms.strike * warband.attackDamage,
+                maxHealth = health * heirlooms.hull * guild.hull,
+                damage = dmg * heirlooms.strike * guild.attackDamage,
                 defense = pastCap(Upgrade.BARRIER, chance(barrierWithOd, EnhancementCaps.BARRIER),
                     v(Upgrade.BARRIER)),
                 defenseAbs = mag(v(Upgrade.PLATING) * WorkshopLabs.uncappedResearchMultiplier(Upgrade.PLATING, save) *
                     (1 + m(Mastery.PLATING_MASTERY)) * (1.0 + 0.0001 * barrierOdOverflow) + barrierOdOverflow * 0.01) * heirlooms.emberplate * trophies.emberplate,
                 // Heirlooms raise sustained Strike Rate, still under the 198/s sustained cap.
                 fireRate = StrikeRate.clampSustained(fireRate * heirlooms.strikeRate * trophies.strikeSpeed),   // Dec 23, 2026: sustained Strike Rate hard cap 198/s
-                critChance = rawCritChance,   // Dec 20, 2026: chance, not Emberforge-scaled
+                critChance = rawCritChance,   // Dec 20, 2026: chance, not The Forge-scaled
                 critFactor = softCritFactor * heirlooms.critFactor * trophies.critFactor,
                 superCritChance = 1 - (1 - perkSuperChance) * (1 - wsSuperChance) * (1 - flashChance),
                 superCritFactor = softSuperCritFactor * heirlooms.superCrit,
@@ -240,7 +240,7 @@ data class TowerStats(
                 multishotTargets = v(Upgrade.CHAIN_BARRAGE).toInt().coerceAtLeast(0),
                 // 1.3.59: Firestorm Chance (the former retired burst-chance line) alone sets the trigger chance:
                 // 0% at L0, 5% at L1 up to 50% at L85 (1.3.63), plus +0.1% per Firestorm Chance Research level (up to +20%), capped at 50%.
-                // Dec 20, 2026: +1% per level (1% at L1, 85% at L85), not scaled by Emberforge; research adds on top, total hard-capped at 85%.
+                // Dec 20, 2026: +1% per level (1% at L1, 85% at L85), not scaled by The Forge; research adds on top, total hard-capped at 85%.
                 rapidChance = rawRapidChance.coerceIn(0.0, rapidCap),
                 rapidMult = StrikeRate.FIRESTORM_MULT,   // Dec 23, 2026 redesign: Firestorm always quadruples Strike Rate
                 rapidDuration = v(Upgrade.FIRESTORM).toFloat(),
@@ -249,16 +249,16 @@ data class TowerStats(
                     chance(s2(Upgrade.ECHO_REACH), 1.0)),
                 bounces = (s2(Upgrade.BOUNCE_SHOT) + lv(Upgrade.RICOCHET)).toInt(),
                 bounceRange = v(Upgrade.ECHO_REACH).toFloat(),
-                // Dec 20, 2026: armor shred and Splash are percentages, not Emberforge-scaled.
+                // Dec 20, 2026: armor shred and Splash are percentages, not The Forge-scaled.
                 rendPerHit = chance(v(Upgrade.REND_ARMOR), EnhancementCaps.REND_PER_HIT) + s2(Upgrade.SHRED_ARMOR),
                 rendMax = s2(Upgrade.REND_ARMOR) + v(Upgrade.SHRED_ARMOR),
                 splashChance = v(Upgrade.SPLASH),
                 splashPortion = s2(Upgrade.SPLASH),
                 splashRadius = (0.12 + 0.002 * lv(Upgrade.SPLASH)).toFloat(),
-                trueDamage = v(Upgrade.TRUE_DAMAGE).coerceAtMost(EnhancementCaps.TRUE_DAMAGE),   // Dec 20, 2026: not Emberforge-scaled
+                trueDamage = v(Upgrade.TRUE_DAMAGE).coerceAtMost(EnhancementCaps.TRUE_DAMAGE),   // Dec 20, 2026: not The Forge-scaled
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
                 regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)) * od(ResearchProject.OD_REPAIR),
-                thorns = v(Upgrade.COUNTERFIRE),   // Counterfire is a % of enemy max health: not Emberforge-scaled (Dec 20, 2026)
+                thorns = v(Upgrade.COUNTERFIRE),   // Counterfire is a % of enemy max health: not The Forge-scaled (Dec 20, 2026)
                 lifesteal = (chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL) + WorkshopLabs.drainResearchBonus(save)).coerceAtMost(1.0),
                 // 1.3.63: Impact carries its own small Repulse chance (+0.2%/level) so push distance matters
                 // on a fresh save without Repulse. Dec 21, 2026: Repulse Research adds +1%/level on top of the 50% Workshop cap.
@@ -285,7 +285,7 @@ data class TowerStats(
                 deathDefy = pastCap(Upgrade.LAST_STAND, chance(v(Upgrade.LAST_STAND), EnhancementCaps.DEATH_DEFY), v(Upgrade.LAST_STAND)).coerceAtMost(1.0),
                 // 1.3.63: Phoenixwall adds its own small fortification (5% + 0.1%/level of max health) so its
                 // regeneration and rebuild matter without Fortification.
-                wallMaxHp = health * heirlooms.hull * warband.hull * (v(Upgrade.FORTIFICATION) + Upgrade.phoenixwallOwnWall(lv(Upgrade.RECONSTRUCTION))),
+                wallMaxHp = health * heirlooms.hull * guild.hull * (v(Upgrade.FORTIFICATION) + Upgrade.phoenixwallOwnWall(lv(Upgrade.RECONSTRUCTION))),
                 wallRebuildSec = v(Upgrade.RECONSTRUCTION), wallRegenPerSec = s2(Upgrade.RECONSTRUCTION),
                 // 1.3.63: Charge Yield / Charge Blast lay charges of their own, and dropped charges (Charge Drop)
                 // detonate even without Charges, so all three work on a fresh save.
@@ -298,11 +298,11 @@ data class TowerStats(
                 mineDamage = dmg * (s2(Upgrade.CHARGES) + (v(Upgrade.CHARGE_YIELD) - Upgrade.CHARGE_YIELD.value(0)).coerceAtLeast(0.0)),
                 mineRadius = v(Upgrade.CHARGE_BLAST).toFloat(),
                 chargeDropChance = chance(v(Upgrade.CHARGE_DROP), EnhancementCaps.PARCEL),
-                emberGain = factor(v(Upgrade.BOUNTY_GAIN) * od(ResearchProject.OD_EMBER) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))) * heirlooms.emberGain * warband.emberGain,
-                tribute = factor(v(Upgrade.TRIBUTE) * od(ResearchProject.OD_TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))) * heirlooms.tribute * warband.tribute,
+                emberGain = factor(v(Upgrade.BOUNTY_GAIN) * od(ResearchProject.OD_EMBER) * (1 + m(Mastery.BOUNTY_GAIN_MASTERY))) * heirlooms.emberGain * guild.emberGain,
+                tribute = factor(v(Upgrade.TRIBUTE) * od(ResearchProject.OD_TRIBUTE) * (1 + m(Mastery.TRIBUTE_MASTERY))) * heirlooms.tribute * guild.tribute,
                 // 1.3.63: Yield Ceiling adds +0.02% interest per level, so it pays even before interest is capped
                 // and without Ember Yield.
-                // Dec 20, 2026: Emberforge no longer scales Interest Per Wave (0.2%/level, 10% at L50).
+                // Dec 20, 2026: The Forge no longer scales Interest Per Wave (0.2%/level, 10% at L50).
                 interest = pastCap(Upgrade.INTEREST, interestWithOd.coerceAtMost(EnhancementCaps.INTEREST), v(Upgrade.INTEREST)) +
                     m(Mastery.INTEREST_MASTERY) + Upgrade.YIELD_CEILING_INTEREST_PER_LEVEL * lv(Upgrade.INTEREST_CAP),
                 waveStipend = mag(v(Upgrade.WAVE_STIPEND)),
@@ -341,13 +341,13 @@ data class TowerStats(
                     (WorkshopLabs.researchValue(Upgrade.MAX_RECOVERY, lv(Upgrade.MAX_RECOVERY)) * 100.0 - 100.0).coerceAtLeast(0.0),
                 heirloomUltimateMult = heirlooms.superCrit,
             )
-            // Cinder Runes: equipped rune bonuses (identity when none are equipped).
-            return CinderRunes.applyToStats(resolved, CinderRunes.bonuses(save), rangeCap)
+            // Runes: equipped rune bonuses (identity when none are equipped).
+            return Runes.applyToStats(resolved, Runes.bonuses(save), rangeCap)
         }
     }
 }
 
-/** Existing hard caps on percent or chance bonuses (Dec 20, 2026: Emberforge no longer scales them). */
+/** Existing hard caps on percent or chance bonuses (Dec 20, 2026: The Forge no longer scales them). */
 object EnhancementCaps {
     const val BARRIER = 0.9
     const val LIFESTEAL = 0.05

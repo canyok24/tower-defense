@@ -126,7 +126,7 @@ fun Context.row(title: String, desc: String, action: String?, enabled: Boolean, 
     fun shownTitle(title: String, action: String?) =
         if (action != null && (action.startsWith("Lv ") || action == "MAX")) {
             when {
-                title.startsWith("Level ") && title.contains(" / ") -> "Emberforge"
+                title.startsWith("Level ") && title.contains(" / ") -> "The Forge"
                 else -> title.replace(Regex("""\s+Lv \d+(/\d+)?$"""), "")
             }
         } else title

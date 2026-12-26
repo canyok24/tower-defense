@@ -9,11 +9,11 @@ import org.junit.Test
  * Dec 20, 2026: "Ember forge is not supposed to be multiplying percentage and chance. Ember forge is
  * supposed to be multiplying only the output."
  *
- * Emberforge multiplies only the output stats: Strike, Hull Integrity, Core Repair, Emberplate, Firestrike,
+ * The Forge multiplies only the output stats: Strike, Hull Integrity, Core Repair, Emberplate, Firestrike,
  * Tribute Per Wave, Wave Ember, Ember Gain, Tribute and Interest Cap. Every percentage or chance stat keeps
- * its Workshop / Research Bay value at any Emberforge level, in TowerStats and in the Workshop display.
+ * its Workshop / Research Bay value at any The Forge level, in TowerStats and in the Workshop display.
  */
-class EmberforgeOutputOnlyTest {
+class ForgeOutputOnlyTest {
 
     private val outputStats = setOf(
         Upgrade.DAMAGE, Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.PLATING, Upgrade.FIRESTRIKE,
@@ -22,30 +22,30 @@ class EmberforgeOutputOnlyTest {
 
     private val hugeEnh = 100.0
 
-    /** Every upgrade at [level], every Workshop Research Bay line maxed, Emberforge level [enhLevel]. */
+    /** Every upgrade at [level], every Workshop Research Bay line maxed, The Forge level [enhLevel]. */
     private fun loaded(enhLevel: Int, level: Int = 20) = SaveData().apply {
         bestWave = 100_000
         for (u in Upgrade.entries) workshop[u.saveKey] = minOf(level, u.maxLevel)
         for (p in ResearchProject.entries) research[p.saveKey] = p.maxLevel
-        // Keep the Emberforge Research line at 0 so the baseline really has Emberforge x1.
-        research[ResearchProject.EMBERFORGE_EXT.saveKey] = 0
+        // Keep The Forge Research line at 0 so the baseline really has The Forge x1.
+        research[ResearchProject.FORGE_EXT.saveKey] = 0
         enhancement = enhLevel
     }
 
-    private fun maxedEmberforge(level: Int = 20) = loaded(Enhancement.ENHANCEMENT_CAP, level).apply {
-        research[ResearchProject.EMBERFORGE_EXT.saveKey] = EmberforgeLabs.lineLevels(EmberforgeUpgrade.EMBERFORGE)
+    private fun maxedForge(level: Int = 20) = loaded(Enhancement.ENHANCEMENT_CAP, level).apply {
+        research[ResearchProject.FORGE_EXT.saveKey] = ForgeLabs.lineLevels(ForgeUpgrade.FORGE)
     }
 
-    @Test fun onlyOutputStatsAreMarkedAsEmberforgeScaled() {
+    @Test fun onlyOutputStatsAreMarkedAsForgeScaled() {
         for (u in Upgrade.entries) {
             assertEquals(u.name, u in outputStats, u.enhancementScales)
         }
-        // Strike Rate and Strike Distance are never Emberforge-scaled.
+        // Strike Rate and Strike Distance are never The Forge-scaled.
         assertFalse(Upgrade.ATTACK_SPEED.enhancementScales)
         assertFalse(Upgrade.RANGE.enhancementScales)
     }
 
-    @Test fun workshopDisplayLeavesEveryPercentageAndChanceStatUnchangedAtHugeEmberforge() {
+    @Test fun workshopDisplayLeavesEveryPercentageAndChanceStatUnchangedAtHugeForge() {
         for (u in Upgrade.entries) {
             if (u in outputStats) continue
             for (l in listOf(0, 1, 5, minOf(20, u.maxLevel), u.maxLevel)) {
@@ -86,11 +86,11 @@ class EmberforgeOutputOnlyTest {
         assertTrue(Upgrade.TRIBUTE.formatEnhanced(10, enh).contains("= x%.2f".format(1.0 + (Upgrade.TRIBUTE.value(10) - 1.0) * enh)))
     }
 
-    @Test fun towerStatsLeavesEveryPercentageAndChanceStatUnchangedAtMaxEmberforge() {
+    @Test fun towerStatsLeavesEveryPercentageAndChanceStatUnchangedAtMaxForge() {
         val base = TowerStats.resolve(loaded(0))
-        val forged = TowerStats.resolve(maxedEmberforge())
+        val forged = TowerStats.resolve(maxedForge())
         assertEquals(1.0, base.enhancement, 0.0)
-        assertTrue("max Emberforge " + forged.enhancement, forged.enhancement >= hugeEnh)
+        assertTrue("max The Forge " + forged.enhancement, forged.enhancement >= hugeEnh)
 
         // Percentage / chance stats.
         assertEquals(base.critChance, forged.critChance, 0.0)
@@ -130,9 +130,9 @@ class EmberforgeOutputOnlyTest {
         assertEquals(base.range, forged.range, 0.0)
     }
 
-    @Test fun towerStatsStillScalesOutputStatsAtMaxEmberforge() {
+    @Test fun towerStatsStillScalesOutputStatsAtMaxForge() {
         val base = TowerStats.resolve(loaded(0))
-        val forged = TowerStats.resolve(maxedEmberforge())
+        val forged = TowerStats.resolve(maxedForge())
         val e = forged.enhancement
         fun scaled(name: String, a: Double, b: Double) = assertEquals(name, a * e, b, kotlin.math.abs(a * e) * 1e-9)
         scaled("Strike", base.damage, forged.damage)
@@ -149,8 +149,8 @@ class EmberforgeOutputOnlyTest {
         assertTrue(base.damage > 0 && base.waveStipend > 0 && base.interestCapWaveCash > 0)
     }
 
-    @Test fun lowLevelPercentageStatsAreNotInflatedByEmberforge() {
-        // The reported symptoms: low-level percentage stats jumping to their caps at Emberforge level 1+.
+    @Test fun lowLevelPercentageStatsAreNotInflatedByForge() {
+        // The reported symptoms: low-level percentage stats jumping to their caps at The Forge level 1+.
         for (u in listOf(Upgrade.INTEREST, Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER,
             Upgrade.MAX_RECOVERY, Upgrade.PARCEL_CHANCE, Upgrade.ENEMY_FORCE_SKIP, Upgrade.ENEMY_BULK_SKIP, Upgrade.RAPID_FIRE)) {
             val s0 = SaveData().apply { workshop[u.saveKey] = 1 }
@@ -171,10 +171,10 @@ class EmberforgeOutputOnlyTest {
         }
     }
 
-    @Test fun emberforgeScreenDescribesOutputOnlyScaling() {
+    @Test fun forgeScreenDescribesOutputOnlyScaling() {
         val note = com.toasteralley.emberwatch.ui.EnhancementRows.OUTPUT_ONLY_NOTE
         assertTrue(note, note.contains("output only"))
         assertTrue(note, note.contains("Percentage and chance stats are not multiplied"))
-        assertTrue(EmberforgeUpgrade.EMBERFORGE.description.contains("output only"))
+        assertTrue(ForgeUpgrade.FORGE.description.contains("output only"))
     }
 }

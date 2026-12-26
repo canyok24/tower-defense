@@ -10,14 +10,14 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.view.View
-import com.toasteralley.emberwatch.core.CinderRune
-import com.toasteralley.emberwatch.core.CinderRunes
+import com.toasteralley.emberwatch.core.Rune
+import com.toasteralley.emberwatch.core.Runes
 import com.toasteralley.emberwatch.core.RuneRarity
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Forged Cinder Rune card colours: obsidian body, rarity border and banner. Every colour has blue <= max(red, green). */
+/** Forged Rune card colours: obsidian body, rarity border and banner. Every colour has blue <= max(red, green). */
 object RuneCardPalette {
     const val OBSIDIAN = 0xFF000000.toInt()
     const val BODY_TOP = 0xFF1C140B.toInt()
@@ -63,12 +63,12 @@ object RuneCardPalette {
 }
 
 /**
- * A forged Cinder Rune card / tile, drawn on Canvas: cut-corner frame with a rarity border, a rarity banner with
+ * A forged Rune card / tile, drawn on Canvas: cut-corner frame with a rarity border, a rarity banner with
  * the rarity name and a crest pip, a bold centered sigil (unique per rune), the rune name, a rank star row,
  * a copy progress bar (copies / next rank) and an optional "NEW" / "RANK UP!" badge. [faceDown] draws the card back.
  */
 class RuneCardView(context: Context) : View(context) {
-    var rune: CinderRune? = null; private set
+    var rune: Rune? = null; private set
     var rank: Int = 0; private set
     var copies: Int = 0; private set
     var badge: String? = null; private set
@@ -76,7 +76,7 @@ class RuneCardView(context: Context) : View(context) {
     var owned: Boolean = true; private set
     var equipped: Boolean = false; private set
     var selected: Boolean = false; private set
-    var tempered: Boolean = false; private set
+    var proficient: Boolean = false; private set
     /** Info back (long-press flip): rune name, brief live effect lines, and "Unlocks Stage X" when locked. */
     var infoBack: Boolean = false; private set
     var backLines: List<String> = emptyList(); private set
@@ -98,12 +98,12 @@ class RuneCardView(context: Context) : View(context) {
     private var sigilCySaved = 0f
 
     fun bind(
-        rune: CinderRune?, rank: Int = 0, copies: Int = 0, badge: String? = null, faceDown: Boolean = false,
-        owned: Boolean = true, equipped: Boolean = false, selected: Boolean = false, tempered: Boolean = false,
+        rune: Rune?, rank: Int = 0, copies: Int = 0, badge: String? = null, faceDown: Boolean = false,
+        owned: Boolean = true, equipped: Boolean = false, selected: Boolean = false, proficient: Boolean = false,
         locked: Boolean = false, lockStage: Int = 0,
     ) {
         this.rune = rune; this.rank = rank; this.copies = copies; this.badge = badge; this.faceDown = faceDown
-        this.owned = owned; this.equipped = equipped; this.selected = selected; this.tempered = tempered
+        this.owned = owned; this.equipped = equipped; this.selected = selected; this.proficient = proficient
         this.locked = locked; this.lockStage = lockStage
         invalidate()
     }
@@ -143,7 +143,7 @@ class RuneCardView(context: Context) : View(context) {
     }
 
     /** Info back: forged cut-corner obsidian card with the rarity border, the rune name on top and its brief effect. */
-    private fun drawInfoBack(c: Canvas, r: CinderRune, cut: Float) {
+    private fun drawInfoBack(c: Canvas, r: Rune, cut: Float) {
         val w = width.toFloat(); val h = height.toFloat()
         val rarity = r.rarity
         fill.shader = LinearGradient(0f, 0f, 0f, h, RuneCardPalette.BACK_TOP, RuneCardPalette.BACK_BOTTOM, Shader.TileMode.CLAMP)
@@ -268,7 +268,7 @@ class RuneCardView(context: Context) : View(context) {
 
         // Rank stars (drawn shapes, sized to the card width)
         val starY = h * (if (lines.size > 1) 0.785f else 0.765f)
-        val stars = CinderRunes.MAX_RANK
+        val stars = Runes.MAX_RANK
         val step = (w - dp(12f)) / stars
         val starR = min(step * 0.42f, w * 0.045f)
         for (i in 0 until stars) {
@@ -277,14 +277,14 @@ class RuneCardView(context: Context) : View(context) {
         }
 
         // Copy progress bar with its "copies/next" label centred above it
-        val next = if (rank >= CinderRunes.MAX_RANK) CinderRunes.MAX_COPIES else CinderRunes.RANK_COPIES[rank.coerceAtLeast(0)]
-        val floor = if (rank <= 0) 0 else CinderRunes.RANK_COPIES[rank - 1]
-        val frac = if (rank >= CinderRunes.MAX_RANK) 1f else ((copies - floor).toFloat() / (next - floor).coerceAtLeast(1)).coerceIn(0f, 1f)
-        val label = if (!owned) "—" else if (rank >= CinderRunes.MAX_RANK) "MAX" else copies.toString() + "/" + next
+        val next = if (rank >= Runes.MAX_RANK) Runes.MAX_COPIES else Runes.RANK_COPIES[rank.coerceAtLeast(0)]
+        val floor = if (rank <= 0) 0 else Runes.RANK_COPIES[rank - 1]
+        val frac = if (rank >= Runes.MAX_RANK) 1f else ((copies - floor).toFloat() / (next - floor).coerceAtLeast(1)).coerceIn(0f, 1f)
+        val label = if (!owned) "—" else if (rank >= Runes.MAX_RANK) "MAX" else copies.toString() + "/" + next
         text.color = if (lit) RuneCardPalette.banner(rarity) else RuneCardPalette.DIM
         text.typeface = Fonts.typeface(bold = true)
         text.textSize = w * 0.085f
-        c.drawText(label + if (tempered) " ✦" else "", w / 2f, h * 0.885f, text)
+        c.drawText(label + if (proficient) " ✦" else "", w / 2f, h * 0.885f, text)
         val barTop = h * 0.905f
         val barH = h * 0.032f
         val bl = rect.left + dp(8f); val br = rect.right - dp(8f)
@@ -421,7 +421,7 @@ class RuneCardView(context: Context) : View(context) {
     }
 
     /** Unique sigil per rune: a frame shape from the rarity plus inner strokes from the rune index. */
-    private fun drawSigil(c: Canvas, r: CinderRune, cx: Float, cy: Float, radius: Float, main: Int, light: Int) {
+    private fun drawSigil(c: Canvas, r: Rune, cx: Float, cy: Float, radius: Float, main: Int, light: Int) {
         val idx = r.ordinal
         stroke.color = main; stroke.strokeWidth = dp(if (large) 2f else 1.4f)
         c.drawCircle(cx, cy, radius, stroke)

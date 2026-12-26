@@ -4,13 +4,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import com.toasteralley.emberwatch.EmberwatchApp
-import com.toasteralley.emberwatch.core.CinderRune
-import com.toasteralley.emberwatch.core.CinderRunes
+import com.toasteralley.emberwatch.core.Rune
+import com.toasteralley.emberwatch.core.Runes
 import com.toasteralley.emberwatch.core.RuneRarity
 import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.Stages
 import com.toasteralley.emberwatch.data.SaveStore
-import com.toasteralley.emberwatch.ui.CinderRunesActivity
+import com.toasteralley.emberwatch.ui.RunesActivity
 import com.toasteralley.emberwatch.ui.RuneCardPalette
 import com.toasteralley.emberwatch.ui.RuneCardView
 import org.junit.Assert.assertEquals
@@ -29,15 +29,15 @@ import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import kotlin.random.Random
 
-/** Cinder Rune stage unlock ladder (Stages 1-10), Stage 14 presets, preset auto-save, slot-tap unequip and card flip. */
+/** Rune stage unlock ladder (Stages 1-10), Stage 14 presets, preset auto-save, slot-tap unequip and card flip. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
-class CinderRuneUnlockLadderTest {
+class RuneUnlockLadderTest {
     @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { gems = 10_000 }) }
 
     private fun reachStage(save: SaveData, stage: Int) { for (n in 1 until stage) save.stageBestWave[n] = 1_000 }
 
-    private fun names(stage: Int) = CinderRune.entries.filter { it.unlockStage == stage }.map { it.runeName }.toSet()
+    private fun names(stage: Int) = Rune.entries.filter { it.unlockStage == stage }.map { it.runeName }.toSet()
 
     private fun walk(v: View, out: MutableList<View> = mutableListOf()): List<View> {
         out += v
@@ -45,19 +45,19 @@ class CinderRuneUnlockLadderTest {
         return out
     }
 
-    private fun launch(): CinderRunesActivity = Robolectric.buildActivity(CinderRunesActivity::class.java).setup().get()
-    private fun view(a: CinderRunesActivity, tag: String): View = a.findViewById<View>(android.R.id.content).findViewWithTag(tag)
-    private fun card(a: CinderRunesActivity, tag: String) = view(a, tag) as RuneCardView
-    private fun tip(a: CinderRunesActivity) = view(a, "runeTooltip") as TextView
+    private fun launch(): RunesActivity = Robolectric.buildActivity(RunesActivity::class.java).setup().get()
+    private fun view(a: RunesActivity, tag: String): View = a.findViewById<View>(android.R.id.content).findViewWithTag(tag)
+    private fun card(a: RunesActivity, tag: String) = view(a, tag) as RuneCardView
+    private fun tip(a: RunesActivity) = view(a, "runeTooltip") as TextView
     private fun settleFlip() = ShadowLooper.idleMainLooper(1_000)
 
     // ------------------------------------------------------------ ladder
     @Test fun ladderCoversAll32RunesAcrossStages1To10() {
-        assertEquals(32, CinderRune.entries.size)
-        assertTrue(CinderRune.entries.all { it.unlockStage in 1..10 })
-        assertEquals(12, CinderRune.entries.count { it.rarity == RuneRarity.COMMON })
-        assertEquals(9, CinderRune.entries.count { it.rarity == RuneRarity.RARE })
-        assertEquals(11, CinderRune.entries.count { it.rarity == RuneRarity.EPIC })
+        assertEquals(32, Rune.entries.size)
+        assertTrue(Rune.entries.all { it.unlockStage in 1..10 })
+        assertEquals(12, Rune.entries.count { it.rarity == RuneRarity.COMMON })
+        assertEquals(9, Rune.entries.count { it.rarity == RuneRarity.RARE })
+        assertEquals(11, Rune.entries.count { it.rarity == RuneRarity.EPIC })
         assertEquals(setOf("Rune of Might", "Rune of Iron", "Rune of Cadence", "Rune of Embers"), names(1))
         assertEquals(setOf("Rune of Mending", "Rune of Aegis", "Rune of Bastion", "Rune of Tribute"), names(2))
         assertEquals(setOf("Rune of Precision", "Rune of Sight", "Rune of Mire", "Rune of Swarm"), names(3))
@@ -69,137 +69,137 @@ class CinderRuneUnlockLadderTest {
         assertEquals(setOf("Rune of Cataclysm", "Rune of Hellfire"), names(9))
         assertEquals(setOf("Rune of the Phoenix", "Rune of Apex Spark", "Rune of Conflagration"), names(10))
         // Commons by Stage 3, Rares across 4-6, Epics across 6-10.
-        assertTrue(CinderRune.entries.filter { it.rarity == RuneRarity.COMMON }.all { it.unlockStage in 1..3 })
-        assertTrue(CinderRune.entries.filter { it.rarity == RuneRarity.RARE }.all { it.unlockStage in 4..6 })
-        assertTrue(CinderRune.entries.filter { it.rarity == RuneRarity.EPIC }.all { it.unlockStage in 6..10 })
-        assertEquals(8, CinderRune.entries.count { it.unlockStage <= 2 })
+        assertTrue(Rune.entries.filter { it.rarity == RuneRarity.COMMON }.all { it.unlockStage in 1..3 })
+        assertTrue(Rune.entries.filter { it.rarity == RuneRarity.RARE }.all { it.unlockStage in 4..6 })
+        assertTrue(Rune.entries.filter { it.rarity == RuneRarity.EPIC }.all { it.unlockStage in 6..10 })
+        assertEquals(8, Rune.entries.count { it.unlockStage <= 2 })
     }
 
     @Test fun highestStageReachedFollowsStageUnlocksBeyondReleasedStages() {
         val save = SaveData()
-        assertEquals(1, CinderRunes.highestStageReached(save))
+        assertEquals(1, Runes.highestStageReached(save))
         for (stage in 2..16) {
             reachStage(save, stage)
-            assertEquals(stage, CinderRunes.highestStageReached(save))
+            assertEquals(stage, Runes.highestStageReached(save))
         }
         val released = SaveData().also { reachStage(it, 4) }
-        assertEquals(Stages.highestUnlocked(released), CinderRunes.highestStageReached(released))
+        assertEquals(Stages.highestUnlocked(released), Runes.highestStageReached(released))
     }
 
     @Test fun ownedCopiesFromOlderSavesStayUnlocked() {
         val save = SaveData()
-        assertFalse(CinderRunes.isRuneUnlocked(CinderRune.PHOENIX, save))
-        save.runeCopies[CinderRune.PHOENIX.id] = 2
-        assertTrue(CinderRunes.isRuneUnlocked(CinderRune.PHOENIX, save))
-        assertTrue(CinderRune.PHOENIX in CinderRunes.drawPool(save))
+        assertFalse(Runes.isRuneUnlocked(Rune.PHOENIX, save))
+        save.runeCopies[Rune.PHOENIX.id] = 2
+        assertTrue(Runes.isRuneUnlocked(Rune.PHOENIX, save))
+        assertTrue(Rune.PHOENIX in Runes.drawPool(save))
     }
 
     // ------------------------------------------------------------ draws
     @Test fun stageOneDrawsOnlyYieldStageOneRunes() {
         val save = SaveData().apply { gems = 1_000_000 }
-        val stageOne = CinderRune.entries.filter { it.unlockStage == 1 }.toSet()
+        val stageOne = Rune.entries.filter { it.unlockStage == 1 }.toSet()
         val rng = Random(11)
-        val seen = HashSet<CinderRune>()
+        val seen = HashSet<Rune>()
         repeat(25) {
-            val ok = CinderRunes.draw(save, 10, rng) as CinderRunes.DrawResult.Ok
+            val ok = Runes.draw(save, 10, rng) as Runes.DrawResult.Ok
             assertEquals(10, ok.drawn.size)
             seen += ok.drawn
         }
         assertEquals(stageOne, seen)
-        assertTrue(save.runeCopies.keys.all { CinderRune.byId(it)!! in stageOne })
+        assertTrue(save.runeCopies.keys.all { Rune.byId(it)!! in stageOne })
     }
 
     @Test fun stageFourIncludesStageFourRaresAndStageTenUnlocksAll() {
         val s4 = SaveData().also { reachStage(it, 4) }
-        val pool4 = CinderRunes.drawPool(s4)
+        val pool4 = Runes.drawPool(s4)
         assertEquals(15, pool4.size)
         assertTrue(pool4.all { it.unlockStage <= 4 })
-        assertTrue(listOf(CinderRune.FORTUNE, CinderRune.SPOILS, CinderRune.FIRST_SURGE).all { it in pool4 })
-        val seen = HashSet<CinderRune>()
+        assertTrue(listOf(Rune.FORTUNE, Rune.SPOILS, Rune.FIRST_SURGE).all { it in pool4 })
+        val seen = HashSet<Rune>()
         val rng = Random(5)
-        repeat(5000) { seen += CinderRunes.rollOne(s4, rng)!! }
+        repeat(5000) { seen += Runes.rollOne(s4, rng)!! }
         assertTrue(seen.any { it.rarity == RuneRarity.RARE })
         assertTrue(seen.none { it.rarity == RuneRarity.EPIC })
 
         val s10 = SaveData().also { reachStage(it, 10) }
-        assertEquals(32, CinderRunes.drawPool(s10).size)
-        assertEquals(32, CinderRunes.unlockedRunes(s10).size)
-        assertNull(CinderRunes.nextRuneUnlockStage(s10))
+        assertEquals(32, Runes.drawPool(s10).size)
+        assertEquals(32, Runes.unlockedRunes(s10).size)
+        assertNull(Runes.nextRuneUnlockStage(s10))
         for (stage in 1..10) {
             val s = SaveData().also { reachStage(it, stage) }
-            assertEquals(CinderRune.entries.count { it.unlockStage <= stage }, CinderRunes.unlockedRunes(s).size)
+            assertEquals(Rune.entries.count { it.unlockStage <= stage }, Runes.unlockedRunes(s).size)
         }
     }
 
     @Test fun maxedUnlockedRunesReportTheNextUnlockStage() {
         val save = SaveData().apply { gems = 1_000 }
-        for (r in CinderRune.entries.filter { it.unlockStage == 1 }) save.runeCopies[r.id] = 80
-        assertTrue(CinderRunes.drawPool(save).isEmpty())
-        val blocked = CinderRunes.draw(save, 1) as CinderRunes.DrawResult.Blocked
+        for (r in Rune.entries.filter { it.unlockStage == 1 }) save.runeCopies[r.id] = 80
+        assertTrue(Runes.drawPool(save).isEmpty())
+        val blocked = Runes.draw(save, 1) as Runes.DrawResult.Blocked
         assertEquals("All unlocked runes are maxed — reach Stage 2 to unlock more", blocked.reason)
         assertEquals(1_000, save.gems)
-        val blocked10 = CinderRunes.draw(save, 10) as CinderRunes.DrawResult.Blocked
+        val blocked10 = Runes.draw(save, 10) as Runes.DrawResult.Blocked
         assertEquals(blocked.reason, blocked10.reason)
         reachStage(save, 2)
-        assertTrue(CinderRunes.draw(save, 1) is CinderRunes.DrawResult.Ok)
+        assertTrue(Runes.draw(save, 1) is Runes.DrawResult.Ok)
         // Everything maxed at Stage 10: the old message.
         val all = SaveData().apply { gems = 1_000; reachStage(this, 10) }
-        for (r in CinderRune.entries) all.runeCopies[r.id] = 80
-        assertEquals("Every Cinder Rune is maxed", (CinderRunes.draw(all, 1) as CinderRunes.DrawResult.Blocked).reason)
+        for (r in Rune.entries) all.runeCopies[r.id] = 80
+        assertEquals("Every Rune is maxed", (Runes.draw(all, 1) as Runes.DrawResult.Blocked).reason)
     }
 
     // ------------------------------------------------------------ presets
     @Test fun presetsLockedBelowStage14AndOpenAtStage14() {
-        assertEquals(14, CinderRunes.PRESETS_UNLOCK_STAGE)
+        assertEquals(14, Runes.PRESETS_UNLOCK_STAGE)
         for (stage in 1..13) {
             val s = SaveData().also { reachStage(it, stage) }
-            assertFalse("stage " + stage, CinderRunes.isPresetsUnlocked(s))
-            assertTrue(CinderRunes.isPresetAvailable(s, 0))
-            assertFalse(CinderRunes.isPresetAvailable(s, 1))
-            assertFalse(CinderRunes.isPresetAvailable(s, 2))
+            assertFalse("stage " + stage, Runes.isPresetsUnlocked(s))
+            assertTrue(Runes.isPresetAvailable(s, 0))
+            assertFalse(Runes.isPresetAvailable(s, 1))
+            assertFalse(Runes.isPresetAvailable(s, 2))
         }
         val s14 = SaveData().also { reachStage(it, 14) }
-        assertTrue(CinderRunes.isPresetsUnlocked(s14))
-        assertTrue(CinderRunes.isPresetAvailable(s14, 2))
+        assertTrue(Runes.isPresetsUnlocked(s14))
+        assertTrue(Runes.isPresetAvailable(s14, 2))
 
         val save = SaveData().also { reachStage(it, 13) }
         save.runeSlotsUnlocked = 16
-        save.runeCopies[CinderRune.MIGHT.id] = 1
-        save.runeCopies[CinderRune.IRON.id] = 1
-        CinderRunes.toggleEquip(save, CinderRune.MIGHT)
-        save.runePresets[1] = CinderRune.IRON.id
-        val before = CinderRunes.equipped(save)
-        assertFalse(CinderRunes.applyPreset(save, 1))
-        assertFalse(CinderRunes.applyPreset(save, 2))
-        assertEquals(before, CinderRunes.equipped(save))
-        assertEquals(0, CinderRunes.activePreset(save))
+        save.runeCopies[Rune.MIGHT.id] = 1
+        save.runeCopies[Rune.IRON.id] = 1
+        Runes.toggleEquip(save, Rune.MIGHT)
+        save.runePresets[1] = Rune.IRON.id
+        val before = Runes.equipped(save)
+        assertFalse(Runes.applyPreset(save, 1))
+        assertFalse(Runes.applyPreset(save, 2))
+        assertEquals(before, Runes.equipped(save))
+        assertEquals(0, Runes.activePreset(save))
         reachStage(save, 14)
-        assertTrue(CinderRunes.applyPreset(save, 1))
-        assertEquals(listOf(CinderRune.IRON), CinderRunes.equipped(save))
-        assertEquals(1, CinderRunes.activePreset(save))
-        assertTrue(CinderRunes.applyPreset(save, 0))
-        assertEquals(before, CinderRunes.equipped(save))
+        assertTrue(Runes.applyPreset(save, 1))
+        assertEquals(listOf(Rune.IRON), Runes.equipped(save))
+        assertEquals(1, Runes.activePreset(save))
+        assertTrue(Runes.applyPreset(save, 0))
+        assertEquals(before, Runes.equipped(save))
     }
 
     @Test fun equipAndUnequipAutoSaveTheActivePreset() {
         val save = SaveData().also { reachStage(it, 14) }
         save.runeSlotsUnlocked = 16
-        for (r in listOf(CinderRune.MIGHT, CinderRune.IRON, CinderRune.EMBERS)) save.runeCopies[r.id] = 1
-        CinderRunes.toggleEquip(save, CinderRune.MIGHT)
-        CinderRunes.toggleEquip(save, CinderRune.IRON)
+        for (r in listOf(Rune.MIGHT, Rune.IRON, Rune.EMBERS)) save.runeCopies[r.id] = 1
+        Runes.toggleEquip(save, Rune.MIGHT)
+        Runes.toggleEquip(save, Rune.IRON)
         assertEquals("might,iron", save.runePresets[0])
-        CinderRunes.toggleEquip(save, CinderRune.IRON)
+        Runes.toggleEquip(save, Rune.IRON)
         assertEquals("might", save.runePresets[0])
         // Switch to Preset 2 and edit: only Preset 2 changes.
-        assertTrue(CinderRunes.applyPreset(save, 1))
-        assertTrue(CinderRunes.equipped(save).isEmpty())
-        CinderRunes.toggleEquip(save, CinderRune.EMBERS)
+        assertTrue(Runes.applyPreset(save, 1))
+        assertTrue(Runes.equipped(save).isEmpty())
+        Runes.toggleEquip(save, Rune.EMBERS)
         assertEquals("embers", save.runePresets[1])
         assertEquals("might", save.runePresets[0])
-        assertTrue(CinderRunes.applyPreset(save, 0))
-        assertEquals(listOf(CinderRune.MIGHT), CinderRunes.equipped(save))
-        assertTrue(CinderRunes.applyPreset(save, 1))
-        assertEquals(listOf(CinderRune.EMBERS), CinderRunes.equipped(save))
+        assertTrue(Runes.applyPreset(save, 0))
+        assertEquals(listOf(Rune.MIGHT), Runes.equipped(save))
+        assertTrue(Runes.applyPreset(save, 1))
+        assertEquals(listOf(Rune.EMBERS), Runes.equipped(save))
         // Active preset survives a save round trip.
         val back = SaveStore.fromJson(SaveStore.toJson(save))
         assertEquals(1, back.runeActivePreset)
@@ -207,9 +207,9 @@ class CinderRuneUnlockLadderTest {
 
     @Test fun olderSaveLoadoutSeedsPresetOne() {
         val save = SaveData()
-        save.runeCopies[CinderRune.MIGHT.id] = 1
-        save.runeEquipped.add(CinderRune.MIGHT.id)
-        CinderRunes.seedPresets(save)
+        save.runeCopies[Rune.MIGHT.id] = 1
+        save.runeEquipped.add(Rune.MIGHT.id)
+        Runes.seedPresets(save)
         assertEquals("might", save.runePresets[0])
     }
 
@@ -241,18 +241,18 @@ class CinderRuneUnlockLadderTest {
     @Test fun presetsSwitchOnTapOnceStage14IsReached() {
         val save = EmberwatchApp.instance.save
         reachStage(save, 14)
-        save.runeCopies[CinderRune.MIGHT.id] = 1
-        save.runeCopies[CinderRune.IRON.id] = 1
-        save.runeEquipped.add(CinderRune.MIGHT.id)
+        save.runeCopies[Rune.MIGHT.id] = 1
+        save.runeCopies[Rune.IRON.id] = 1
+        save.runeEquipped.add(Rune.MIGHT.id)
         save.runePresets.addAll(listOf("might", "iron", ""))
         val a = launch()
         assertNull(a.findViewById<View>(android.R.id.content).findViewWithTag<View>("runePresetLockHint"))
         view(a, "runePreset1").performClick()
         assertEquals(1, save.runeActivePreset)
-        assertEquals(listOf(CinderRune.IRON.id), save.runeEquipped)
-        assertEquals(CinderRune.IRON, card(a, "runeSlot0").rune)
+        assertEquals(listOf(Rune.IRON.id), save.runeEquipped)
+        assertEquals(Rune.IRON, card(a, "runeSlot0").rune)
         view(a, "runePreset0").performClick()
-        assertEquals(listOf(CinderRune.MIGHT.id), save.runeEquipped)
+        assertEquals(listOf(Rune.MIGHT.id), save.runeEquipped)
     }
 
     @Test fun lockedCollectionCardsShowStageBadgeAndCannotEquip() {
@@ -270,25 +270,25 @@ class CinderRuneUnlockLadderTest {
 
     @Test fun tappingAnOccupiedLoadoutSlotUnequipsAndAutoSaves() {
         val save = EmberwatchApp.instance.save
-        save.runeCopies[CinderRune.MIGHT.id] = 1
-        save.runeCopies[CinderRune.IRON.id] = 1
-        save.runeEquipped.addAll(listOf(CinderRune.MIGHT.id, CinderRune.IRON.id))
+        save.runeCopies[Rune.MIGHT.id] = 1
+        save.runeCopies[Rune.IRON.id] = 1
+        save.runeEquipped.addAll(listOf(Rune.MIGHT.id, Rune.IRON.id))
         val a = launch()
         card(a, "runeSlot0").performClick()
-        assertEquals(listOf(CinderRune.IRON.id), save.runeEquipped)
+        assertEquals(listOf(Rune.IRON.id), save.runeEquipped)
         assertEquals("iron", save.runePresets[0])
-        assertEquals(CinderRune.IRON, card(a, "runeSlot0").rune)
+        assertEquals(Rune.IRON, card(a, "runeSlot0").rune)
         // Long-press on a loadout slot keeps the rune equipped and flips it to its info back.
         card(a, "runeSlot0").performLongClick()
         settleFlip()
-        assertEquals(listOf(CinderRune.IRON.id), save.runeEquipped)
+        assertEquals(listOf(Rune.IRON.id), save.runeEquipped)
         assertTrue(card(a, "runeSlot0").infoBack)
     }
 
     // ------------------------------------------------------------ flip to the info back
     @Test fun longPressFlipsCardToBackAndTapOrHoldFlipsBack() {
         val save = EmberwatchApp.instance.save
-        save.runeCopies[CinderRune.MIGHT.id] = 3
+        save.runeCopies[Rune.MIGHT.id] = 3
         val a = launch()
         val might = card(a, "rune:might")
         assertFalse(might.infoBack)
@@ -315,12 +315,12 @@ class CinderRuneUnlockLadderTest {
 
     @Test fun briefBackTextForAll32RunesIsConciseAndLive() {
         val expectedRank1 = mapOf(
-            CinderRune.MIGHT to "Attack Damage ×1.05", CinderRune.CADENCE to "Strike Speed ×1.03",
-            CinderRune.IRON to "Health ×1.05", CinderRune.MENDING to "Health Regen ×1.05",
-            CinderRune.BASTION to "Emberplate ×1.05", CinderRune.EMBERS to "Ember Gain ×1.05",
+            Rune.MIGHT to "Attack Damage ×1.05", Rune.CADENCE to "Strike Speed ×1.03",
+            Rune.IRON to "Health ×1.05", Rune.MENDING to "Health Regen ×1.05",
+            Rune.BASTION to "Emberplate ×1.05", Rune.EMBERS to "Ember Gain ×1.05",
         )
-        for (r in CinderRune.entries) {
-            val lines = CinderRunes.briefBack(r, 1)
+        for (r in Rune.entries) {
+            val lines = Runes.briefBack(r, 1)
             assertTrue(r.runeName, lines.isNotEmpty() && lines.size <= 2)
             for (l in lines) {
                 assertFalse(l.contains("\n"))
@@ -329,14 +329,14 @@ class CinderRuneUnlockLadderTest {
             }
             expectedRank1[r]?.let { assertEquals(listOf(it), lines) }
             // Live: rank 7 differs from rank 1.
-            assertNotEquals(r.runeName, lines, CinderRunes.briefBack(r, 7))
+            assertNotEquals(r.runeName, lines, Runes.briefBack(r, 7))
         }
-        assertEquals(listOf("Attack Damage ×1.50"), CinderRunes.briefBack(CinderRune.MIGHT, 7))
-        assertEquals(listOf("Health ×1.50"), CinderRunes.briefBack(CinderRune.IRON, 7))
-        assertEquals(listOf("Strike Speed ×1.30"), CinderRunes.briefBack(CinderRune.CADENCE, 7))
-        // Runic Tempering raises the shown value.
-        val tempered = CinderRunes.briefBack(CinderRune.MIGHT, 7, tempered = true)
-        assertEquals(listOf("Attack Damage ×1.63"), tempered)
+        assertEquals(listOf("Attack Damage ×1.50"), Runes.briefBack(Rune.MIGHT, 7))
+        assertEquals(listOf("Health ×1.50"), Runes.briefBack(Rune.IRON, 7))
+        assertEquals(listOf("Strike Speed ×1.30"), Runes.briefBack(Rune.CADENCE, 7))
+        // Rune Proficiency raises the shown value.
+        val proficient = Runes.briefBack(Rune.MIGHT, 7, proficient = true)
+        assertEquals(listOf("Attack Damage ×1.63"), proficient)
     }
 
     // ------------------------------------------------------------ palette and wording
@@ -347,7 +347,7 @@ class CinderRuneUnlockLadderTest {
         }
         val roots = listOf("src/main/java/com/toasteralley/emberwatch", "app/src/main/java/com/toasteralley/emberwatch")
         val base = roots.map { File(it) }.first { it.isDirectory }
-        val files = listOf("ui/CinderRunesActivity.kt", "ui/RuneCardView.kt").map { File(base, it) }
+        val files = listOf("ui/RunesActivity.kt", "ui/RuneCardView.kt").map { File(base, it) }
         val banned = listOf("exten" + "sion", "Multi" + "shot", "Light " + "Speed", "Rapid " + "Fire", "Bounce " + "Shot", "Rend")
         for (f in files) {
             assertTrue(f.path, f.isFile)

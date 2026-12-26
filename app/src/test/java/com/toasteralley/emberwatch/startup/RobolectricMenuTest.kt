@@ -140,7 +140,7 @@ class RobolectricMenuTest {
 
         val buttons = walk(panel).filterIsInstance<Button>().map { it.text.toString() }
         assertEquals(buttons.toString(), listOf("Resume", "Emberwatch", "Abandon Run"), buttons)
-        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "Emberforge", "Store", "Settings"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "The Forge", "Store", "Settings"))
             assertEquals("$gone must not be on the pause menu", null, panel.findViewWithTag<View>(gone))
         assertEquals("no bottom progression tab bar on the pause menu", null, panel.findViewWithTag<View>("nav:RESEARCH"))
 

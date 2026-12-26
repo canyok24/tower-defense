@@ -28,7 +28,7 @@ class HoldRepeater(
 ) {
     companion object {
         const val INITIAL_DELAY_MS = 250L
-        /** Workshop / Research / Emberforge / Ultimates hold rate: 50 buys/s. */
+        /** Workshop / Research / The Forge / Ultimates hold rate: 50 buys/s. */
         const val INTERVAL_MS = 20L
         /** In-run Cash-bar hold rate: 60 buys/s. */
         const val RUN_INTERVAL_MS = 1000.0 / 60.0

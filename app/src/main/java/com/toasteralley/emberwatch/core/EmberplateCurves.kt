@@ -255,7 +255,7 @@ object EmberplateCurves {
         return cash5000
     }
 
-    /** Base Emberplate block value at [level] (before Research, Mastery, Emberforge and other multipliers). */
+    /** Base Emberplate block value at [level] (before Research, Mastery, The Forge and other multipliers). */
     fun blockValue(level: Int): Double {
         val l = level.coerceAtLeast(0)
         if (l == 0) return 0.0

@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** Hub Workshop pop-up sits above the bottom bar (Workshop / Ultimates / Emberforge / Store stay visible) and is trimmed ~1 inch from the top. */
+/** Hub Workshop pop-up sits above the bottom bar (Workshop / Ultimates / The Forge / Store stay visible) and is trimmed ~1 inch from the top. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
 class WorkshopPopupLayoutTest {
@@ -62,7 +62,7 @@ class WorkshopPopupLayoutTest {
         }
     }
 
-    @Test fun ultimatesAndEmberforgePopupsAlsoEndAboveTheBottomBar() {
+    @Test fun ultimatesAndForgePopupsAlsoEndAboveTheBottomBar() {
         val a = menu()
         for (t in listOf("nav:ULTIMATES", "nav:ENHANCEMENTS")) {
             a.v(t).performClick(); layout(a)

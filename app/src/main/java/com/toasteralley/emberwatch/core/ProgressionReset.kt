@@ -43,7 +43,7 @@ object ProgressionReset {
      * The same [SaveData] instance is kept, so every live reference (activities, a running engine) sees the wipe.
      *
      * Cleared: currencies (Ember, Gems, Mithril), workshop, Ultimates (+ Mithril event awards and processed
-     * purchase tokens), Emberforge, Research Bay levels / active research / auto-research / paid slots,
+     * purchase tokens), The Forge, Research Bay levels / active research / auto-research / paid slots,
      * Mastery, Gem Perks, stages (selected, legacy unlock, best waves, claimed milestones), best wave,
      * total runs, lifetime stats (+ pending snapshot), bulk-buy tiers, speed, sound / panel / live-stats
      * settings, toggles (defaults), interstitial counter, legacy boost expiry, and every debug flag.
@@ -88,7 +88,7 @@ object ProgressionReset {
         save.runeCopies.clear()
         save.runeEquipped.clear()
         save.runeSlotsUnlocked = fresh.runeSlotsUnlocked
-        save.runeTempered.clear()
+        save.runeProficient.clear()
         save.runePresets.clear()
         save.runeActivePreset = 0
         save.liveStats = fresh.liveStats
@@ -98,7 +98,7 @@ object ProgressionReset {
         save.debugStartWave = fresh.debugStartWave
         save.debugResearchTabUnlocked = fresh.debugResearchTabUnlocked
         save.forgeHeirlooms.clear()
-        save.warbandState = WarbandState()
+        save.guildState = GuildState()
         save.festivalState = FestivalState()
         save.rerollShards = 0
         save.blessingBans.clear()

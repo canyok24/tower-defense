@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  * then a centered hollow outlined card; only the selected stage is shown, with its reward multiplier, best wave and a Milestones link),
  * and a single Battle button that starts the selected unlocked stage immediately.
  * The gear opens Settings as a pop-up panel on this screen. A bottom bar (always visible) has six tabs,
- * left to right: ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE, RESEARCH; each opens its panel as a pop-up.
+ * left to right: ASSAULT, SHIELD, LEDGER, ULTIMATES, FORGE, RESEARCH; each opens its panel as a pop-up.
  *
  * Hidden management override (debug builds only): hold the gear icon for 2 s, then tap
  * the EMBERWATCH title 5 times within 3 s.
@@ -59,9 +59,9 @@ class MainMenuActivity : AppCompatActivity() {
     private lateinit var progressionPanel: ProgressionPanel
     private lateinit var milestonesPanel: MilestonesPanel
     private lateinit var heirloomsScreen: ForgeHeirloomsScreen
-    /** Holds the Warbands or Festivals screen while one is open; built on open so it always uses the current save. */
+    /** Holds the Guilds or Festivals screen while one is open; built on open so it always uses the current save. */
     private lateinit var liveHost: FrameLayout
-    private var warbandsScreen: WarbandsScreen? = null
+    private var guildsScreen: GuildsScreen? = null
     private var festivalsScreen: FestivalsAndTrophiesScreen? = null
     private var edgeInsets = androidx.core.graphics.Insets.NONE
     private lateinit var sidebar: HubSidebar
@@ -118,12 +118,12 @@ class MainMenuActivity : AppCompatActivity() {
             onSettings = { settingsPanel.open() },
             onWorkshop = { progressionPanel.open(com.toasteralley.emberwatch.core.BulkPanel.RESEARCH) },
             onPlaceholder = { t, b -> noticePanel.open(t, b) },
-            onGuild = { openWarbands() })
+            onGuild = { openGuilds() })
         frame.addView(sidebar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         settingsPanel = SettingsPanel(this, onProgressReset = { build() }) { build() }
         frame.addView(settingsPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progressionPanel = ProgressionPanel(this, onClosed = { build() })
-        // Hub pop-ups end at the top of the bottom bar so Workshop, Ultimates, Emberforge and Store stay visible.
+        // Hub pop-ups end at the top of the bottom bar so Workshop, Ultimates, The Forge and Store stay visible.
         progressionPanel.bottomBarClearance = { progressionBar.height }
         frame.addView(progressionPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Hidden-until-unlocked: after a milestone claim, rebuild the Workshop / Research panel if it is open so a
@@ -150,7 +150,7 @@ class MainMenuActivity : AppCompatActivity() {
             milestonesPanel.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             heirloomsScreen.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             edgeInsets = i
-            warbandsScreen?.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
+            guildsScreen?.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             festivalsScreen?.applyEdgeInsets(i.left, i.top, i.right, i.bottom)
             insets
         }
@@ -159,7 +159,7 @@ class MainMenuActivity : AppCompatActivity() {
                 if (noticePanel.isOpen) { noticePanel.close(); return }
                 if (sidebar.isOpen || sidebar.state.isShowing) { sidebar.close(); return }
                 if (milestonesPanel.isOpen) { milestonesPanel.close(); return }
-                warbandsScreen?.let { it.close(); return }
+                guildsScreen?.let { it.close(); return }
                 festivalsScreen?.let { it.close(); return }
                 if (heirloomsScreen.isOpen) { heirloomsScreen.onBack(); return }
                 if (settingsPanel.isOpen) { settingsPanel.close(); return }
@@ -177,16 +177,16 @@ class MainMenuActivity : AppCompatActivity() {
         build()
     }
 
-    /** Side menu Guild entry: the Warbands screen once unlocked, otherwise a notice that says when it unlocks. */
-    private fun openWarbands() {
-        if (!com.toasteralley.emberwatch.core.Warbands.isUnlocked(save, app.bypassGates)) {
-            noticePanel.open("Guild", "Warbands: " + com.toasteralley.emberwatch.core.Warbands.unlockText() + ".")
+    /** Side menu Guild entry: the Guilds screen once unlocked, otherwise a notice that says when it unlocks. */
+    private fun openGuilds() {
+        if (!com.toasteralley.emberwatch.core.Guilds.isUnlocked(save, app.bypassGates)) {
+            noticePanel.open("Guild", "Guilds: " + com.toasteralley.emberwatch.core.Guilds.unlockText() + ".")
             return
         }
         closeLiveScreens()
-        val s = WarbandsScreen(this, save.warbandState, save.festivalState, save, debugBypass = { app.bypassGates },
+        val s = GuildsScreen(this, save.guildState, save.festivalState, save, debugBypass = { app.bypassGates },
             onChanged = { payLiveRewards() }, onClosed = { closeLiveScreens(); build() })
-        warbandsScreen = s
+        guildsScreen = s
         showLive(s)
         s.applyEdgeInsets(edgeInsets.left, edgeInsets.top, edgeInsets.right, edgeInsets.bottom)
         s.open()
@@ -194,7 +194,7 @@ class MainMenuActivity : AppCompatActivity() {
 
     private fun openFestivals() {
         closeLiveScreens()
-        val s = FestivalsAndTrophiesScreen(this, save.festivalState, save.warbandState,
+        val s = FestivalsAndTrophiesScreen(this, save.festivalState, save.guildState,
             onChanged = { payLiveRewards() }, onClosed = { closeLiveScreens(); build() })
         festivalsScreen = s
         showLive(s)
@@ -205,7 +205,7 @@ class MainMenuActivity : AppCompatActivity() {
     private fun showLive(v: View) = liveHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
     private fun closeLiveScreens() {
-        warbandsScreen = null; festivalsScreen = null
+        guildsScreen = null; festivalsScreen = null
         liveHost.removeAllViews()
     }
 
@@ -252,7 +252,7 @@ class MainMenuActivity : AppCompatActivity() {
             background = battleTileBg(unlocked)
             applyPausedRunLook(this)
         }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), dp(60)).apply { topMargin = dp(16) })
-        // Cinder Runes loadout (hub entry, Burnished Gold).
+        // Runes loadout (hub entry, Burnished Gold).
         // Mid-run pause-to-hub: a paused run can be abandoned on purpose from here.
         if (com.toasteralley.emberwatch.core.PausedRunManager.hasPausedRun(save)) {
             homeBlock.addView(label("Abandon Paused Run", 13f, Palette.TEXT_DIM, bold = true).apply {
@@ -261,11 +261,11 @@ class MainMenuActivity : AppCompatActivity() {
                 setOnClickListener { confirmAbandonPausedRun() }
             }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         }
-        homeBlock.addView(label("CINDER RUNES ›", 14f, HubTileStyle.GOLD_RIM_MID, bold = true).apply {
-            gravity = Gravity.CENTER; tag = "cinderRunes"; contentDescription = "Cinder Runes"
+        homeBlock.addView(label("RUNES ›", 14f, HubTileStyle.GOLD_RIM_MID, bold = true).apply {
+            gravity = Gravity.CENTER; tag = "runes"; contentDescription = "Runes"
             letterSpacing = 0.08f
             setPadding(dp(12), dp(10), dp(12), dp(6))
-            setOnClickListener { startActivity(Intent(this@MainMenuActivity, CinderRunesActivity::class.java)) }
+            setOnClickListener { startActivity(Intent(this@MainMenuActivity, RunesActivity::class.java)) }
         }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         content.post { layoutHomeBlock() }
     }

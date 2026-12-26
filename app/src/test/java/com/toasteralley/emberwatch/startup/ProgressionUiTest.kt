@@ -58,15 +58,15 @@ class ProgressionUiTest {
         val a = menu()
         val bar = a.v("navRow") as LinearLayout
         assertEquals(View.VISIBLE, bar.visibility)
-        assertEquals(listOf("ASSAULT", "SHIELD", "VAULT", "ULTIMATES", "EMBERFORGE", "RESEARCH"), NavTab.entries.map { it.label })
+        assertEquals(listOf("ASSAULT", "SHIELD", "VAULT", "ULTIMATES", "THE FORGE", "RESEARCH"), NavTab.entries.map { it.label })
         assertEquals("internal key unchanged", "ENHANCEMENTS", NavTab.ENHANCEMENTS.name)
-        // Grouped hub bar: WORKSHOP (Assault / Shield / Vault tray), ULTIMATES, EMBERFORGE, STORE. Research Bay is in the pull-out menu.
+        // Grouped hub bar: WORKSHOP (Assault / Shield / Vault tray), ULTIMATES, FORGE, STORE. Research Bay is in the pull-out menu.
         assertEquals(listOf("nav:WORKSHOP", "nav:ULTIMATES", "nav:ENHANCEMENTS", "nav:STORE"), (0 until bar.childCount).map { bar.getChildAt(it).tag })
         for (i in 1 until bar.childCount - 1) {
             val cell = bar.getChildAt(i) as LinearLayout
             val img = cell.getChildAt(0) as ImageView
             assertNotNull("icon", img.drawable)
-            assertEquals(if (i == 1) "ULTIMATES" else "EMBERFORGE", (cell.getChildAt(1) as TextView).text.toString())
+            assertEquals(if (i == 1) "ULTIMATES" else "THE FORGE", (cell.getChildAt(1) as TextView).text.toString())
             assertTrue("touch target >= 48dp", cell.minimumHeight >= (48 * ctx.resources.displayMetrics.density).toInt())
             assertTrue(cell.contentDescription.isNotEmpty())
         }
@@ -130,7 +130,7 @@ class ProgressionUiTest {
         val a = menu(); val p = a.panel()
         a.v("nav:ENHANCEMENTS").performClick()
         val t = p.texts()
-        assertTrue(t.joinToString("\n"), t.any { it.contains("Emberforge Lv 0") })
+        assertTrue(t.joinToString("\n"), t.any { it.contains("The Forge Lv 0") })
         assertTrue(t.joinToString("\n"), t.any { it == "×1.00" || it.contains("×1.00") })
         // buy one level at x1
         a.v("Level 0 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
@@ -142,7 +142,7 @@ class ProgressionUiTest {
         val cost = (1 until 11).sumOf { Enhancement.cost(it) }
         a.v("Level 1 / ${Enhancement.ENHANCEMENT_CAP}").performClick()
         assertEquals(11, save.enhancement); assertEquals(before - cost, save.ember, before * 1e-9)
-        assertTrue(p.texts().any { it.contains("Emberforge Lv 11") }); assertTrue(p.texts().any { it.contains("×${"%.2f".format(Enhancement.multiplier(11))}") })
+        assertTrue(p.texts().any { it.contains("The Forge Lv 11") }); assertTrue(p.texts().any { it.contains("×${"%.2f".format(Enhancement.multiplier(11))}") })
         assertEquals(11, SaveStore(ctx).load().enhancement)
         // Max buys all it can afford, never past the cap
         a.v("bulk:Max").performClick()
@@ -255,7 +255,7 @@ class ProgressionUiTest {
         assertEquals(View.VISIBLE, panel!!.visibility)
         assertNull("no bottom tab bar on the pause menu", panel.findViewWithTag("navBar"))
         assertNull("no Research tab on the pause menu", panel.findViewWithTag("nav:RESEARCH"))
-        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "Emberforge", "Store", "Settings"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ultimates", "Gem Perks", "The Forge", "Store", "Settings"))
             assertNull("$gone removed from pause menu", panel.findViewWithTag(gone))
         val buttons = mutableListOf<android.widget.Button>()
         fun walk(v: View) {

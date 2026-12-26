@@ -232,7 +232,7 @@ class ShopButtonsTest {
     }
 
     @Test(timeout = 60_000) fun inGamePauseOverlayHasNoWorkshopTabs() {
-        // 1.3.60: the pause menu no longer opens Workshop / Ultimates / Emberforge tabs.
+        // 1.3.60: the pause menu no longer opens Workshop / Ultimates / The Forge tabs.
         save.ember = 0.0; save.bestWave = 0
         val g = game()
         val engine = ReflectionHelpers.getField<com.toasteralley.emberwatch.core.GameEngine>(g, "engine")

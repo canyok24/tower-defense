@@ -164,7 +164,7 @@ class EmberPillDrawable(private val strokePx: Float) : Drawable() {
 }
 
 /** Mockup line glyphs for the hub, drawn from the mockup's SVG paths (44-unit view box unless noted). */
-enum class HubTileGlyph { SWORD, SHIELD, CINDERBANK, ULTIMATES, EMBERFORGE, RESEARCH, FLAME, GEM, GEAR }
+enum class HubTileGlyph { SWORD, SHIELD, CINDERBANK, ULTIMATES, FORGE, RESEARCH, FLAME, GEM, GEAR }
 
 class HubTileGlyphView(context: Context, private val glyph: HubTileGlyph) : android.view.View(context) {
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -229,7 +229,7 @@ class HubTileGlyphView(context: Context, private val glyph: HubTileGlyph) : andr
                 path.close(); c.drawPath(path, stroke)
                 fl(cream); c.drawCircle(22f, 23f, 3.5f, fill)
             }
-            HubTileGlyph.EMBERFORGE -> {
+            HubTileGlyph.FORGE -> {
                 st(orange, 3.2f)
                 path.moveTo(5f, 12f); path.lineTo(34f, 12f); path.lineTo(30f, 20f); path.lineTo(40f, 20f); path.lineTo(34f, 26f); path.lineTo(14f, 26f)
                 path.cubicTo(9f, 26f, 5f, 21f, 5f, 12f); path.close()

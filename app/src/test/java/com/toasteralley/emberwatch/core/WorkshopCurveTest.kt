@@ -152,11 +152,11 @@ class WorkshopCurveTest {
         assertEquals(u.value(5_000) * Math.pow(2.0, EmberplateCurves.VALUE_TAIL_POWER), u.value(10_000), u.value(10_000) * 1e-9)
         var prev = -1.0
         for (l in 0..11_000) { val v = WorkshopLabs.researchValue(u, l); assertTrue("L$l", v > prev && v.isFinite()); prev = v }
-        // Fully researched (Emberplate Research, Emberplate Mastery, Emberforge) on the Dec 22, 2026 base curve.
+        // Fully researched (Emberplate Research, Emberplate Mastery, The Forge) on the Dec 22, 2026 base curve.
         val s = SaveData().apply {
             workshop[u.saveKey] = 11_000; research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)
             masteries[Mastery.PLATING_MASTERY.saveKey] = Mastery.PLATING_MASTERY.maxLevel
-            enhancement = Enhancement.ENHANCEMENT_CAP; research[ResearchProject.EMBERFORGE_EXT.saveKey] = ResearchProject.EMBERFORGE_EXT.maxLevel
+            enhancement = Enhancement.ENHANCEMENT_CAP; research[ResearchProject.FORGE_EXT.saveKey] = ResearchProject.FORGE_EXT.maxLevel
         }
         val abs = TowerStats.resolve(s).defenseAbs
         assertTrue("plating $abs", abs > 3.4e11 && abs < 4.0e11)

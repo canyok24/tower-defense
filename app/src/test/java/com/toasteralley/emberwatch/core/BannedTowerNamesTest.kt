@@ -73,9 +73,9 @@ class BannedTowerNamesTest {
             assertClean("NavTab.${k.name}.label", k.label)
             assertClean("NavTab.${k.name}.description", k.description)
         }
-        for (k in EmberforgeUpgrade.entries) {
-            assertClean("EmberforgeUpgrade.${k.name}.label", k.label)
-            assertClean("EmberforgeUpgrade.${k.name}.description", k.description)
+        for (k in ForgeUpgrade.entries) {
+            assertClean("ForgeUpgrade.${k.name}.label", k.label)
+            assertClean("ForgeUpgrade.${k.name}.description", k.description)
         }
 
         val run = RunStats()

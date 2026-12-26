@@ -21,18 +21,18 @@ import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.WorkshopTab
 
-/** The six bottom-bar tabs, left to right. Emberforge keeps the ENHANCEMENTS enum key. */
+/** The six bottom-bar tabs, left to right. The Forge keeps the ENHANCEMENTS enum key. */
 enum class NavTab(val label: String, val panel: BulkPanel, @DrawableRes val icon: Int, val description: String) {
     ASSAULT("ASSAULT", BulkPanel.ASSAULT, R.drawable.ic_nav_assault, "Assault upgrades"),
     SHIELD("SHIELD", BulkPanel.SHIELD, R.drawable.ic_nav_shield, "Shield upgrades"),
     LEDGER("VAULT", BulkPanel.LEDGER, R.drawable.ic_nav_ledger, "Vault upgrades"),
     ULTIMATES("ULTIMATES", BulkPanel.ULTIMATES, R.drawable.ic_nav_ultimates, "Ultimate weapons"),
-    ENHANCEMENTS("EMBERFORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "Emberforge"),
+    ENHANCEMENTS("THE FORGE", BulkPanel.ENHANCEMENTS, R.drawable.ic_nav_enhancements, "The Forge"),
     RESEARCH("RESEARCH", BulkPanel.RESEARCH, R.drawable.ic_nav_research, "Research Bay");
 }
 
 /**
- * Bottom bar with the six progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, EMBERFORGE (enum key ENHANCEMENTS), RESEARCH.
+ * Bottom bar with the six progression tabs: ASSAULT, SHIELD, LEDGER, ULTIMATES, FORGE (enum key ENHANCEMENTS), RESEARCH.
  * Each cell is an icon over a one-line label (auto-shrinks and ellipsizes on a 360dp phone with six tabs), at least
  * 48 dp tall. Tags: "navBar" for the bar, "nav:ASSAULT" etc. per tab.
  */
@@ -49,7 +49,7 @@ class ProgressionBar(
         leftMargin = activity.dp(2); rightMargin = activity.dp(2)
     }
 
-    /** Hub bottom-bar icon box (dp): the standard 26 dp used by ULTIMATES, EMBERFORGE and STORE; WORKSHOP is sized down to it. */
+    /** Hub bottom-bar icon box (dp): the standard 26 dp used by ULTIMATES, FORGE and STORE; WORKSHOP is sized down to it. */
     private val hubIconDp = 26
 
     init {
@@ -61,7 +61,7 @@ class ProgressionBar(
             orientation = HORIZONTAL
             for (t in NavTab.entries) addView(cell(t), lp())
         } else {
-            // Main-menu hub: four tiles, WORKSHOP (opens the Workshop directly), ULTIMATES, EMBERFORGE, STORE.
+            // Main-menu hub: four tiles, WORKSHOP (opens the Workshop directly), ULTIMATES, FORGE, STORE.
             // Research Bay moved to the top-right pull-out menu. No pop-up tray: the 3-tab switcher lives inside the Workshop.
             orientation = VERTICAL
             val row = LinearLayout(activity).apply { orientation = HORIZONTAL; tag = "navRow" }
@@ -224,7 +224,7 @@ class ProgressionPanel(
             val m = activity.dp(12); setMargins(m, activity.dp(28), m, activity.dp(28))
         })
         if (hubOverlay) {
-            // Hub: the pop-up host stops at the top of the bottom bar (Workshop, Ultimates, Emberforge, Store),
+            // Hub: the pop-up host stops at the top of the bottom bar (Workshop, Ultimates, The Forge, Store),
             // so the bar stays fully visible and tappable under every hub pop-up.
             clipChildren = true
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitAboveBottomBar() }
@@ -283,7 +283,7 @@ class ProgressionPanel(
         balance.text = when (p) {
             BulkPanel.ULTIMATES -> "Mithril ${save.mithril}"
             BulkPanel.RESEARCH -> "Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems}"
-            BulkPanel.ENHANCEMENTS -> "Ember ${NumberFormat.compact(save.ember)} · Emberforge Lv ${save.enhancement}"
+            BulkPanel.ENHANCEMENTS -> "Ember ${NumberFormat.compact(save.ember)} · The Forge Lv ${save.enhancement}"
             else -> "Ember ${NumberFormat.compact(save.ember)}"
         }
     }
@@ -320,7 +320,7 @@ class ProgressionPanel(
         val save = app.save
         title.text = when (p) {
             BulkPanel.ASSAULT -> "Assault"; BulkPanel.SHIELD -> "Shield"; BulkPanel.LEDGER -> "Vault"
-            BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "Emberforge"; BulkPanel.RESEARCH -> "Research Bay"
+            BulkPanel.ULTIMATES -> "Ultimates"; BulkPanel.ENHANCEMENTS -> "The Forge"; BulkPanel.RESEARCH -> "Research Bay"
         }
         updateBalance()
         selectorHost.removeAllViews(); cycleHost.removeAllViews()

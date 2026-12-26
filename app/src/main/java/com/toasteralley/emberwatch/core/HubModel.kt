@@ -89,7 +89,7 @@ data class BonusSource(val key: String, val label: String, val factor: Double)
 /**
  * Breaks the total Ember bonus shown on the hub into the game's real sources. The product of all
  * [sources] equals the menu's display Ember multiplier: Ember Gain x packs x Ember Ledger x Ember Siphon
- * x Emberforge x selected-stage reward x claimed stage milestones.
+ * x The Forge x selected-stage reward x claimed stage milestones.
  */
 object HubBonusBreakdown {
     fun sources(save: SaveData, owned: Set<String>): List<BonusSource> = listOf(
@@ -97,7 +97,7 @@ object HubBonusBreakdown {
         BonusSource("packs", "Packs", EmberMultipliers.packs(owned)),
         BonusSource("ledger", "Ember Ledger", ResearchProject.BOUNTY_BONUS.effect(save.level(ResearchProject.BOUNTY_BONUS))),
         BonusSource("siphon", "Ember Siphon", ResearchProject.CORE_YIELD.effect(save.level(ResearchProject.CORE_YIELD))),
-        BonusSource("forge", "Emberforge", Enhancement.multiplier(save)),
+        BonusSource("forge", "The Forge", Enhancement.multiplier(save)),
         BonusSource("stage", "Stage " + save.selectedStage.coerceIn(1, StageDefinitions.STAGE_COUNT), StageDefinitions.get(save.selectedStage).bountyMult),
         BonusSource("milestones", "Milestones", Stages.bountyBonus(save)),
     )

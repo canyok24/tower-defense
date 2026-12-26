@@ -98,7 +98,7 @@ class PerksActivity : ListScreenActivity() {
 
 /** 4. Enhancement window: global multiplier over everything (also the ENHANCEMENTS tab pop-up). */
 class EnhancementActivity : ListScreenActivity() {
-    override val screenTitle = "Emberforge"
+    override val screenTitle = "The Forge"
     override fun buildRows() {
         addBulkSelector(BulkPanel.ENHANCEMENTS)
         EnhancementRows.build(sink)
@@ -194,7 +194,7 @@ class StoreActivity : ListScreenActivity() {
                 price ?: p.listPrice, true, danger = p.featured) { app.billing.launchPurchase(this, p.id) }
         }
         section("EMBER PACKS")
-        note("All packs are permanent and stack multiplicatively with each other and with research and Emberforge. " +
+        note("All packs are permanent and stack multiplicatively with each other and with research and The Forge. " +
             "Current pack multiplier: x${"%.1f".format(EmberMultipliers.packs(owned))} · total Ember multiplier x${c(app.displayEmberMultiplier(now))}")
         for (p in Products.ALL) {
             val has = p.id in owned

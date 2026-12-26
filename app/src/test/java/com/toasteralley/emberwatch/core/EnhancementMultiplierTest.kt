@@ -50,8 +50,8 @@ class EnhancementMultiplierTest {
         assertEquals(enh100, b.enhancement, 1e-9)
         assertEquals(a.damage * enh100, b.damage, a.damage * 1e-9)
         assertEquals(a.maxHealth * enh100, b.maxHealth, a.maxHealth * 1e-9)
-        assertEquals(a.critChance, b.critChance, 0.0)   // Dec 20, 2026: Emberforge no longer scales chance stats
-        assertEquals(a.critFactor, b.critFactor, 1e-9)   // 1.3.24: Emberforge no longer scales crit factors
+        assertEquals(a.critChance, b.critChance, 0.0)   // Dec 20, 2026: The Forge no longer scales chance stats
+        assertEquals(a.critFactor, b.critFactor, 1e-9)   // 1.3.24: The Forge no longer scales crit factors
         assertEquals(a.damagePerMeter * enh100, b.damagePerMeter, a.damagePerMeter * 1e-9)
         // derived from damage
         assertEquals(a.orbDamage * enh100, b.orbDamage, a.orbDamage * 1e-9)
@@ -69,9 +69,9 @@ class EnhancementMultiplierTest {
     @Test fun shieldMagnitudesAndChances() {
         val a = at(0); val b = at(100)
         assertEquals(a.defenseAbs * enh100, b.defenseAbs, a.defenseAbs * 1e-9)
-        assertEquals(a.thorns, b.thorns, 0.0)   // Counterfire is a percentage: not Emberforge-scaled
+        assertEquals(a.thorns, b.thorns, 0.0)   // Counterfire is a percentage: not The Forge-scaled
         assertEquals(a.regenPerSec * enh100, b.regenPerSec, a.regenPerSec * 1e-9)
-        // Dec 20, 2026: percentage and chance stats are not Emberforge-scaled.
+        // Dec 20, 2026: percentage and chance stats are not The Forge-scaled.
         assertEquals(a.defense, b.defense, 0.0)
         assertEquals(a.lifesteal, b.lifesteal, 0.0)
         assertEquals(a.deathDefy, b.deathDefy, 0.0)
@@ -88,7 +88,7 @@ class EnhancementMultiplierTest {
         assertEquals(a.waveStipend * enh100, b.waveStipend, a.waveStipend * 1e-9)
         assertEquals(a.waveEmber * enh100, b.waveEmber, a.waveEmber * 1e-9)
         assertEquals(a.startingCash * enh100, b.startingCash, a.startingCash * 1e-9)
-        // Dec 20, 2026: free-upgrade chances, Rekindle, Extra Heal Chance and Smokescreen are not Emberforge-scaled.
+        // Dec 20, 2026: free-upgrade chances, Rekindle, Extra Heal Chance and Smokescreen are not The Forge-scaled.
         assertEquals(a.freeChance.getValue(WorkshopTab.ASSAULT), b.freeChance.getValue(WorkshopTab.ASSAULT), 0.0)
         assertEquals(a.recoveryAmount, b.recoveryAmount, 0.0)
         assertEquals(a.parcelChance, b.parcelChance, 0.0)
@@ -96,8 +96,8 @@ class EnhancementMultiplierTest {
     }
 
     @Test fun capsAreRespectedAtHighEnhancement() {
-        // Dec 20, 2026: Emberforge no longer scales percentage or chance stats, so maxed levels sit at their own
-        // Workshop values here (no Research Bay levels), whatever the Emberforge level.
+        // Dec 20, 2026: The Forge no longer scales percentage or chance stats, so maxed levels sit at their own
+        // Workshop values here (no Research Bay levels), whatever The Forge level.
         val s = SaveData().apply {
             enhancement = 1000
             workshop[Upgrade.BARRIER.saveKey] = Upgrade.BARRIER.maxLevel
@@ -164,7 +164,7 @@ class EnhancementMultiplierTest {
         val stipend = Upgrade.WAVE_STIPEND.formatEnhanced(10, enh)
         assertTrue(stipend, stipend.startsWith(Upgrade.WAVE_STIPEND.format(10)))
         assertTrue(stipend.contains("= " + NumberFormat.compact(Upgrade.WAVE_STIPEND.value(10) * enh)))
-        // Dec 20, 2026: percentage stats show their plain value, with no Emberforge decoration.
+        // Dec 20, 2026: percentage stats show their plain value, with no decoration from The Forge.
         val drain = Upgrade.DRAIN.formatEnhanced(Upgrade.DRAIN.maxLevel, 100.0)
         assertEquals(Upgrade.DRAIN.format(Upgrade.DRAIN.maxLevel), drain)
         assertFalse(drain, drain.contains("×"))

@@ -126,7 +126,7 @@ class GameEngine(
     /** Packs x research x enhancement x stage x Ember Siphon (Ember Gain is applied separately). */
     var emberMultiplier: Double = 1.0,
     val stage: Int = 1,
-    /** Enhancement (Emberforge) level. No longer decides the normal-mob pool: that is gated by wave (see EnemyPool). */
+    /** Enhancement (The Forge) level. No longer decides the normal-mob pool: that is gated by wave (see EnemyPool). */
     var enhancementLevel: Int = save.enhancement,
     startWave: Int = 1,
     seed: Long = System.nanoTime(),
@@ -340,8 +340,8 @@ class GameEngine(
     private val blessingAutoPicked = ArrayList<Blessing>()
 
     var stats: TowerStats = TowerStats.resolve(save, runLevels, worldH); private set
-    /** Cinder Runes: bonuses of the equipped runes (identity when none are equipped). */
-    var runeBonuses: RuneBonuses = CinderRunes.bonuses(save); private set
+    /** Runes: bonuses of the equipped runes (identity when none are equipped). */
+    var runeBonuses: RuneBonuses = Runes.bonuses(save); private set
     /** Rune of the Ward: energy shield charges left this run; each absorbs one damaging hit. */
     var wardCharges = runeBonuses.wardCharges; private set
     /** Rune of the Phoenix: revive once per run still available. */
@@ -640,7 +640,7 @@ class GameEngine(
     private fun startWave(w: Int, resetCadence: Boolean = false) {
         wave = w
         // Rune of Swarm: more mobs per wave (mob density bonus).
-        toSpawn = CinderRunes.swarmCount(WaveRules.mobCount(w), runeBonuses.swarm)
+        toSpawn = Runes.swarmCount(WaveRules.mobCount(w), runeBonuses.swarm)
         // Wave Tempo research shortens the spawn window from 26.00 s (L0) to 13.00 s (L25) at 1x; the 7.00 s breather is fixed.
         val tempo = WaveTempo.level(save)
         // Rune of Tempo: Wave Tempo runs faster (shorter waves), never below half the researched length.
@@ -1399,7 +1399,7 @@ class GameEngine(
         DamageKind.POISON_SWAMP, DamageKind.CHRONO_FIELD, DamageKind.HIVE,
     )
 
-    /** Cinder Runes damage multipliers for a hit on [m]: Cataclysm (bosses / elites), Incineration (ultimates and Burn). */
+    /** Runes damage multipliers for a hit on [m]: Cataclysm (bosses / elites), Incineration (ultimates and Burn). */
     private fun runeHitMultiplier(m: Mob, kind: DamageKind): Double {
         val b = runeBonuses
         var mult = 1.0
@@ -2171,7 +2171,7 @@ class GameEngine(
     }
 
     private fun refreshStats() {
-        runeBonuses = CinderRunes.bonuses(save)
+        runeBonuses = Runes.bonuses(save)
         val oldAbs = stats.defenseAbs
         val oldMax = stats.maxHealth
         val oldWallMax = stats.wallMaxHp
@@ -2224,7 +2224,7 @@ class GameEngine(
      * Rebuilds a paused run from its explicit [PausedRunSnapshot] after a process restart: jumps to the saved
      * wave (fresh spawns for that wave), then restores the wave timer, in-run upgrade levels, Blessings,
      * cash, tower HP ratio, wall, run earnings and run stats on top of the CURRENT [save], so permanent
-     * Workshop / Research Bay / Cinder Runes / Heirlooms upgrades bought on the hub apply.
+     * Workshop / Research Bay / Runes / Heirlooms upgrades bought on the hub apply.
      */
     fun restorePausedSnapshot(s: PausedRunSnapshot) {
         if (s.wave != wave) debugJumpToWave(s.wave)

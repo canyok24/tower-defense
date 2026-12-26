@@ -30,7 +30,7 @@ object WorkshopGrid {
         val upgrade: Upgrade,
         val level: Int,
         val levelText: String,
-        /** Current output stat after Emberforge (the same compact text the old rows showed). */
+        /** Current output stat after The Forge (the same compact text the old rows showed). */
         val value: String,
         /** Output after the quoted block is bought; null when maxed. */
         val nextValue: String?,

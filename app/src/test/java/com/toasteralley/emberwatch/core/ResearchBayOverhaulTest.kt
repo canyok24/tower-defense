@@ -37,7 +37,7 @@ class ResearchBayOverhaulTest {
             }
         }
         val total = ResearchBay(SaveData()).totalLevels()
-        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 25 + 4 + 1 + 200 - 100 + 44 + 25 - 40 - 30 - 5 + 44, total)   // +44: six Blessings Research Bay lines (2 + 25 + 10 + 1 + 5 + 1)   // Dec 22, 2026: Wave Tempo 25 levels (was 150); -30 retired Impact Research, -5 Pulse Distance Research cut from 25 to 20 (Pulse Research 40 retired, Pulse Damage Research 40 added)   // -40: Repulse/Drain Research are 10-level direct % bonuses (was 30 each)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain retired (-100); + Watchfire; + nine Overdrives; + Emberforge Research (100); -270 retired Workshop Research Bay lines; -30 True Damage Research; + Bellows Draw (4)
+        assertEquals(2_839 + 9 * 1000 + 100 - 270 - 30 + 25 + 4 + 1 + 200 - 100 + 44 + 25 - 40 - 30 - 5 + 44, total)   // +44: six Blessings Research Bay lines (2 + 25 + 10 + 1 + 5 + 1)   // Dec 22, 2026: Wave Tempo 25 levels (was 150); -30 retired Impact Research, -5 Pulse Distance Research cut from 25 to 20 (Pulse Research 40 retired, Pulse Damage Research 40 added)   // -40: Repulse/Drain Research are 10-level direct % bonuses (was 30 each)   // +25: Magma Pool Cooldown (15) and Ashfall Coverage (10) Research   // +44: Requisition / Hive Duration (12 each) and Cooldown (10 each) Research   // -100: Hull Integrity Research Bay line removed   // +1: Game Speed L15 (16x); +200: Firestorm Chance Research (1.3.61)   // Ember Gain retired (-100); + Watchfire; + nine Overdrives; + The Forge Research (100); -270 retired Workshop Research Bay lines; -30 True Damage Research; + Bellows Draw (4)
         assertEquals(2_310 - 30 + 200 - 40 - 5, Upgrade.entries.sumOf { WorkshopLabs.lineLevels(it) })   // -5: Pulse Distance Research cut to 20   // Firestorm Chance 200; Repulse/Drain 10 each
         val listed = ResearchProject.entries.filter { !it.isRetired }
         assertFalse(ResearchProject.BAY_EXPANSION in listed)
@@ -265,8 +265,8 @@ class ResearchBayOverhaulTest {
         assertEquals(15, SaveData.CURRENT_VERSION)
     }
 
-    /** Every Assault, Shield, Ledger, and Emberforge upgrade has exactly one research line in the matching Bay group. */
-    @Test fun everyWorkshopAndEmberforgeUpgradeMapsToExactlyOneResearchGroup() {
+    /** Every Assault, Shield, Ledger, and The Forge upgrade has exactly one research line in the matching Bay group. */
+    @Test fun everyWorkshopAndForgeUpgradeMapsToExactlyOneResearchGroup() {
         val assigned = mutableMapOf<Upgrade, ResearchTab>()
         for (u in Upgrade.entries.filter { it != Upgrade.HULL_INTEGRITY && it != Upgrade.PULSE }) {   // Pulse Rate has no Research line (Impact keeps its retired line)
             val p = WorkshopLabs.PROJECTS[u]
@@ -295,15 +295,15 @@ class ResearchBayOverhaulTest {
             assertEquals(ResearchTab.valueOf(u.tab.name), p.tab)
         }
 
-        val forgeAssigned = mutableMapOf<EmberforgeUpgrade, ResearchTab>()
-        for (u in EmberforgeUpgrade.entries) {
-            val p = EmberforgeLabs.PROJECTS[u]
+        val forgeAssigned = mutableMapOf<ForgeUpgrade, ResearchTab>()
+        for (u in ForgeUpgrade.entries) {
+            val p = ForgeLabs.PROJECTS[u]
             assertNotNull("${u.name} (${u.label}) has a research counterpart", p)
-            assertEquals("${u.name} belongs in the Emberforge group", ResearchTab.EMBERFORGE, p!!.tab)
+            assertEquals("${u.name} belongs in The Forge group", ResearchTab.FORGE, p!!.tab)
             assertNull("${u.name} mapped twice", forgeAssigned.put(u, p.tab))
             assertFalse("${p.name} should be listed in the Bay", p.isRetired)
         }
-        assertEquals(EmberforgeUpgrade.entries.size, forgeAssigned.size)
-        assertEquals("one research line per Emberforge upgrade", EmberforgeUpgrade.entries.size, EmberforgeLabs.PROJECTS.values.toSet().size)
+        assertEquals(ForgeUpgrade.entries.size, forgeAssigned.size)
+        assertEquals("one research line per The Forge upgrade", ForgeUpgrade.entries.size, ForgeLabs.PROJECTS.values.toSet().size)
     }
 }

@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Exhaustive leveling audit across every active Workshop upgrade, Research Bay line, Overdrive,
- * Mastery, Gem Perk, Emberforge level, and Ultimate Weapon track.
+ * Mastery, Gem Perk, The Forge level, and Ultimate Weapon track.
  */
 class FullLevelingAuditTest {
 
@@ -138,7 +138,7 @@ class FullLevelingAuditTest {
     }
 
     @Test
-    fun everyWorkshopUpgradeHasZeroDeadLevelsAcrossResearchAndEmberforgeCombinations() {
+    fun everyWorkshopUpgradeHasZeroDeadLevelsAcrossResearchAndForgeCombinations() {
         for (u in active) {
             for (maxRes in listOf(false, true)) {
                 for (othersMaxed in listOf(false, true)) {
@@ -275,7 +275,7 @@ class FullLevelingAuditTest {
     }
 
     @Test
-    fun everyMasteryPerkEmberforgeAndUltimateTrackStrictlyImprovesAtEveryLevel() {
+    fun everyMasteryPerkForgeAndUltimateTrackStrictlyImprovesAtEveryLevel() {
         for (m in Mastery.entries) {
             for (l in 1..m.maxLevel) {
                 val s0 = SaveData().apply {
@@ -325,7 +325,7 @@ class FullLevelingAuditTest {
         }
 
         for (l in 1..Enhancement.ENHANCEMENT_CAP) {
-            assertTrue("Emberforge L$l", Enhancement.multiplier(l) > Enhancement.multiplier(l - 1))
+            assertTrue("The Forge L$l", Enhancement.multiplier(l) > Enhancement.multiplier(l - 1))
         }
 
         for (uw in Ultimate.active) {

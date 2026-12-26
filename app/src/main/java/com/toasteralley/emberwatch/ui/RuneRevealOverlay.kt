@@ -63,7 +63,7 @@ class RuneRevealOverlay(
 
         title.apply {
             tag = "runeRevealTitle"
-            text = "CINDER RUNES"
+            text = "RUNES"
             setTextColor(RuneCardPalette.RARE_BANNER)
             textSize = 22f
             typeface = Fonts.typeface(bold = true)
@@ -132,7 +132,7 @@ class RuneRevealOverlay(
         buildGrid(cards, session.drawCount)
         actions.visibility = View.INVISIBLE
         hint.visibility = View.VISIBLE
-        title.text = if (session.drawCount >= 10) "CINDER RUNES · ×10" else "CINDER RUNES"
+        title.text = if (session.drawCount >= 10) "RUNES · ×10" else "RUNES"
         startReveal()
     }
 

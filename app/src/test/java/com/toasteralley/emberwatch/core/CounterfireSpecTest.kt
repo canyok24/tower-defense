@@ -183,7 +183,7 @@ class CounterfireSpecTest {
 
     @Test fun bossAt100PercentLoses31Percent() {
         assertEquals(0.31, Counterfire.bossTickFraction(1.0), 1e-12)
-        // Dec 20, 2026: Emberforge no longer multiplies Counterfire (a percentage of enemy max health), so bracket
+        // Dec 20, 2026: The Forge no longer multiplies Counterfire (a percentage of enemy max health), so bracket
         // 100% Counterfire with Research Bay levels instead: Workshop L50 = 99%, Research Bay level 51 = 100.98%.
         val below = engine(50, research = true, enhancement = 0).stats.thorns
         val above = engine(51, research = true, enhancement = 0).stats.thorns
@@ -191,7 +191,7 @@ class CounterfireSpecTest {
         val dBelow = firstTickFraction(50, true, 0, Counterfire.bossTickFraction(below))
         val dAbove = firstTickFraction(51, true, 0, Counterfire.bossTickFraction(above))
         assertTrue("31% lies between the bracketing ticks: $dBelow .. $dAbove", dBelow < 0.31 && dAbove > 0.31)
-        // Emberforge levels no longer move Counterfire.
+        // The Forge levels no longer move Counterfire.
         assertEquals(below, engine(50, research = true, enhancement = 60).stats.thorns, 0.0)
         // Research Bay level 51 = 100.98%: just over 31%.
         val l51 = engine(51, research = true).stats.thorns
@@ -206,8 +206,8 @@ class CounterfireSpecTest {
         val thornsTop = engine(top, research = true).stats.thorns
         assertTrue("research max Counterfire $thornsTop > 200%", thornsTop > 2.0)
         firstTickFraction(top, research = true, enhancement = 0, expectedFraction = 0.40)
-        // Dec 20, 2026: Emberforge no longer raises Counterfire; the research max (about 218%) is still past 200%, and
-        // Emberforge levels on top of it leave it unchanged and still at the 40% boss cap.
+        // Dec 20, 2026: The Forge no longer raises Counterfire; the research max (about 218%) is still past 200%, and
+        // The Forge levels on top of it leave it unchanged and still at the 40% boss cap.
         val thornsNoEnh = engine(top, research = true, enhancement = 0).stats.thorns
         for (enh in listOf(2, 5, 20)) {
             val th = engine(top, research = true, enhancement = enh).stats.thorns

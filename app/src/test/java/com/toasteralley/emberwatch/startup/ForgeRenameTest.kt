@@ -20,10 +20,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** 1.3.16: the fifth tab is EMBERFORGE wherever the player sees it; internal keys keep the old name. */
+/** 1.3.16: the fifth tab is FORGE wherever the player sees it; internal keys keep the old name. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
-class EmberforgeRenameTest {
+class ForgeRenameTest {
     @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData()) }
     private fun texts(root: View): List<String> {
         val out = mutableListOf<String>()
@@ -32,16 +32,16 @@ class EmberforgeRenameTest {
     }
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
 
-    @Test fun homeBarAndPanelSayEmberforgeAndPauseOverlayHasNoOldName() {
-        assertEquals("EMBERFORGE", NavTab.ENHANCEMENTS.label)
+    @Test fun homeBarAndPanelSayForgeAndPauseOverlayHasNoOldName() {
+        assertEquals("THE FORGE", NavTab.ENHANCEMENTS.label)
         assertTrue("short enough for its tab", NavTab.ENHANCEMENTS.label.length <= 10)
         assertEquals("ENHANCEMENTS", NavTab.ENHANCEMENTS.name)           // internal key unchanged
         val a = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
-        assertEquals("EMBERFORGE", (a.v("navLabel:ENHANCEMENTS") as TextView).text.toString())
+        assertEquals("THE FORGE", (a.v("navLabel:ENHANCEMENTS") as TextView).text.toString())
         a.v("nav:ENHANCEMENTS").performClick()
         val t = texts(a.window.decorView)
-        assertTrue(t.joinToString("\n"), t.contains("Emberforge"))
-        assertTrue(t.any { it.contains("Emberforge Lv 0") })
+        assertTrue(t.joinToString("\n"), t.contains("The Forge"))
+        assertTrue(t.any { it.contains("The Forge Lv 0") })
         assertFalse("no old name on screen: " + t.filter { it.contains("nhancement", true) }, t.any { it.contains("enhancement", ignoreCase = true) })
 
         val g = Robolectric.buildActivity(GameActivity::class.java).setup().get()
@@ -49,8 +49,8 @@ class EmberforgeRenameTest {
         synchronized(engine) { engine.paused = true }
         g.onPausedChanged(true)
         val pt = texts(g.window.decorView)
-        // 1.3.60: the pause menu holds only Resume and Abandon Run, so no Emberforge entry remains there.
-        assertFalse("no Emberforge on the minimal pause menu", pt.any { it.contains("emberforge", ignoreCase = true) })
+        // 1.3.60: the pause menu holds only Resume and Abandon Run, so no entry for The Forge remains there.
+        assertFalse("no The Forge entry on the minimal pause menu", pt.any { it.contains("forge", ignoreCase = true) })
         assertFalse("no old name in the pause overlay: " + pt.filter { it.contains("nhancement", true) }, pt.any { it.contains("enhancement", ignoreCase = true) })
     }
 }

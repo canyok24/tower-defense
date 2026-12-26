@@ -1,12 +1,12 @@
 package com.toasteralley.emberwatch.core
 
 /**
- * The single hook point between play and the Warbands / Hearth Festivals systems: gameplay and purchases report
- * here, and Festival Missions plus weekly Warband Contracts move forward. It also pays shop purchases into the
+ * The single hook point between play and the Guilds / Hearth Festivals systems: gameplay and purchases report
+ * here, and Festival Missions plus weekly Guild Contracts move forward. It also pays shop purchases into the
  * player's balances.
  */
 object LiveProgress {
-    /** Weekly Warband contribution points per action. */
+    /** Weekly Guild contribution points per action. */
     const val POINTS_PER_WAVE = 1
     const val POINTS_PER_BOSS = 5
     const val POINTS_PER_RUN = 10
@@ -17,14 +17,14 @@ object LiveProgress {
     fun waveCleared(save: SaveData, reached: Int, nowMs: Long = now()) {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.WAVES_CLEARED, 1, nowMs)
         bestWave(save, reached, nowMs)
-        Warbands.recordContractProgress(save.warbandState, WarbandContractKind.TOTAL_WAVES_CLEARED, 1, nowMs)
-        Warbands.contribute(save.warbandState, POINTS_PER_WAVE, nowMs)
+        Guilds.recordContractProgress(save.guildState, GuildContractKind.TOTAL_WAVES_CLEARED, 1, nowMs)
+        Guilds.contribute(save.guildState, POINTS_PER_WAVE, nowMs)
     }
 
     fun bossFelled(save: SaveData, nowMs: Long = now()) {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.BOSSES_FELLED, 1, nowMs)
-        Warbands.recordContractProgress(save.warbandState, WarbandContractKind.SHARED_BOSS_KILLS, 1, nowMs)
-        Warbands.contribute(save.warbandState, POINTS_PER_BOSS, nowMs)
+        Guilds.recordContractProgress(save.guildState, GuildContractKind.SHARED_BOSS_KILLS, 1, nowMs)
+        Guilds.contribute(save.guildState, POINTS_PER_BOSS, nowMs)
     }
 
     fun mobsDefeated(save: SaveData, count: Int, nowMs: Long = now()) {
@@ -35,15 +35,15 @@ object LiveProgress {
     fun runFinished(save: SaveData, waveReached: Int, nowMs: Long = now()) {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.RUNS_FINISHED, 1, nowMs)
         bestWave(save, waveReached, nowMs)
-        Warbands.recordContractProgress(save.warbandState, WarbandContractKind.RUN_MILESTONES, 1, nowMs)
-        Warbands.contribute(save.warbandState, POINTS_PER_RUN, nowMs)
+        Guilds.recordContractProgress(save.guildState, GuildContractKind.RUN_MILESTONES, 1, nowMs)
+        Guilds.contribute(save.guildState, POINTS_PER_RUN, nowMs)
     }
 
     private fun bestWave(save: SaveData, wave: Int, nowMs: Long) {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.BEST_WAVE, wave.toLong(), nowMs)
     }
 
-    /** Workshop, in-run Workshop, Ultimate and Emberforge levels bought. */
+    /** Workshop, in-run Workshop, Ultimate and The Forge levels bought. */
     fun upgradesBought(save: SaveData, levels: Int, nowMs: Long = now()) {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.UPGRADES_BOUGHT, levels.toLong(), nowMs)
     }
@@ -59,7 +59,7 @@ object LiveProgress {
     /** Pays every pending Festival Shop and Guild Shop reward into the save's balances. Returns true when anything was paid. */
     fun drainRewards(save: SaveData): Boolean {
         val f = save.festivalState.pendingRewards
-        val g = save.warbandState.pendingRewards
+        val g = save.guildState.pendingRewards
         if (f.isEmpty && g.isEmpty) return false
         save.gems += f.gems + g.gems
         save.mithril += f.mithril + g.mithril

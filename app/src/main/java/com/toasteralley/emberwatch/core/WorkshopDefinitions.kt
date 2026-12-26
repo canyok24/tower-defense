@@ -55,7 +55,7 @@ enum class Upgrade(
     RANGE(WorkshopTab.ASSAULT, "Strike Distance", "Targeting distance from the tower (25% of the way to the top edge at L0, reaches 85% of the way to the top edge at L200; Strike Distance Research raises it to 95%)", 200, 40.0, 1.17, 25.0, 1.20),
     MULTISHOT(WorkshopTab.ASSAULT, "Legacy Extra Targets", "Chance to fire at extra targets (cap 50%, up to +3 targets)", 110, 120.0, 1.20, 60.0, 1.22, gateWave = 8, retired = true),
     /** 1.3.59: back in the shop as Firestorm Chance (same save key, so old saves keep their levels). */
-    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, rising evenly up to exactly 28% at level 85, where it caps; Emberforge does not raise it, and the total trigger chance never goes above 28%", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
+    RAPID_FIRE(WorkshopTab.ASSAULT, "Firestorm Chance", "Chance per shot to start a Firestorm burst: 0% at L0, rising evenly up to exactly 28% at level 85, where it caps; The Forge does not raise it, and the total trigger chance never goes above 28%", 85, 150.0, 1.20, 70.0, 1.22, gateWave = 10),
     BOUNCE_SHOT(WorkshopTab.ASSAULT, "Legacy Jump Shot", "Chance a hit jumps to nearby enemies (cap 50%, up to 3 jumps)", 60, 180.0, 1.20, 80.0, 1.22, gateWave = 12, retired = true),
     SUPER_CRIT(WorkshopTab.ASSAULT, "Super Crit", "Chance on a crit to multiply again (cap 40%); stacks with the Gem Perk", 95, 400.0, 1.22, 150.0, 1.24, gateWave = 25, retired = true),
     REND_ARMOR(WorkshopTab.ASSAULT, "Legacy Armor Shred", "Each hit shreds armor: that enemy takes more damage (cap +20%/hit, +200% total)", 60, 250.0, 1.21, 100.0, 1.23, gateWave = 20, retired = true),
@@ -101,9 +101,9 @@ enum class Upgrade(
         bountySoftFrom = 200, bountySoftGrowth = 1.05, cashSoftFrom = 200, cashSoftGrowth = 1.06),
     TRIBUTE(WorkshopTab.LEDGER, "Tribute", "Multiplies ALL cash income: kills and wave rewards (×100 at L1000)", 1000, 60.0, 1.15, 30.0, 1.18),
     INTEREST(WorkshopTab.LEDGER, "Interest Per Wave", "Cash interest on held cash after each wave (cap 10%, max 40x wave cash)", 50, 200.0, 1.20, 80.0, 1.22, gateWave = 5),
-    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance to gain a free in-run ASSAULT upgrade level each time a wave advances, and chance an in-run ASSAULT purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; Emberforge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance to gain a free in-run SHIELD upgrade level each time a wave advances, and chance an in-run SHIELD purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; Emberforge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
-    FREE_LEDGER(WorkshopTab.LEDGER, "Free Vault", "Chance to gain a free in-run VAULT upgrade level each time a wave advances, and chance an in-run VAULT purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; Emberforge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_ASSAULT(WorkshopTab.LEDGER, "Free Assault", "Chance to gain a free in-run ASSAULT upgrade level each time a wave advances, and chance an in-run ASSAULT purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; The Forge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_SHIELD(WorkshopTab.LEDGER, "Free Shield", "Chance to gain a free in-run SHIELD upgrade level each time a wave advances, and chance an in-run SHIELD purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; The Forge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
+    FREE_LEDGER(WorkshopTab.LEDGER, "Free Vault", "Chance to gain a free in-run VAULT upgrade level each time a wave advances, and chance an in-run VAULT purchase is free (1% per level: 1% at L1 up to 85% at L85; Research can add more below the cap; hard cap 85%; The Forge does not scale it; levels 51-85 cost far more)", 85, 250.0, 1.21, 100.0, 1.23, gateWave = 8),
     D_WAVE(WorkshopTab.LEDGER, "D-Wave", "Chance a spawning enemy uses the stats of an earlier wave (cap 50%, 1..6 waves lower)", 50, 1000.0, 1.30, 400.0, 1.32, gateWave = 15),
     RECOVERY_AMOUNT(WorkshopTab.LEDGER, "Rekindle", "Heals % of max health at the end of each wave (cap 50%)", 50, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
     MAX_RECOVERY(WorkshopTab.LEDGER, "Rekindle Cap", "Cap on the per-wave heal, % of max health (10% -> 100%)", 90, 80.0, 1.17, 40.0, 1.20, gateWave = 3),
@@ -323,7 +323,7 @@ enum class Upgrade(
         CRIT_SURGE -> 1.0 + 0.0125 * l                                 // super-crit factor; L0 = 1, L80 = x2
         SHRED_ARMOR -> 2.0 * l / 60.0                                  // max shred; L0 = 0
         SPLASH -> (0.5 * l / 60.0)                                     // chance
-        // 1% per Workshop level, capped at 50% (L50). Dec 20, 2026: Emberforge no longer scales True Damage.
+        // 1% per Workshop level, capped at 50% (L50). Dec 20, 2026: The Forge no longer scales True Damage.
         TRUE_DAMAGE -> 0.01 * l.coerceIn(0, maxLevel)
         BURN -> (0.2 * l / 60.0)                                       // DPS as a portion of tower damage; L0 = 0
         IMPACT -> 0.02 + 0.0012 * l                                    // push distance; L0 = Repulse.secondary(0)
@@ -394,7 +394,7 @@ enum class Upgrade(
     fun format(l: Int): String = format(l, WorkshopLabs.researchValue(this, l), WorkshopLabs.researchSecondary(this, l))
 
     /**
-     * Workshop / LEDGER row text after Enhancement (Emberforge). Unscaled lines
+     * Workshop / LEDGER row text after Enhancement (The Forge). Unscaled lines
      * (count / geometry, and since Dec 20, 2026 every percentage and chance stat)
      * stay as [format]; scaled output lines are "base ×N.NN = total", or just the total when
      * [showBase] is false (the compact in-run upgrade bar).
@@ -407,10 +407,10 @@ enum class Upgrade(
     }
 
     /**
-     * True when Enhancement (Emberforge) changes this upgrade's displayed value.
-     * Dec 20, 2026: Emberforge multiplies only raw output stats (Strike damage, Hull Integrity, Emberplate,
+     * True when Enhancement (The Forge) changes this upgrade's displayed value.
+     * Dec 20, 2026: The Forge multiplies only raw output stats (Strike damage, Hull Integrity, Emberplate,
      * Core Repair, Firestrike, Tribute Per Wave, Wave Ember, Ember Gain, Tribute, Interest Cap).
-     * Percentage and chance stats are never scaled by Emberforge. Counts, geometry, rates and timers stay unscaled.
+     * Percentage and chance stats are never scaled by The Forge. Counts, geometry, rates and timers stay unscaled.
      */
     val enhancementScales: Boolean get() = when (this) {
         DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
@@ -424,12 +424,12 @@ enum class Upgrade(
             DAMAGE, HULL_INTEGRITY, PLATING, CORE_REPAIR, FIRESTRIKE,
             WAVE_STIPEND, WAVE_BOUNTY, INTEREST_CAP -> v * enh
             BOUNTY_GAIN, TRIBUTE -> 1.0 + (v - 1.0) * enh
-            // Dec 20, 2026: Emberforge multiplies output stats only; no percentage or chance stat is scaled.
+            // Dec 20, 2026: The Forge multiplies output stats only; no percentage or chance stat is scaled.
             else -> v
         }
     }
 
-    private fun enhancedSecondary(l: Int, enh: Double): Double = WorkshopLabs.researchSecondary(this, l)   // secondary numbers are percentages, counts or timers: never Emberforge-scaled
+    private fun enhancedSecondary(l: Int, enh: Double): Double = WorkshopLabs.researchSecondary(this, l)   // secondary numbers are percentages, counts or timers: never The Forge-scaled
 
     private fun format(l: Int, primary: Double, secondary: Double): String {
         fun pct(v: Double) = "%.1f%%".format(v * 100)
@@ -579,12 +579,12 @@ enum class Upgrade(
         const val RESEARCH_DOUBLING_LEVELS = 1_000.0
 
         /**
-         * Former Emberforge factor for True Damage (×1 with no Emberforge, up to ×2 at a fully researched
-         * Emberforge). Dec 20, 2026: Emberforge no longer scales any percentage or chance stat, True Damage
+         * Former True Damage factor from The Forge (×1 with The Forge at its base, up to ×2 when The Forge is fully researched).
+         * Dec 20, 2026: The Forge no longer scales any percentage or chance stat, True Damage
          * included, so this always returns ×1. Kept so existing callers and tests keep compiling.
          */
         @Suppress("UNUSED_PARAMETER")
-        fun trueDamageEmberforgeFactor(enh: Double): Double = 1.0
+        fun trueDamageForgeFactor(enh: Double): Double = 1.0
 
         /**
          * Damage curve (no cap, no divisor): L1 = 10 exactly, about +1.5 per level early on,
@@ -640,7 +640,7 @@ enum class Upgrade(
          * through the middle, then a smooth kicker accelerates it past L5000 up to 1e10 at L10,000:
          *   0.6 x l x (1 + l/40)^1.5 x exp(K x max(0, (l - 5000)/1000)^2),  K chosen so L10,000 = 1e10
          * L1000 ~7.9e4 · L3000 ~1.2e6 · L5000 ~4.2e6 · L6000 ~8.5e6 · L8000 ~1.2e8 · L10000 1e10.
-         * Research Bay levels: x2 at L11,000. Fully researched (x2 Mastery, x150 Emberforge) ~6e12.
+         * Research Bay levels: x2 at L11,000. Fully researched (x2 Mastery, The Forge x150) ~6e12.
          */
         fun plating(l: Int): Double {
             // Dec 22, 2026: base block follows the reference Defense Absolute value curve 0.006% higher through L5,000,

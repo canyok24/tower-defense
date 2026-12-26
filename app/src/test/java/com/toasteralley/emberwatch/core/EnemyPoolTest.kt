@@ -8,7 +8,7 @@ import kotlin.random.Random
 
 /**
  * Mob tiers unlock by wave (same on every stage): dangerous from wave 500, boss-level from 750, the endgame elite
- * from 900, so all 11 special mobs have appeared by wave 1,000. Emberforge level no longer gates mobs.
+ * from 900, so all 11 special mobs have appeared by wave 1,000. The Forge level no longer gates mobs.
  */
 class EnemyPoolTest {
     private val commonMid = setOf(MobTier.COMMON, MobTier.MID)
@@ -58,7 +58,7 @@ class EnemyPoolTest {
         assertEquals(all, spawnedTiers(1000))
     }
 
-    /** Below wave 500 the mix is exactly the old Emberforge-capped mix (common + mid only). */
+    /** Below wave 500 the mix is exactly the old The Forge-capped mix (common + mid only). */
     @Test fun belowWave500OnlyCommonAndMidSpawnInTheEngine() {
         for (stage in 1..5) for (start in listOf(200, 450)) {
             val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, stage = stage, startWave = start, enhancementLevel = 0, seed = 1, godMode = true)
@@ -69,7 +69,7 @@ class EnemyPoolTest {
         }
     }
 
-    @Test fun engineUsesTheWavePoolWhateverTheEmberforgeLevel() {
+    @Test fun engineUsesTheWavePoolWhateverTheForgeLevel() {
         for (enh in listOf(0, 1000, 6000)) {
             val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 600, enhancementLevel = enh, seed = 1, godMode = true)
             val seen = HashSet<MobTier>()

@@ -21,7 +21,7 @@ object WorkshopLabs {
      * for example while the Workshop level is under 85; the total never goes above [FREE_CHANCE_TOTAL_CAP].
      */
     const val FREE_CHANCE_RESEARCH_BONUS = 0.32
-    /** Total cap for Free Assault / Shield / Vault, Workshop plus all Research. Emberforge never scales them. */
+    /** Total cap for Free Assault / Shield / Vault, Workshop plus all Research. The Forge never scales them. */
     const val FREE_CHANCE_TOTAL_CAP = 0.85
 
     fun isFreeChance(u: Upgrade) = u == Upgrade.FREE_ASSAULT || u == Upgrade.FREE_SHIELD || u == Upgrade.FREE_LEDGER

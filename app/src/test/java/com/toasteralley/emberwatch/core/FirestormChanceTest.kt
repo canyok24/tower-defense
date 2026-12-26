@@ -13,7 +13,7 @@ import org.junit.Test
  * 5% at L1, rising evenly every level to exactly 50% at the base cap L85. Firestorm Chance Research
  * has 200 levels of +0.1% (+20% at L200), added on top but capped at 50% combined. Firestorm itself sets burst
  * duration (2.0 + 0.1 L s) and burst speed (x2 + 0.02 L) and grants no trigger chance.
- * Dec 20, 2026: +1% per Workshop level (0% at L0, 1% at L1, 33% at L33, 85% at L85). Emberforge no longer
+ * Dec 20, 2026: +1% per Workshop level (0% at L0, 1% at L1, 33% at L33, 85% at L85). The Forge no longer
  * scales Firestorm Chance, and the total trigger chance (Workshop + Research) is hard-capped at 85%.
  */
 class FirestormChanceTest {
@@ -160,7 +160,7 @@ class FirestormChanceTest {
         assertEquals(0.28, e.stats.rapidChance, 1e-12)
     }
 
-    // ------------------------------------------------------------------ Emberforge (Dec 20, 2026)
+    // ------------------------------------------------------------------ The Forge (Dec 20, 2026)
 
     @Test fun firestormChanceIsOnePercentPerLevelAtL0L1L33AndL85() {
         assertEquals(0.0, TowerStats.resolve(save(chance = 0)).rapidChance, 0.0)
@@ -170,28 +170,28 @@ class FirestormChanceTest {
         for (l in 0..85) assertEquals("L$l", curve(l), TowerStats.resolve(save(chance = l)).rapidChance, 1e-12)
     }
 
-    @Test fun highEmberforgeDoesNotInflateFirestormChance() {
-        assertFalse("Emberforge must not scale Firestorm Chance", fc.enhancementScales)
+    @Test fun highForgeDoesNotInflateFirestormChance() {
+        assertFalse("The Forge must not scale Firestorm Chance", fc.enhancementScales)
         for (enhLevel in listOf(1, 50, 200, 500, 1000)) {
             for (l in listOf(0, 1, 10, 33, 50, 84, 85)) {
                 val s = save(chance = l).apply { enhancement = enhLevel }
                 assertTrue("enhancement $enhLevel gives a multiplier above 1", TowerStats.resolve(s).enhancement >= 1.0)
-                assertEquals("Emberforge L$enhLevel, Firestorm Chance L$l", curve(l), TowerStats.resolve(s).rapidChance, 1e-12)
-                assertEquals("tile Emberforge L$enhLevel, L$l", fc.format(l), fc.formatEnhanced(l, TowerStats.resolve(s).enhancement, showBase = false))
+                assertEquals("The Forge L$enhLevel, Firestorm Chance L$l", curve(l), TowerStats.resolve(s).rapidChance, 1e-12)
+                assertEquals("tile The Forge L$enhLevel, L$l", fc.format(l), fc.formatEnhanced(l, TowerStats.resolve(s).enhancement, showBase = false))
             }
         }
-        // The reported case: level 33 with a high Emberforge multiplier used to show and roll 100%.
+        // The reported case: level 33 with a high The Forge multiplier used to show and roll 100%.
         val s33 = save(chance = 33).apply { enhancement = 1000 }
         assertTrue(TowerStats.resolve(s33).enhancement > 1.0)
         assertEquals(curve(33), TowerStats.resolve(s33).rapidChance, 1e-12)
         assertEquals("10.9%", fc.formatEnhanced(33, TowerStats.resolve(s33).enhancement))
     }
 
-    @Test fun maxEmberforgeAndMaxResearchNeverPushFirestormChanceAboveEightyFivePercent() {
+    @Test fun maxForgeAndMaxResearchNeverPushFirestormChanceAboveEightyFivePercent() {
         for (l in 0..85) {
             val s = save(chance = l, research = 200).apply { enhancement = 1000 }
             val c = TowerStats.resolve(s).rapidChance
-            assertTrue("L$l with max research and max Emberforge: $c", c <= 0.28 + 1e-12)
+            assertTrue("L$l with max research and max The Forge: $c", c <= 0.28 + 1e-12)
             assertEquals("L$l", minOf(0.28, curve(l) + 0.20), c, 1e-12)
         }
         val e = GameEngine(save(chance = 33, research = 200).apply { enhancement = 1000 }, UltimateLoadout.NONE, 1.0, seed = 7, godMode = true)

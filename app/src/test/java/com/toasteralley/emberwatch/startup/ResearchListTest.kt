@@ -219,7 +219,7 @@ class ResearchListTest {
         // Bay opened by the debug unlock, so the save itself is still a fresh Stage 1 save.
         save.stageBestWave.clear(); save.debugResearchTabUnlocked = true
         val a = menu(); a.v("nav:RESEARCH").performClick(); a.window.decorView.findViewWithTag<android.view.View>("bay:0")?.performClick()
-        // Hidden-until-unlocked: groups with no stage-open line (Emberforge on a fresh Stage 1 save) are not shown.
+        // Hidden-until-unlocked: groups with no stage-open line (The Forge on a fresh Stage 1 save) are not shown.
         for (g in ResearchTab.entries) {
             if (expected0(g)) assertNotNull(a.v("researchGroup:${g.name}"))
             else assertNull("group ${g.name} hidden", a.window.decorView.findViewWithTag<View>("researchGroup:${g.name}"))

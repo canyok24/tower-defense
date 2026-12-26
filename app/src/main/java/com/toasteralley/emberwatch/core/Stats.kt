@@ -130,7 +130,7 @@ enum class DamageKind(val label: String) {
 }
 
 enum class EmberSpend(val label: String) {
-    WORKSHOP("Workshop"), RESEARCH("Research Bay"), MASTERY("Mastery"), ENHANCEMENT("Emberforge"),
+    WORKSHOP("Workshop"), RESEARCH("Research Bay"), MASTERY("Mastery"), ENHANCEMENT("The Forge"),
 }
 
 /** Bounded downsampled per-wave (or per-sample) series. */

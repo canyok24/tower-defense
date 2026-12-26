@@ -4,20 +4,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Warbands: Emberwatch's guild system, playable solo thanks to simulated Warband mates.
+ * Guilds: Emberwatch's guild system, playable solo thanks to simulated Guild mates.
  *
- * Warbands unlock at Stage 3 Wave 10 (the debug bypass opens them early). A player creates a Warband with
- * a custom name and emblem tag, or joins one of the starter Warbands. Every Warband has simulated active
- * mates whose weekly contribution counts toward the Weekly Warband Chests, so solo players earn the full
+ * Guilds unlock at Stage 3 Wave 10 (the debug bypass opens them early). A player creates a Guild with
+ * a custom name and emblem tag, or joins one of the starter Guilds. Every Guild has simulated active
+ * mates whose weekly contribution counts toward the Weekly Guild Chests, so solo players earn the full
  * Guild rewards right away. Chests award Guild Crests and Watchwarden Bits.
  *
  * The Guild Shop spends Guild Crests on Gems, Mithril, Ember Packs, Watchwarden Bits and returning legacy
  * Festival Trophies, so older event Trophies stay collectible.
  *
- * The Watchwarden is the Warband companion with four Cores (Ember, Assault, Aegis, Bounty) upgraded with
+ * The Watchwarden is the Guild companion with four Cores (Ember, Assault, Aegis, Bounty) upgraded with
  * Watchwarden Bits, each granting a stacking passive bonus.
  *
- * Modular: state lives in [WarbandState] with JSON persistence; [WarbandBonuses] is ready for TowerStats.
+ * Modular: state lives in [GuildState] with JSON persistence; [GuildBonuses] is ready for TowerStats.
  */
 enum class WatchwardenCore(val label: String, val stat: TrophyStat, val bonusPerLevel: Double, val description: String) {
     EMBER("Ember Core", TrophyStat.EMBER_GAIN, 0.01, "Ember Gain multiplier"),
@@ -27,39 +27,39 @@ enum class WatchwardenCore(val label: String, val stat: TrophyStat, val bonusPer
 }
 
 /** Passive multipliers from the Watchwarden Cores and owned Trophies (1.0 = no bonus). */
-data class WarbandBonuses(
+data class GuildBonuses(
     val emberGain: Double = 1.0,
     val attackDamage: Double = 1.0,
     val hull: Double = 1.0,
     val tribute: Double = 1.0,
 ) {
-    companion object { val NONE = WarbandBonuses() }
+    companion object { val NONE = GuildBonuses() }
 }
 
-data class WarbandMate(val name: String, val weeklyContribution: Int)
+data class GuildMate(val name: String, val weeklyContribution: Int)
 
-data class StarterWarband(
+data class StarterGuild(
     val id: String,
     val name: String,
     val emblemTag: String,
     val motto: String,
-    val mates: List<WarbandMate>,
+    val mates: List<GuildMate>,
 )
 
-enum class WarbandContractKind(val label: String) {
+enum class GuildContractKind(val label: String) {
     SHARED_BOSS_KILLS("Shared boss kills"),
     TOTAL_WAVES_CLEARED("Total waves cleared"),
     RUN_MILESTONES("Runs finished"),
 }
 
 /**
- * A weekly Warband Contract: a shared goal the whole Warband works toward together (the player's own
- * progress plus simulated mates). Distinct from the passive Weekly Warband Chests.
+ * A weekly Guild Contract: a shared goal the whole Guild works toward together (the player's own
+ * progress plus simulated mates). Distinct from the passive Weekly Guild Chests.
  */
-data class WarbandContract(
+data class GuildContract(
     val id: String,
     val title: String,
-    val kind: WarbandContractKind,
+    val kind: GuildContractKind,
     val target: Long,
     val guildCrests: Int,
     val watchwardenBits: Int,
@@ -67,7 +67,7 @@ data class WarbandContract(
     val mateShare: Double,
 )
 
-data class WarbandChest(
+data class GuildChest(
     val id: String,
     val name: String,
     val contributionRequired: Int,
@@ -103,10 +103,10 @@ data class GuildShopRewards(
     val isEmpty: Boolean get() = gems == 0L && mithril == 0L && embers == 0L
 }
 
-/** Persisted Warband progress. */
-class WarbandState {
-    var warbandId: String? = null
-    var warbandName: String = ""
+/** Persisted Guild progress. */
+class GuildState {
+    var guildId: String? = null
+    var guildName: String = ""
     var emblemTag: String = ""
     var founded: Boolean = false
     var guildCrests: Int = 0
@@ -115,7 +115,7 @@ class WarbandState {
     var playerContribution: Int = 0
     var seasonalPoints: Long = 0
     val claimedChests: MutableSet<String> = LinkedHashSet()
-    /** Player progress on this week's Warband Contracts, by contract id. */
+    /** Player progress on this week's Guild Contracts, by contract id. */
     val contractProgress: MutableMap<String, Long> = LinkedHashMap()
     val claimedContracts: MutableSet<String> = LinkedHashSet()
     val coreLevels: MutableMap<WatchwardenCore, Int> = LinkedHashMap()
@@ -123,13 +123,13 @@ class WarbandState {
     val pendingRewards: GuildShopRewards = GuildShopRewards()
     var lifetimeCrestsEarned: Long = 0
 
-    val inWarband: Boolean get() = warbandId != null
+    val inGuild: Boolean get() = guildId != null
 
     fun coreLevel(core: WatchwardenCore): Int = coreLevels[core] ?: 0
 
     fun toJson(): JSONObject = JSONObject().apply {
-        put("warbandId", warbandId ?: JSONObject.NULL)
-        put("warbandName", warbandName)
+        put("guildId", guildId ?: JSONObject.NULL)
+        put("guildName", guildName)
         put("emblemTag", emblemTag)
         put("founded", founded)
         put("guildCrests", guildCrests)
@@ -151,11 +151,13 @@ class WarbandState {
     }
 
     companion object {
-        fun fromJson(o: JSONObject?): WarbandState {
-            val s = WarbandState()
+        fun fromJson(o: JSONObject?): GuildState {
+            val s = GuildState()
             if (o == null) return s
-            s.warbandId = if (o.isNull("warbandId")) null else o.optString("warbandId").ifBlank { null }
-            s.warbandName = o.optString("warbandName", "")
+            // Saves written before the Guilds rename stored these two fields as "warbandId" and "warbandName".
+            val idKey = if (o.has("guildId")) "guildId" else "warbandId"
+            s.guildId = if (o.isNull(idKey)) null else o.optString(idKey).ifBlank { null }
+            s.guildName = o.optString("guildName", o.optString("warbandName", ""))
             s.emblemTag = o.optString("emblemTag", "")
             s.founded = o.optBoolean("founded", false)
             s.guildCrests = o.optInt("guildCrests", 0).coerceAtLeast(0)
@@ -169,7 +171,7 @@ class WarbandState {
             o.optJSONObject("coreLevels")?.let { c ->
                 c.keys().forEach { k ->
                     WatchwardenCore.entries.firstOrNull { it.name == k }?.let { core ->
-                        s.coreLevels[core] = c.optInt(k, 0).coerceIn(0, Warbands.CORE_MAX_LEVEL)
+                        s.coreLevels[core] = c.optInt(k, 0).coerceIn(0, Guilds.CORE_MAX_LEVEL)
                     }
                 }
             }
@@ -183,12 +185,12 @@ class WarbandState {
             return s
         }
 
-        fun fromJson(text: String?): WarbandState =
+        fun fromJson(text: String?): GuildState =
             fromJson(if (text.isNullOrBlank()) null else runCatching { JSONObject(text) }.getOrNull())
     }
 }
 
-object Warbands {
+object Guilds {
     const val UNLOCK_STAGE = 3
     const val UNLOCK_WAVE = 10
     const val WEEK_MS: Long = 7L * 24 * 60 * 60 * 1000
@@ -201,52 +203,52 @@ object Warbands {
     const val TAG_MAX = 4
     const val CREATED_ID = "created"
 
-    /** Unlocks at Stage 3 Wave 10; [debugBypass] (debug builds only) opens Warbands early. */
+    /** Unlocks at Stage 3 Wave 10; [debugBypass] (debug builds only) opens Guilds early. */
     fun isUnlocked(save: SaveData, debugBypass: Boolean = false): Boolean =
         debugBypass || Stages.best(save, UNLOCK_STAGE) >= UNLOCK_WAVE
 
     fun unlockText(): String = "Unlocks at Stage $UNLOCK_STAGE Wave $UNLOCK_WAVE"
 
-    private fun mates(vararg pairs: Pair<String, Int>) = pairs.map { WarbandMate(it.first, it.second) }
+    private fun mates(vararg pairs: Pair<String, Int>) = pairs.map { GuildMate(it.first, it.second) }
 
-    /** Starter NPC Warband roster. Mate contributions alone reach the top chest. */
-    val STARTER_WARBANDS: List<StarterWarband> = listOf(
-        StarterWarband("ashen_brotherhood", "Ashen Brotherhood", "ASH", "Stand together in the ash.",
+    /** Starter NPC Guild roster. Mate contributions alone reach the top chest. */
+    val STARTER_GUILDS: List<StarterGuild> = listOf(
+        StarterGuild("ashen_brotherhood", "Ashen Brotherhood", "ASH", "Stand together in the ash.",
             mates("Ashwalker" to 180, "Cinderhand" to 160, "Greybellows" to 150, "Sootwarden" to 140)),
-        StarterWarband("kilnwardens", "Kilnwardens", "KILN", "Keep the kiln burning.",
+        StarterGuild("kilnwardens", "Kilnwardens", "KILN", "Keep the kiln burning.",
             mates("Kilnmaster" to 200, "Bricklayer" to 150, "Stoker" to 150, "Fluekeeper" to 130)),
-        StarterWarband("cinder_covenant", "Cinder Covenant", "CNDR", "Sworn to the last ember.",
+        StarterGuild("cinder_covenant", "Cinder Covenant", "CNDR", "Sworn to the last ember.",
             mates("Covenant Lead" to 170, "Oathkeeper" to 170, "Sparkbearer" to 150, "Vigilant" to 140)),
-        StarterWarband("obsidian_watch", "Obsidian Watch", "OBSW", "Eyes on the black glass.",
+        StarterGuild("obsidian_watch", "Obsidian Watch", "OBSW", "Eyes on the black glass.",
             mates("Watch Captain" to 190, "Glasscutter" to 160, "Nightwarden" to 140, "Lookout" to 140)),
     )
 
-    fun starter(id: String): StarterWarband? = STARTER_WARBANDS.firstOrNull { it.id == id }
+    fun starter(id: String): StarterGuild? = STARTER_GUILDS.firstOrNull { it.id == id }
 
-    /** Simulated mates for a player-founded Warband, seeded from its name so they stay stable. */
-    fun foundedMates(name: String): List<WarbandMate> {
+    /** Simulated mates for a player-founded Guild, seeded from its name so they stay stable. */
+    fun foundedMates(name: String): List<GuildMate> {
         val pool = listOf("Forgehand", "Emberkin", "Hearthguard", "Coalrunner", "Anvilborn", "Pyrelook", "Slagwright", "Torchbearer")
         val seed = Math.floorMod(name.hashCode(), pool.size)
         return (0 until 4).map { i ->
-            WarbandMate(pool[(seed + i) % pool.size], 170 - i * 10)
+            GuildMate(pool[(seed + i) % pool.size], 170 - i * 10)
         }
     }
 
-    fun mates(state: WarbandState): List<WarbandMate> = when {
-        !state.inWarband -> emptyList()
-        state.founded -> foundedMates(state.warbandName)
-        else -> starter(state.warbandId ?: "")?.mates ?: emptyList()
+    fun mates(state: GuildState): List<GuildMate> = when {
+        !state.inGuild -> emptyList()
+        state.founded -> foundedMates(state.guildName)
+        else -> starter(state.guildId ?: "")?.mates ?: emptyList()
     }
 
-    fun matesContribution(state: WarbandState): Int = mates(state).sumOf { it.weeklyContribution }
+    fun matesContribution(state: GuildState): Int = mates(state).sumOf { it.weeklyContribution }
 
     fun weekIndex(nowMs: Long): Long = if (nowMs <= EPOCH_MS) 0 else (nowMs - EPOCH_MS) / WEEK_MS
 
     /**
-     * Rolls weekly contribution, chest claims and Warband Contracts when a new week starts.
+     * Rolls weekly contribution, chest claims and Guild Contracts when a new week starts.
      * Guild Crests and Watchwarden Bits are permanent: they never reset between weeks or Festival Seasons.
      */
-    fun syncWeek(state: WarbandState, nowMs: Long): Boolean {
+    fun syncWeek(state: GuildState, nowMs: Long): Boolean {
         val week = weekIndex(nowMs)
         if (state.weekIndex == week) return false
         state.weekIndex = week
@@ -277,44 +279,44 @@ object Warbands {
         }
     }
 
-    /** Creates a player-founded Warband. Returns null on success or an error message. */
-    fun create(state: WarbandState, save: SaveData, name: String, emblemTag: String, nowMs: Long, debugBypass: Boolean = false): String? {
+    /** Creates a player-founded Guild. Returns null on success or an error message. */
+    fun create(state: GuildState, save: SaveData, name: String, emblemTag: String, nowMs: Long, debugBypass: Boolean = false): String? {
         if (!isUnlocked(save, debugBypass)) return unlockText()
-        if (state.inWarband) return "Leave your current Warband first"
+        if (state.inGuild) return "Leave your current Guild first"
         validateName(name)?.let { return it }
         validateTag(emblemTag)?.let { return it }
         syncWeek(state, nowMs)
-        state.warbandId = CREATED_ID
-        state.warbandName = name.trim()
+        state.guildId = CREATED_ID
+        state.guildName = name.trim()
         state.emblemTag = emblemTag.trim().uppercase()
         state.founded = true
         return null
     }
 
-    /** Joins a starter Warband. Returns null on success or an error message. */
-    fun join(state: WarbandState, save: SaveData, starterId: String, nowMs: Long, debugBypass: Boolean = false): String? {
+    /** Joins a starter Guild. Returns null on success or an error message. */
+    fun join(state: GuildState, save: SaveData, starterId: String, nowMs: Long, debugBypass: Boolean = false): String? {
         if (!isUnlocked(save, debugBypass)) return unlockText()
-        if (state.inWarband) return "Leave your current Warband first"
-        val s = starter(starterId) ?: return "Unknown Warband"
+        if (state.inGuild) return "Leave your current Guild first"
+        val s = starter(starterId) ?: return "Unknown Guild"
         syncWeek(state, nowMs)
-        state.warbandId = s.id
-        state.warbandName = s.name
+        state.guildId = s.id
+        state.guildName = s.name
         state.emblemTag = s.emblemTag
         state.founded = false
         return null
     }
 
-    /** Leaves the Warband. Guild Crests, Bits, Cores and Trophies are kept. */
-    fun leave(state: WarbandState) {
-        state.warbandId = null
-        state.warbandName = ""
+    /** Leaves the Guild. Guild Crests, Bits, Cores and Trophies are kept. */
+    fun leave(state: GuildState) {
+        state.guildId = null
+        state.guildName = ""
         state.emblemTag = ""
         state.founded = false
     }
 
     /** Adds the player's weekly contribution (and seasonal points). */
-    fun contribute(state: WarbandState, points: Int, nowMs: Long): Boolean {
-        if (!state.inWarband || points <= 0) return false
+    fun contribute(state: GuildState, points: Int, nowMs: Long): Boolean {
+        if (!state.inGuild || points <= 0) return false
         syncWeek(state, nowMs)
         state.playerContribution += points
         state.seasonalPoints += points
@@ -322,25 +324,25 @@ object Warbands {
     }
 
     /** Weekly total: the player's contribution plus simulated mates. */
-    fun weeklyTotal(state: WarbandState, nowMs: Long): Int {
+    fun weeklyTotal(state: GuildState, nowMs: Long): Int {
         syncWeek(state, nowMs)
-        if (!state.inWarband) return 0
+        if (!state.inGuild) return 0
         return state.playerContribution + matesContribution(state)
     }
 
-    val CHESTS: List<WarbandChest> = listOf(
-        WarbandChest("chest_bronze", "Bronze Warband Chest", 150, 40, 10),
-        WarbandChest("chest_silver", "Silver Warband Chest", 350, 90, 25),
-        WarbandChest("chest_gold", "Gold Warband Chest", 600, 180, 50),
+    val CHESTS: List<GuildChest> = listOf(
+        GuildChest("chest_bronze", "Bronze Guild Chest", 150, 40, 10),
+        GuildChest("chest_silver", "Silver Guild Chest", 350, 90, 25),
+        GuildChest("chest_gold", "Gold Guild Chest", 600, 180, 50),
     )
 
-    fun chestUnlocked(state: WarbandState, chest: WarbandChest, nowMs: Long): Boolean =
-        state.inWarband && weeklyTotal(state, nowMs) >= chest.contributionRequired
+    fun chestUnlocked(state: GuildState, chest: GuildChest, nowMs: Long): Boolean =
+        state.inGuild && weeklyTotal(state, nowMs) >= chest.contributionRequired
 
-    fun chestClaimed(state: WarbandState, chest: WarbandChest): Boolean = chest.id in state.claimedChests
+    fun chestClaimed(state: GuildState, chest: GuildChest): Boolean = chest.id in state.claimedChests
 
-    /** Claims a Weekly Warband Chest once. Returns the chest when claimed, null otherwise. */
-    fun claimChest(state: WarbandState, chestId: String, nowMs: Long): WarbandChest? {
+    /** Claims a Weekly Guild Chest once. Returns the chest when claimed, null otherwise. */
+    fun claimChest(state: GuildState, chestId: String, nowMs: Long): GuildChest? {
         syncWeek(state, nowMs)
         val chest = CHESTS.firstOrNull { it.id == chestId } ?: return null
         if (!chestUnlocked(state, chest, nowMs) || chestClaimed(state, chest)) return null
@@ -352,31 +354,31 @@ object Warbands {
     }
 
 
-    // ---------------------------------------------------------------- Weekly Warband Contracts
+    // ---------------------------------------------------------------- Weekly Guild Contracts
 
-    val CONTRACTS: List<WarbandContract> = listOf(
-        WarbandContract("contract_bosses", "Fell 60 bosses together", WarbandContractKind.SHARED_BOSS_KILLS, 60, 60, 15, 0.6),
-        WarbandContract("contract_waves", "Clear 1,500 waves together", WarbandContractKind.TOTAL_WAVES_CLEARED, 1_500, 70, 20, 0.6),
-        WarbandContract("contract_runs", "Finish 30 runs together", WarbandContractKind.RUN_MILESTONES, 30, 50, 10, 0.5),
-        WarbandContract("contract_bosses_elite", "Fell 150 bosses together", WarbandContractKind.SHARED_BOSS_KILLS, 150, 120, 30, 0.5),
+    val CONTRACTS: List<GuildContract> = listOf(
+        GuildContract("contract_bosses", "Fell 60 bosses together", GuildContractKind.SHARED_BOSS_KILLS, 60, 60, 15, 0.6),
+        GuildContract("contract_waves", "Clear 1,500 waves together", GuildContractKind.TOTAL_WAVES_CLEARED, 1_500, 70, 20, 0.6),
+        GuildContract("contract_runs", "Finish 30 runs together", GuildContractKind.RUN_MILESTONES, 30, 50, 10, 0.5),
+        GuildContract("contract_bosses_elite", "Fell 150 bosses together", GuildContractKind.SHARED_BOSS_KILLS, 150, 120, 30, 0.5),
     )
 
-    fun contract(id: String): WarbandContract? = CONTRACTS.firstOrNull { it.id == id }
+    fun contract(id: String): GuildContract? = CONTRACTS.firstOrNull { it.id == id }
 
     /** Records the player's progress on every contract of [kind] this week. */
-    fun recordContractProgress(state: WarbandState, kind: WarbandContractKind, amount: Long, nowMs: Long): Boolean {
-        if (!state.inWarband || amount <= 0) return false
+    fun recordContractProgress(state: GuildState, kind: GuildContractKind, amount: Long, nowMs: Long): Boolean {
+        if (!state.inGuild || amount <= 0) return false
         syncWeek(state, nowMs)
         for (c in CONTRACTS) if (c.kind == kind) state.contractProgress[c.id] = (state.contractProgress[c.id] ?: 0L) + amount
         return true
     }
 
     /**
-     * Simulated mates' progress on [c]: grows through the week up to [WarbandContract.mateShare] of the
+     * Simulated mates' progress on [c]: grows through the week up to [GuildContract.mateShare] of the
      * target, so the player still has to play to finish the contract.
      */
-    fun mateContractProgress(state: WarbandState, c: WarbandContract, nowMs: Long): Long {
-        if (!state.inWarband) return 0
+    fun mateContractProgress(state: GuildState, c: GuildContract, nowMs: Long): Long {
+        if (!state.inGuild) return 0
         val week = weekIndex(nowMs)
         val elapsed = if (nowMs <= EPOCH_MS) WEEK_MS else (nowMs - EPOCH_MS) - week * WEEK_MS
         val frac = (elapsed.toDouble() / WEEK_MS).coerceIn(0.0, 1.0)
@@ -385,20 +387,20 @@ object Warbands {
         return Math.floor(c.target * c.mateShare * grown).toLong()
     }
 
-    fun playerContractProgress(state: WarbandState, c: WarbandContract): Long = state.contractProgress[c.id] ?: 0L
+    fun playerContractProgress(state: GuildState, c: GuildContract): Long = state.contractProgress[c.id] ?: 0L
 
-    fun contractProgress(state: WarbandState, c: WarbandContract, nowMs: Long): Long {
+    fun contractProgress(state: GuildState, c: GuildContract, nowMs: Long): Long {
         syncWeek(state, nowMs)
         return (playerContractProgress(state, c) + mateContractProgress(state, c, nowMs)).coerceAtMost(c.target)
     }
 
-    fun contractComplete(state: WarbandState, c: WarbandContract, nowMs: Long): Boolean =
-        state.inWarband && contractProgress(state, c, nowMs) >= c.target
+    fun contractComplete(state: GuildState, c: GuildContract, nowMs: Long): Boolean =
+        state.inGuild && contractProgress(state, c, nowMs) >= c.target
 
-    fun contractClaimed(state: WarbandState, c: WarbandContract): Boolean = c.id in state.claimedContracts
+    fun contractClaimed(state: GuildState, c: GuildContract): Boolean = c.id in state.claimedContracts
 
-    /** Claims a completed Warband Contract once. Returns the contract when claimed. */
-    fun claimContract(state: WarbandState, contractId: String, nowMs: Long): WarbandContract? {
+    /** Claims a completed Guild Contract once. Returns the contract when claimed. */
+    fun claimContract(state: GuildState, contractId: String, nowMs: Long): GuildContract? {
         syncWeek(state, nowMs)
         val c = contract(contractId) ?: return null
         if (!contractComplete(state, c, nowMs) || contractClaimed(state, c)) return null
@@ -437,18 +439,18 @@ object Warbands {
             GuildShopItem("gs_${t.id}", t.name, t.rarity.guildCrestPrice, GuildShopReward.LEGACY_TROPHY, 1, t.id, limitPerWeek = 1)
         }
 
-    fun purchasesLeft(state: WarbandState, item: GuildShopItem): Int =
+    fun purchasesLeft(state: GuildState, item: GuildShopItem): Int =
         if (item.limitPerWeek <= 0) Int.MAX_VALUE else (item.limitPerWeek - (state.shopPurchases[item.id] ?: 0)).coerceAtLeast(0)
 
-    fun canBuy(state: WarbandState, festival: FestivalState, item: GuildShopItem): Boolean {
-        if (!state.inWarband) return false
+    fun canBuy(state: GuildState, festival: FestivalState, item: GuildShopItem): Boolean {
+        if (!state.inGuild) return false
         if (state.guildCrests < item.costCrests || purchasesLeft(state, item) <= 0) return false
         if (item.trophyId != null && festival.trophies.isOwned(item.trophyId)) return false
         return true
     }
 
     /** Buys a Guild Shop item with Guild Crests. Returns true on success. */
-    fun buy(state: WarbandState, festival: FestivalState, itemId: String, nowMs: Long): Boolean {
+    fun buy(state: GuildState, festival: FestivalState, itemId: String, nowMs: Long): Boolean {
         syncWeek(state, nowMs)
         HearthFestivals.syncSeason(festival, nowMs)
         val item = guildShopItems(festival, nowMs).firstOrNull { it.id == itemId } ?: return false
@@ -470,12 +472,12 @@ object Warbands {
     /** Watchwarden Bits needed to go from [level] to [level] + 1. */
     fun coreUpgradeCost(level: Int): Int = 10 + level * 5
 
-    fun canUpgradeCore(state: WarbandState, core: WatchwardenCore): Boolean {
+    fun canUpgradeCore(state: GuildState, core: WatchwardenCore): Boolean {
         val level = state.coreLevel(core)
-        return state.inWarband && level < CORE_MAX_LEVEL && state.watchwardenBits >= coreUpgradeCost(level)
+        return state.inGuild && level < CORE_MAX_LEVEL && state.watchwardenBits >= coreUpgradeCost(level)
     }
 
-    fun upgradeCore(state: WarbandState, core: WatchwardenCore): Boolean {
+    fun upgradeCore(state: GuildState, core: WatchwardenCore): Boolean {
         if (!canUpgradeCore(state, core)) return false
         val level = state.coreLevel(core)
         state.watchwardenBits -= coreUpgradeCost(level)
@@ -483,13 +485,13 @@ object Warbands {
         return true
     }
 
-    fun coreMultiplier(state: WarbandState, core: WatchwardenCore): Double =
+    fun coreMultiplier(state: GuildState, core: WatchwardenCore): Double =
         Math.pow(1.0 + core.bonusPerLevel, state.coreLevel(core).toDouble())
 
     /** Watchwarden Core bonuses combined multiplicatively with owned Trophy bonuses. */
-    fun bonuses(state: WarbandState, festival: FestivalState): WarbandBonuses {
+    fun bonuses(state: GuildState, festival: FestivalState): GuildBonuses {
         val t = Trophies.bonuses(festival.trophies)
-        return WarbandBonuses(
+        return GuildBonuses(
             emberGain = coreMultiplier(state, WatchwardenCore.EMBER) * t.emberGain,
             attackDamage = coreMultiplier(state, WatchwardenCore.ASSAULT) * t.attackDamage,
             hull = coreMultiplier(state, WatchwardenCore.AEGIS) * t.hull,
@@ -498,7 +500,7 @@ object Warbands {
     }
 
     /** Watchwarden Core bonuses only. */
-    fun coreBonuses(state: WarbandState): WarbandBonuses = WarbandBonuses(
+    fun coreBonuses(state: GuildState): GuildBonuses = GuildBonuses(
         emberGain = coreMultiplier(state, WatchwardenCore.EMBER),
         attackDamage = coreMultiplier(state, WatchwardenCore.ASSAULT),
         hull = coreMultiplier(state, WatchwardenCore.AEGIS),

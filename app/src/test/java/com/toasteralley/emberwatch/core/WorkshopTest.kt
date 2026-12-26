@@ -541,7 +541,7 @@ class WorkshopTest {
         }
     }
 
-    @Test fun freeChanceIsClampedAt85AndIgnoresEmberforge() {
+    @Test fun freeChanceIsClampedAt85AndIgnoresForge() {
         for (u in listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER)) {
             val tab = if (u == Upgrade.FREE_ASSAULT) WorkshopTab.ASSAULT else if (u == Upgrade.FREE_SHIELD) WorkshopTab.SHIELD else WorkshopTab.LEDGER
             for (enh in listOf(0, 1, 50, 1000)) {
@@ -553,7 +553,7 @@ class WorkshopTest {
                 val chance = TowerStats.resolve(s).freeChance.getValue(tab)
                 assertEquals(u.name + " enh=" + enh, 0.85, chance, 1e-12)
             }
-            // Emberforge never inflates a low level: L1 stays 1%.
+            // The Forge never inflates a low level: L1 stays 1%.
             for (enh in listOf(0, 100, 1000)) {
                 val s = SaveData().apply { enhancement = enh; workshop[u.saveKey] = 1 }
                 assertEquals(u.name + " L1 enh=" + enh, 0.01, TowerStats.resolve(s).freeChance.getValue(tab), 1e-12)
@@ -565,7 +565,7 @@ class WorkshopTest {
         assertEquals(0.85, WorkshopLabs.FREE_CHANCE_TOTAL_CAP, 0.0)
     }
 
-    @Test fun interestPerWaveIgnoresEmberforge() {
+    @Test fun interestPerWaveIgnoresForge() {
         val u = Upgrade.INTEREST
         assertFalse(u.enhancementScales)
         for (enh in listOf(0, 100, 1000)) {

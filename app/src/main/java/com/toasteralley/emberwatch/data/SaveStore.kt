@@ -85,16 +85,16 @@ class SaveStore(context: Context) {
             // Workshop Ember unlocks (additive).
             put("workshopEmberUnlocks", JSONArray(d.workshopEmberUnlocks.sorted()))
             put("workshopUnlocksSeeded", d.workshopUnlocksSeeded)
-            // Cinder Runes (additive keys; missing = no runes, 4 slots).
+            // Runes (additive keys; missing = no runes, 4 slots).
             put("runeCopies", JSONObject(d.runeCopies as Map<*, *>))
             put("runeEquipped", JSONArray(d.runeEquipped))
             put("runeSlotsUnlocked", d.runeSlotsUnlocked)
-            put("runeTempered", JSONArray(d.runeTempered.toList()))
+            put("runeProficient", JSONArray(d.runeProficient.toList()))
             put("runePresets", JSONArray(d.runePresets))
             put("runeActivePreset", d.runeActivePreset)
             put("blessingBans", org.json.JSONArray(d.blessingBans))
             put("blessingAutoPick", d.blessingAutoPick)
-            put("warbandState", d.warbandState.toJson())
+            put("guildState", d.guildState.toJson())
             put("festivalState", d.festivalState.toJson())
             put("rerollShards", d.rerollShards)
             d.pausedRunSnapshot?.let { put("pausedRunSnapshot", it) }
@@ -135,6 +135,7 @@ class SaveStore(context: Context) {
             j.intMap("workshop", workshop); j.intMap("perks", perks)
             j.intMap("research", research)
             ResearchProject.migrateLegacyBlessingKeys(research)
+            ResearchProject.migrateLegacyForgeKeys(research)
             mithril = SaveMigrations.mithrilFromJson(j)
             fun strings(key: String): List<String> = j.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             uwUnlockOrder += strings("uwUnlockOrder").filter { n -> com.toasteralley.emberwatch.core.Ultimate.entries.any { it.name == n } }.distinct()
@@ -182,12 +183,14 @@ class SaveStore(context: Context) {
             j.intMap("runeCopies", runeCopies)
             j.optJSONArray("runeEquipped")?.let { arr -> for (i in 0 until arr.length()) runeEquipped += arr.getString(i) }
             runeSlotsUnlocked = j.optInt("runeSlotsUnlocked", 4)
-            j.optJSONArray("runeTempered")?.let { arr -> for (i in 0 until arr.length()) runeTempered += arr.getString(i) }
+            // Rune Proficiency: saves written before the rename stored this list under "runeTempered".
+            (j.optJSONArray("runeProficient") ?: j.optJSONArray("runeTempered"))?.let { arr -> for (i in 0 until arr.length()) runeProficient += arr.getString(i) }
             j.optJSONArray("runePresets")?.let { arr -> for (i in 0 until arr.length()) runePresets += arr.getString(i) }
             runeActivePreset = j.optInt("runeActivePreset", 0)
             (j.optJSONArray("blessingBans") ?: j.optJSONArray("crucibleBans"))?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { blessingBans += it } }
             blessingAutoPick = if (j.has("blessingAutoPick")) j.optBoolean("blessingAutoPick", true) else j.optBoolean("crucibleAutoPick", true)
-            warbandState = com.toasteralley.emberwatch.core.WarbandState.fromJson(j.optJSONObject("warbandState"))
+            // Guilds: saves written before the rename stored this object under "warbandState".
+            guildState = com.toasteralley.emberwatch.core.GuildState.fromJson(j.optJSONObject("guildState") ?: j.optJSONObject("warbandState"))
             festivalState = com.toasteralley.emberwatch.core.FestivalState.fromJson(j.optJSONObject("festivalState"))
             rerollShards = j.optLong("rerollShards", 0).coerceAtLeast(0)
             pausedRunSnapshot = j.optString("pausedRunSnapshot", "").takeIf { it.isNotEmpty() }

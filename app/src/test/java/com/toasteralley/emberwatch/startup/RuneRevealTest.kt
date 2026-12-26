@@ -4,11 +4,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import com.toasteralley.emberwatch.EmberwatchApp
-import com.toasteralley.emberwatch.core.CinderRune
-import com.toasteralley.emberwatch.core.CinderRunes
+import com.toasteralley.emberwatch.core.Rune
+import com.toasteralley.emberwatch.core.Runes
 import com.toasteralley.emberwatch.core.RuneRarity
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.ui.CinderRunesActivity
+import com.toasteralley.emberwatch.ui.RunesActivity
 import com.toasteralley.emberwatch.ui.RevealTap
 import com.toasteralley.emberwatch.ui.RuneCardPalette
 import com.toasteralley.emberwatch.ui.RuneCardView
@@ -27,10 +27,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 import java.io.File
 
-/** Cinder Runes forged cards and the AFK Arena-style draw reveal (1x / 10x, tap-to-skip). */
+/** Runes forged cards and the AFK Arena-style draw reveal (1x / 10x, tap-to-skip). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
-class CinderRuneRevealTest {
+class RuneRevealTest {
     @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { gems = 10_000 }) }
 
     private fun walk(v: View, out: MutableList<View> = mutableListOf()): List<View> {
@@ -39,14 +39,14 @@ class CinderRuneRevealTest {
         return out
     }
 
-    private fun launch(): CinderRunesActivity = Robolectric.buildActivity(CinderRunesActivity::class.java).setup().get()
-    private fun overlay(a: CinderRunesActivity): RuneRevealOverlay =
+    private fun launch(): RunesActivity = Robolectric.buildActivity(RunesActivity::class.java).setup().get()
+    private fun overlay(a: RunesActivity): RuneRevealOverlay =
         a.findViewById<View>(android.R.id.content).findViewWithTag("runeRevealOverlay")
 
     // ------------------------------------------------------------ NEW / RANK UP
     @Test fun newAndRankUpDetection() {
-        val might = CinderRune.MIGHT
-        val cadence = CinderRune.CADENCE
+        val might = Rune.MIGHT
+        val cadence = Rune.CADENCE
         // Might unowned -> NEW; Cadence at 2 copies -> 3 copies reaches Rank 2 -> RANK UP!
         val cards = RuneRevealSession.classify(mapOf(cadence.id to 2), listOf(might, cadence))
         assertTrue(cards[0].isNew); assertFalse(cards[0].rankUp); assertEquals("NEW", cards[0].badge)
@@ -56,7 +56,7 @@ class CinderRuneRevealTest {
     }
 
     @Test fun duplicateInOneTenDrawUsesRunningCopies() {
-        val might = CinderRune.MIGHT
+        val might = Rune.MIGHT
         // 0 -> 1 (NEW), 1 -> 2 (no rank change), 2 -> 3 (Rank 2, RANK UP!)
         val cards = RuneRevealSession.classify(emptyMap(), listOf(might, might, might))
         assertEquals("NEW", cards[0].badge)
@@ -66,7 +66,7 @@ class CinderRuneRevealTest {
     }
 
     @Test fun ownedCopyWithoutRankChangeHasNoBadge() {
-        val cards = RuneRevealSession.classify(mapOf(CinderRune.IRON.id to 1), listOf(CinderRune.IRON))
+        val cards = RuneRevealSession.classify(mapOf(Rune.IRON.id to 1), listOf(Rune.IRON))
         assertEquals(null, cards[0].badge)
         assertEquals("2/3", cards[0].progressText)
     }
@@ -79,7 +79,7 @@ class CinderRuneRevealTest {
     // ------------------------------------------------------------ state machine
     @Test fun singleDrawRevealSkipThenClose() {
         val s = RuneRevealSession()
-        s.open(RuneRevealSession.classify(emptyMap(), listOf(CinderRune.MIGHT)), 1)
+        s.open(RuneRevealSession.classify(emptyMap(), listOf(Rune.MIGHT)), 1)
         assertTrue(s.isRevealing); assertFalse(s.showsActions)
         assertEquals(RevealTap.SKIPPED_TO_REVEALED, s.tap(outsideGridAndButtons = true))
         assertTrue("skip never closes", s.isOpen)
@@ -92,7 +92,7 @@ class CinderRuneRevealTest {
 
     @Test fun tenDrawStaggeredRevealAndContinue() {
         val s = RuneRevealSession()
-        val drawn = List(10) { CinderRune.entries[it] }
+        val drawn = List(10) { Rune.entries[it] }
         s.open(RuneRevealSession.classify(emptyMap(), drawn), 10)
         assertEquals(10, s.drawCount)
         repeat(4) { s.cardRevealed() }
@@ -108,7 +108,7 @@ class CinderRuneRevealTest {
 
     @Test fun tenDrawFinishesOnItsOwn() {
         val s = RuneRevealSession()
-        s.open(RuneRevealSession.classify(emptyMap(), List(10) { CinderRune.entries[it] }), 10)
+        s.open(RuneRevealSession.classify(emptyMap(), List(10) { Rune.entries[it] }), 10)
         repeat(9) { s.cardRevealed() }
         assertTrue(s.isRevealing)
         s.cardRevealed()
@@ -172,7 +172,7 @@ class CinderRuneRevealTest {
         o.handleTap(outside = false)
         val gemsBefore = EmberwatchApp.instance.save.gems
         o.findViewWithTag<View>("runeRevealDrawAgain").performClick()
-        assertEquals(gemsBefore - CinderRunes.DRAW10_COST, EmberwatchApp.instance.save.gems)
+        assertEquals(gemsBefore - Runes.DRAW10_COST, EmberwatchApp.instance.save.gems)
         assertEquals(View.VISIBLE, o.visibility)
         assertTrue(o.session.isRevealing)
     }
@@ -194,7 +194,7 @@ class CinderRuneRevealTest {
     @Test fun newRuneFilesAvoidBannedWords() {
         val roots = listOf("src/main/java/com/toasteralley/emberwatch/ui", "app/src/main/java/com/toasteralley/emberwatch/ui")
         val dir = roots.map { File(it) }.first { it.isDirectory }
-        val files = listOf("CinderRunesActivity.kt", "RuneReveal.kt", "RuneCardView.kt", "RuneRevealOverlay.kt").map { File(dir, it) }
+        val files = listOf("RunesActivity.kt", "RuneReveal.kt", "RuneCardView.kt", "RuneRevealOverlay.kt").map { File(dir, it) }
         val banned = listOf("exten" + "sion", "Multi" + "shot", "Light " + "Speed", "Rapid " + "Fire", "Bounce " + "Shot", "Rend")
         for (f in files) {
             assertTrue(f.path, f.isFile)

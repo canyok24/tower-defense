@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * All 11 special mobs (locked before because they needed Emberforge 1,001 / 5,001 while Emberforge stops at 1,000)
+ * All 11 special mobs (locked before because they needed The Forge 1,001 / 5,001 while The Forge stops at 1,000)
  * now unlock by wave and really spawn, draw, move, attack, heal, split and die in the live engine by wave 1,000.
  */
 class SpecialMobsLiveTest {
@@ -105,7 +105,7 @@ class SpecialMobsLiveTest {
         assertTrue(special.any { MobProfiles.of(it).regen > 0 })
     }
 
-    /** Mid-run: a save written and reloaded while a run is past the unlock waves keeps the same Emberforge level and the pool stays wave-based. */
+    /** Mid-run: a save written and reloaded while a run is past the unlock waves keeps the same The Forge level and the pool stays wave-based. */
     @Test fun savesMidRunKeepTheWavePool() {
         val save = SaveData().apply { enhancement = 1000 }
         val json = SaveStore.toJson(save).toString()
@@ -122,14 +122,14 @@ class SpecialMobsLiveTest {
         }
     }
 
-    /** Average health and damage multiplier of the spawn mix, new pool vs the old Emberforge-capped pool. */
+    /** Average health and damage multiplier of the spawn mix, new pool vs the old The Forge-capped pool. */
     @Test fun mixDifficultyReport() {
         fun mix(wave: Int, old: Boolean): Pair<Double, Double> {
             val rng = Random(99)
             var hp = 0.0; var dmg = 0.0; val n = 200_000
             repeat(n) {
                 val shape = if (!old) WaveRules.pickShape(wave, rng) else {
-                    // Old rule: common + mid only at any Emberforge level up to the cap.
+                    // Old rule: common + mid only at any The Forge level up to the cap.
                     val w = WaveRules.tierWeights(wave).filter { (t, v) -> v > 0 && t in setOf(MobTier.COMMON, MobTier.MID) }
                     var roll = rng.nextDouble() * w.values.sum(); var tier = MobTier.COMMON
                     for ((t, wt) in w) { roll -= wt; if (roll <= 0) { tier = t; break } }

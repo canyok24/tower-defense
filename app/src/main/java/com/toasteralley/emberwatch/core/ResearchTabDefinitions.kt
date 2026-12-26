@@ -132,7 +132,7 @@ class MasteryLab(private val save: SaveData, private val clock: Clock = SystemCl
         save.ember -= m.emberCost(lvl)
         save.lifetime.spendEmber(EmberSpend.MASTERY, m.emberCost(lvl))
         val now = clock.now()
-        save.activeMastery += ActiveMastery(m, lvl + 1, now, now + (m.durationMs(lvl) / CinderRunes.bonuses(save).researchSpeed).toLong().coerceAtLeast(1))
+        save.activeMastery += ActiveMastery(m, lvl + 1, now, now + (m.durationMs(lvl) / Runes.bonuses(save).researchSpeed).toLong().coerceAtLeast(1))
         return r
     }
 

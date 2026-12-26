@@ -212,8 +212,8 @@ enum class ResearchProject(
         "Unlocks Auto-Pick: waiting Blessing choices are picked for you (Ultimate Blessings first, then Standard, then Trade-Off). Toggle it in the Active Blessings panel.", 1, 100),
     BELLOWS_DRAW("Multi-Buy",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
-    EMBERFORGE_EXT("Emberforge Research",
-        "Each of 100 levels adds +0.5% to the Emberforge multiplier (×1.50 at max).", 100, 30),
+    FORGE_EXT("The Forge Research",
+        "Each of 100 levels adds +0.5% to The Forge multiplier (×1.50 at max).", 100, 30),
 
     // Ultimate Weapon Research Bay lines (Requisition / Hive): added after the Mithril Duration / Cooldown stats.
     /** 12 levels: +5 s Requisition uptime per level (+60 s at 12), taking the maxed 60 s Mithril Duration to 120 s. */
@@ -255,13 +255,23 @@ enum class ResearchProject(
             "CRUCIBLE_AUTO_PICK" to BLESSING_AUTO_PICK,
         )
 
+        /** The Forge Research line was stored under its earlier key; map it so existing saves keep their level. */
+        private val LEGACY_FORGE_KEYS = mapOf(
+            "EMBERFORGE_EXT" to FORGE_EXT,
+        )
+
         /** Resolves a stored research key, including the earlier Blessings keys, or null if unknown. */
         fun fromSaveKey(raw: String): ResearchProject? =
-            entries.firstOrNull { it.saveKey == raw } ?: LEGACY_BLESSING_KEYS[raw]
+            entries.firstOrNull { it.saveKey == raw } ?: LEGACY_BLESSING_KEYS[raw] ?: LEGACY_FORGE_KEYS[raw]
 
         /** Moves levels stored under the earlier Blessings keys onto the current keys. */
         fun migrateLegacyBlessingKeys(research: MutableMap<String, Int>) {
             for ((old, p) in LEGACY_BLESSING_KEYS) research.remove(old)?.let { research[p.saveKey] = maxOf(research[p.saveKey] ?: 0, it) }
+        }
+
+        /** Moves the level stored under the earlier The Forge Research key onto the current key. */
+        fun migrateLegacyForgeKeys(research: MutableMap<String, Int>) {
+            for ((old, p) in LEGACY_FORGE_KEYS) research.remove(old)?.let { research[p.saveKey] = maxOf(research[p.saveKey] ?: 0, it) }
         }
     }
 
@@ -277,7 +287,7 @@ enum class ResearchProject(
         this == MAGMA_COOLDOWN || this == ASHFALL_COVERAGE
 
     val maxLevel: Int get() = WorkshopLabs.upgradeOf(this)?.let { WorkshopLabs.lineLevels(it) }
-        ?: EmberforgeLabs.upgradeOf(this)?.let { EmberforgeLabs.lineLevels(it) }
+        ?: ForgeLabs.upgradeOf(this)?.let { ForgeLabs.lineLevels(it) }
         ?: baseMaxLevel
 
     val description: String get() = when (this) {
@@ -298,7 +308,7 @@ enum class ResearchProject(
      */
     val tab: ResearchTab get() {
         WorkshopLabs.upgradeOf(this)?.let { return ResearchTab.valueOf(it.tab.name) }
-        EmberforgeLabs.upgradeOf(this)?.let { return ResearchTab.EMBERFORGE }
+        ForgeLabs.upgradeOf(this)?.let { return ResearchTab.FORGE }
         return when (this) {
             LAB_DAMAGE, LAB_ATTACK_SPEED, LIGHT_SPEED_SHOTS, PROJECTILE_VELOCITY,
             OD_DAMAGE, OD_FIRE_RATE, OD_RANGE -> ResearchTab.ASSAULT
@@ -345,7 +355,7 @@ enum class ResearchProject(
         OD_EMBER -> "Ember OD"
         OD_TRIBUTE -> "Tribute OD"
         OD_INTEREST -> "Interest OD"
-        EMBERFORGE_EXT -> "Forge"
+        FORGE_EXT -> "The Forge"
         REQUISITION_DURATION -> "Req Uptime"
         REQUISITION_COOLDOWN -> "Req Cool"
         HIVE_DURATION -> "Hive Uptime"
@@ -384,7 +394,7 @@ enum class ResearchProject(
      * Base duration of level [level] -> [level] + 1, before Mind of the Flame.
      * Assault / Shield / Vault workshop lines (1.3.64): L1 3 min, L2 15 min, L3 45 min, L4 1 h,
      * L5 1.5 h, L6 2.5 h, L7 4 h, L8 5.5 h, L9 7.5 h, L10 10 h, then geometrically from 10 h at L10
-     * to 7 days at the last level. Emberforge Research keeps 10 min at L0 growing to 7 days.
+     * to 7 days at the last level. The Forge Research keeps 10 min at L0 growing to 7 days.
      * Meta labs: 30 min x 1.06^L (about 6.3 days at L98).
      */
     fun durationMs(level: Int): Long = when {
@@ -402,8 +412,8 @@ enum class ResearchProject(
         isUltimateLine -> (2.0 * HOUR * 1.35.pow(level)).toLong().coerceAtMost(MAX_LINE_MS)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)
-        isWorkshopLine && tab != ResearchTab.EMBERFORGE -> workshopTabLineDurationMs(level)
-        // Emberforge Research keeps the old 10 min -> 7 day geometric curve.
+        isWorkshopLine && tab != ResearchTab.FORGE -> workshopTabLineDurationMs(level)
+        // The Forge Research keeps the old 10 min -> 7 day geometric curve.
         isWorkshopLine -> (10.0 * MIN * (MAX_LINE_MS / (10.0 * MIN)).pow(level.coerceAtLeast(0).toDouble() / (maxLevel - 1).coerceAtLeast(1)))
             .toLong().coerceIn(10 * MIN, MAX_LINE_MS)
         else -> (baseMinutes() * 1.32.pow(level) * MIN).toLong().coerceAtMost(72 * HOUR)
@@ -452,7 +462,7 @@ enum class ResearchProject(
         WAVE_TEMPO -> WaveTempo.waveSeconds(level).toDouble()    // wave spawn window in seconds at 1x
         OD_FIRE_RATE -> StrikeRate.overdrive(level)
         OD_DAMAGE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
-        EMBERFORGE_EXT -> EmberforgeLabs.effect(EmberforgeUpgrade.EMBERFORGE, level)
+        FORGE_EXT -> ForgeLabs.effect(ForgeUpgrade.FORGE, level)
         else -> level.toDouble()               // Workshop Research Bay level
     }
 
@@ -470,12 +480,12 @@ enum class ResearchProject(
                 else "+${NumberFormat.compact(e)} ×${"%.2f".format(enh)} = +${NumberFormat.compact(total)} opening cash"
             }
             LAB_DAMAGE, LAB_HEALTH ->
-                "x${"%.2f".format(e)} lab" + if (enh != 1.0) " · Emberforge ×${"%.2f".format(enh)} also applies to the resulting stat" else ""
+                "x${"%.2f".format(e)} lab" + if (enh != 1.0) " · The Forge ×${"%.2f".format(enh)} also applies to the resulting stat" else ""
             OD_DAMAGE, OD_FIRE_RATE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST ->
                 "Now ×${"%.3f".format(e)}"
             BOUNTY_BONUS, CORE_YIELD ->
-                "x${"%.2f".format(e)} Ember" + if (enh != 1.0) " · Emberforge ×${"%.2f".format(enh)} also applies to all Ember income" else ""
-            EMBERFORGE_EXT -> "x${"%.2f".format(e)} Emberforge multiplier"
+                "x${"%.2f".format(e)} Ember" + if (enh != 1.0) " · The Forge ×${"%.2f".format(enh)} also applies to all Ember income" else ""
+            FORGE_EXT -> "x${"%.2f".format(e)} The Forge multiplier"
             REPULSE_EXT -> "+${"%.0f".format(WorkshopLabs.repulseResearchBonus(level) * 100)}% Repulse chance (up to +10% on top of the 50% Workshop cap)"
             DRAIN_EXT -> "+${"%.1f".format(WorkshopLabs.drainResearchBonus(level) * 100)}% Drain (up to +5.0% on top of the 5.0% Workshop cap)"
             DAMAGE_EXT -> "×${"%.4f".format(WorkshopLabs.uncappedResearchMultiplier(Upgrade.DAMAGE, level))} Strike damage"
@@ -737,10 +747,10 @@ private fun shortUpgradeLabel(label: String) = when (label) {
 
 /**
  * Research Bay list groups. CORE holds run- and bay-wide systems that are not a
- * workshop or Emberforge category (Game Speed, research meta, Auto Restart,
- * Chrono Leap, and similar). EMBERFORGE holds research for every Emberforge
+ * workshop or The Forge category (Game Speed, research meta, Auto Restart,
+ * Chrono Leap, and similar). FORGE holds research for every line of The Forge
  * (Enhancement-tab) upgrade.
  */
 enum class ResearchTab(val label: String) {
-    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Vault"), EMBERFORGE("Emberforge");
+    CORE("Core"), ASSAULT("Assault"), SHIELD("Shield"), LEDGER("Vault"), FORGE("The Forge");
 }

@@ -16,21 +16,21 @@ import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.Trophies
 import com.toasteralley.emberwatch.core.Trophy
 import com.toasteralley.emberwatch.core.TrophyRarity
-import com.toasteralley.emberwatch.core.WarbandState
+import com.toasteralley.emberwatch.core.GuildState
 
 /**
  * Full-screen Hearth Festivals and Trophy Vault screen with three tabs:
  * Festival Missions, Festival Shop and Trophy Vault.
  * Obsidian black backdrop, Burnished Gold headings and rims, Ember Orange accents, Warm Cream text.
  *
- * The screen works on the [FestivalState] (and optional [WarbandState], to show Guild Crest balance)
+ * The screen works on the [FestivalState] (and optional [GuildState], to show Guild Crest balance)
  * passed in; [onChanged] fires after any claim or purchase so the host can persist.
  * Opened from the hub stage card.
  */
 class FestivalsAndTrophiesScreen(
     context: Context,
     val festival: FestivalState,
-    private val warband: WarbandState? = null,
+    private val guild: GuildState? = null,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val onChanged: () -> Unit = {},
     private val onClosed: () -> Unit = {},
@@ -163,7 +163,7 @@ class FestivalsAndTrophiesScreen(
         header.addView(context.label(
             "Festival Season $season · ${HearthFestivals.seasonName(season)}", 15f, GOLD_LIGHT, bold = true,
         ).apply { tag = "festivalsSeason" })
-        val crestText = warband?.let { "   ·   Guild Crests ${it.guildCrests}" } ?: ""
+        val crestText = guild?.let { "   ·   Guild Crests ${it.guildCrests}" } ?: ""
         header.addView(context.label(
             "Festival Medals ${festival.medals}   ·   Earned this season ${festival.medalsEarned}$crestText",
             13f, CREAM,

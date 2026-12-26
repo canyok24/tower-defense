@@ -111,7 +111,7 @@ object StageUnlocks {
         ResearchProject.RIFT_ODDS to 5,
         ResearchProject.WATCHFIRE_CONVERGENCE to 5,
         ResearchProject.LIGHT_SPEED_SHOTS to 5,
-        ResearchProject.EMBERFORGE_EXT to 5,
+        ResearchProject.FORGE_EXT to 5,
     )
 
     /** Meta Research Bay lines that open at a stage wave milestone instead of a stage unlock. */
