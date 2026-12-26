@@ -15,23 +15,23 @@ import org.junit.Test
 class StrikeEmberPriceTest {
     private val d = Upgrade.DAMAGE
 
-    /** The price before Dec 21, 2026 (c0ec199): 25 x 1.14^L curve with the Dec 19 early-game discount. */
+    /**
+     * The price before Dec 21, 2026 (c0ec199): 25 x 1.14^L curve with the Dec 19 early-game discount.
+     * Dec 26, 2026: Strike no longer gets that discount, so the "earlier price" is now the original 25 x 1.14^L.
+     */
     private fun earlier(l: Int): Double {
         fun orig(k: Int): Double = when {
             k <= 5000 -> floor(25.0 * 1.14.pow(k))
             k <= 10_000 -> floor(25.0 * 1.14.pow(5000) * 1.008.pow(k - 5000))
             else -> floor(orig(10_000) * (k.toDouble() / 10_000).pow(0.5))
         }
-        if (l <= 150) {
-            var price = maxOf(floor(orig(0) / 10.0), 1.0)
-            for (k in 1..l) {
-                val tenth = maxOf(floor(orig(k) / 10.0), 1.0)
-                price = if (orig(k) > orig(k - 1)) maxOf(tenth, price + 1.0) else tenth
-            }
-            return price
-        }
-        if (l < 300) return floor(orig(l) * 0.10.pow(1.0 - (l - 150) / 150.0))
         return orig(l)
+    }
+
+    /** Dec 26, 2026: L57-L73 ease geometrically from the L56 original price (38,424) to the L74 curve price (40,539). */
+    private fun bridge(l: Int): Double {
+        val t = (l - 56).toDouble() / (74 - 56)
+        return floor(38_424.0 * (40_539.0 / 38_424.0).pow(t))
     }
 
     /** The Tower's Damage coins by level, from the reference file when it is present on this machine. */
@@ -50,13 +50,17 @@ class StrikeEmberPriceTest {
     }
 
     @Test fun earlierPriceIsKeptThroughL73AndCrossoverIsL74() {
-        for (l in 0..73) assertEquals("L$l", earlier(l), d.emberCost(l), 0.0)
-        assertEquals(2.0, d.emberCost(0), 0.0)
-        assertEquals(1_750.0, d.emberCost(50), 0.0)
-        assertEquals(31_267.0, d.emberCost(72), 0.0)
-        assertEquals(35_644.0, d.emberCost(73), 0.0)
+        // Dec 26, 2026: original 25 x 1.14^L through L56, the eased bridge L57-L73, the Dec 21 curve from L74.
+        for (l in 0..56) assertEquals("L$l", earlier(l), d.emberCost(l), 0.0)
+        for (l in 57..73) assertEquals("L$l", bridge(l), d.emberCost(l), 0.0)
+        assertEquals(25.0, d.emberCost(0), 0.0)
+        assertEquals(28.0, d.emberCost(1), 0.0)
+        assertEquals(17_505.0, d.emberCost(50), 0.0)
+        assertEquals(38_424.0, d.emberCost(56), 0.0)
+        assertTrue(d.emberCost(57) > 38_424.0 && d.emberCost(57) < earlier(57))
         assertEquals(40_539.0, d.emberCost(74), 0.0)
         assertTrue(d.emberCost(74) < earlier(74))
+        for (l in 1..300) assertTrue("Strike rising L$l", d.emberCost(l) > d.emberCost(l - 1))
     }
 
     @Test fun settledAnchors() {

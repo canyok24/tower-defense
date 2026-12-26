@@ -82,20 +82,21 @@ class ChainBarrageGuaranteedTest {
 
     @Test fun emberPricesFollowTheDec22Curve() {
         // Dec 22, 2026: gentle L1-L20, smoothly steeper L21-L49, gentler L50-L99 (see ChainBarrageEmberPriceTest).
-        assertEquals(200.0, cb.emberCost(0), 0.0)
-        assertEquals(60_000.0, cb.emberCost(19), 0.0)
-        assertEquals(80_693.0, cb.emberCost(20), 0.0)
+        // Dec 26, 2026: Assault upgrades no longer get the early-game Ember discount, so these are the Dec 22 table prices.
+        assertEquals(2_000.0, cb.emberCost(0), 0.0)
+        assertEquals(600_000.0, cb.emberCost(19), 0.0)
+        assertEquals(806_930.0, cb.emberCost(20), 0.0)
         for (p in 1..120) {
             assertTrue("rising L${p + 1}", cb.emberCost(p) > cb.emberCost(p - 1))
             assertTrue("step L${p + 1}", cb.emberCost(p) / cb.emberCost(p - 1) < 2.0)
             assertTrue(cb.emberCost(p).isFinite() && cb.emberCost(p) > 0)
         }
         // Buying with Ember follows the table.
-        val s = SaveData().apply { ember = 200.0 }   // L1 was 2,000 before the early-game discount
+        val s = SaveData().apply { ember = 2_000.0 }   // Dec 26, 2026: L1 is back to the table price 2,000 (no early-game discount on Assault)
         assertTrue(Workshop.buy(cb, s, true))
         assertEquals(0.0, s.ember, 1e-9)
         assertEquals(1, s.level(cb))
-        assertFalse(Workshop.buy(cb, s.apply { ember = 269.0 }, true))   // L2 costs 270
+        assertFalse(Workshop.buy(cb, s.apply { ember = 2_699.0 }, true))   // L2 costs 2,700
     }
 
     /** Counts enemy projectiles per tower volley in real combat against a ring of tanky enemies. */

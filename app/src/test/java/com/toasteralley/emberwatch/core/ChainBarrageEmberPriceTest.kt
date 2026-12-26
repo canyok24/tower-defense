@@ -18,7 +18,10 @@ class ChainBarrageEmberPriceTest {
     private fun price(level: Int) = cb.emberCost(level - 1)   // price of buying [level]
     private fun ratio(level: Int) = price(level) / price(level - 1)
 
-    /** The price paid before Dec 22, 2026: 1.3.64 table, x100 per level from L13, then the early-game tenth. */
+    /**
+     * The price paid before Dec 22, 2026: 1.3.64 table, x100 per level from L13, then the early-game tenth.
+     * Dec 26, 2026: Assault upgrades no longer get the early-game tenth, so the comparison uses that old price x10.
+     */
     private fun oldPrice(level: Int): Double {
         val table = doubleArrayOf(2_000.0, 10_000.0, 40_000.0, 100_000.0, 250_000.0, 250_000.0,
             500_000.0, 1_000_000.0, 10_000_000.0, 1e9, 1e11, 1e13)
@@ -42,11 +45,11 @@ class ChainBarrageEmberPriceTest {
     }
 
     @Test fun earlyLevelsAreGentleAndNeverDearerThanBefore() {
-        assertEquals(200.0, price(1), 0.0)
+        assertEquals(2_000.0, price(1), 0.0)   // Dec 26, 2026: original table price (200 with the early-game discount)
         for (n in 2..20) assertTrue("L$n step ${ratio(n)}", ratio(n) < 1.4)
         val t20 = (1..20).sumOf { price(it) }
-        assertTrue("L1-L20 total $t20", t20 < 250_000.0)
-        for (n in 1..200) assertTrue("L$n ${price(n)} vs old ${oldPrice(n)}", price(n) <= oldPrice(n))
+        assertTrue("L1-L20 total $t20", t20 < 2_500_000.0)
+        for (n in 1..200) assertTrue("L$n ${price(n)} vs old ${oldPrice(n)}", price(n) <= oldPrice(n) * 10.0)
     }
 
     @Test fun noJumpAtL21OrL50AndNoHundredfoldSteps() {
@@ -64,9 +67,9 @@ class ChainBarrageEmberPriceTest {
         val t20 = (1..20).sumOf { price(it) }
         val t49 = (1..49).sumOf { price(it) }
         val t99 = (1..99).sumOf { price(it) }
-        assertEquals(230_794.0, t20, 0.0)
-        assertEquals(5.5e9, t49, 5.5e9 * 0.01)
-        for (n in 50..99) assertTrue("L$n under 1 trillion", price(n) < 1e12)
+        assertEquals(2_307_940.0, t20, 0.0)   // Dec 26, 2026: ten times the discounted 230,794
+        assertEquals(5.5e10, t49, 5.5e10 * 0.01)   // Dec 26, 2026: ten times the discounted 5.5 billion
+        for (n in 50..99) assertTrue("L$n under 1 trillion", price(n) < 1e12)   // table prices, ten times the old paid prices
         println("Chain Barrage totals: L1-20 $t20, L1-49 $t49, L1-99 $t99")
     }
 
@@ -106,6 +109,6 @@ class ChainBarrageEmberPriceTest {
     @Test fun ownedLevelsStayOnExistingSaves() {
         val s = SaveData().apply { workshop[cb.saveKey] = 30; ember = 0.0 }
         assertEquals(30, s.level(cb))
-        assertEquals(1_939_158.0, cb.emberCost(s.level(cb)), 0.0)   // next level, L31
+        assertEquals(19_391_580.0, cb.emberCost(s.level(cb)), 0.0)   // next level, L31 (Dec 26, 2026: original table price)
     }
 }

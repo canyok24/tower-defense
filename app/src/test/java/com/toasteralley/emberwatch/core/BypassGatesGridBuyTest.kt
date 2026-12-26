@@ -20,11 +20,11 @@ class BypassGatesGridBuyTest {
         assertTrue(Workshop.stageOpen(u, s, true))
         val q = BulkBuy.workshopGridQuote(u, s, BulkTier.X1, bypass = true)
         assertEquals(1, q.levels)
-        assertEquals(200.0, q.cost, 0.0)
-        assertEquals(200.0, WorkshopGrid.tile(u, s, BulkTier.X1, bypass = true).quote.cost, 0.0)
+        assertEquals(2_000.0, q.cost, 0.0)   // Dec 26, 2026: no early-game discount on Assault
+        assertEquals(2_000.0, WorkshopGrid.tile(u, s, BulkTier.X1, bypass = true).quote.cost, 0.0)
         assertEquals(1, BulkBuy.buyWorkshopGrid(u, s, BulkTier.X1, bypass = true))
         assertEquals(1, s.level(u))
-        assertEquals(2_900_000.0 - 200.0, s.ember, 0.0)
+        assertEquals(2_900_000.0 - 2_000.0, s.ember, 0.0)
     }
 
     @Test fun everyMilestoneGatedUpgradeQuotesAndBuysWithBypassOn() {

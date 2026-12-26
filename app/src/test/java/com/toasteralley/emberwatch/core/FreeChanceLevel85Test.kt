@@ -32,8 +32,10 @@ class FreeChanceLevel85Test {
             // Price of buying level k is cost(k - 1).
             for (k in 1..50) {
                 val l = k - 1
-                assertEquals(u.name + " Ember L" + k, Math.floor(Math.floor(u.bountyBase * Math.pow(u.bountyGrowth, l.toDouble())) / 10.0).coerceAtLeast(1.0),
-                    u.emberCost(l), 1.0)
+                // Dec 26, 2026: Free Assault / Free Shield / Free Vault are on the Vault tab, which no longer gets the
+                // early-game Ember discount, so the Ember price is the original gentle curve.
+                assertEquals(u.name + " Ember L" + k, Math.floor(u.bountyBase * Math.pow(u.bountyGrowth, l.toDouble())),
+                    u.emberCost(l), 0.0)
                 assertEquals(u.name + " Cash L" + k, Math.floor(u.cashBase * Math.pow(u.cashGrowth, l.toDouble())), u.cashCost(l), 0.0)
             }
             // Gentle: each level up to L50 costs less than x1.25 the previous one.

@@ -220,9 +220,10 @@ class AssaultFiveDeadStatsFixTest {
     @Test fun chainBarrageEmberPricesFollowTheDec22Curve() {
         val u = Upgrade.CHAIN_BARRAGE
         // Dec 22, 2026: gentle L1-L20, smoothly steeper L21-L49, gentler L50-L99 (see ChainBarrageEmberPriceTest).
-        assertEquals(200.0, u.emberCost(0), 0.0)
-        assertEquals(665.0, u.emberCost(4), 0.0)
-        assertEquals(60_000.0, u.emberCost(19), 0.0)
+        // Dec 26, 2026: Assault upgrades no longer get the early-game Ember discount, so these are the Dec 22 table prices.
+        assertEquals(2_000.0, u.emberCost(0), 0.0)
+        assertEquals(6_650.0, u.emberCost(4), 0.0)
+        assertEquals(600_000.0, u.emberCost(19), 0.0)
         for (p in 1..98) {
             assertTrue("rising at price index $p", u.emberCost(p) > u.emberCost(p - 1))
             assertTrue("no x100 step at price index $p", u.emberCost(p) / u.emberCost(p - 1) < 2.0)

@@ -80,7 +80,8 @@ class WorkshopTest {
         assertEquals(0.2, Upgrade.REND_ARMOR.value(60), 1e-9); assertEquals(2.0, Upgrade.REND_ARMOR.secondary(60), 1e-9)
         // Damage keeps 25 x 1.14^L bounty (15 x 1.16^L cash) exactly where specified, finite to 10,000.
         // Dec 19, 2026: the Ember price is one tenth through L150 and back on the original curve from L300.
-        assertEquals(2.0, Upgrade.DAMAGE.emberCost(0), 0.0)
+        // Dec 26, 2026: Strike (Assault) no longer gets that discount, so L0 is the original 25.
+        assertEquals(25.0, Upgrade.DAMAGE.emberCost(0), 0.0)
         // Dec 21, 2026: from L74 Strike follows its own curve, one sixth of 1% under the reference Damage price.
         assertEquals(88_994.0, Upgrade.DAMAGE.emberCost(100), 88_994.0 * 0.0002)
         assertEquals(23_611_878.0, Upgrade.DAMAGE.emberCost(1000), 23_611_878.0 * 0.0002)
@@ -113,9 +114,9 @@ class WorkshopTest {
             if (l > 0) assertTrue("not monotonic at L$l", v + 1e-15 >= u.value(l - 1))
         }
         // Dec 19, 2026: costs follow the shared 4-tier Ember Gain / Tribute curve (see GainTributeCostCurveTest).
-        assertEquals(10.0, u.emberCost(0), 0.0)   // 100 before the Dec 19, 2026 early-game Ember discount
+        assertEquals(100.0, u.emberCost(0), 0.0)   // Dec 26, 2026: Vault upgrades pay the original Ember price again (10 while the early-game discount applied)
         assertEquals(50.0, u.cashCost(0), 0.0)
-        assertEquals(11.0, u.emberCost(1), 0.0)   // 105 before the discount; raised to 10 + 1 so it rises
+        assertEquals(105.0, u.emberCost(1), 0.0)   // original 4-tier curve price
         for (l in 1..1000) {
             assertTrue("ember rising L$l", u.emberCost(l) > u.emberCost(l - 1))
             assertTrue("cash rising L$l", u.cashCost(l) > u.cashCost(l - 1))
@@ -477,9 +478,10 @@ class WorkshopTest {
     @Test fun chainBarrageWorkshopEmberPricesUseTheDec22Curve() {
         val u = Upgrade.CHAIN_BARRAGE
         // Dec 22, 2026: gentle L1-L20, smoothly steeper L21-L49, gentler L50-L99 (see ChainBarrageEmberPriceTest).
-        assertEquals(200.0, u.emberCost(0), 0.0)
-        assertEquals(2_981.0, u.emberCost(9), 0.0)
-        assertEquals(60_000.0, u.emberCost(19), 0.0)
+        // Dec 26, 2026: Assault upgrades no longer get the early-game Ember discount, so these are the Dec 22 table prices.
+        assertEquals(2_000.0, u.emberCost(0), 0.0)
+        assertEquals(29_810.0, u.emberCost(9), 0.0)
+        assertEquals(600_000.0, u.emberCost(19), 0.0)
         for (p in 1..98) assertTrue("rising at L${p + 1}", u.emberCost(p) > u.emberCost(p - 1))
         for (p in 0..98) assertTrue("finite L${p + 1}", u.emberCost(p).isFinite())
         // Bulk-buy quotes the same emberCost function

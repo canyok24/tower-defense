@@ -21,6 +21,8 @@ enum class WorkshopTab(val label: String) { ASSAULT("ASSAULT"), SHIELD("SHIELD")
  * Dec 19, 2026: every Workshop upgrade's Ember price is one tenth of its original curve through L150 (at least
  * 1 Ember, and raised by 1 per level where the tenth would otherwise repeat), blends back between L151 and L299,
  * and matches the original curve exactly from L300 on (see earlyEmberDiscount). In-run Cash prices are unchanged.
+ * Dec 26, 2026: that early-game discount now applies only to Shield tab upgrades (health and defense). Assault and
+ * Vault upgrades pay their original Ember price at every level.
  * Fire Rate costs soften after L300.
  * Ember Gain softens after L200 (the old base cap plus a full Research Bay line).
  */
@@ -131,7 +133,9 @@ enum class Upgrade(
      */
     fun emberCost(permanentLevel: Int): Double {
         val l = permanentLevel.coerceAtLeast(0)
-        val earlier = earlyEmberDiscount(l, originalEmberCost(l))
+        // Dec 26, 2026: the early-game Ember discount applies only to Shield tab upgrades (health and defense).
+        // Assault and Vault upgrades pay their original Ember price at every level.
+        val earlier = if (tab == WorkshopTab.SHIELD) earlyEmberDiscount(l, originalEmberCost(l)) else originalEmberCost(l)
         // Dec 21, 2026: Strike follows its own price curve from L74 (see StrikeEmberPrice).
         if (this == DAMAGE) return StrikeEmberPrice.paid(l, earlier)
         // Dec 22, 2026: Emberplate follows the reference Defense Absolute coin curve scaled to 78,597,346 at L5,000,
@@ -259,7 +263,8 @@ enum class Upgrade(
     }
 
     /**
-     * Dec 19, 2026: early-game Workshop Ember discount for every upgrade. [original] is this upgrade's original
+     * Dec 19, 2026: early-game Workshop Ember discount for every upgrade.
+     * Dec 26, 2026: used only for Shield tab upgrades. [original] is this upgrade's original
      * Ember price at [l]. Through L150 the price is one tenth of it (floor(original / 10), at least 1 Ember).
      * Where rounding the tenth would leave two levels at the same price although the original rises, the price is
      * raised to 1 more than the previous level, so the curve keeps rising every level (only the first few levels,

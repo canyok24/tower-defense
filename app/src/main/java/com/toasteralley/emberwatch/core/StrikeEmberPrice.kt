@@ -56,6 +56,11 @@ object PiecewiseLogCurve {
  * The result never exceeds the earlier price and depends only on the level.
  */
 object StrikeEmberPrice {
+    /** Dec 26, 2026: last Strike level on the original 25 x 1.14^L price once the early-game discount is gone. */
+    const val BRIDGE_FROM_LEVEL = 56
+    /** Original Strike price at [BRIDGE_FROM_LEVEL]: floor(25 x 1.14^56) = 38,424. */
+    const val BRIDGE_FROM_PRICE = 38_424.0
+
     /** First level priced from the reference curve; below it the earlier price is kept. */
     const val FIRST_REFERENCE_LEVEL = 74
     /** Last level of the reference curve. */
@@ -128,7 +133,18 @@ object StrikeEmberPrice {
     /** Strike's paid Ember price at [level] (price of level -> level + 1). [earlierPrice] is the price before Dec 21, 2026. */
     fun paid(level: Int, earlierPrice: Double): Double {
         val l = level.coerceAtLeast(0)
-        if (l < FIRST_REFERENCE_LEVEL) return earlierPrice
+        if (l < FIRST_REFERENCE_LEVEL) {
+            // Dec 26, 2026: Strike no longer gets the Dec 19 early-game discount, so the earlier price is the
+            // original 25 x 1.14^L. That passes the L74 curve price (40,539) at L57 (43,804), which would make the
+            // price drop from L73 (356,446) to L74. From L57 to L73 the price therefore eases geometrically from
+            // the L56 original price (38,424) up to the L74 curve price, so Strike keeps rising every level.
+            val join = curve(FIRST_REFERENCE_LEVEL)
+            if (earlierPrice > join) {
+                val t = (l - BRIDGE_FROM_LEVEL).toDouble() / (FIRST_REFERENCE_LEVEL - BRIDGE_FROM_LEVEL)
+                return floor(BRIDGE_FROM_PRICE * (join / BRIDGE_FROM_PRICE).pow(t))
+            }
+            return earlierPrice
+        }
         val p = curve(l)
         return if (p < earlierPrice) p else earlierPrice
     }
