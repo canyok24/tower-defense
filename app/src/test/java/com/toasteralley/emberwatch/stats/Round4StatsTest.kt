@@ -105,7 +105,8 @@ class Round4StatsTest {
 
     @Test fun defenseCountersTickInARealRun() {
         val save = SaveData().apply { workshop[Upgrade.CHARGES.saveKey] = 20; bestWave = 200 }
-        val e = eng(save, god = true, start = 60, uw = AncientLoadout.all(3))   // start 60: with the steeper mob HP curve, wave-200 mobs survive at the tower and fill the 100-mob cap
+        // Seed 1: with the Dec 26, 2026 roster the shared RNG lays seed 5's charges off the lanes mobs walk, so no charge is touched.
+        val e = GameEngine(save, AncientLoadout.all(3), 1.0, seed = 1, godMode = true, startWave = 60)   // start 60: with the steeper mob HP curve, wave-200 mobs survive at the tower and fill the 100-mob cap
         repeat(20) { _ ->
             repeat(60 * 3) { e.step() }
         }

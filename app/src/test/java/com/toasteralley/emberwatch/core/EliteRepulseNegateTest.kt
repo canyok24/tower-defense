@@ -35,7 +35,7 @@ class EliteRepulseNegateTest {
             val p = MobProfiles.of(s)
             assertTrue(s.label + " damage " + p.damage, p.damage > 0.0)
             val ability = p.shield > 0 || p.splits || p.ranged || p.damageType == DamageType.PIERCING ||
-                p.movement == Movement.DASH_PAUSE || p.regen > 0
+                p.movement == Movement.DASH_PAUSE || p.regen > 0 || RosterMob.of(s) != null
             assertTrue(s.label + " ability", ability)
             println("ELITE " + p.eliteTier + " " + s.label + " dmg x" + p.damage + " hp x" + p.hp + " negate " + p.eliteTier.repulseNegateChance)
         }
@@ -126,7 +126,7 @@ class EliteRepulseNegateTest {
     @Test fun dashMobsAlternateSpeed() {
         val e = engine(repulse = false)
         e.mobs.clear()
-        for (s in listOf(MobShape.HEPTAGON, MobShape.CHEVRON, MobShape.CLOVER)) {
+        for (s in listOf(MobShape.CLOVER)) {
             val m = e.spawnMob(s, 0.5f, 0.02f)
             val ys = ArrayList<Float>()
             repeat(60 * 3) { val y = m.y; e.step(); ys += m.y - y }

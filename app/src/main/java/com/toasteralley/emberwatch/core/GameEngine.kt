@@ -37,7 +37,7 @@ class Mob(
     var engaged = false        // reached the wall / standoff line
     var alive = true
     var hitFlash = 0f
-    /** Rend Armor shred: extra damage taken, e.g. 0.3 = +30%. */
+    /** Slagmelt shred: extra damage taken, e.g. 0.3 = +30%. */
     var rend = 0.0
     var orbCooldown = 0f
     /** Burn leftover seconds and DPS (portion of tower damage); no visual effect. */
@@ -61,6 +61,14 @@ class Mob(
     var inheritedSpawnWave = 0
     /** Spawn wave used for Momentum: the inherited one for split children, otherwise [spawnWave]. */
     val momentumSpawnWave: Int get() = if (inheritedSpawnWave > 0) inheritedSpawnWave else spawnWave
+    /** Sniper: laser charge progress toward its next shot, 0..1. */
+    var sniperCharge = 0f
+    /** Sniper: seconds the fired laser shot stays visible. */
+    var sniperBeam = 0f
+    /** Detonator: true once its close-range burst has gone off (a burst happens at most once). */
+    var detonated = false
+    /** The locked roster mob this is, or null for the Hollow Eye or a retired shape. */
+    val roster: RosterMob? get() = if (isBoss) RosterMob.BOSS else RosterMob.of(look.shape)
 }
 
 class Shot(var x: Float, var y: Float, var target: Mob?, val damage: Double, val crit: Int, val kind: DamageKind = DamageKind.TOWER) {
@@ -105,7 +113,7 @@ class Fx(val kind: FxKind, val x: Float, val y: Float, val x2: Float, val y2: Fl
     var life = maxLife
 }
 
-/** Where damage came from: only TOWER hits bounce; TOWER/BOUNCE hits rend, steal life and knock back. */
+/** Where damage came from: only TOWER hits bounce; TOWER/BOUNCE hits apply Slagmelt, steal life and knock back. */
 enum class HitSource { TOWER, BOUNCE, OTHER }
 
 /** Result of trying to buy an in-run (cash) workshop level. */
@@ -636,6 +644,7 @@ class GameEngine(
         platingBudget = minOf(stats.defenseAbs, platingBudget + stats.defenseAbs * dt.toDouble())
         if (Stats.enabled) { runStats.gameSec = time.toDouble(); runStats.dps.tick(dt); if (runStats.dps.peak > runStats.peakDps) runStats.peakDps = runStats.dps.peak; noteUwUptime(dt) }
         updateWave(dt)
+        tickLegendaryCue(dt)
         updateMobs(dt)
         updateTower(dt)
         updateShots(dt)
@@ -925,6 +934,13 @@ class GameEngine(
         val prof = (if (shape == MobShape.HOLLOW_EYE) MobProfiles.of(shape) else WaveRules.veteran(MobProfiles.of(shape), sw))
             .let { if (child) it.copy(splits = false) else it }
         val look = MobLook.random(shape, rng).let { if (child) it.copy(size = SizeTier.SMALL) else it }
+            .let {
+                when (shape) {
+                    MobShape.HEPTAGON -> it.copy(size = SizeTier.SMALL)   // Scout: small
+                    MobShape.OCTAGON -> it.copy(size = SizeTier.LARGE)    // Crusher: big
+                    else -> it
+                }
+            }
         val hp = WaveRules.finiteProduct(WaveRules.hpScale(hpWave), prof.hp, stageDef.hpMult, if (child) 0.35 else 1.0)
         val m = Mob(
             look = look, profile = prof, maxHp = hp,
@@ -940,7 +956,101 @@ class GameEngine(
         )
         m.age = rng.nextFloat() * 10f
         mobs += m
+        if (!child) noteLegendaryArrival(m)
         return m
+    }
+
+    /** Legendary arrival cue: seconds left of the subtle cue, and the name shown in the tiny fading label. */
+    var legendaryCueLeft = 0f; private set
+    var legendaryCueName = ""; private set
+    /** Increments on every Legendary arrival, so the view can play the soft low chime once per arrival. */
+    var legendaryCueSeq = 0; private set
+
+    private fun noteLegendaryArrival(m: Mob) {
+        val r = m.roster ?: return
+        if (r.rosterTier != RosterTier.LEGENDARY) return
+        legendaryCueLeft = RosterMob.LEGENDARY_CUE_SECONDS
+        legendaryCueName = r.label
+        legendaryCueSeq++
+    }
+
+    private fun tickLegendaryCue(dt: Float) {
+        if (legendaryCueLeft > 0f) legendaryCueLeft = (legendaryCueLeft - dt).coerceAtLeast(0f)
+    }
+
+    // ------------------------------------------------------------------ roster abilities
+
+    private fun isRoster(m: Mob, r: RosterMob) = !m.isBoss && m.look.shape == r.shape
+
+    /** Centurion Unstoppable March: immune to slows, stuns and Repulse / knockback while above 50% HP. */
+    fun ccImmune(m: Mob): Boolean =
+        isRoster(m, RosterMob.CENTURION) && m.hp > m.maxHp * RosterMob.CENTURION_IMMUNE_ABOVE
+
+    /** True while any Shatterer is alive: the tower's Shield damage reduction is cut by 25%. */
+    fun shattererAlive(): Boolean = mobs.any { it.alive && isRoster(it, RosterMob.SHATTERER) }
+
+    /** True while a Suppressing Beam touches the tower (any engaged Suppressor alive). */
+    fun suppressorActive(): Boolean = mobs.any { it.alive && it.engaged && isRoster(it, RosterMob.SUPPRESSOR) }
+
+    /** Sovereign Warlord Haste-Core: 2x speed while inside a living Warlord's continuous field. */
+    private fun hasteFactor(m: Mob): Float {
+        for (w in mobs) {
+            if (!w.alive || w === m || !isRoster(w, RosterMob.SOVEREIGN_WARLORD)) continue
+            if (within(m.x - w.x, m.y - w.y, RosterMob.HASTE_RADIUS)) return RosterMob.HASTE_MULT
+        }
+        return 1f
+    }
+
+    /** Cleric: static circular continuous-heal aura; every mob inside (the Cleric included) regenerates. */
+    private fun applyClericAuras(dt: Float) {
+        val clerics = mobs.filter { it.alive && isRoster(it, RosterMob.CLERIC) }
+        if (clerics.isEmpty()) return
+        for (m in mobs) {
+            if (!m.alive || m.hp >= m.maxHp) continue
+            if (clerics.any { within(m.x - it.x, m.y - it.y, RosterMob.CLERIC_AURA_RADIUS + m.radius) }) {
+                m.hp = (m.hp + m.maxHp * RosterMob.CLERIC_HEAL_PER_SEC * dt).coerceAtMost(m.maxHp)
+            }
+        }
+    }
+
+    /** Sniper: parked near the top edge, it charges a thin laser sightline, then fires one heavy shot, and repeats. */
+    private fun updateSniper(m: Mob, dt: Float) {
+        if (m.sniperBeam > 0f) m.sniperBeam = (m.sniperBeam - dt).coerceAtLeast(0f)
+        if (!m.alive || !m.engaged) return
+        m.sniperCharge += dt / RosterMob.SNIPER_CHARGE_SECONDS
+        if (m.sniperCharge >= 1f - 1e-5f) {
+            m.sniperCharge = 0f
+            m.sniperBeam = RosterMob.SNIPER_SHOT_VISIBLE
+            hurtTower(m.damage * RosterMob.SNIPER_SHOT_MULT, true, m)
+        }
+    }
+
+    /** Detonator closeness 0..1: 0 at the edge of its blast radius, 1 at the tower. */
+    fun detonatorHeat(m: Mob): Float {
+        val blast = (attackRange.toFloat() * RosterMob.DETONATOR_BLAST_RANGE_SHARE).coerceAtLeast(1e-3f)
+        val gap = (len(m.x - towerX, m.y - towerY) - TOWER_RADIUS - m.radius).coerceAtLeast(0f)
+        return (1f - gap / blast).coerceIn(0f, 1f)
+    }
+
+    /**
+     * Detonator burst, anchored to the current wave's enemy attack: nothing outside 35% of tower range,
+     * 1.5x at the edge rising linearly to 4x at the tower, 5x on tower contact. Normal defenses apply.
+     */
+    private fun detonate(m: Mob, contact: Boolean) {
+        if (m.detonated) return
+        m.detonated = true
+        val mult: Double
+        if (contact) {
+            mult = RosterMob.DETONATOR_CONTACT_MULT
+        } else {
+            val gap = len(m.x - towerX, m.y - towerY) - TOWER_RADIUS - m.radius
+            if (gap > attackRange.toFloat() * RosterMob.DETONATOR_BLAST_RANGE_SHARE) return
+            val heat = detonatorHeat(m)
+            mult = RosterMob.DETONATOR_MIN_MULT + (RosterMob.DETONATOR_MAX_MULT - RosterMob.DETONATOR_MIN_MULT) * heat
+        }
+        val waveAttack = WaveRules.finiteProduct(WaveRules.damageScale(wave), stageDef.damageMult, ENEMY_DAMAGE_SCALE)
+        hurtTower(waveAttack * mult, false, null)
+        addFx(Fx(FxKind.POP, m.x, m.y, m.radius * 3f, 0f, 0.35f, MobPalette.of(m.look.shape)))
     }
 
     fun spawnBoss(): Mob {
@@ -996,24 +1106,34 @@ class GameEngine(
             // tower (or the Wall ring while the Wall stands); ranged mobs stop at a standoff distance and shoot.
             val dx = towerX - m.x; val dy = towerY - m.y
             val dist = len(dx, dy)
-            val stopDist = if (m.profile.ranged) rangedStopDistance(m.radius) else (if (wallUp) wallRadius else TOWER_RADIUS) + m.radius
+            val stopDist = when {
+                isRoster(m, RosterMob.SNIPER) -> (len(m.spawnX - towerX, m.spawnY - towerY) - RosterMob.SNIPER_EDGE_DEPTH).coerceAtLeast(rangedStopDistance(m.radius))
+                m.profile.ranged -> rangedStopDistance(m.radius)
+                else -> (if (wallUp) wallRadius else TOWER_RADIUS) + m.radius
+            }
             // Knocked back (or the Wall fell): a mob that is no longer at its stop distance resumes its charge.
             // Ranged mobs included, so a knockback can never leave a shooter parked outside tower range.
             if (m.engaged && dist > stopDist + 0.005f) m.engaged = false
             if (!m.engaged) {
-                var v = m.speed * slowFactor(m) * walkSpeedMultiplier * momentumSpeedFactor(m) * blessingEffects.enemySpeedMult.toFloat()
+                var v = m.speed * slowFactor(m) * walkSpeedMultiplier * momentumSpeedFactor(m) * blessingEffects.enemySpeedMult.toFloat() * hasteFactor(m)
                 if (m.profile.movement == Movement.DASH_PAUSE) v *= if ((m.age % 1.2f) < 0.6f) 2.2f else 0.05f
                 val step = minOf(v * dt, (dist - stopDist).coerceAtLeast(0f))
                 if (dist > 1e-5f) { m.x += dx / dist * step; m.y += dy / dist * step }
                 if (dist - step <= stopDist + 1e-4f) {
                     m.engaged = true; m.attackTimer = 0.2f
                     if (!m.reachedCounted) { m.reachedCounted = true; runStats.enemiesReached++ }
+                    if (isRoster(m, RosterMob.DETONATOR)) {
+                        // Reaches the tower: close-range burst (5x on contact), then the Detonator is spent.
+                        detonate(m, contact = true)
+                        kill(m)
+                        continue
+                    }
                 }
             } else {
                 m.attackTimer -= dt * slowFactor(m)
                 if (m.attackTimer <= 0f) {
-                    if (m.look.shape == MobShape.HOLLOW_EYE) {
-                        // Handled by updateHollowEye after movement.
+                    if (m.look.shape == MobShape.HOLLOW_EYE || isRoster(m, RosterMob.SNIPER) || isRoster(m, RosterMob.SUPPRESSOR)) {
+                        // Handled by their own updates (beam / charge shot) after movement.
                     } else if (m.profile.ranged) {
                         m.attackTimer = 2.2f
                         val d = dist.coerceAtLeast(0.01f)
@@ -1030,7 +1150,9 @@ class GameEngine(
             // independent of the boss contact-attack cooldown (1.5 s). Leaving contact resets the clock.
             if (m.isBoss) updateBossCounterfire(m, dt)
             if (m.look.shape == MobShape.HOLLOW_EYE) updateHollowEye(m, dt)
+            if (isRoster(m, RosterMob.SNIPER)) updateSniper(m, dt)
         }
+        applyClericAuras(dt)
     }
 
     /**
@@ -1089,7 +1211,9 @@ class GameEngine(
         // Blessings: Trade-Off Blessings scale enemy strike damage (and ranged enemy strike separately).
         val blessingEnemy = blessingEffects.enemyStrikeMult * (if (attacker != null && attacker.profile.ranged) blessingEffects.rangedStrikeMult else 1.0)
         val rawHit = raw * blessingEnemy
-        val def = if (beam) 0.0 else if (piercing) stats.defense / 2 else stats.defense
+        // Shatterer: while any Shatterer lives, the tower's Shield damage reduction is 25% lower.
+        val shieldDr = if (shattererAlive()) stats.defense * (1.0 - RosterMob.SHATTERER_SHIELD_CUT) else stats.defense
+        val def = if (beam) 0.0 else if (piercing) shieldDr / 2 else shieldDr
         val afterPct = rawHit * (1 - def)
         val blocked = if (beam) 0.0 else minOf(afterPct, platingBudget).coerceAtLeast(0.0)
         platingBudget = (platingBudget - blocked).coerceAtLeast(0.0)
@@ -1155,7 +1279,8 @@ class GameEngine(
         return base * (1.0 + stats.damagePerMeter * dist.coerceAtMost(1.0))
     }
     /** Shots/s right now: the sustained Strike Rate (capped at 198/s), quadrupled during a Firestorm burst (not clipped). */
-    val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0)
+    val effectiveFireRate get() = stats.fireRate * (if (rapidActive) stats.rapidMult else 1.0) *
+        (if (suppressorActive()) 1.0 - RosterMob.SUPPRESSOR_STRIKE_RATE_CUT else 1.0)
 
     /**
      * Euclidean length, sqrt(dx*dx + dy*dy). Used instead of Math.hypot, whose overflow-safe algorithm is many
@@ -1223,7 +1348,7 @@ class GameEngine(
         if (effectiveFireRate > BATCH_FIRE_RATE) { fireBatched(dt); return }
         fireAccum = 0.0
         fireCooldown -= dt
-        // Several shots per 1/60 s step at high rates (40/s workshop, x3 Rapid Fire, research):
+        // Several shots per 1/60 s step at high rates (40/s workshop, x3 Firestorm, research):
         // up to MAX_SHOTS_PER_STEP per step, i.e. 240 shots/s max at 1x speed.
         var fired = 0
         while (fireCooldown <= 0f && fired < MAX_SHOTS_PER_STEP) {
@@ -1278,7 +1403,7 @@ class GameEngine(
      * Minigun mode (> [BATCH_FIRE_RATE] shots/s). Fractional shots accumulate each tick; k = floor(accum) shots are
      * resolved as hitscan damage on the nearest targets, with no projectile objects. Each target takes only as many
      * shots as it needs to die (the rest go to the next), crits are rolled per shot, and bounce / chain / splash /
-     * multishot / rapid-fire / knockback / rend procs scale with the number of shots.
+     * Chain Barrage / Firestorm / knockback / Slagmelt procs scale with the number of shots.
      */
     private fun fireBatched(dt: Float) {
         fireAccum += effectiveFireRate * dt
@@ -1303,7 +1428,7 @@ class GameEngine(
             val n = need.coerceIn(1L, k)
             k -= n
             hitBatch(target, perShot, n, DamageKind.TOWER)
-            // Multishot: extra targets get the same number of shots, scaled by the multishot chance.
+            // Chain Barrage: extra targets get the same number of shots, scaled by its chance.
             val extra = if (stats.multishotChance >= 1.0) n else procEventsLong(stats.multishotChance, n)
             if (extra > 0L) {
                 batchExclude.clear(); batchExclude += target
@@ -1542,6 +1667,7 @@ class GameEngine(
 
     /** Pushes [m] away from the tower. The Repulse hit path passes a force already scaled by Momentum and mass. */
     internal fun knockBack(m: Mob, force: Float) {
+        if (ccImmune(m)) return
         if (Stats.enabled) runStats.r4.knockbacks++
         // Repulse pushes the mob straight away from the tower.
         val dx = m.x - towerX; val dy = m.y - towerY; val d = len(dx, dy)
@@ -1587,6 +1713,19 @@ class GameEngine(
         }
     }
 
+    /**
+     * Base Ember drop table (Dec 26, 2026), before multipliers: Trooper 1 at 20%, Scout / Crusher 1, Archer / Cleric 2,
+     * Elites 4, Legendaries 5, Boss 10. Scaled by the wave bounty scale as before, so later waves pay more.
+     * The drop never depends on owning an Ember Multiplier: with none, the multipliers are x1 and the base still pays.
+     */
+    private fun baseEmberDrop(m: Mob): Double {
+        val child = if (m.isChild) 0.3 else 1.0
+        val r = m.roster
+        if (r == null) return WaveRules.bountyScale(wave) * (if (m.isBoss) RosterMob.BOSS.baseEmber else 1.0) * child
+        if (r.dropChance < 1.0 && rng.nextDouble() >= r.dropChance) return 0.0
+        return WaveRules.bountyScale(wave) * r.baseEmber * child
+    }
+
     private fun kill(m: Mob) {
         m.alive = false
         kills++
@@ -1600,7 +1739,7 @@ class GameEngine(
             save.lifetime.noteCodexKill(m.look.shape, wave)
         }
         val src = if (m.isBoss) EmberSource.BOSSES else EmberSource.KILLS
-        var lootEmber = earnEmber(m.bounty, src)
+        var lootEmber = earnEmber(baseEmberDrop(m), src)
         // Lean v1.0 launch: every mob kill drops Ember Tokens (saved when the run banks its Ember).
         runEmberTokens += LaunchConfig.EMBER_TOKENS_PER_MOB
         var lootCash = earnCash(m.cash)
@@ -1634,7 +1773,7 @@ class GameEngine(
             addFx(Fx(FxKind.SIPHON, m.x, m.y, towerX, towerY, 0.45f))
         }
         // Ember Tower+: every kill during the effect pays +100% of its base Ember
-        if (goldenTimer > 0f && ancients.plus(Ancient.EMBER_TOWER)) lootEmber += earnEmber(m.bounty, src)
+        if (goldenTimer > 0f && ancients.plus(Ancient.EMBER_TOWER)) lootEmber += earnEmber(baseEmberDrop(m), src)
         if (stats.chargeDropChance > 0 && rng.nextDouble() < stats.chargeDropChance && mines.size < MAX_MINES) {
             mines += Mine(m.x, m.y)
         }
@@ -1646,6 +1785,7 @@ class GameEngine(
                 health += gain; runStats.parcels++; runStats.healParcels += gain
             }
         }
+        if (isRoster(m, RosterMob.DETONATOR)) detonate(m, contact = m.engaged)
         addFx(Fx(FxKind.POP, m.x, m.y, m.radius, 0f, 0.25f, MobPalette.of(if (m.isBoss) MobShape.SPIRAL else m.look.shape)))
         if (m.isBoss) {
             bossAlive = mobs.any { it.alive && it.isBoss }
@@ -1833,6 +1973,7 @@ class GameEngine(
     }
     /** Ashfall slows enemies inside its covered band. */
     fun slowFactor(m: Mob): Float {
+        if (ccImmune(m)) return 1f
         var f = 1f
         // Rune of Mire: every enemy moves slower.
         if (runeBonuses.enemySlow > 0.0) f *= (1.0 - runeBonuses.enemySlow).coerceAtLeast(0.2).toFloat()
@@ -1923,6 +2064,11 @@ class GameEngine(
             for (mi in 0 until mobCount) {
                 val m = mobs[mi]
                 if (!m.alive || (m.isBoss && !plus)) continue
+                if (ccImmune(m)) {
+                    // Unstoppable March: held by nothing, but still takes the vortex damage.
+                    hit(m, effectiveDamage * EMBER_VORTEX_DPS * (if (plus) 5.0 else 1.0) * blessingEffects.vortexDamageMult * dt, HitSource.OTHER, DamageKind.EMBER_VORTEX)
+                    continue
+                }
                 val dx = blackHoleX - m.x; val dy = blackHoleY - m.y; val d = len(dx, dy)
                 if (d > r + m.radius) continue
                 if (d > 0.005f) { val pull = minOf(d, EMBER_VORTEX_PULL * dt); m.x += dx / d * pull; m.y += dy / d * pull }

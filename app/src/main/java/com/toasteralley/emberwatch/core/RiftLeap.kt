@@ -163,19 +163,19 @@ object RiftLeap {
      * bounty scale for Ember and its cash scale for Cash, this is what those mobs pay when killed.
      */
     fun ordinaryMobKillUnits(w: Int): Double {
-        // Dec 22, 2026 merge: special mob tiers unlock by wave (EnemyPool), no longer by The Forge level.
-        val allowed = EnemyPool.allowedTiers(w)
-        val weights = WaveRules.tierWeights(w).filter { (t, v) -> v > 0 && t in allowed }
-            .ifEmpty { mapOf(MobTier.COMMON to 1.0) }
+        // Dec 26, 2026: the locked 12-mob roster and its base Ember drop table (expected value; Trooper 1 x 20%).
+        val allowed = EnemyPool.allowedRosterTiers(w)
+        val weights = WaveRules.rosterTierWeights(w).filter { (t, v) -> v > 0 && t in allowed }
+            .ifEmpty { mapOf(RosterTier.COMMON to 1.0) }
         val total = weights.values.sum()
         var avg = 0.0
         for ((tier, weight) in weights) {
-            val pool = MobShape.ofTier(tier)
+            val pool = RosterMob.pool(tier)
             if (pool.isEmpty()) continue
             var tierAvg = 0.0
-            for (shape in pool) {
-                val prof = WaveRules.veteran(MobProfiles.of(shape), w)
-                tierAvg += prof.bounty * (if (prof.splits) 1.6 else 1.0)
+            for (mob in pool) {
+                val prof = WaveRules.veteran(MobProfiles.of(mob.shape), w)
+                tierAvg += mob.baseEmber * mob.dropChance * (if (prof.splits) 1.6 else 1.0)
             }
             avg += weight / total * tierAvg / pool.size
         }

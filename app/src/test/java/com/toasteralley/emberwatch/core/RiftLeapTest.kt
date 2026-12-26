@@ -452,8 +452,8 @@ class RiftLeapTest {
     }
 
     @Test fun ordinaryMobKillUnitsMatchTheSpawnRules() {
-        // Wave 1: 6 mobs, all common tier, average bounty (1.0 + 1.3 + 1.0) / 3, no splitters.
-        assertEquals(6 * (1.0 + 1.3 + 1.0) / 3, RiftLeap.ordinaryMobKillUnits(1), 1e-9)
+        // Wave 1: 6 mobs, all Common roster, average base Ember (Trooper 1 x 20% + Scout 1 + Crusher 1) / 3.
+        assertEquals(6 * (0.2 + 1.0 + 1.0) / 3, RiftLeap.ordinaryMobKillUnits(1), 1e-9)
         for (w in listOf(10, 100, 1000, 19_000)) assertTrue(RiftLeap.ordinaryMobKillUnits(w) > 0.0)
     }
 

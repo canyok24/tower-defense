@@ -132,7 +132,7 @@ class Merge1380FastWavesTest {
                 var lootC = 0.0
                 for (w in 601 until 661) {
                     val u = RiftLeap.ordinaryMobKillUnits(w)
-                    assertEquals(WaveRules.mobCount(w) * u / WaveRules.mobCount(w), u, 0.0)
+                    assertEquals(WaveRules.mobCount(w) * u / WaveRules.mobCount(w), u, 1e-9)   // fractional roster units: allow float rounding
                     lootE += WaveRules.bountyScale(w) * u
                     lootC += WaveRules.cashScale(w) * u * StageDefinitions.get(1).bountyMult
                 }
@@ -167,10 +167,11 @@ class Merge1380FastWavesTest {
         assertTrue(WaveRules.hpScale(20_001) < WaveRules.hpScale(20_000) * 1.02)
         assertEquals(2.0 * WaveRules.hpScale(20_000), WaveRules.hpScale(20_050), WaveRules.hpScale(20_050) * 1e-9)
         assertEquals(2.0 * WaveRules.damageScale(20_000), WaveRules.damageScale(20_050), WaveRules.damageScale(20_050) * 1e-9)
+        // Dec 26, 2026 locked roster: every regular roster mob (11, the Boss excluded) is in the pool from wave 100.
         val all = EnemyPool.allowedShapes(1_000)
-        assertTrue(EnemyPool.allowedShapes(999).containsAll(MobShape.ofTier(MobTier.ENDGAME)))
-        assertEquals(MobShape.SPAWNABLE.toSet(), all)
-        assertEquals(11, MobShape.SPAWNABLE.count { it.tier == MobTier.DANGEROUS || it.tier == MobTier.BOSS_LEVEL || it.tier == MobTier.ENDGAME })
+        assertTrue(EnemyPool.allowedShapes(99).containsAll(EnemyPool.allowedShapes(60)))
+        assertEquals(RosterMob.ROSTER_SHAPES - MobShape.SPIRAL, all)
+        assertEquals(11, all.size)
     }
 
     @Test fun ricochetAndFirechainNeverHitDeadOrRepeatTargetsAndReachHollowEyeAndElites() {

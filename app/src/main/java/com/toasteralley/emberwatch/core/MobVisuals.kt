@@ -18,30 +18,30 @@ package com.toasteralley.emberwatch.core
  */
 enum class MobShape(val tier: MobTier, val label: String) {
     // common
-    ELLIPSE(MobTier.COMMON, "Chamfered bar"),
+    ELLIPSE(MobTier.COMMON, "Trooper"),
     ROUNDED_RECT(MobTier.COMMON, "Trapezoid"),
     PARALLELOGRAM(MobTier.COMMON, "Parallelogram"),
     // mid
     PENTAGON(MobTier.MID, "Pentagon"),
     HEXAGON(MobTier.MID, "Hexagon"),
-    TRAPEZOID(MobTier.MID, "Heptagon"),
-    RING(MobTier.MID, "Octagon"),
+    TRAPEZOID(MobTier.MID, "Suppressor"),
+    RING(MobTier.MID, "Detonator"),
     // dangerous
-    HEPTAGON(MobTier.DANGEROUS, "Four-point star"),
-    OCTAGON(MobTier.DANGEROUS, "Six-point star"),
-    CHEVRON(MobTier.DANGEROUS, "Chevron"),
-    ARROWHEAD(MobTier.DANGEROUS, "Dart"),
+    HEPTAGON(MobTier.DANGEROUS, "Scout"),
+    OCTAGON(MobTier.DANGEROUS, "Crusher"),
+    CHEVRON(MobTier.DANGEROUS, "Archer"),
+    ARROWHEAD(MobTier.DANGEROUS, "Cleric"),
     CROSS(MobTier.DANGEROUS, "Chamfered cross"),
     // boss-level (regular mobs that hit like mini-bosses)
-    NONAGON(MobTier.BOSS_LEVEL, "Nonagon"),
-    DECAGON(MobTier.BOSS_LEVEL, "Decagon"),
-    STAR(MobTier.BOSS_LEVEL, "Nested octagons"),
+    NONAGON(MobTier.BOSS_LEVEL, "Shatterer"),
+    DECAGON(MobTier.BOSS_LEVEL, "Sovereign Warlord"),
+    STAR(MobTier.BOSS_LEVEL, "Centurion"),
     CLOVER(MobTier.BOSS_LEVEL, "Nested pentagons"),
     HEART(MobTier.BOSS_LEVEL, "Nested hexagons"),
     // endgame
     YIN_YANG(MobTier.ENDGAME, "Double octagon"),     // rare endgame elite
-    SPIRAL(MobTier.ENDGAME, "Boss octagon"),         // reserved for the Boss (1.3.45: hollow regular octagon)
-    CRESCENT(MobTier.MID, "Elongated hexagon"),      // ordinal ids are stable for saves: new shapes go after this one
+    SPIRAL(MobTier.ENDGAME, "Boss"),         // reserved for the Boss (1.3.45: hollow regular octagon)
+    CRESCENT(MobTier.MID, "Sniper"),      // ordinal ids are stable for saves: new shapes go after this one
     HOLLOW_EYE(MobTier.ENDGAME, "Hollow Eye");       // Dec 22, 2026: hovers at range and fires a charged beam; never in the normal pool
 
     companion object {
@@ -121,6 +121,29 @@ object MobPalette {
     /** Neon colour of each shape, indexed by [MobShape.ordinal]. */
     val COLORS: IntArray = IntArray(MobShape.entries.size).also { out ->
         MobShape.RANKED.forEachIndexed { rank, s -> out[s.ordinal] = neon(HUES[rank]) }
+    }
+
+    /**
+     * Locked roster colours (Dec 26, 2026): Trooper yellow, Cleric green, Sniper crimson; every other roster mob keeps
+     * its own vivid neon hue, and all twelve are distinct.
+     */
+    private val ROSTER_COLORS: Map<MobShape, Int> = mapOf(
+        MobShape.ELLIPSE to 0xFFFFEE00.toInt(),    // Trooper: yellow
+        MobShape.HEPTAGON to 0xFFAAFF00.toInt(),    // Scout: lime
+        MobShape.OCTAGON to 0xFFDDFF00.toInt(),    // Crusher: yellow-lime
+        MobShape.CHEVRON to 0xFF006AFF.toInt(),    // Archer: azure
+        MobShape.ARROWHEAD to 0xFF08FF00.toInt(),  // Cleric: green
+        MobShape.SPIRAL to 0xFFFF0D00.toInt(),     // Boss: red
+        MobShape.CRESCENT to 0xFFFF0026.toInt(),   // Sniper: crimson
+        MobShape.TRAPEZOID to 0xFF77FF00.toInt(),  // Suppressor: spring green
+        MobShape.RING to 0xFFFF9D00.toInt(),       // Detonator: vivid amber
+        MobShape.NONAGON to 0xFF2453FF.toInt(),    // Shatterer: vivid blue
+        MobShape.DECAGON to 0xFF00FFE1.toInt(),    // Sovereign Warlord: vivid teal
+        MobShape.STAR to 0xFFBF00FF.toInt(),       // Centurion: vivid violet
+    )
+
+    init {
+        for ((shape, c) in ROSTER_COLORS) COLORS[shape.ordinal] = c
     }
 
     fun of(shape: MobShape): Int = COLORS[shape.ordinal]

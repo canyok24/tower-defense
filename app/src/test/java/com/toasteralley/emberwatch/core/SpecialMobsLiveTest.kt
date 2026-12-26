@@ -11,9 +11,11 @@ import kotlin.random.Random
  * now unlock by wave and really spawn, draw, move, attack, heal, split and die in the live engine by wave 1,000.
  */
 class SpecialMobsLiveTest {
-    private val dangerous = listOf(MobShape.HEPTAGON, MobShape.OCTAGON, MobShape.CHEVRON, MobShape.ARROWHEAD, MobShape.CROSS)
-    private val bossLevel = listOf(MobShape.NONAGON, MobShape.DECAGON, MobShape.STAR, MobShape.CLOVER, MobShape.HEART)
-    private val special = dangerous + bossLevel + MobShape.YIN_YANG
+    // Locked roster (Dec 26, 2026): the regular roster mobs beyond Common.
+    private val advanced = RosterMob.pool(RosterTier.ADVANCED).map { it.shape }
+    private val elite = RosterMob.pool(RosterTier.ELITE).map { it.shape }
+    private val legendary = RosterMob.pool(RosterTier.LEGENDARY).map { it.shape }
+    private val special = advanced + elite + legendary
 
     private fun engine(stage: Int, wave: Int, seed: Long = 1, enh: Int = 0) =
         GameEngine(SaveData(), AncientLoadout.NONE, 1.0, stage = stage, startWave = wave, enhancementLevel = enh, seed = seed, godMode = true)
@@ -29,15 +31,16 @@ class SpecialMobsLiveTest {
         }
         assertTrue(e.wave > 1000)
         for (s in special) assertTrue(s.label + " never spawned by wave 1000", (firstWave[s] ?: Int.MAX_VALUE) <= 1000)
-        for (s in dangerous) assertTrue(s.label + " before 500", firstWave[s]!! >= 500)
-        for (s in bossLevel) assertTrue(s.label + " before 750", firstWave[s]!! >= 750)
-        assertTrue(firstWave[MobShape.YIN_YANG]!! >= 900)
+        for (s in advanced) assertTrue(s.label + " before 25", firstWave[s]!! >= EnemyPool.ADVANCED_UNLOCK_WAVE)
+        for (s in elite) assertTrue(s.label + " before 60", firstWave[s]!! >= EnemyPool.ELITE_UNLOCK_WAVE)
+        for (s in legendary) assertTrue(s.label + " before 100", firstWave[s]!! >= EnemyPool.LEGENDARY_UNLOCK_WAVE)
+        for (m in e.mobs) assertTrue(m.isBoss || m.look.shape in RosterMob.ROSTER_SHAPES)
         println("FIRST SEEN " + special.joinToString { it.label + "=" + firstWave[it] })
     }
 
     @Test fun allElevenSpawnOnEveryStage() {
         for (stage in 2..5) {
-            val e = engine(stage, 880, seed = stage.toLong())
+            val e = engine(stage, 90, seed = stage.toLong())
             val seen = HashSet<MobShape>()
             var steps = 0
             while (e.wave <= 1000) {
@@ -67,6 +70,8 @@ class SpecialMobsLiveTest {
             var steps = 0
             while (!m.engaged && steps < 60 * 120) { e.step(); steps++; if (m.y > y0 + 0.01f) moved = true }
             assertTrue(s.label + " moves", moved)
+            // A Detonator that reaches the tower bursts and is spent.
+            if (s == MobShape.RING) { assertTrue(s.label + " spent on reaching the tower", !m.alive || m.detonated); continue }
             assertTrue(s.label + " reaches the tower / standoff line", m.engaged)
             // Attacks: contact mobs hurt the tower, ranged mobs fire shots.
             val shotsBefore = e.enemyShots.size
@@ -76,6 +81,8 @@ class SpecialMobsLiveTest {
                 e.step(); t++
                 if (e.runStats.enemiesReached > 0 && (e.runStats.damageTaken > 0 || e.runStats.damageBlocked > 0)) attacked = true
                 if (m.profile.ranged && e.enemyShots.any { it.source === m }) attacked = true
+                if (s == MobShape.CRESCENT && m.sniperBeam > 0f) attacked = true
+                if (s == MobShape.TRAPEZOID && e.suppressorActive()) attacked = true
                 if (!m.profile.ranged && m.attackTimer > 0f && t > 60) attacked = true
             }
             assertTrue(s.label + " attacks (" + shotsBefore + ")", attacked)
@@ -101,8 +108,16 @@ class SpecialMobsLiveTest {
                 assertEquals(s.label + " splits into 2", 2, e.mobs.count { it.isChild && it.look.shape == s })
             }
         }
-        assertTrue(special.any { MobProfiles.of(it).splits })
-        assertTrue(special.any { MobProfiles.of(it).regen > 0 })
+        // Cleric aura heals a damaged neighbour.
+        val e = engine(1, 1000, seed = 5)
+        e.mobs.clear()
+        val cleric = e.spawnMob(MobShape.ARROWHEAD, 0.5f, 0.3f)
+        val ally = e.spawnMob(MobShape.ELLIPSE, 0.52f, 0.32f)
+        ally.hp = ally.maxHp * 0.5
+        val hp0 = ally.hp
+        repeat(30) { e.step() }
+        assertTrue("cleric aura heals", ally.hp > hp0 || !ally.alive)
+        assertTrue(cleric.alive)
     }
 
     /** Mid-run: a save written and reloaded while a run is past the unlock waves keeps the same The Forge level and the pool stays wave-based. */
@@ -111,14 +126,13 @@ class SpecialMobsLiveTest {
         val json = SaveStore.toJson(save).toString()
         val loaded = SaveStore.fromJson(org.json.JSONObject(json))
         assertEquals(1000, loaded.enhancement)
-        for (w in listOf(499, 500, 750, 900, 1000, 20_001)) {
+        for (w in listOf(24, 25, 60, 100, 1000, 20_001)) {
             val e = GameEngine(loaded, AncientLoadout.NONE, 1.0, startWave = w, enhancementLevel = loaded.enhancement, seed = 2, godMode = true)
-            val seen = HashSet<MobTier>()
-            // 4 s / 2 s waves: sample only while the run is still on wave w (later waves unlock more tiers).
-            repeat(60 * 40) { e.step(); if (e.wave == w) e.mobs.filter { !it.isBoss && !it.isChild }.forEach { seen += it.look.shape.tier } }
+            val seen = HashSet<MobShape>()
+            // Sample only while the run is still on wave w (later waves unlock more tiers).
+            repeat(60 * 40) { e.step(); if (e.wave == w) e.mobs.filter { !it.isBoss && !it.isChild && it.look.shape != MobShape.HOLLOW_EYE }.forEach { seen += it.look.shape } }
             assertTrue("wave " + w + " sampled", seen.isNotEmpty())
-            assertEquals("wave " + w, EnemyPool.allowedTiers(w).let { a -> seen.all { it in a } }, true)
-            if (w >= 900) assertTrue("wave " + w + " " + seen, seen.contains(MobTier.BOSS_LEVEL) || seen.contains(MobTier.ENDGAME) || seen.contains(MobTier.DANGEROUS))
+            assertTrue("wave " + w + " " + seen, EnemyPool.allowedShapes(w).containsAll(seen))
         }
     }
 

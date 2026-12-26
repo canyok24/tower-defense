@@ -33,6 +33,8 @@ import com.toasteralley.emberwatch.core.HoldRepeater
 import com.toasteralley.emberwatch.core.HoldStep
 import com.toasteralley.emberwatch.core.RunShop
 import com.toasteralley.emberwatch.core.MobShape
+import com.toasteralley.emberwatch.core.MobPalette
+import com.toasteralley.emberwatch.core.RosterMob
 import com.toasteralley.emberwatch.core.HollowEye
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
@@ -403,13 +405,19 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             c.drawLine(mx - r, my, mx + r, my, stroke); c.drawLine(mx, my - r, mx, my + r, stroke)
         }
         stroke.alpha = 255
+        drawRosterAuras(c, e)
         // mobs
         for (m in e.mobs) {
             if (!m.alive) continue
             val frac = (m.hp / m.maxHp).toFloat().coerceIn(0f, 1f)
             val heading = ShapeRenderer.headingTo(m.x, m.y, e.towerX, e.towerY)
             if (m.isBoss) shapes.drawBoss(c, sx(m.x), sy(m.y), m.radius * scale, heading)
-            else shapes.draw(c, m.look, sx(m.x), sy(m.y), m.radius * scale, heading, m.hitFlash > 0)
+            else {
+                // Detonator glows hotter as it nears the tower; Centurion's outer ring cracks off at 50% HP.
+                val heat = if (m.roster == RosterMob.DETONATOR) e.detonatorHeat(m) else 0f
+                val cracked = m.roster == RosterMob.CENTURION && !e.ccImmune(m)
+                shapes.draw(c, m.look, sx(m.x), sy(m.y), m.radius * scale, heading, m.hitFlash > 0, heat, cracked)
+            }
             if (!m.isBoss && frac < 1f) {
                 val bw = m.radius * scale * 1.6f; val top = sy(m.y) - m.radius * scale - 8 * density
                 fill.color = Palette.BG_PANEL; fill.alpha = 255; c.drawRect(sx(m.x) - bw / 2, top, sx(m.x) + bw / 2, top + 3 * density, fill)
@@ -440,6 +448,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
             }
         }
         stroke.alpha = 255; stroke.strokeCap = Paint.Cap.BUTT
+        drawRosterBeams(c, e)
+        drawLegendaryShimmer(c, e)
         // shots
         fill.alpha = 255
         for (s in e.shots) {
@@ -780,12 +790,107 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fill.alpha = 255; stroke.alpha = 255
     }
 
+
+    // ---------------------------------------------------------------- locked 12-mob roster visuals (Dec 26, 2026)
+
+    /** Cleric: static circular continuous-heal aura. Sovereign Warlord: Haste-Core continuous 2x speed field. */
+    private fun drawRosterAuras(c: Canvas, e: GameEngine) {
+        for (m in e.mobs) {
+            if (!m.alive) continue
+            val radius = when (m.roster) {
+                RosterMob.CLERIC -> RosterMob.CLERIC_AURA_RADIUS
+                RosterMob.SOVEREIGN_WARLORD -> RosterMob.HASTE_RADIUS
+                else -> continue
+            }
+            val color = MobPalette.of(m.look.shape)
+            val cx = sx(m.x); val cy = sy(m.y); val rr = radius * scale
+            fill.color = color; fill.alpha = 16
+            c.drawCircle(cx, cy, rr, fill)
+            stroke.color = color; stroke.alpha = 70; stroke.strokeWidth = 1.4f * density
+            c.drawCircle(cx, cy, rr, stroke)
+        }
+        fill.alpha = 255; stroke.alpha = 255; stroke.strokeWidth = 2f * density
+    }
+
+    /** Sniper: thin crimson laser sightline while charging (brighter as the charge fills) and a bright shot flash. Suppressor: continuous beam to the tower while engaged. */
+    private fun drawRosterBeams(c: Canvas, e: GameEngine) {
+        stroke.strokeCap = Paint.Cap.ROUND
+        for (m in e.mobs) {
+            if (!m.alive || !m.engaged) continue
+            when (m.roster) {
+                RosterMob.SNIPER -> {
+                    val color = MobPalette.of(m.look.shape)
+                    if (m.sniperBeam > 0f) {
+                        stroke.color = MobPalette.mix(color, 0xFFFFFFFF.toInt(), 0.5f)
+                        stroke.alpha = (255 * (m.sniperBeam / RosterMob.SNIPER_SHOT_VISIBLE).coerceIn(0f, 1f)).toInt()
+                        stroke.strokeWidth = 3f * density
+                    } else {
+                        stroke.color = color
+                        stroke.alpha = (40 + 150 * m.sniperCharge.coerceIn(0f, 1f)).toInt()
+                        stroke.strokeWidth = 1f * density
+                    }
+                    c.drawLine(sx(m.x), sy(m.y), sx(e.towerX), sy(e.towerY), stroke)
+                }
+                RosterMob.SUPPRESSOR -> {
+                    stroke.color = MobPalette.of(m.look.shape); stroke.alpha = 190
+                    stroke.strokeWidth = 2.4f * density
+                    c.drawLine(sx(m.x), sy(m.y), sx(e.towerX), sy(e.towerY), stroke)
+                }
+                else -> {}
+            }
+        }
+        stroke.alpha = 255; stroke.strokeWidth = 2f * density; stroke.strokeCap = Paint.Cap.BUTT
+    }
+
+    /** Legendary arrival: faint Ember Orange shimmer along the top (entry) edge, fading in and out over 1.5 s. */
+    private fun drawLegendaryShimmer(c: Canvas, e: GameEngine) {
+        val left = e.legendaryCueLeft
+        if (left <= 0f) return
+        val t = (1f - left / RosterMob.LEGENDARY_CUE_SECONDS).coerceIn(0f, 1f)
+        val a = (kotlin.math.sin(t * Math.PI).toFloat() * 70f).toInt().coerceIn(0, 90)
+        val band = 26f * density
+        val paint = legendaryShimmerPaint
+        paint.shader = LinearGradient(0f, fieldTop, 0f, fieldTop + band, (a shl 24) or (Palette.EMBER and 0x00FFFFFF), 0x00000000, Shader.TileMode.CLAMP)
+        c.drawRect(0f, fieldTop, w, fieldTop + band, paint)
+        playLegendaryChime(e)
+    }
+
+    private val legendaryShimmerPaint = Paint()
+    private var legendaryChimeSeq = 0
+    private var legendaryTone: android.media.ToneGenerator? = null
+
+    /** Soft low chime once per Legendary arrival, only when sound is on. */
+    private fun playLegendaryChime(e: GameEngine) {
+        if (e.legendaryCueSeq == legendaryChimeSeq) return
+        legendaryChimeSeq = e.legendaryCueSeq
+        if (!e.save.soundOn) return
+        try {
+            val tone = legendaryTone ?: android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 35).also { legendaryTone = it }
+            tone.startTone(android.media.ToneGenerator.TONE_CDMA_LOW_L, 220)
+        } catch (ex: Exception) {
+            // Audio unavailable: the shimmer and label still show.
+        }
+    }
+
+    /** Tiny fading Legendary name just under the wave counter. */
+    private fun drawLegendaryLabel(c: Canvas, e: GameEngine) {
+        val left = e.legendaryCueLeft
+        if (left <= 0f || e.legendaryCueName.isEmpty()) return
+        val t = (left / RosterMob.LEGENDARY_CUE_SECONDS).coerceIn(0f, 1f)
+        val oldSize = text.textSize; val oldColor = text.color; val oldAlign = text.textAlign
+        text.textSize = 9f * density; text.color = Palette.EMBER; text.alpha = (200 * t).toInt()
+        text.textAlign = Paint.Align.LEFT
+        c.drawText(e.legendaryCueName, waveLabel.left, hud.top + 35 * density, text)
+        text.alpha = 255; text.textSize = oldSize; text.color = oldColor; text.textAlign = oldAlign
+    }
+
     private fun drawHud(c: Canvas) {
         val e = engine
         fill.color = HubTileStyle.BG; fill.alpha = 255
         c.drawRect(0f, 0f, w, hud.bottom, fill)
         text.color = Palette.TEXT; text.textSize = 18 * density; Fonts.applyRun(text, bold = true)
         c.drawText("WAVE ${e.wave}  S${e.stage}", waveLabel.left, hud.top + 24 * density, text)
+        drawLegendaryLabel(c, e)
         text.textSize = 12 * density; text.color = Palette.TEXT_DIM; Fonts.applyRun(text)
         c.drawText("Ember ${NumberFormat.compact(e.runEmber)}  Cash ${NumberFormat.compact(e.cash)}", waveLabel.left, hud.top + 44 * density, text)
         // health bar

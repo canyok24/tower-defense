@@ -147,7 +147,7 @@ class MagmaAshfallReworkTest {
     @Test fun activeMagmaPoolPaysTributeBonusAndEmberMultiplier() {
         fun kill(e: GameEngine): Pair<Double, Double> {
             val c0 = e.cash; val m0 = e.runEmber
-            val m = e.spawnMob(MobShape.ELLIPSE, e.towerX, e.towerY - 0.3f)
+            val m = e.spawnMob(MobShape.HEPTAGON, e.towerX, e.towerY - 0.3f)   // Scout: always drops its base Ember
             e.hit(m, 1e300, HitSource.OTHER, DamageKind.OTHER)
             assertFalse(m.alive)
             return (e.cash - c0) to (e.runEmber - m0)

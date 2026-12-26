@@ -14,7 +14,7 @@ import kotlin.math.hypot
  * its stop distance.
  */
 class RangedStopDistanceTest {
-    private val rangedShapes = listOf(MobShape.TRAPEZOID, MobShape.CROSS, MobShape.STAR)
+    private val rangedShapes = listOf(MobShape.CHEVRON, MobShape.CROSS)
     private val worldHs = listOf(0.8f, 0.93f, 1.0f, 1.4f, 1.8f, 2.1f, 2.2f, 3.0f)
 
     private fun engine(worldH: Float, rangeLevel: Int = 0) =
@@ -104,7 +104,7 @@ class RangedStopDistanceTest {
         for (wh in listOf(0.93f, 1.0f, 1.4f, 2.2f)) {
             for (lvl in listOf(1, 2, 3, 4)) {
                 val e = engine(wh)
-                val m = e.spawnMob(MobShape.TRAPEZOID, 0.5f, -GameEngine.SPAWN_MARGIN)
+                val m = e.spawnMob(MobShape.CHEVRON, 0.5f, -GameEngine.SPAWN_MARGIN)
                 runUntilStopped(e, m)
                 assertFalse("worldH=$wh: safe at L0", damagedWithin(e, m, 3))
                 e.debugAddCash(1e12)

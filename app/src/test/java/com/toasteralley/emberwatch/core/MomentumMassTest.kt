@@ -198,7 +198,7 @@ class MomentumMassTest {
 
     @Test fun wavesAliveGrowsAsWavesAdvanceAndSplitChildrenInherit() {
         val e = engine(1)
-        val m = e.spawnMob(MobShape.RING, 0.5f, 0.05f)
+        val m = e.spawnMob(MobShape.CLOVER, 0.5f, 0.05f)
         m.hp = 1e300; m.shield = 0.0
         var steps = 0
         while (e.wave < 6 && steps < 12_000) { m.hp = 1e300; e.step(); steps++ }   // five 33.00 s wave cycles
@@ -208,7 +208,7 @@ class MomentumMassTest {
         m.hp = 0.0
         e.hit(m, 1e9, HitSource.OTHER, DamageKind.OTHER)
         val kids = e.mobs.filter { it.isChild }
-        assertTrue("ring split into children", kids.isNotEmpty())
+        assertTrue("splitter split into children", kids.isNotEmpty())
         for (k in kids) assertEquals(1, k.momentumSpawnWave)
     }
 }
