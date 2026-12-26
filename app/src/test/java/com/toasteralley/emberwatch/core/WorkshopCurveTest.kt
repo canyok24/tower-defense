@@ -39,7 +39,7 @@ class WorkshopCurveTest {
         assertEquals(997_911.5, Upgrade.DAMAGE.value(1_000), 1.0)
         assertEquals(624_756_583.3, Upgrade.DAMAGE.value(5_000), 1.0)
         // Hull is untouched: still the 1.3.24 curve, 200 at L0.
-        assertEquals(200.0, Upgrade.HULL_INTEGRITY.value(0), 0.0)
+        assertEquals(200.0, Upgrade.HEALTH.value(0), 0.0)
     }
 
     @Test fun damageIsStrictlyIncreasingToTenThousandAndBeyond() {
@@ -98,7 +98,7 @@ class WorkshopCurveTest {
     }
 
     @Test fun hullUsesThePowerCurveAtEveryLevel() {
-        val u = Upgrade.HULL_INTEGRITY
+        val u = Upgrade.HEALTH
         assertEquals(200.0, u.value(0), 0.0)
         for (l in 0..10_000) assertEquals("L$l", closedHull(l), u.value(l), closedHull(l) * 1e-12)
         assertEquals(1.567e5, u.value(100), 100.0)
@@ -106,7 +106,7 @@ class WorkshopCurveTest {
     }
 
     @Test fun workshopDamageIsTenBillionAndHealthIs120BillionAtTenThousand() {
-        val d = Upgrade.DAMAGE.value(10_000); val h = Upgrade.HULL_INTEGRITY.value(10_000)
+        val d = Upgrade.DAMAGE.value(10_000); val h = Upgrade.HEALTH.value(10_000)
         assertEquals(1e10, d, 1e10 * 1e-12)
         assertEquals("hull at L10,000", 120_000_000_000.0, h, 0.0)
     }
@@ -114,7 +114,7 @@ class WorkshopCurveTest {
     @Test fun bothCurvesAreMonotonicAndFiniteThroughTheCap() {
         var pd = 0.0; var ph = 0.0
         for (l in 0..20_000) {
-            val d = WorkshopLabs.researchValue(Upgrade.DAMAGE, l); val h = WorkshopLabs.researchValue(Upgrade.HULL_INTEGRITY, l)
+            val d = WorkshopLabs.researchValue(Upgrade.DAMAGE, l); val h = WorkshopLabs.researchValue(Upgrade.HEALTH, l)
             assertTrue("damage L$l $d", d.isFinite() && d > pd); pd = d
             assertTrue("hull L$l $h", h.isFinite() && h > ph); ph = h
         }
@@ -128,7 +128,7 @@ class WorkshopCurveTest {
     }
 
     @Test fun researchBayLineDoublesTheWorkshopMax() {
-        // Damage and Hull Integrity no longer use the x2 Research Bay step: their own curves continue smoothly instead.
+        // Damage and Health no longer use the x2 Research Bay step: their own curves continue smoothly instead.
         for (u in listOf(Upgrade.PLATING)) {
             val cap = u.value(10_000)
             assertEquals(u.name, 10_000 + WorkshopLabs.extraLevels(u, WorkshopLabs.lineLevels(u)), 11_000)
@@ -138,7 +138,7 @@ class WorkshopCurveTest {
             assertEquals(u.name, cap * Math.pow(1.1, EmberplateCurves.VALUE_TAIL_POWER), u.value(11_000), u.value(11_000) * 1e-9)
             assertTrue(WorkshopLabs.researchValue(u, 10_500) > cap && WorkshopLabs.researchValue(u, 10_500) < u.value(11_000))
         }
-        val h = Upgrade.HULL_INTEGRITY
+        val h = Upgrade.HEALTH
         assertTrue(h.value(10_500) > h.value(10_000) && h.value(11_000) > h.value(10_500))
         assertTrue("hull L11,000 continues below x2", h.value(11_000) < 2 * h.value(10_000))
         assertEquals(h.value(11_000), WorkshopLabs.researchValue(h, 11_000), 0.0)
@@ -163,16 +163,16 @@ class WorkshopCurveTest {
     }
 
     @Test fun inRunLevelsUseTheSameValueFunction() {
-        // In-run Cash Damage / Hull Integrity buy into the same total level and Upgrade.value.
+        // In-run Cash Damage / Health buy into the same total level and Upgrade.value.
         val mixed = TowerStats.resolve(
-            SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 80; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 80 },
+            SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 80; workshop[Upgrade.HEALTH.saveKey] = 80 },
             runLevels = IntArray(Upgrade.entries.size).also {
                 it[Upgrade.DAMAGE.ordinal] = 20
-                it[Upgrade.HULL_INTEGRITY.ordinal] = 20
+                it[Upgrade.HEALTH.ordinal] = 20
             },
         )
         val allWorkshop = TowerStats.resolve(
-            SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 100; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 100 },
+            SaveData().apply { workshop[Upgrade.DAMAGE.saveKey] = 100; workshop[Upgrade.HEALTH.saveKey] = 100 },
         )
         assertEquals(allWorkshop.damage, mixed.damage, 1e-9)
         assertEquals(allWorkshop.maxHealth, mixed.maxHealth, 1e-9)
@@ -181,7 +181,7 @@ class WorkshopCurveTest {
     @Test fun stackedMaxStatsStayFiniteWithoutAClamp() {
         val s = SaveData().apply {
             workshop[Upgrade.DAMAGE.saveKey] = 10_000
-            workshop[Upgrade.HULL_INTEGRITY.saveKey] = 10_000
+            workshop[Upgrade.HEALTH.saveKey] = 10_000
             research[ResearchProject.DAMAGE_EXT.saveKey] = ResearchProject.DAMAGE_EXT.maxLevel
             research[ResearchProject.LAB_DAMAGE.saveKey] = ResearchProject.LAB_DAMAGE.maxLevel
             research[ResearchProject.LAB_HEALTH.saveKey] = ResearchProject.LAB_HEALTH.maxLevel
@@ -191,7 +191,7 @@ class WorkshopCurveTest {
             perks[DiamondPerk.MULT_DAMAGE.name] = DiamondPerk.MULT_DAMAGE.maxLevel
             perks[DiamondPerk.MULT_HEALTH.name] = DiamondPerk.MULT_HEALTH.maxLevel
             masteries[Mastery.DAMAGE_MASTERY.saveKey] = Mastery.DAMAGE_MASTERY.maxLevel
-            masteries[Mastery.HULL_INTEGRITY_MASTERY.saveKey] = Mastery.HULL_INTEGRITY_MASTERY.maxLevel
+            masteries[Mastery.HEALTH_MASTERY.saveKey] = Mastery.HEALTH_MASTERY.maxLevel
         }
         val t = TowerStats.resolve(s)
         assertTrue("damage ${t.damage}", t.damage.isFinite() && t.damage > 0 && t.damage < 1e300)

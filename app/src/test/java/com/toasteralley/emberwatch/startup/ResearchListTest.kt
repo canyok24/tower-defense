@@ -39,7 +39,7 @@ import org.robolectric.util.ReflectionHelpers
 @Config(sdk = [34], application = EmberwatchApp::class)
 class ResearchListTest {
     private val save get() = EmberwatchApp.instance.save
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { stageBestWave[1] = 100 }) }   // the Bay opens at Stage 1 Wave 100
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { stageBestWave[1] = 100 }) }   // the Bay opens at Stage 1 Wave 40
 
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun android.app.Activity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }
@@ -189,17 +189,17 @@ class ResearchListTest {
         val d = ShadowDialog.getLatestDialog() as AlertDialog
         val edit = findEdit(d)
         assertNotNull("search field", edit)
-        edit!!.setText("Hull")
+        edit!!.setText("Health")
         d.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         shadowOf(android.os.Looper.getMainLooper()).idle()
         val searchLabel = (a.v("researchSearchLabel") as android.widget.TextView).text.toString()
-        assertTrue("search applied (label was '$searchLabel')", searchLabel.contains("Hull", ignoreCase = true))
+        assertTrue("search applied (label was '$searchLabel')", searchLabel.contains("Health", ignoreCase = true))
         val p = a.v("progressionPanel") as ProgressionPanel
         val rows = p.rows()
         fun matches(line: ResearchProject) =
-            line.label.contains("Hull", ignoreCase = true) || line.shortName.contains("Hull", ignoreCase = true)
+            line.label.contains("Health", ignoreCase = true) || line.shortName.contains("Health", ignoreCase = true)
         val visible = ResearchProject.entries.filter { !it.isRetired && matches(it) && StageUnlocks.visibleResearch(it, save) }
-        assertTrue("expected hull matches", visible.isNotEmpty())
+        assertTrue("expected Health matches", visible.isNotEmpty())
         for (line in visible) assertTrue(line.label, rows.any { (it.tag as String) == line.label })
         val hidden = ResearchProject.entries.filter { !it.isRetired && !matches(it) }
         for (line in hidden) assertTrue("${line.label} hidden", rows.none { (it.tag as String) == line.label })

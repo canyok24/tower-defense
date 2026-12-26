@@ -46,7 +46,7 @@ class ShopButtonsTest {
         else assertEveryRowHasLevelButton(panel(), where)
     private val save get() = EmberwatchApp.instance.save
     private val unlockPrice = Regex("""[\d,]+ Mithril""")
-    private val levelText = Regex("""Lv \d+( / \d+)?""")   // uncapped lines (Damage, Fire Rate, Hull Integrity, Absolute Defense) show just "Lv N"
+    private val levelText = Regex("""Lv \d+( / \d+)?""")   // uncapped lines (Damage, Fire Rate, Health, Absolute Defense) show just "Lv N"
     private val tabs = listOf("ASSAULT", "SHIELD", "LEDGER", "ULTIMATES", "ENHANCEMENTS")
 
     @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { legacyUnlockedStage = 5; stageBestWave[5] = 20_000; WorkshopUnlocks.unlockAll(this) }) }   // every Workshop tile unlocked with Ember
@@ -177,15 +177,15 @@ class ShopButtonsTest {
 
     @Test(timeout = 120_000) fun maxedRowsShowMaxAndAreInert() {
         save.ember = 1e30
-        // Hull Integrity and Absolute Defense have no max level, so they are never MAX; give them the old fully researched Research Bay level instead.
+        // Health and Absolute Defense have no max level, so they are never MAX; give them the old fully researched Research Bay level instead.
         for (u in Upgrade.ofTab(WorkshopTab.SHIELD)) save.workshop[u.saveKey] = if (WorkshopLabs.isUncapped(u)) 11_000 else WorkshopLabs.effectiveMax(u, save)
         save.enhancement = Enhancement.ENHANCEMENT_CAP
         val a = menu()
         a.v("nav:SHIELD").performClick()
         a.checkTab("SHIELD", "shield maxed")
         with(WorkshopUiKit) {
-            // Hull Integrity (first Shield tile) is uncapped: never MAXED. Barrier is a capped line at its max.
-            val hull = Upgrade.HULL_INTEGRITY
+            // Health (first Shield tile) is uncapped: never MAXED. Barrier is a capped line at its max.
+            val hull = Upgrade.HEALTH
             assertEquals("Lv 11000", a.levelShown(hull)); assertNull(a.tile(hull).findViewWithTag<android.widget.TextView>("wsMaxed"))
             assertEquals("Lv 11000", a.levelShown(Upgrade.PLATING)); assertNull(a.tile(Upgrade.PLATING).findViewWithTag<android.widget.TextView>("wsMaxed"))
             val u = Upgrade.BARRIER; val before = save.ember

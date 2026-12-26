@@ -91,8 +91,8 @@ class OverdriveTest {
 
     @Test fun everyLineMultipliesItsStatAndCapsHold() {
         fun fresh() = SaveData().apply {
-            workshop[Upgrade.ATTACK_SPEED.saveKey] = 3; workshop[Upgrade.RANGE.saveKey] = 2; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 5
-            workshop[Upgrade.CORE_REPAIR.saveKey] = 3; workshop[Upgrade.BARRIER.saveKey] = 20; workshop[Upgrade.INTEREST.saveKey] = 5
+            workshop[Upgrade.ATTACK_SPEED.saveKey] = 3; workshop[Upgrade.RANGE.saveKey] = 2; workshop[Upgrade.HEALTH.saveKey] = 5
+            workshop[Upgrade.HEAL.saveKey] = 3; workshop[Upgrade.BARRIER.saveKey] = 20; workshop[Upgrade.INTEREST.saveKey] = 5
             workshop[Upgrade.BOUNTY_GAIN.saveKey] = 4; workshop[Upgrade.TRIBUTE.saveKey] = 4
         }
         val base = TowerStats.resolve(fresh())
@@ -109,15 +109,15 @@ class OverdriveTest {
         assertTrue(base.defense > 0 && x.defense <= EnhancementCaps.BARRIER)
         assertEquals(EnhancementCaps.INTEREST, x.interest, 1e-12)
         // 1.3.63: past the ceiling the rate may exceed 2.8% slightly (slow logarithmic growth).
-        assertTrue(x.effectiveRegen() >= minOf(x.regenPerSec, Upgrade.CORE_REPAIR_MAX_FRACTION * x.maxHealth) - 1e-9)
-        assertEquals("Core Repair x100 on the stat", base.regenPerSec * 100, x.regenPerSec, base.regenPerSec * 1e-9)
-        // only Repair Overdrive (hull unchanged): the raw value passes the 2.8% ceiling and is clamped to it
-        val only = fresh().apply { workshop[Upgrade.CORE_REPAIR.saveKey] = 400; research[ResearchProject.OD_REPAIR.saveKey] = 1000 }
+        assertTrue(x.effectiveRegen() >= minOf(x.regenPerSec, Upgrade.HEAL_MAX_FRACTION * x.maxHealth) - 1e-9)
+        assertEquals("Heal x100 on the stat", base.regenPerSec * 100, x.regenPerSec, base.regenPerSec * 1e-9)
+        // only Heal Overdrive (hull unchanged): the raw value passes the 2.8% ceiling and is clamped to it
+        val only = fresh().apply { workshop[Upgrade.HEAL.saveKey] = 400; research[ResearchProject.OD_REPAIR.saveKey] = 1000 }
         val o = TowerStats.resolve(only)
-        assertTrue(o.regenPerSec > Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth)
+        assertTrue(o.regenPerSec > Upgrade.HEAL_MAX_FRACTION * o.maxHealth)
         // 1.3.63: past the ceiling the effective rate keeps rising slowly instead of being clamped flat.
-        val oCeil = Upgrade.CORE_REPAIR_MAX_FRACTION * o.maxHealth
-        assertEquals(oCeil * (1.0 + TowerStats.CORE_REPAIR_OVER_CEILING_GAIN * Math.log(o.regenPerSec / oCeil)), o.effectiveRegen(), 1e-6)
+        val oCeil = Upgrade.HEAL_MAX_FRACTION * o.maxHealth
+        assertEquals(oCeil * (1.0 + TowerStats.HEAL_OVER_CEILING_GAIN * Math.log(o.regenPerSec / oCeil)), o.effectiveRegen(), 1e-6)
         assertTrue(o.effectiveRegen() > oCeil)
         assertEquals("Strike Distance Overdrive stops at the 95% ceiling", GameEngine.strikeDistanceCap(GameEngine.DEFAULT_WORLD_H), x.range, 1e-12)
         assertTrue(x.range > base.range)

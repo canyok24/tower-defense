@@ -26,7 +26,7 @@ class MasteryTest {
     @Test fun categoriesAndNaming() {
         assertEquals(listOf("Strike Mastery", "Strike Rate Mastery", "Crit Chance Mastery", "Crit Factor Mastery", "Super Crit Mastery"),
             Mastery.of(ResearchCategory.ASSAULT).map { it.label })
-        assertEquals(listOf("Hull Integrity Mastery", "Core Repair Mastery", "Barrier Mastery", "Emberplate Mastery"),
+        assertEquals(listOf("Health Mastery", "Heal Mastery", "Barrier Mastery", "Emberplate Mastery"),
             Mastery.of(ResearchCategory.SHIELD).map { it.label })
         assertEquals(listOf("Ember Gain Mastery", "Tribute Mastery", "Interest Per Wave Mastery", "D-Wave Mastery"),
             Mastery.of(ResearchCategory.LEDGER).map { it.label })
@@ -75,7 +75,7 @@ class MasteryTest {
         val s = maxedSave().apply { Mastery.entries.forEach { masteries[it.saveKey] = it.maxLevel } }
         val b = TowerStats.resolve(s)
         // "how much each level adds": base + (v(l) - v(0)) x 2 at max
-        val d = Upgrade.DAMAGE; val h = Upgrade.HULL_INTEGRITY
+        val d = Upgrade.DAMAGE; val h = Upgrade.HEALTH
         assertEquals(d.value(0) + (d.value(d.maxLevel) - d.value(0)) * 2.0, b.damage / b.enhancement, b.damage * 1e-9)
         assertEquals(h.value(0) + (h.value(h.maxLevel) - h.value(0)) * 2.0, b.maxHealth / b.enhancement, b.maxHealth * 1e-9)
         assertEquals(a.critChance + 0.10, b.critChance, 1e-9)

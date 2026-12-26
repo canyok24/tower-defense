@@ -17,7 +17,7 @@ class CounterfireSpecTest {
 
     private fun cfSave(level: Int, research: Boolean = false, enhancement: Int = 0) = SaveData().apply {
         workshop[Upgrade.COUNTERFIRE.saveKey] = level
-        workshop[Upgrade.HULL_INTEGRITY.saveKey] = 9_000
+        workshop[Upgrade.HEALTH.saveKey] = 9_000
         if (research) this.research[WorkshopLabs.project(Upgrade.COUNTERFIRE).saveKey] = WorkshopLabs.lineLevels(Upgrade.COUNTERFIRE)
         this.enhancement = enhancement
     }

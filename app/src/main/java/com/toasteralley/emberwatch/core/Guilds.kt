@@ -22,7 +22,7 @@ import org.json.JSONObject
 enum class WatchwardenCore(val label: String, val stat: TrophyStat, val bonusPerLevel: Double, val description: String) {
     EMBER("Ember Core", TrophyStat.EMBER_GAIN, 0.01, "Ember Gain multiplier"),
     ASSAULT("Assault Core", TrophyStat.ATTACK_DAMAGE, 0.01, "Attack Damage multiplier"),
-    AEGIS("Aegis Core", TrophyStat.HULL, 0.01, "Hull Integrity multiplier"),
+    AEGIS("Aegis Core", TrophyStat.HULL, 0.01, "Health multiplier"),
     BOUNTY("Bounty Core", TrophyStat.TRIBUTE, 0.01, "Tribute multiplier"),
 }
 

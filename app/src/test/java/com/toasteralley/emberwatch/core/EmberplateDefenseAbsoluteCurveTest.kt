@@ -40,20 +40,10 @@ class EmberplateDefenseAbsoluteCurveTest {
     }
 
     private fun earlierEmber(l: Int): Double {
-        // Emberplate Ember price before Dec 22, 2026: original 35 x 1.15^L (x1.008 after L4500), early discount.
-        fun orig(k: Int): Double =
-            if (k <= 4500) Math.floor(35 * Math.pow(1.15, k.toDouble()))
-            else Math.floor(35 * Math.pow(1.15, 4500.0) * Math.pow(1.008, (k - 4500).toDouble()))
-        if (l <= 150) {
-            var p = maxOf(Math.floor(orig(0) / 10), 1.0)
-            for (k in 1..l) {
-                val t = maxOf(Math.floor(orig(k) / 10), 1.0)
-                p = if (orig(k) > orig(k - 1)) maxOf(t, p + 1) else t
-            }
-            return p
-        }
-        if (l < 300) return Math.floor(orig(l) * Math.pow(0.10, 1 - (l - 150) / 150.0))
-        return orig(l)
+        // Emberplate Ember price before Dec 22, 2026: original 35 x 1.15^L (x1.008 after L4500).
+        // Dec 26, 2026: Emberplate no longer gets the early-game Shield discount.
+        return if (l <= 4500) Math.floor(35 * Math.pow(1.15, l.toDouble()))
+        else Math.floor(35 * Math.pow(1.15, 4500.0) * Math.pow(1.008, (l - 4500).toDouble()))
     }
 
     private fun earlierCash(l: Int): Double {
@@ -81,8 +71,9 @@ class EmberplateDefenseAbsoluteCurveTest {
             checked++
         }
         assertEquals(5000, checked)
-        // Earlier cheapness kept at the start; the scaled curve takes over from L41.
-        for (l in 0..40) assertEquals("early L$l", earlierEmber(l), u.emberCost(l), 0.0)
+        // Dec 26, 2026: without the early Shield discount the scaled reference curve is the cheaper one from L0 on.
+        for (l in 0..40) assertTrue("early L$l", u.emberCost(l) <= earlierEmber(l))
+        for (l in 0..40) assertEquals("early L$l scaled", Math.floor(ref.getValue(l).coins * scale + 0.5), u.emberCost(l), 1.0)
         assertTrue(u.emberCost(41) < earlierEmber(41))
         // Proportional to the reference shape: ratio to reference coins is the same scale at every level from L41.
         for (l in listOf(41, 100, 500, 1000, 3408, 4999)) {

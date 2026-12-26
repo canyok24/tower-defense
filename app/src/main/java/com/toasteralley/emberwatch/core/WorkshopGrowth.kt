@@ -6,7 +6,7 @@ import kotlin.math.pow
 data class WorkshopRateTier(val endLevel: Int, val ratePct: Double)
 
 /**
- * Table-driven workshop growth. Retired from Hull Integrity in 1.3.20
+ * Table-driven workshop growth. Retired from Health in 1.3.20
  * (health is now 20× Damage through L9990, then last-ten jumps); kept as
  * a utility if another upgrade needs a tiered curve.
  *

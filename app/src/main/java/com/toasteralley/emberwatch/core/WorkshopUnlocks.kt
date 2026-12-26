@@ -31,6 +31,7 @@ object WorkshopUnlocks {
         Upgrade.SHRED_ARMOR to 500_000_000_000L,   // The Tower armor-shred unlock
         // SHIELD
         Upgrade.BARRIER to 75L,                    // Defense %
+        Upgrade.PLATING to 75L,                    // Defense Absolute (unlocks with Defense % for 75 coins); Dec 26, 2026
         Upgrade.COUNTERFIRE to 500L,               // Thorns
         Upgrade.DRAIN to 2_000L,                   // Lifesteal
         Upgrade.REPULSE to 5_000L,                 // Knockback
@@ -108,5 +109,14 @@ object WorkshopUnlocks {
             if (save.level(u) > 0 || StageUnlocks.legacyMilestoneOpen(u, save)) save.workshopEmberUnlocks += u.saveKey
         }
         save.workshopUnlocksSeeded = true
+    }
+
+    /**
+     * Dec 26, 2026: Emberplate stopped being a Shield starter and became an Ember unlock. Every save written before
+     * that change had Emberplate open from the start, so it stays open on those saves (see [SaveData.emberplateStarterCarried]).
+     */
+    fun carryEmberplateStarter(save: SaveData) {
+        save.workshopEmberUnlocks += Upgrade.PLATING.saveKey
+        save.emberplateStarterCarried = true
     }
 }

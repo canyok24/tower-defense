@@ -34,7 +34,7 @@ enum class ResearchProject(
         "Shots hit instantly (hitscan beam). Projectile Velocity research converts into pure fire rate.", 1, 10),
     STARTING_CASH("Starting Cash", "+30 opening run cash per level", 25, 0),
     LAB_DAMAGE("Ember Rounds", "+6% damage per level", 40, 3),
-    LAB_HEALTH("Hull Integrity Research", "+6% hull integrity (max health) per level", 40, 3),
+    LAB_HEALTH("Health Research", "+6% health (max health) per level", 40, 3),
     LAB_ATTACK_SPEED("Rapid Breech", "+" + StrikeRate.pctText((StrikeRate.BREECH_MAX - 1) / 30) + " Strike Rate per level (x" + StrikeRate.multText(StrikeRate.BREECH_MAX) + " at level 30)", 30, 5),
     PROJECTILE_VELOCITY("Projectile Velocity", "+12% shot speed per level (after Instant Ember: +" + StrikeRate.pctText((StrikeRate.VELOCITY_MAX - 1) / 10) + " Strike Rate per level, x" + StrikeRate.multText(StrikeRate.VELOCITY_MAX) + " at level 10)", 10, 4),
     BOUNTY_BONUS("Ember Ledger", "+4% Ember per level (multiplies all Ember income)", 30, 8),
@@ -112,8 +112,8 @@ enum class ResearchProject(
         "Raises the True Damage workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 18),
     BURN_EXT("Burn Research",
         "Raises the Burn workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 16),
-    CORE_REPAIR_EXT("Core Repair Research",
-        "Raises the Core Repair workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
+    HEAL_EXT("Heal Research",
+        "Raises the Heal workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     BARRIER_EXT("Barrier Research",
         "Raises the Barrier workshop cap past its base maximum. Each of 10 levels adds extra purchasable levels.", 10, 0),
     PLATING_EXT("Emberplate Research",
@@ -185,8 +185,8 @@ enum class ResearchProject(
     OD_DAMAGE("Strike Overdrive", "Multiplies damage per shot. Smooth curve: ×100 at level 1000 (×1.0046 per level).", 1000, 0),
     OD_FIRE_RATE("Strike Rate Overdrive", "Multiplies shots per second. ×" + StrikeRate.multText(StrikeRate.OVERDRIVE_MAX) + " at level 1000. Sustained Strike Rate tops out at 198 shots per second; Firestorm bursts go above that.", 1000, 0),
     OD_RANGE("Strike Distance Overdrive", "Multiplies tower Strike Distance (stops growing at 95% of the way to the top edge). ×100 at level 1000.", 1000, 0),
-    OD_HULL("Hull Overdrive", "Multiplies Hull Integrity (max health). ×100 at level 1000.", 1000, 0),
-    OD_REPAIR("Repair Overdrive", "Multiplies Core Repair (hull per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),
+    OD_HULL("Health Overdrive", "Multiplies Health (max health). ×100 at level 1000.", 1000, 0),
+    OD_REPAIR("Heal Overdrive", "Multiplies Heal (health per second; the 2.8% of max health/s ceiling still applies). ×100 at level 1000.", 1000, 0),
     OD_BARRIER("Barrier Overdrive", "Multiplies Barrier damage reduction (the Barrier cap still applies). ×100 at level 1000.", 1000, 0),
     OD_EMBER("Ember Gain Overdrive", "Multiplies the Ember Gain stat (all Ember income). ×100 at level 1000.", 1000, 0),
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
@@ -255,6 +255,11 @@ enum class ResearchProject(
             "CRUCIBLE_AUTO_PICK" to BLESSING_AUTO_PICK,
         )
 
+        /** Heal Research was stored as CORE_REPAIR_EXT before the Heal rename; map it so existing saves keep their levels. */
+        private val LEGACY_HEAL_KEYS = mapOf(
+            "CORE_REPAIR_EXT" to HEAL_EXT,
+        )
+
         /** The Forge Research line was stored under its earlier key; map it so existing saves keep their level. */
         private val LEGACY_FORGE_KEYS = mapOf(
             "EMBERFORGE_EXT" to FORGE_EXT,
@@ -263,10 +268,16 @@ enum class ResearchProject(
         /** Resolves a stored research key, including the earlier Blessings keys, or null if unknown. */
         fun fromSaveKey(raw: String): ResearchProject? =
             entries.firstOrNull { it.saveKey == raw } ?: LEGACY_BLESSING_KEYS[raw] ?: LEGACY_FORGE_KEYS[raw]
+                ?: LEGACY_HEAL_KEYS[raw]
 
         /** Moves levels stored under the earlier Blessings keys onto the current keys. */
         fun migrateLegacyBlessingKeys(research: MutableMap<String, Int>) {
             for ((old, p) in LEGACY_BLESSING_KEYS) research.remove(old)?.let { research[p.saveKey] = maxOf(research[p.saveKey] ?: 0, it) }
+        }
+
+        /** Moves levels stored under the earlier Heal Research key onto the current key. */
+        fun migrateLegacyHealKeys(research: MutableMap<String, Int>) {
+            for ((old, p) in LEGACY_HEAL_KEYS) research.remove(old)?.let { research[p.saveKey] = maxOf(research[p.saveKey] ?: 0, it) }
         }
 
         /** Moves the level stored under the earlier The Forge Research key onto the current key. */
@@ -324,7 +335,7 @@ enum class ResearchProject(
         LIGHT_SPEED_SHOTS -> "Instant"
         STARTING_CASH -> "Start Cash"
         LAB_DAMAGE -> "Rounds"
-        LAB_HEALTH -> "Hull Lab"
+        LAB_HEALTH -> "Health Lab"
         LAB_ATTACK_SPEED -> "Breech"
         PROJECTILE_VELOCITY -> "Velocity"
         BOUNTY_BONUS -> "Ledger"
@@ -349,8 +360,8 @@ enum class ResearchProject(
         OD_DAMAGE -> "Strike OD"
         OD_FIRE_RATE -> "Rate OD"
         OD_RANGE -> "Strike Distance OD"
-        OD_HULL -> "Hull OD"
-        OD_REPAIR -> "Repair OD"
+        OD_HULL -> "Health OD"
+        OD_REPAIR -> "Heal OD"
         OD_BARRIER -> "Barrier OD"
         OD_EMBER -> "Ember OD"
         OD_TRIBUTE -> "Tribute OD"
@@ -699,7 +710,7 @@ object GameSpeeds {
 
 /**
  * Overdrive research (1.3.16): nine lines that are open from the very first run (no wave gate), three per tab:
- * ASSAULT (Damage, Fire Rate, Range), SHIELD (Hull Integrity, Core Repair, Barrier), LEDGER (Ember Gain, Tribute,
+ * ASSAULT (Damage, Fire Rate, Range), SHIELD (Health, Heal, Barrier), LEDGER (Ember Gain, Tribute,
  * Interest Per Wave). Each has [MAX_LEVEL] levels and multiplies its stat by `100^(L/1000)`: ×1.0046 per level,
  * exactly ×100 at level 1000 (L250 = ×3.16, L500 = ×10, L750 = ×31.6). Only COMPLETED levels count (the level is
  * written when the timer finishes). Caps that already existed on a stat still clamp the result.
@@ -729,8 +740,8 @@ object Overdrive {
 }
 
 private fun shortUpgradeLabel(label: String) = when (label) {
-    "Hull Integrity" -> "Hull"
-    "Core Repair" -> "Repair"
+    "Health" -> "Health"
+    "Heal" -> "Heal"
     "Interest Per Wave" -> "Interest"
     "Crit Chance" -> "Crits"
     "Crit Factor" -> "Crit x"

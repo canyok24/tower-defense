@@ -76,6 +76,11 @@ class SaveData {
      */
     val workshopEmberUnlocks: MutableSet<String> = mutableSetOf()
     var workshopUnlocksSeeded: Boolean = true
+    /**
+     * Dec 26, 2026: Emberplate moved from Shield starter to Ember unlock. New saves start true. A save written before
+     * the change lacks "emberplateStarterCarried" and is carried over on load: Emberplate stays open on it.
+     */
+    var emberplateStarterCarried: Boolean = true
     // ------------------------------------------------------------------ Runes (additive keys; older saves load empty)
     /** Copies drawn per Rune (rune id -> copies, 0..80). */
     val runeCopies: MutableMap<String, Int> = mutableMapOf()

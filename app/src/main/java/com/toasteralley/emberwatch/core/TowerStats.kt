@@ -28,7 +28,7 @@ data class TowerStats(
     val trueDamage: Double,
     val burnDps: Double, val burnDuration: Float,
     // Shield extras
-    val regenPerSec: Double,      // flat HP per second (Core Repair, scaled like max health), before the ceiling
+    val regenPerSec: Double,      // flat HP per second (Heal, scaled like max health), before the ceiling
     val thorns: Double,
     val lifesteal: Double,
     val knockbackChance: Double, val knockbackForce: Double,
@@ -68,19 +68,19 @@ data class TowerStats(
     val heirloomUltimateMult: Double = 1.0,
 ) {
     /**
-     * Core Repair after its ceiling. Up to 2.8% of [maxHp] per second it is the flat rate. Above the ceiling
-     * (Core Repair far ahead of Hull Integrity) 1.3.63 keeps it growing slowly and without bound:
-     * ceiling x (1 + CORE_REPAIR_OVER_CEILING_GAIN x ln(rate / ceiling)).
+     * Heal after its ceiling. Up to 2.8% of [maxHp] per second it is the flat rate. Above the ceiling
+     * (Heal far ahead of Health) 1.3.63 keeps it growing slowly and without bound:
+     * ceiling x (1 + HEAL_OVER_CEILING_GAIN x ln(rate / ceiling)).
      */
     fun effectiveRegen(maxHp: Double = maxHealth): Double {
-        val ceiling = Upgrade.CORE_REPAIR_MAX_FRACTION * maxHp
+        val ceiling = Upgrade.HEAL_MAX_FRACTION * maxHp
         if (regenPerSec <= ceiling || ceiling <= 0.0) return minOf(regenPerSec, ceiling)
-        return ceiling * (1.0 + CORE_REPAIR_OVER_CEILING_GAIN * kotlin.math.ln(regenPerSec / ceiling))
+        return ceiling * (1.0 + HEAL_OVER_CEILING_GAIN * kotlin.math.ln(regenPerSec / ceiling))
     }
 
     companion object {
-        /** 1.3.63: Core Repair growth past its 2.8% ceiling (logarithmic in how far past the ceiling the rate is). */
-        const val CORE_REPAIR_OVER_CEILING_GAIN = 0.10
+        /** 1.3.63: Heal growth past its 2.8% ceiling (logarithmic in how far past the ceiling the rate is). */
+        const val HEAL_OVER_CEILING_GAIN = 0.10
         /** 1.3.63: Distance past the level that covers the whole field adds this much tower damage per level. */
         const val RANGE_PAST_COVER_DAMAGE_PER_LEVEL = 0.0025
         /** 1.3.63: Rekindle / Rekindle Cap past a 100% heal: +2% of the wave's base cash per extra percent. */
@@ -142,12 +142,12 @@ data class TowerStats(
             /** Multiplier that starts at 1: scale the bonus part only. */
             fun factor(x: Double) = 1.0 + (x - 1.0) * enh
 
-            // Same multipliers for Hull Integrity and Core Repair (research, perk, enhancement).
+            // Same multipliers for Health and Heal (research, perk, enhancement).
             val healthMult = 1.08.pow(p(DiamondPerk.MULT_HEALTH)) *
                 ResearchProject.LAB_HEALTH.effect(r(ResearchProject.LAB_HEALTH)) * enh
             // Overdrive research (completed levels only): 100^(L/1000) per line, existing caps still clamp below.
             fun od(rp: ResearchProject) = Overdrive.of(save, rp)
-            val health = mastered(Upgrade.HULL_INTEGRITY, lv(Upgrade.HULL_INTEGRITY), Mastery.HULL_INTEGRITY_MASTERY) * healthMult *
+            val health = mastered(Upgrade.HEALTH, lv(Upgrade.HEALTH), Mastery.HEALTH_MASTERY) * healthMult *
                 od(ResearchProject.OD_HULL)
             // 1.3.63: Distance past its Workshop cap (L200 since Dec 18, 2026; was L90), where the whole field is already
             // covered, adds +0.25% tower damage per level.
@@ -247,7 +247,8 @@ data class TowerStats(
                 bounceChance = Upgrade.combineChances(
                     Upgrade.combineChances(chance(v(Upgrade.BOUNCE_SHOT), EnhancementCaps.BOUNCE_CHANCE), chance(s2(Upgrade.RICOCHET), 1.0)),
                     chance(s2(Upgrade.ECHO_REACH), 1.0)),
-                bounces = (s2(Upgrade.BOUNCE_SHOT) + lv(Upgrade.RICOCHET)).toInt(),
+                // Dec 26, 2026: at most 10 Ricochet jump targets.
+                bounces = (s2(Upgrade.BOUNCE_SHOT) + lv(Upgrade.RICOCHET)).toInt().coerceAtMost(Upgrade.RICOCHET_MAX_JUMPS),
                 bounceRange = v(Upgrade.ECHO_REACH).toFloat(),
                 // Dec 20, 2026: armor shred and Splash are percentages, not The Forge-scaled.
                 rendPerHit = chance(v(Upgrade.REND_ARMOR), EnhancementCaps.REND_PER_HIT) + s2(Upgrade.SHRED_ARMOR),
@@ -257,7 +258,7 @@ data class TowerStats(
                 splashRadius = (0.12 + 0.002 * lv(Upgrade.SPLASH)).toFloat(),
                 trueDamage = v(Upgrade.TRUE_DAMAGE).coerceAtMost(EnhancementCaps.TRUE_DAMAGE),   // Dec 20, 2026: not The Forge-scaled
                 burnDps = v(Upgrade.BURN), burnDuration = s2(Upgrade.BURN).toFloat(),
-                regenPerSec = v(Upgrade.CORE_REPAIR) * healthMult * (1 + m(Mastery.CORE_REPAIR_MASTERY)) * od(ResearchProject.OD_REPAIR),
+                regenPerSec = v(Upgrade.HEAL) * healthMult * (1 + m(Mastery.HEAL_MASTERY)) * od(ResearchProject.OD_REPAIR),
                 thorns = v(Upgrade.COUNTERFIRE),   // Counterfire is a % of enemy max health: not The Forge-scaled (Dec 20, 2026)
                 lifesteal = (chance(v(Upgrade.DRAIN), EnhancementCaps.LIFESTEAL) + WorkshopLabs.drainResearchBonus(save)).coerceAtMost(1.0),
                 // 1.3.63: Impact carries its own small Repulse chance (+0.2%/level) so push distance matters

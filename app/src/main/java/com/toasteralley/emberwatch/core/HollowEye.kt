@@ -3,7 +3,7 @@ package com.toasteralley.emberwatch.core
 /**
  * Hollow Eye (Dec 22, 2026): a high-tier elite that appears from wave [START_WAVE] on every stage, at most
  * [MAX_ALIVE] alive at a time. It hovers at range, slowly charges for [CHARGE_SECONDS] of game time (its slit
- * opens as it charges) and then fires one beam. The beam ignores the Wall, Barrier and Emberplate and hits Hull Integrity
+ * opens as it charges) and then fires one beam. The beam ignores the Wall, Barrier and Emberplate and hits Health
  * directly; the normal death saves still apply once Hull reaches zero, and the x0.12 enemy damage scale applies.
  * It takes damage and dies to regular tower hits like any other mob. Repulse pushes it back like other mobs,
  * and as a high-tier elite it negates 30% of Repulse pushes.

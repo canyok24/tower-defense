@@ -19,7 +19,7 @@ object WorkshopGrid {
     /** Button / popup text for a tier: "x1", "x10", ... "MAX". */
     fun tierLabel(t: BulkTier): String = if (t == BulkTier.MAX) "MAX" else t.label
 
-    /** Uncapped lines (Strike, Hull Integrity, Fire Rate, Absolute Defense) never max out, so their tiles never turn gold. */
+    /** Uncapped lines (Strike, Health, Fire Rate, Absolute Defense) never max out, so their tiles never turn gold. */
     fun isMaxed(u: Upgrade, save: SaveData): Boolean =
         !WorkshopLabs.isUncapped(u) && save.level(u) >= WorkshopLabs.effectiveMax(u, save)
 

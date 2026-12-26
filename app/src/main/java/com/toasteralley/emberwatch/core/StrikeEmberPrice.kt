@@ -8,7 +8,7 @@ import kotlin.math.pow
  * Compact piecewise model of a reference price curve, for Workshop Ember prices that follow a reference curve's shape.
  * Each [Segment] covers levels [Segment.from]..[Segment.to] and stores Chebyshev coefficients of ln(price) against
  * x = (2L - from - to) / (to - from), so evaluating a level is a few dozen floating-point operations and no table of
- * per-level prices is stored. Reusable: Hull Integrity, Core Repair and Emberplate can be given their own segments.
+ * per-level prices is stored. Reusable: Health, Heal and Emberplate can be given their own segments.
  */
 object PiecewiseLogCurve {
     class Segment(val from: Int, val to: Int, val cheb: DoubleArray)

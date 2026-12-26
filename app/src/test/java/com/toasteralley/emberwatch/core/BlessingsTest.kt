@@ -171,7 +171,7 @@ class BlessingsTest {
         val s = SaveData()
         val base = TowerStats.resolve(s)
         val run = BlessingRun(s)
-        run.restore("v1|0|400|11|0||STRIKE,STRIKE,HULL_INTEGRITY,CORE_REPAIR,DEFENSE,EMBERPLATE,EMBER_GAIN,TRIBUTE,INTEREST,RICOCHET_TARGETS,FREE_UPGRADE_CHANCE|200")
+        run.restore("v1|0|400|11|0||STRIKE,STRIKE,HEALTH,HEAL,DEFENSE,EMBERPLATE,EMBER_GAIN,TRIBUTE,INTEREST,RICOCHET_TARGETS,FREE_UPGRADE_CHANCE|200")
         val out = Blessings.applyToStats(base, run, s)
         assertEquals(base.damage * 1.30, out.damage, 1e-9)
         assertEquals(base.maxHealth * 1.20, out.maxHealth, 1e-9)

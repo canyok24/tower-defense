@@ -30,7 +30,7 @@ class WorkshopResearchDurationCurveTest {
     @Test fun strikeFireRateHullCoreRepairBarrierEmberplateUseTheNewCurve() {
         val named = listOf(
             Upgrade.DAMAGE, Upgrade.ATTACK_SPEED,
-            Upgrade.CORE_REPAIR, Upgrade.BARRIER, Upgrade.PLATING,
+            Upgrade.HEAL, Upgrade.BARRIER, Upgrade.PLATING,
         )
         val tabs = named.map { WorkshopLabs.project(it).tab }.toSet()
         assertTrue(ResearchTab.ASSAULT in tabs && ResearchTab.SHIELD in tabs)

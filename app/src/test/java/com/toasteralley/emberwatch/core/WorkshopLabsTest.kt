@@ -19,8 +19,8 @@ class WorkshopLabsTest {
             assertEquals(u, WorkshopLabs.upgradeOf(p))
             assertTrue(WorkshopLabs.isWorkshopResearch(p))
         }
-        assertEquals(Upgrade.entries.size - 2, WorkshopLabs.PROJECTS.size)   // Hull Integrity and Pulse Rate have no Research Bay line
-        assertTrue(Upgrade.HULL_INTEGRITY !in WorkshopLabs.PROJECTS)
+        assertEquals(Upgrade.entries.size - 2, WorkshopLabs.PROJECTS.size)   // Health and Pulse Rate have no Research Bay line
+        assertTrue(Upgrade.HEALTH !in WorkshopLabs.PROJECTS)
         assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.GAME_SPEED))
         assertFalse(WorkshopLabs.isWorkshopResearch(ResearchProject.LIGHT_SPEED_SHOTS))
         assertTrue(ResearchProject.BOUNTY_GAIN_EXT.isRetired)
@@ -39,9 +39,9 @@ class WorkshopLabsTest {
 
     @Test fun researchRaisesEffectiveCapAndValuePastWorkshopMax() {
         val s = SaveData()
-        for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS || !it.retired && it != Upgrade.HULL_INTEGRITY && it != Upgrade.PULSE }) {
+        for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS || !it.retired && it != Upgrade.HEALTH && it != Upgrade.PULSE }) {
             if (WorkshopLabs.isUncapped(u)) {
-                // Damage, Hull Integrity, Fire Rate and Absolute Defense have no max level.
+                // Damage, Health, Fire Rate and Absolute Defense have no max level.
                 assertEquals("${u.name} has no max level", if (u.uncapped) Upgrade.UNCAPPED_LEVEL_CEILING else Int.MAX_VALUE, WorkshopLabs.effectiveMax(u, s))
                 if (u != Upgrade.ATTACK_SPEED && u in WorkshopLabs.PROJECTS) {
                     s.research[WorkshopLabs.project(u).saveKey] = WorkshopLabs.lineLevels(u)

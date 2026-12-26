@@ -38,7 +38,7 @@ class EarlyWorkshopEmberDiscountTest {
     private fun hullOriginal(k: Int): Double =
         if (k <= 5000) floor(20.0 * 1.13.pow(k)) else floor(20.0 * 1.13.pow(5000) * 1.008.pow(k - 5000))
 
-    private fun coreRepairOriginal(k: Int): Double =
+    private fun healOriginal(k: Int): Double =
         if (k <= 4500) floor(30.0 * 1.15.pow(k)) else floor(30.0 * 1.15.pow(4500) * 1.008.pow(k - 4500))
 
     @Test fun strikeIsBackOnItsOriginalPriceThroughL56() {
@@ -64,7 +64,7 @@ class EarlyWorkshopEmberDiscountTest {
             }
             assertEquals(u.name + " L300", floor(u.bountyBase * u.bountyGrowth.pow(300)), u.emberCost(300), 0.0)
         }
-        val h = Upgrade.HULL_INTEGRITY
+        val h = Upgrade.HEALTH
         assertEquals(2.0, h.emberCost(0), 0.0)    // original 20
         assertEquals(3.0, h.emberCost(1), 0.0)
         assertEquals(901.0, h.emberCost(50), 0.0)
@@ -72,17 +72,19 @@ class EarlyWorkshopEmberDiscountTest {
         for (l in 151..299) assertEquals("Hull L$l", discounted(::hullOriginal, l), h.emberCost(l), 0.0)
         for (l in listOf(300, 301, 500, 1000, 2500)) assertEquals("Hull L$l", hullOriginal(l), h.emberCost(l), 0.0)
 
-        val c = Upgrade.CORE_REPAIR
+        val c = Upgrade.HEAL
         assertEquals(3.0, c.emberCost(0), 0.0)    // original 30
-        for (l in 0..299) assertEquals("Core Repair L$l", discounted(::coreRepairOriginal, l), c.emberCost(l), 0.0)
-        for (l in listOf(300, 301, 500, 1000)) assertEquals("Core Repair L$l", coreRepairOriginal(l), c.emberCost(l), 0.0)
+        for (l in 0..299) assertEquals("Heal L$l", discounted(::healOriginal, l), c.emberCost(l), 0.0)
+        for (l in listOf(300, 301, 500, 1000)) assertEquals("Heal L$l", healOriginal(l), c.emberCost(l), 0.0)
 
-        // Emberplate keeps the earlier discounted price wherever its Dec 22 curve is not cheaper.
+        // Dec 26, 2026: Emberplate is off the early Shield discount: full original price from level 1
+        // (the earlier Emberplate price, or its Dec 22 curve wherever that is cheaper).
         val p = Upgrade.PLATING
-        assertEquals(3.0, p.emberCost(0), 0.0)    // original 35
-        assertEquals(4.0, p.emberCost(1), 0.0)
-        assertEquals(1_650.0, p.emberCost(50), 0.0)
-        for (l in 16..150) assertTrue("Emberplate L$l still discounted", p.emberCost(l) <= floor(emberplateOriginal(l) / 10.0) + 20.0)
+        for (l in 0..299) {
+            val orig = emberplateOriginal(l)
+            assertTrue("Emberplate L$l = ${p.emberCost(l)} above original $orig", p.emberCost(l) <= orig)
+        }
+        assertTrue("Emberplate L0 full price", p.emberCost(0) > 3.0)
     }
 
     private fun emberplateOriginal(k: Int): Double =
@@ -115,8 +117,8 @@ class EarlyWorkshopEmberDiscountTest {
 
     @Test fun firstPricesAreOneTenthOnlyOnTheShieldTab() {
         for (u in Upgrade.entries) assertTrue(u.name + " L0 at least 1 Ember", u.emberCost(0) >= 1.0)
-        assertEquals(2.0, Upgrade.HULL_INTEGRITY.emberCost(0), 0.0)   // 20 original
-        assertEquals(3.0, Upgrade.CORE_REPAIR.emberCost(0), 0.0)      // 30 original
+        assertEquals(2.0, Upgrade.HEALTH.emberCost(0), 0.0)   // 20 original
+        assertEquals(3.0, Upgrade.HEAL.emberCost(0), 0.0)      // 30 original
         assertEquals(4.0, Upgrade.BARRIER.emberCost(0), 0.0)          // 40 original
         // Dec 22, 2026: Chain Barrage has its own curve; every level rises.
         assertEquals(6_650.0, Upgrade.CHAIN_BARRAGE.emberCost(4), 0.0)

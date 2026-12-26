@@ -158,7 +158,7 @@ class DebugResetAllTest {
                 continue
             }
             if (t == NavTab.RESEARCH) {
-                // A full wipe closes the Research Bay again until Stage 1 Wave 100.
+                // A full wipe closes the Research Bay again until Stage 1 Wave 40.
                 assertFalse(StageUnlocks.researchBayOpen(save))
                 assertNull("no research bays after a full wipe", home.window.decorView.findViewWithTag<android.view.View>("bay:0"))
                 home.v("progressionClose").performClick()

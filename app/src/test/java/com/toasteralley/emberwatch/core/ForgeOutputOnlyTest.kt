@@ -9,14 +9,14 @@ import org.junit.Test
  * Dec 20, 2026: "Ember forge is not supposed to be multiplying percentage and chance. Ember forge is
  * supposed to be multiplying only the output."
  *
- * The Forge multiplies only the output stats: Strike, Hull Integrity, Core Repair, Emberplate, Firestrike,
+ * The Forge multiplies only the output stats: Strike, Health, Heal, Emberplate, Firestrike,
  * Tribute Per Wave, Wave Ember, Ember Gain, Tribute and Interest Cap. Every percentage or chance stat keeps
  * its Workshop / Research Bay value at any The Forge level, in TowerStats and in the Workshop display.
  */
 class ForgeOutputOnlyTest {
 
     private val outputStats = setOf(
-        Upgrade.DAMAGE, Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.PLATING, Upgrade.FIRESTRIKE,
+        Upgrade.DAMAGE, Upgrade.HEALTH, Upgrade.HEAL, Upgrade.PLATING, Upgrade.FIRESTRIKE,
         Upgrade.WAVE_STIPEND, Upgrade.WAVE_BOUNTY, Upgrade.BOUNTY_GAIN, Upgrade.TRIBUTE, Upgrade.INTEREST_CAP,
     )
 
@@ -136,8 +136,8 @@ class ForgeOutputOnlyTest {
         val e = forged.enhancement
         fun scaled(name: String, a: Double, b: Double) = assertEquals(name, a * e, b, kotlin.math.abs(a * e) * 1e-9)
         scaled("Strike", base.damage, forged.damage)
-        scaled("Hull Integrity", base.maxHealth, forged.maxHealth)
-        scaled("Core Repair", base.regenPerSec, forged.regenPerSec)
+        scaled("Health", base.maxHealth, forged.maxHealth)
+        scaled("Heal", base.regenPerSec, forged.regenPerSec)
         scaled("Emberplate", base.defenseAbs, forged.defenseAbs)
         scaled("Firestrike", base.damagePerMeter, forged.damagePerMeter)
         scaled("Tribute Per Wave", base.waveStipend, forged.waveStipend)

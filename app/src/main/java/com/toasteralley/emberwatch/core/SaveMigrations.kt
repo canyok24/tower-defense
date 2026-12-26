@@ -17,10 +17,32 @@ data class LegacyActiveResearch(val project: String, val targetLevel: Int, val s
 
 /** Pure save migrations (unit-tested; SaveStore only extracts the raw fields). */
 object SaveMigrations {
+    /**
+     * Dec 26, 2026: Hull Integrity -> Health and Core Repair -> Heal. Saves written before the rename store the
+     * Workshop levels as HULL_INTEGRITY / CORE_REPAIR and the Mastery levels as HULL_INTEGRITY_MASTERY /
+     * CORE_REPAIR_MASTERY. Move them onto the new keys on every load so existing saves keep their levels.
+     */
+    fun migrateLegacyHealthHealKeys(
+        workshop: MutableMap<String, Int>,
+        masteries: MutableMap<String, Int>,
+        workshopEmberUnlocks: MutableSet<String>,
+    ) {
+        fun move(map: MutableMap<String, Int>, old: String, new: String) {
+            map.remove(old)?.let { map[new] = maxOf(map[new] ?: 0, it) }
+        }
+        move(workshop, "HULL_INTEGRITY", Upgrade.HEALTH.saveKey)
+        move(workshop, "CORE_REPAIR", Upgrade.HEAL.saveKey)
+        move(masteries, "HULL_INTEGRITY_MASTERY", Mastery.HEALTH_MASTERY.saveKey)
+        move(masteries, "CORE_REPAIR_MASTERY", Mastery.HEAL_MASTERY.saveKey)
+        for ((old, new) in listOf("HULL_INTEGRITY" to Upgrade.HEALTH.saveKey, "CORE_REPAIR" to Upgrade.HEAL.saveKey)) {
+            if (workshopEmberUnlocks.remove(old)) workshopEmberUnlocks += new
+        }
+    }
+
     /** Old v2 WorkshopStat names -> new upgrades. */
     /** v3 -> v4: Shield upgrades renamed (labels and enum names); formulas, caps and costs identical. */
     val SHIELD_V3_TO_V4: Map<String, Upgrade> = mapOf(
-        "HEALTH" to Upgrade.HULL_INTEGRITY, "HEALTH_REGEN" to Upgrade.CORE_REPAIR,
+        "HEALTH" to Upgrade.HEALTH, "HEALTH_REGEN" to Upgrade.HEAL,
         "DEFENSE_PCT" to Upgrade.BARRIER, "DEFENSE_ABS" to Upgrade.PLATING,
         "THORNS" to Upgrade.COUNTERFIRE, "LIFESTEAL" to Upgrade.DRAIN, "KNOCKBACK" to Upgrade.REPULSE,
         "ORBS" to Upgrade.SATELLITES, "SHOCKWAVE" to Upgrade.PULSE, "DEATH_DEFY" to Upgrade.LAST_STAND,
@@ -32,7 +54,7 @@ object SaveMigrations {
         "ATTACK_SPEED" to Upgrade.ATTACK_SPEED,
         "CRIT_CHANCE" to Upgrade.CRIT_CHANCE,
         "CRIT_FACTOR" to Upgrade.CRIT_FACTOR,
-        "HEALTH" to Upgrade.HULL_INTEGRITY,          // Shield
+        "HEALTH" to Upgrade.HEALTH,          // Shield
         "DEFENSE" to Upgrade.BARRIER,
     )
 

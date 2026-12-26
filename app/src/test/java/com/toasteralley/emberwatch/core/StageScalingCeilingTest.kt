@@ -23,7 +23,7 @@ class StageScalingCeilingTest {
         for (d in DiamondPerk.entries) perks[d.name] = d.maxLevel
         for (r in ResearchProject.entries) research[r.saveKey] = r.maxLevel
         for (m in Mastery.entries) masteries[m.saveKey] = m.maxLevel
-        workshop[Upgrade.DAMAGE.saveKey] = 11_000; workshop[Upgrade.HULL_INTEGRITY.saveKey] = 11_000; workshop[Upgrade.PLATING.saveKey] = 11_000
+        workshop[Upgrade.DAMAGE.saveKey] = 11_000; workshop[Upgrade.HEALTH.saveKey] = 11_000; workshop[Upgrade.PLATING.saveKey] = 11_000
         enhancement = Enhancement.ENHANCEMENT_CAP
     })
 
@@ -93,7 +93,7 @@ class StageScalingCeilingTest {
         println("FULL damage=%.3e health=%.3e plating=%.3e crit=%.2f super=%.2f".format(t.damage, t.maxHealth, t.defenseAbs, t.critFactor, t.superCritFactor))
         // Damage curve rewrite: base Damage is 10B at L10,000 (x2 no longer applies past it), so ~1.5e17 fully researched.
         assertEquals(log10(1.512e17), log10(t.damage), 0.05)
-        // Health curve rewrite: Hull Integrity is 120B at L10,000 and keeps growing (L11,000 ~160B), so ~1.65e18 here.
+        // Health curve rewrite: Health is 120B at L10,000 and keeps growing (L11,000 ~160B), so ~1.65e18 here.
         assertEquals(log10(1.65e18), log10(t.maxHealth), 0.1)
         // Dec 22, 2026: Emberplate base block follows the reference Defense Absolute value curve, so ~3.7e11 fully researched.
         assertEquals(log10(3.672e11), log10(t.defenseAbs), 0.05)

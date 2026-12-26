@@ -7,12 +7,12 @@ import kotlin.math.pow
 
 /**
  * Dec 21, 2026: two-part in-run Cash upgrade curve.
- *  - Strike, Hull Integrity, Core Repair, Emberplate, Strike Rate: uniform 2.9x curve.
+ *  - Strike, Health, Heal, Emberplate, Strike Rate: uniform 2.9x curve.
  *  - Every other capped upgrade: soft 2.9x curve for L1-L20, then x1.75 per level past L20.
  *  - Free Assault / Free Shield / Free Vault, Ember Gain / Tribute, and all permanent Ember prices unchanged.
  */
 class InRunCashCurve29Test {
-    private val deep = listOf(Upgrade.DAMAGE, Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR, Upgrade.PLATING, Upgrade.ATTACK_SPEED)
+    private val deep = listOf(Upgrade.DAMAGE, Upgrade.HEALTH, Upgrade.HEAL, Upgrade.PLATING, Upgrade.ATTACK_SPEED)
     private val special = listOf(Upgrade.FREE_ASSAULT, Upgrade.FREE_SHIELD, Upgrade.FREE_LEDGER, Upgrade.BOUNTY_GAIN, Upgrade.TRIBUTE)
     private val capped = Upgrade.entries.filter { it !in deep && it !in special }
 
@@ -30,10 +30,10 @@ class InRunCashCurve29Test {
 
     @Test fun deepMainStatsUseTheUniformStretchedCurve() {
         // 150th upgrade = price at runLevel 149.
-        assertEquals(6796.0, Upgrade.HULL_INTEGRITY.cashCost(149), 1.0)
+        assertEquals(6796.0, Upgrade.HEALTH.cashCost(149), 1.0)
         assertEquals(10604.0, Upgrade.DAMAGE.cashCost(149), 1.0)
         assertEquals(34031.0, Upgrade.ATTACK_SPEED.cashCost(149), 1.0)
-        assertEquals(34031.0, Upgrade.CORE_REPAIR.cashCost(149), 1.0)
+        assertEquals(34031.0, Upgrade.HEAL.cashCost(149), 1.0)
         // Dec 22, 2026: Emberplate in-run Cash follows the reference Defense Absolute cash curve instead.
         assertEquals(10419.0 * 0.99994, Upgrade.PLATING.cashCost(149), 1.0)
         for (u in deep.filter { it != Upgrade.PLATING }) {
@@ -47,9 +47,9 @@ class InRunCashCurve29Test {
     }
 
     @Test fun deepMainStatsStayFiniteAndRisingFarPastTenThousand() {
-        // Hull Integrity and Core Repair have a max level of 10,000; their plain exponential tail (like the old curve)
+        // Health and Heal have a max level of 10,000; their plain exponential tail (like the old curve)
         // is only required to stay finite through that max.
-        for (u in listOf(Upgrade.HULL_INTEGRITY, Upgrade.CORE_REPAIR)) {
+        for (u in listOf(Upgrade.HEALTH, Upgrade.HEAL)) {
             assertTrue("${u.name} L10000", u.cashCost(10_000).isFinite() && u.cashCost(10_000) > u.cashCost(9_999))
         }
         for (u in listOf(Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.PLATING)) {
@@ -104,7 +104,7 @@ class InRunCashCurve29Test {
         // Dec 21, 2026: Strike's permanent Ember price follows its own curve from L74 (StrikeEmberPriceTest).
         assertEquals(23_611_878.0, Upgrade.DAMAGE.emberCost(1000), 23_611_878.0 * 0.0002)
         assertEquals(1_560_000_000.0, Upgrade.DAMAGE.emberCost(5000), 0.0)
-        assertEquals(kotlin.math.floor(20 * 1.13.pow(2500)), Upgrade.HULL_INTEGRITY.emberCost(2500), 0.0)
+        assertEquals(kotlin.math.floor(20 * 1.13.pow(2500)), Upgrade.HEALTH.emberCost(2500), 0.0)
         for (u in Upgrade.entries) for (l in listOf(0, 1, 10, 49)) {
             assertTrue("${u.name} ember L$l", u.emberCost(l).isFinite() && u.emberCost(l) > 0)
         }

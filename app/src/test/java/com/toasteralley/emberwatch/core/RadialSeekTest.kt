@@ -113,7 +113,7 @@ class RadialSeekTest {
     }
 
     @Test fun bossHitsHarderOnItsOwnCooldownAndNeverDies() {
-        val e = GameEngine(SaveData().apply { workshop[Upgrade.HULL_INTEGRITY.saveKey] = 900 }, UltimateLoadout.NONE, 1.0, startWave = 10, seed = 5)
+        val e = GameEngine(SaveData().apply { workshop[Upgrade.HEALTH.saveKey] = 900 }, UltimateLoadout.NONE, 1.0, startWave = 10, seed = 5)
         val boss = e.spawnBoss()
         boss.x = e.towerX; boss.y = e.towerY - GameEngine.TOWER_RADIUS - boss.radius - 0.001f
         var hits = 0; var lastHp = e.health

@@ -29,8 +29,8 @@ class FullLevelingAuditTest {
         Upgrade.SPLASH -> listOf(t.splashChance, t.splashPortion, t.splashRadius.toDouble())
         Upgrade.TRUE_DAMAGE -> listOf(t.trueDamage)
         Upgrade.BURN -> listOf(t.burnDps, t.burnDuration.toDouble())
-        Upgrade.HULL_INTEGRITY -> listOf(t.maxHealth)
-        Upgrade.CORE_REPAIR -> listOf(t.effectiveRegen())
+        Upgrade.HEALTH -> listOf(t.maxHealth)
+        Upgrade.HEAL -> listOf(t.effectiveRegen())
         Upgrade.BARRIER -> listOf(t.defense)
         Upgrade.PLATING -> listOf(t.defenseAbs)
         Upgrade.COUNTERFIRE -> listOf(t.thorns)
@@ -293,8 +293,8 @@ class FullLevelingAuditTest {
                     Mastery.CRIT_CHANCE_MASTERY -> t1.critChance > t0.critChance
                     Mastery.CRIT_FACTOR_MASTERY -> t1.critFactor > t0.critFactor
                     Mastery.SUPER_CRIT_MASTERY -> t1.superCritFactor > t0.superCritFactor
-                    Mastery.HULL_INTEGRITY_MASTERY -> t1.maxHealth > t0.maxHealth
-                    Mastery.CORE_REPAIR_MASTERY -> t1.effectiveRegen() > t0.effectiveRegen()
+                    Mastery.HEALTH_MASTERY -> t1.maxHealth > t0.maxHealth
+                    Mastery.HEAL_MASTERY -> t1.effectiveRegen() > t0.effectiveRegen()
                     Mastery.BARRIER_MASTERY -> t1.defense > t0.defense
                     Mastery.PLATING_MASTERY -> t1.defenseAbs > t0.defenseAbs
                     Mastery.BOUNTY_GAIN_MASTERY -> t1.emberGain > t0.emberGain

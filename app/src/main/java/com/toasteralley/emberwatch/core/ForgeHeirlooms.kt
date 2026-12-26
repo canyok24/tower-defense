@@ -23,7 +23,7 @@ enum class HeirloomRarity(val label: String) {
 /** Stats a Heirloom can raise. [label] is the Emberwatch stat name shown to players. */
 enum class HeirloomStat(val label: String) {
     STRIKE("Strike"),
-    HULL("Hull Integrity"),
+    HULL("Health"),
     STRIKE_RATE("Strike Rate"),
     EMBER_GAIN("Ember Gain"),
     TRIBUTE("Tribute"),

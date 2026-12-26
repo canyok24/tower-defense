@@ -91,6 +91,11 @@ class AssaultFiveDeadStatsFixTest {
                 val cur = substats(u, TowerStats.resolve(fresh(u, l)))
                 for (i in cur.indices) {
                     if (u == Upgrade.FIRESTORM && i == 1) assertEquals("Firestorm speed stays x4 at L$l", 4.0, cur[i], 0.0)
+                    // Dec 26, 2026: Ricochet jump targets stop at 10; its chance keeps rising at every level.
+                    else if (u == Upgrade.RICOCHET && i == 1) {
+                        assertTrue("Ricochet jumps L\${l - 1}=\${prev[i]} -> L$l=\${cur[i]}", cur[i] >= prev[i])
+                        assertTrue("Ricochet jumps capped at 10 (L$l = \${cur[i]})", cur[i] <= 10.0)
+                    }
                     else assertTrue("\${u.label} substat $i L\${l - 1}=\${prev[i]} -> L$l=\${cur[i]}", cur[i] > prev[i])
                 }
                 prev = cur
@@ -115,6 +120,11 @@ class AssaultFiveDeadStatsFixTest {
                     val cur = substats(u, TowerStats.resolve(fresh(u, l, legacy to legacyLevel)))
                     for (i in cur.indices) {
                         if (u == Upgrade.FIRESTORM && i == 1) assertEquals("Firestorm speed stays x4 at L$l", 4.0, cur[i], 0.0)
+                        // Dec 26, 2026: Ricochet jump targets stop at 10 (legacy jump-shot jumps included).
+                        else if (u == Upgrade.RICOCHET && i == 1) {
+                            assertTrue("Ricochet jumps never fall (L$l)", cur[i] >= prev[i])
+                            assertTrue("Ricochet jumps capped at 10 (L$l = \${cur[i]})", cur[i] <= 10.0)
+                        }
                         else assertTrue(
                             "\${u.label} with legacy \${legacy.label} L$legacyLevel substat $i L\${l - 1}=\${prev[i]} -> L$l=\${cur[i]}",
                             cur[i] > prev[i])
@@ -230,5 +240,22 @@ class AssaultFiveDeadStatsFixTest {
             assertTrue("finite at L${p + 1}", u.emberCost(p).isFinite() && u.emberCost(p) > 0)
         }
         for (l in 0..99) assertEquals(l.toDouble(), u.value(l), 0.0)
+    }
+
+    @Test fun ricochetCapsAt65PercentChanceAnd10JumpTargets() {
+        val top = fresh(Upgrade.RICOCHET, researchMax(Upgrade.RICOCHET))
+        val t = TowerStats.resolve(top)
+        assertEquals(0.65, Upgrade.RICOCHET_MAX_CHANCE, 0.0)
+        assertEquals(10, Upgrade.RICOCHET_MAX_JUMPS)
+        assertEquals("Ricochet chance at the Research Bay max", 0.65, t.bounceChance, 1e-12)
+        assertEquals("Ricochet jumps at the Research Bay max", 10, t.bounces)
+        assertEquals(0.10, TowerStats.resolve(fresh(Upgrade.RICOCHET, 1)).bounceChance, 1e-12)
+        // Workshop L8 alone: jumps 9, still under the cap.
+        assertEquals(9, TowerStats.resolve(fresh(Upgrade.RICOCHET, 8)).bounces)
+        for (l in 0..researchMax(Upgrade.RICOCHET)) {
+            val x = TowerStats.resolve(fresh(Upgrade.RICOCHET, l))
+            assertTrue("chance L$l", x.bounceChance <= 0.65 + 1e-12)
+            assertTrue("jumps L$l", x.bounces <= 10)
+        }
     }
 }
