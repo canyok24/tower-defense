@@ -179,6 +179,8 @@ class MainMenuActivity : AppCompatActivity() {
 
     /** Side menu Guild entry: the Guilds screen once unlocked, otherwise a notice that says when it unlocks. */
     private fun openGuilds() {
+        // Lean v1.0 launch: Guilds are locked out.
+        if (!com.toasteralley.emberwatch.core.LaunchConfig.guildsAvailable(app.bypassGates)) return
         if (!com.toasteralley.emberwatch.core.Guilds.isUnlocked(save, app.bypassGates)) {
             noticePanel.open("Guild", "Guilds: " + com.toasteralley.emberwatch.core.Guilds.unlockText() + ".")
             return
@@ -193,6 +195,7 @@ class MainMenuActivity : AppCompatActivity() {
     }
 
     private fun openFestivals() {
+        if (!com.toasteralley.emberwatch.core.LaunchConfig.hearthFestivalsAvailable(app.bypassGates)) return
         closeLiveScreens()
         val s = FestivalsAndTrophiesScreen(this, save.festivalState, save.guildState,
             onChanged = { payLiveRewards() }, onClosed = { closeLiveScreens(); build() })
@@ -261,7 +264,8 @@ class MainMenuActivity : AppCompatActivity() {
                 setOnClickListener { confirmAbandonPausedRun() }
             }, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         }
-        homeBlock.addView(label("RUNES ›", 14f, HubTileStyle.GOLD_RIM_MID, bold = true).apply {
+        // Lean v1.0 launch: Runes (and Rune Proficiency) are hidden until a post-launch update.
+        if (com.toasteralley.emberwatch.core.LaunchConfig.runesAvailable(app.bypassGates)) homeBlock.addView(label("RUNES ›", 14f, HubTileStyle.GOLD_RIM_MID, bold = true).apply {
             gravity = Gravity.CENTER; tag = "runes"; contentDescription = "Runes"
             letterSpacing = 0.08f
             setPadding(dp(12), dp(10), dp(12), dp(6))
@@ -448,12 +452,12 @@ class MainMenuActivity : AppCompatActivity() {
             setPadding(dp(12), dp(8), dp(12), dp(4))
             setOnClickListener { milestonesPanel.open(save.selectedStage) }
         }, textLp())
-        card.addView(label("Heirlooms ›", 13f, Palette.GOLD, bold = true).apply {
+        if (com.toasteralley.emberwatch.core.LaunchConfig.heirloomsAvailable(app.bypassGates)) card.addView(label("Heirlooms ›", 13f, Palette.GOLD, bold = true).apply {
             gravity = Gravity.CENTER; tag = "forgeHeirlooms"; contentDescription = "Heirlooms"
             setPadding(dp(12), dp(4), dp(12), dp(4))
             setOnClickListener { heirloomsScreen.open() }
         }, textLp())
-        card.addView(label("Festivals & Trophies ›", 13f, Palette.GOLD, bold = true).apply {
+        if (com.toasteralley.emberwatch.core.LaunchConfig.hearthFestivalsAvailable(app.bypassGates)) card.addView(label("Festivals & Trophies ›", 13f, Palette.GOLD, bold = true).apply {
             gravity = Gravity.CENTER; tag = "festivals"; contentDescription = "Hearth Festivals and Trophies"
             setPadding(dp(12), dp(4), dp(12), dp(4))
             setOnClickListener { openFestivals() }

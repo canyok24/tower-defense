@@ -36,23 +36,32 @@ open class WorkshopActivity : ListScreenActivity() {
     override val backdrop: Int get() = Palette.WS_BG
     private var tab: WorkshopTab? = WorkshopTab.ASSAULT     // null = ANCIENTS tab
     protected open val startOnAncients = false
+    private fun vaultLocked() = !com.toasteralley.emberwatch.core.LaunchConfig.vaultOpen(save, app.bypassGates)
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         if (startOnAncients) tab = null
         super.onCreate(savedInstanceState)
+        // Lean v1.0 launch: the Ancients screen cannot be opened while locked out.
+        if (startOnAncients && !com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(app.bypassGates)) finish()
     }
 
     override fun buildRows() {
         list.addView(android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             val lp = { android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) } }
-            for (t in WorkshopTab.entries) addView(emberButton(t.label, t != tab) { tab = t; build() }.apply { textSize = 12f }, lp())
-            addView(emberButton(AncientNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { textSize = 12f }, lp())
+            for (t in WorkshopTab.entries) addView(emberButton(
+                if (t == WorkshopTab.LEDGER && vaultLocked()) t.label + " (LOCKED)" else t.label, t != tab) { tab = t; build() }.apply { textSize = 12f }, lp())
+            if (com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(app.bypassGates))
+                addView(emberButton(AncientNames.TAB.uppercase(), tab != null) { tab = null; build() }.apply { textSize = 12f }, lp())
         })
+        if (tab == null && !com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(app.bypassGates)) tab = WorkshopTab.ASSAULT
         val t = tab
         if (t == null) {
             addBulkSelector(BulkPanel.ANCIENTS)
             AncientsRows.build(sink)
+        } else if (t == WorkshopTab.LEDGER && vaultLocked()) {
+            // Lean v1.0 launch: the Vault stays locked until Ember Tokens dropped by mobs are saved.
+            note(com.toasteralley.emberwatch.core.LaunchConfig.VAULT_LOCKED_TEXT)
         } else {
             val panel = WorkshopRows.panelOf(t)
             list.addView(android.widget.LinearLayout(this).apply {

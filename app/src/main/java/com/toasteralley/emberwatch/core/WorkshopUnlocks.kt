@@ -18,6 +18,7 @@ object WorkshopUnlocks {
     /** The Tower coin unlock price of the equivalent stat, for every non-starter Workshop upgrade. */
     val TOWER_COIN_UNLOCK: Map<Upgrade, Long> = linkedMapOf(
         // ASSAULT
+        Upgrade.RANGE to 50L,                       // Range (Strike Distance): lean v1.0 launch, no longer a starter
         Upgrade.FIRESTRIKE to 50L,                 // Damage / Meter
         Upgrade.CHAIN_BARRAGE to 400L,             // The Tower extra-target unlock
         Upgrade.FIRESTORM to 1_500L,               // The Tower burst-duration unlock
@@ -48,6 +49,7 @@ object WorkshopUnlocks {
         Upgrade.FORTIFICATION to 500_000_000L,     // Wall
         Upgrade.RECONSTRUCTION to 500_000_000L,    // Wall
         // VAULT
+        Upgrade.TRIBUTE to 25L,                     // Cash Bonus (Tribute): lean v1.0 launch, no longer a starter
         Upgrade.WAVE_STIPEND to 40L,               // Cash / Wave
         Upgrade.BOUNTY_GAIN to 100L,               // Coins / Kill Bonus
         Upgrade.WAVE_BOUNTY to 100L,               // Coins / Wave
@@ -118,5 +120,16 @@ object WorkshopUnlocks {
     fun carryEmberplateStarter(save: SaveData) {
         save.workshopEmberUnlocks += Upgrade.PLATING.saveKey
         save.emberplateStarterCarried = true
+    }
+
+    /**
+     * Dec 26, 2026 lean v1.0 launch: Strike Distance and Tribute stopped being starters and became Ember unlocks.
+     * Every save written before that change had both open from the start, so they stay open on those saves
+     * (see [SaveData.leanStartersCarried]).
+     */
+    fun carryLeanStarters(save: SaveData) {
+        save.workshopEmberUnlocks += Upgrade.RANGE.saveKey
+        save.workshopEmberUnlocks += Upgrade.TRIBUTE.saveKey
+        save.leanStartersCarried = true
     }
 }

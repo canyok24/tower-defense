@@ -34,7 +34,7 @@ class MainMenuReworkTest {
     private val save get() = EmberwatchApp.instance.save
 
     @Before fun freshSave() {
-        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData())
+        ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { com.toasteralley.emberwatch.core.WorkshopUnlocks.unlockAll(this) })
     }
     private fun menu(): MainMenuActivity = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
     private fun MainMenuActivity.v(tag: String): View = window.decorView.findViewWithTag<View>(tag).also { assertNotNull("missing $tag", it) }

@@ -86,6 +86,9 @@ class SaveStore(context: Context) {
             put("workshopEmberUnlocks", JSONArray(d.workshopEmberUnlocks.sorted()))
             put("workshopUnlocksSeeded", d.workshopUnlocksSeeded)
             put("emberplateStarterCarried", d.emberplateStarterCarried)
+            put("leanStartersCarried", d.leanStartersCarried)
+            put("emberTokens", d.emberTokens)
+            put("vaultLegacyOpen", d.vaultLegacyOpen)
             // Runes (additive keys; missing = no runes, 4 slots).
             put("runeCopies", JSONObject(d.runeCopies as Map<*, *>))
             put("runeEquipped", JSONArray(d.runeEquipped))
@@ -125,6 +128,8 @@ class SaveStore(context: Context) {
             if (!loaded.workshopUnlocksSeeded) com.toasteralley.emberwatch.core.WorkshopUnlocks.seedLegacyUnlocks(loaded)
             // Saves written while Emberplate was a Shield starter keep it open.
             if (!loaded.emberplateStarterCarried) com.toasteralley.emberwatch.core.WorkshopUnlocks.carryEmberplateStarter(loaded)
+            // Saves written while Strike Distance and Tribute were starters keep them open.
+            if (!loaded.leanStartersCarried) com.toasteralley.emberwatch.core.WorkshopUnlocks.carryLeanStarters(loaded)
             return loaded
         }
 
@@ -186,6 +191,10 @@ class SaveStore(context: Context) {
             j.optJSONArray("workshopEmberUnlocks")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { workshopEmberUnlocks += it } }
             workshopUnlocksSeeded = j.optBoolean("workshopUnlocksSeeded", false)
             emberplateStarterCarried = j.optBoolean("emberplateStarterCarried", false)
+            leanStartersCarried = j.optBoolean("leanStartersCarried", false)
+            emberTokens = j.optLong("emberTokens", 0L).coerceAtLeast(0L)
+            // Saves written before the lean launch keep the Vault open.
+            vaultLegacyOpen = j.optBoolean("vaultLegacyOpen", true)
             j.intMap("runeCopies", runeCopies)
             j.optJSONArray("runeEquipped")?.let { arr -> for (i in 0 until arr.length()) runeEquipped += arr.getString(i) }
             runeSlotsUnlocked = j.optInt("runeSlotsUnlocked", 4)

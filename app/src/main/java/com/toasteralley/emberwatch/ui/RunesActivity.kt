@@ -37,6 +37,8 @@ class RunesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Lean v1.0 launch: Runes cannot be opened while locked out.
+        if (!com.toasteralley.emberwatch.core.LaunchConfig.runesAvailable(com.toasteralley.emberwatch.EmberwatchApp.instance.bypassGates)) { finish(); return }
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundColor(BLACK)
             setPadding(dp(14), dp(8), dp(14), dp(8)); tag = "runesRoot"

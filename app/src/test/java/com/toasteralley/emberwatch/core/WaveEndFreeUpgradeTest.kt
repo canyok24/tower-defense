@@ -11,7 +11,7 @@ class WaveEndFreeUpgradeTest {
     private fun gift(tab: WorkshopTab) = Upgrade.freeUpgradeFor(tab)
 
     /** bestWave high enough that every gate is open. */
-    private fun openSave() = SaveData().apply { bestWave = 500 }
+    private fun openSave() = SaveData().apply { bestWave = 500; WorkshopUnlocks.carryLeanStarters(this) }
 
     /** Max workshop incl. levels past L50 + full Research Bay line: 85%, the highest reachable chance. */
     private fun maxGift(s: SaveData, tab: WorkshopTab) = s.apply {

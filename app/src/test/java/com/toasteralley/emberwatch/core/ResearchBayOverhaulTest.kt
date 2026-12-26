@@ -12,7 +12,7 @@ class ResearchBayOverhaulTest {
     private val H = 3_600_000L
     private val DAY = 24 * H
 
-    private fun rich() = SaveData().apply { ember = 1e300; gems = 1_000_000; bestWave = 100_000 }
+    private fun rich() = SaveData().apply { WorkshopUnlocks.unlockAll(this); ember = 1e300; gems = 1_000_000; bestWave = 100_000 }
 
     @Test fun deepLinesTotalThousandsOfLevels() {
         for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS }) {

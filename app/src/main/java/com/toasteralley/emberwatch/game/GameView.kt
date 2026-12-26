@@ -1450,6 +1450,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         val lines = listOf("Wave ${e.wave}   Kills ${e.kills}", "Ember +${NumberFormat.compact(e.runEmber)}",
             "Gems +${e.runGems}")
         lines.forEachIndexed { i, s -> c.drawText(s, w / 2, h * 0.40f + i * 26 * density, text) }
+        // Lean v1.0 launch: run summary shows the Ember Tokens dropped by mobs this run (Ember Orange).
+        text.color = Palette.EMBER
+        c.drawText("Ember Tokens +${e.runEmberTokens}", w / 2, h * 0.40f + lines.size * 26 * density, text)
+        text.color = Palette.TEXT
         text.textAlign = Paint.Align.LEFT
         button(c, overlayBtn, b1, BtnStyle.LIT)
         if (b2 != null) button(c, overlayBtn2, b2, BtnStyle.LIT)

@@ -3,10 +3,11 @@ package com.toasteralley.emberwatch.core
 /**
  * Stage-gated unlocks for the public release progression, spread across the Stage 1-5 milestones.
  *
- * A fresh save (only Stage 1 unlocked) starts with exactly:
- *  - ASSAULT: Strike, Fire Rate, Distance
+ * A fresh save (only Stage 1 unlocked) starts with exactly the lean v1.0 starter set:
+ *  - ASSAULT: Strike, Strike Rate
  *  - SHIELD: Health, Heal (Dec 26, 2026: Emberplate moved behind an Ember unlock, with Barrier)
- *  - VAULT: Tribute
+ *  - VAULT: nothing (the Vault itself opens once Ember Tokens dropped by mobs are saved)
+ * Dec 26, 2026 lean v1.0 launch: Strike Distance and Tribute stopped being starters and became Ember unlocks.
  * Dec 26, 2026: every other Workshop upgrade is unlocked by buying it once with Ember (see [WorkshopUnlocks]).
  * [MILESTONE_GATES] is the old Stage 1-5 milestone schedule, kept only to carry existing saves over.
  *
@@ -28,9 +29,8 @@ object StageUnlocks {
 
     /** Stage 1 starters: open from wave 0 on a fresh save. */
     val STARTERS: Set<Upgrade> = setOf(
-        Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.RANGE,
+        Upgrade.DAMAGE, Upgrade.ATTACK_SPEED,
         Upgrade.HEALTH, Upgrade.HEAL,
-        Upgrade.TRIBUTE,
     )
 
     /**
@@ -196,7 +196,7 @@ object StageUnlocks {
 
     /** Hidden-until-unlocked for the Research Bay: locked projects are left out (owned / running ones stay). */
     fun visibleResearch(p: ResearchProject, save: SaveData, bypass: Boolean = false): Boolean =
-        isOpen(p, save, bypass)
+        isOpen(p, save, bypass) && LaunchConfig.researchVisible(p, bypass)
 
     /** Dec 26, 2026: Stage milestones no longer unlock Workshop upgrades, so this is always empty. */
     fun unlocksAt(stage: Int, wave: Int): List<Upgrade> {

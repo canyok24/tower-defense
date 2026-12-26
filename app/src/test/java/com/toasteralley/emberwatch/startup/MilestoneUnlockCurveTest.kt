@@ -43,8 +43,8 @@ class MilestoneUnlockCurveTest {
 
     @Test fun everyWorkshopUpgradeIsAStarterOrAnEmberUnlockAndNoMilestoneOpensOne() {
         val starters = setOf(
-            Upgrade.DAMAGE, Upgrade.ATTACK_SPEED, Upgrade.RANGE,
-            Upgrade.HEALTH, Upgrade.HEAL, Upgrade.TRIBUTE,
+            Upgrade.DAMAGE, Upgrade.ATTACK_SPEED,
+            Upgrade.HEALTH, Upgrade.HEAL,
         )
         assertEquals(starters, StageUnlocks.STARTERS)
         for (u in allUpgrades) {
@@ -76,12 +76,12 @@ class MilestoneUnlockCurveTest {
         assertEquals(0L, WorkshopUnlocks.unlockCost(Upgrade.DAMAGE))
     }
 
-    @Test fun freshStage1SaveOpensOnlyTheSixStarters() {
+    @Test fun freshStage1SaveOpensOnlyTheFourStarters() {
         val s = SaveData()
         assertEquals(1, Stages.highestUnlocked(s))
-        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), Upgrade.ofTab(WorkshopTab.ASSAULT).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
+        assertEquals(listOf("Strike", "Strike Rate"), Upgrade.ofTab(WorkshopTab.ASSAULT).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         assertEquals(listOf("Health", "Heal"), Upgrade.ofTab(WorkshopTab.SHIELD).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
-        assertEquals(listOf("Tribute"), Upgrade.ofTab(WorkshopTab.LEDGER).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
+        assertEquals(emptyList<String>(), Upgrade.ofTab(WorkshopTab.LEDGER).filter { StageUnlocks.isOpen(it, s) }.map { it.label })
         s.stageBestWave[1] = 100
         assertEquals(2, Stages.highestUnlocked(s))
         assertEquals("Stage milestones no longer open Workshop upgrades", StageUnlocks.STARTERS, openSet(s))

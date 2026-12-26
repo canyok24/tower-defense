@@ -137,7 +137,7 @@ class LiveSystemsIntegrationTest {
         val d = SaveData()
         d.workshop[Upgrade.DAMAGE.saveKey] = 500
         d.workshop[Upgrade.HEALTH.saveKey] = 500
-        val e = GameEngine(save = d, ultimates = AncientLoadout.from(d), emberMultiplier = 1.0, stage = 1)
+        val e = GameEngine(save = d, ancients = AncientLoadout.from(d), emberMultiplier = 1.0, stage = 1)
         var steps = 0
         while (e.runStats.wavesCleared < 3 && !e.gameOver && steps++ < 20_000) e.advance(0.05f)
         e.takeUnbankedEmber()

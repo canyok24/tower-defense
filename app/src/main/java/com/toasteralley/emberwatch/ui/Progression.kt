@@ -56,23 +56,32 @@ class ProgressionBar(
         tag = "navBar"
         setBackgroundColor(if (onStore != null) 0xFF000000.toInt() else HubTileStyle.BG)
         setPadding(activity.dp(4), activity.dp(6), activity.dp(4), activity.dp(6))
+        val bypass = EmberwatchApp.instance.bypassGates
+        val ancientsShown = com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(bypass)
         if (onStore == null) {
             // In-run pause overlay: the original six tabs.
             orientation = HORIZONTAL
-            for (t in NavTab.entries) addView(cell(t), lp())
+            for (t in NavTab.entries) {
+                if (t == NavTab.ANCIENTS && !ancientsShown) continue
+                addView(cell(t), lp())
+            }
         } else {
             // Main-menu hub: four tiles, WORKSHOP (opens the Workshop directly), ANCIENTS, FORGE, STORE.
             // Research Bay moved to the top-right pull-out menu. No pop-up tray: the 3-tab switcher lives inside the Workshop.
             orientation = VERTICAL
             val row = LinearLayout(activity).apply { orientation = HORIZONTAL; tag = "navRow" }
             row.addView(workshopCell(), lp())
-            row.addView(cell(NavTab.ANCIENTS), lp())
+            if (ancientsShown) row.addView(cell(NavTab.ANCIENTS), lp())
             row.addView(cell(NavTab.ENHANCEMENTS), lp())
             row.addView(storeCell(onStore), lp())
             // Hidden 0-size aliases so callers/tests that open a Workshop tab by tag on the hub still work (no visible tray).
             for (g in listOf(NavTab.ASSAULT, NavTab.SHIELD, NavTab.LEDGER)) addView(View(activity).apply {
                 tag = "nav:${g.name}"; visibility = View.VISIBLE; alpha = 0f
                 setOnClickListener { onTab(g) }
+            }, LayoutParams(0, 0))
+            if (!ancientsShown) addView(View(activity).apply {
+                // Lean v1.0 launch: Ancients are locked out; the hidden alias stays inert so nothing opens them.
+                tag = "nav:ANCIENTS"; visibility = View.GONE
             }, LayoutParams(0, 0))
             addView(row, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
@@ -165,6 +174,8 @@ class ProgressionPanel(
 ) : FrameLayout(activity) {
     var current: BulkPanel? = null
         private set
+    /** Lean v1.0 launch: the open Vault panel shows its locked message instead of the Vault tiles. */
+    private var vaultLockShown = false
     /** Last Workshop tab viewed (Assault / Shield / Vault); the bottom-bar Workshop tile reopens it. */
     var lastWorkshop: BulkPanel = BulkPanel.ASSAULT
         private set
@@ -255,8 +266,15 @@ class ProgressionPanel(
         const val WORKSHOP_SWITCH_ACTIVE = 0xFFFFD859.toInt()
     }
 
-    fun open(p: BulkPanel) {
+    fun open(requested: BulkPanel) {
+        val app0 = EmberwatchApp.instance
+        val p = requested
+        // Lean v1.0 launch: Ancients cannot be opened while locked out.
+        if (p == BulkPanel.ANCIENTS && !com.toasteralley.emberwatch.core.LaunchConfig.ancientsAvailable(app0.bypassGates)) return
+        // Lean v1.0 launch: the Vault stays locked until Ember Tokens dropped by mobs are saved.
+        val vaultLocked = p == BulkPanel.LEDGER && !com.toasteralley.emberwatch.core.LaunchConfig.vaultOpen(app0.save, app0.bypassGates)
         current = p
+        vaultLockShown = vaultLocked
         if (workshopTab(p) != null) lastWorkshop = p
         if (p == BulkPanel.RESEARCH) { EmberwatchApp.instance.tickResearch(); researchQuery = ""; bayNav.pickerBay = null }
         scroll.scrollTo(0, 0)
@@ -300,7 +318,8 @@ class ProgressionPanel(
         workshopSwitch.visibility = View.VISIBLE
         for ((i, t) in entries.withIndex()) {
             val selected = t.panel == p
-            workshopSwitch.addView(activity.label(t.label, 11f, if (selected) WORKSHOP_SWITCH_ACTIVE else 0xCCF6E7CC.toInt(), bold = true).apply {
+            val vaultLocked = t == NavTab.LEDGER && !com.toasteralley.emberwatch.core.LaunchConfig.vaultOpen(EmberwatchApp.instance.save, EmberwatchApp.instance.bypassGates)
+            workshopSwitch.addView(activity.label(if (vaultLocked) t.label + " (LOCKED)" else t.label, 11f, if (selected) WORKSHOP_SWITCH_ACTIVE else 0xCCF6E7CC.toInt(), bold = true).apply {
                 tag = "wsSwitch:${t.name}"; contentDescription = "Switch to ${t.label}"
                 gravity = Gravity.CENTER; maxLines = 1
                 minHeight = activity.dp(40); minimumHeight = activity.dp(40)
@@ -348,7 +367,9 @@ class ProgressionPanel(
         card.background = if (workshop != null) roundedBg(Palette.BG, Palette.EMBER, activity.dp(14).toFloat(), activity.dp(2))
             else roundedBg(Palette.WS_CARD, Palette.ROW_BORDER, activity.dp(14).toFloat())
         setBackgroundColor(if (workshop != null) Palette.SCRIM else Palette.WS_SCRIM)
-        if (workshop != null) {
+        if (p == BulkPanel.LEDGER && vaultLockShown) {
+            // locked Vault: no buy-amount button
+        } else if (workshop != null) {
             cycleHost.addView(WorkshopGridUi.cycleButton(activity, save.bulkTier(p)) { setTier(it) })
         } else if (p == BulkPanel.RESEARCH) {
             if (bayNav.pickerBay != null) selectorHost.addView(ResearchRows.searchBar(activity, researchQuery) { researchQuery = it; rebuild() },
@@ -377,7 +398,10 @@ class ProgressionPanel(
             }
             override fun custom(view: View) { list.addView(view) }
         }
-        when (p) {
+        if (p == BulkPanel.LEDGER && vaultLockShown) {
+            // Lean v1.0 launch: locked Vault shows why it is locked instead of its tiles.
+            sink.note(com.toasteralley.emberwatch.core.LaunchConfig.VAULT_LOCKED_TEXT)
+        } else when (p) {
             BulkPanel.ASSAULT, BulkPanel.SHIELD, BulkPanel.LEDGER ->
                 WorkshopRows.build(workshop!!, sink, activity, onHoldStep = { updateBalance() }, afterBuy = { persist(); onPurchase(); rebuild() })
             BulkPanel.ANCIENTS -> AncientsRows.build(sink)

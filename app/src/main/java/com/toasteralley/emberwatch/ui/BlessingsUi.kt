@@ -185,8 +185,10 @@ class BlessingsUi(
         val over = synchronized(e) { e.gameOver }
         val ready = synchronized(e) { !e.gameOver && e.blessingChoiceReady }
         readyPill.visibility = if (ready) View.VISIBLE else View.GONE
-        blessingsButton.visibility = if (over) View.GONE else View.VISIBLE
-        pillRow.visibility = if (over) View.GONE else View.VISIBLE
+        // Lean v1.0 launch: the Blessings button under Pause is hidden while Blessings are locked out.
+        val blessingsShown = com.toasteralley.emberwatch.core.LaunchConfig.blessingsAvailable(com.toasteralley.emberwatch.EmberwatchApp.instance.bypassGates)
+        blessingsButton.visibility = if (over || !blessingsShown) View.GONE else View.VISIBLE
+        pillRow.visibility = if (over || !blessingsShown) View.GONE else View.VISIBLE
         if (modalEngine != null && modalEngine !== e) closeModal()
         if (modalKind == "choice") {
             val offer = synchronized(e) { e.blessingOffer() }

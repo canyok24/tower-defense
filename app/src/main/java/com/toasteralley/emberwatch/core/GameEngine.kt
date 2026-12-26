@@ -135,6 +135,8 @@ class GameEngine(
 ) {
     companion object {
         const val STEP = 1f / 60f
+        /** Lean v1.0 launch: base Ember drops never multiply by less than x1. */
+        const val BASE_EMBER_MULTIPLIER_FLOOR = 1.0
         const val MAX_SHOTS_PER_STEP = 4
         /** Above this many shots/s the tower fires in batches: no projectile objects, damage is resolved per tick. */
         const val BATCH_FIRE_RATE = 60.0
@@ -474,6 +476,7 @@ class GameEngine(
 
     // results
     var runEmber = 0.0; private set
+
     var runGems = 0L; private set
     var kills = 0; private set
     val runStats = RunStats()
@@ -516,6 +519,8 @@ class GameEngine(
     }
 
     private fun refreshBlessingOffer() {
+        // Lean v1.0 launch: Blessings are locked out, so no offers and no Auto-Pick while locked.
+        if (!LaunchConfig.blessingsAvailable(bypassGates)) return
         blessingAutoPicked += blessings.refreshOffer(::ownsAncient, blessingRng)
     }
 
@@ -526,10 +531,17 @@ class GameEngine(
     }
 
     /** True while a Blessing choice is waiting for the player. */
-    val blessingChoiceReady: Boolean get() { refreshBlessingOffer(); return blessings.ready }
+    val blessingChoiceReady: Boolean get() {
+        // Lean v1.0 launch: Blessings are locked out, so no in-run Blessing selection prompt appears.
+        if (!LaunchConfig.blessingsAvailable(bypassGates)) return false
+        refreshBlessingOffer(); return blessings.ready
+    }
 
     /** The blessings offered for the waiting choice (empty when none waits). */
-    fun blessingOffer(): List<Blessing> { refreshBlessingOffer(); return blessings.offer }
+    fun blessingOffer(): List<Blessing> {
+        if (!LaunchConfig.blessingsAvailable(bypassGates)) return emptyList()
+        refreshBlessingOffer(); return blessings.offer
+    }
 
     /** Picks [b] from the waiting Blessing choice. */
     fun chooseBlessing(b: Blessing): Boolean {
@@ -851,12 +863,20 @@ class GameEngine(
         val units = RiftLeap.ordinaryMobKillUnits(w)
         if (units <= 0.0) return
         earnEmber(WaveRules.bountyScale(w) * units, EmberSource.KILLS)
+        // Lean v1.0 launch: skipped waves also drop the Ember Tokens their ordinary mobs would have dropped.
+        runEmberTokens += WaveRules.mobCount(w).toLong() * LaunchConfig.EMBER_TOKENS_PER_MOB
         earnCash(WaveRules.cashScale(w) * units)
     }
 
-    /** Ember pipeline: base x emberMultiplier (packs, research, enhancement, stage, siphon) x Ember Gain. */
+    /**
+     * Ember pipeline: base x emberMultiplier (packs, research, enhancement, stage, siphon) x Ember Gain.
+     * Lean v1.0 launch (Dec 26, 2026): the combined multiplier is floored at x1, so a positive base Ember drop
+     * always pays at least its base amount even if Ember Gain or the Ember Multiplier is 0 (or not finite).
+     */
     private fun earnEmber(base: Double, src: EmberSource): Double {
-        val v = base * emberMultiplier * stats.emberGain * goldenMult()
+        val raw = emberMultiplier * stats.emberGain * goldenMult()
+        val mult = if (raw.isFinite()) maxOf(raw, BASE_EMBER_MULTIPLIER_FLOOR) else BASE_EMBER_MULTIPLIER_FLOOR
+        val v = base * mult
         runEmber += v
         runStats.emberEarned += v
         runStats.r4.earn(src, v)
@@ -1581,6 +1601,8 @@ class GameEngine(
         }
         val src = if (m.isBoss) EmberSource.BOSSES else EmberSource.KILLS
         var lootEmber = earnEmber(m.bounty, src)
+        // Lean v1.0 launch: every mob kill drops Ember Tokens (saved when the run banks its Ember).
+        runEmberTokens += LaunchConfig.EMBER_TOKENS_PER_MOB
         var lootCash = earnCash(m.cash)
         // Rune of Spoils: bonus Tribute and Ember on kills. Rune of Fortune: chance of Critical Ember (kill Ember again).
         if (runeBonuses.spoils != 1.0) {
@@ -2136,7 +2158,9 @@ class GameEngine(
     fun runLevel(u: Upgrade) = runLevels[u.ordinal]
     fun totalLevel(u: Upgrade) = (permanentLevel(u) + runLevel(u)).let { if (u.uncapped) it else it.coerceAtMost(WorkshopLabs.effectiveMax(u, save)) }
     fun runUpgradeCost(u: Upgrade) = u.cashCost(runLevel(u))
-    fun isRunUpgradeOpen(u: Upgrade) = Workshop.gateOpen(u, save, bypassGates)
+    fun isRunUpgradeOpen(u: Upgrade) = Workshop.gateOpen(u, save, bypassGates) &&
+        // Lean v1.0 launch: in-run Vault upgrades stay closed until the Vault opens (Ember Tokens saved).
+        (u.tab != WorkshopTab.LEDGER || LaunchConfig.vaultOpen(save, bypassGates))
     fun isRunUpgradeMaxed(u: Upgrade) = permanentLevel(u) + runLevel(u) >= WorkshopLabs.effectiveMax(u, save)
 
     /**
@@ -2213,7 +2237,21 @@ class GameEngine(
         reportedKills = kills
     }
 
-    fun takeUnbankedEmber(): Double { flushMobProgress(); val d = runEmber - banked; banked = runEmber; return d }
+    fun takeUnbankedEmber(): Double {
+        flushMobProgress()
+        val d = runEmber - banked; banked = runEmber
+        // Lean v1.0 launch: Ember Tokens dropped by mobs are saved together with the Ember they came with.
+        val tokens = runEmberTokens - bankedTokens
+        bankedTokens = runEmberTokens
+        if (tokens > 0) save.emberTokens += tokens
+        return d
+    }
+
+    /** Ember Tokens dropped by mobs so far this run (saved into [SaveData.emberTokens] when banked). */
+    var runEmberTokens: Long = 0; private set
+    private var bankedTokens = 0L
+    /** Ember Tokens from this run not yet saved. */
+    val unsavedEmberTokens: Long get() = runEmberTokens - bankedTokens
 
     // ------------------------------------------------------------------ mid-run pause-to-hub (JSON fallback)
 
@@ -2242,6 +2280,7 @@ class GameEngine(
         platingBudget = stats.defenseAbs * s.platingRatio.coerceIn(0.0, 1.0)
         runEmber = s.runEmber
         banked = s.runEmber            // already banked into the save when the run was paused
+        bankedTokens = runEmberTokens  // Ember Tokens were saved together with that Ember
         runGems = s.runGems
         kills = s.kills
         reportedKills = kills          // already reported when the run was paused

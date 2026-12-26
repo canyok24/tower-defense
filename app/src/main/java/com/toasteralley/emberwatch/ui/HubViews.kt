@@ -220,7 +220,7 @@ class HubSidebar(
             tag = "nav:RESEARCH"; visibility = View.VISIBLE; alpha = 0f
             setOnClickListener { close(animated = false); onWorkshop() }
         }, LinearLayout.LayoutParams(0, 0))
-        addIcon("guild", "Guild", HubGlyph.GUILD) {
+        if (com.toasteralley.emberwatch.core.LaunchConfig.guildsAvailable(com.toasteralley.emberwatch.EmberwatchApp.instance.bypassGates)) addIcon("guild", "Guild", HubGlyph.GUILD) {
             close(animated = false); onGuild()
         }
         addIcon("mail", "Mail", HubGlyph.MAIL) {

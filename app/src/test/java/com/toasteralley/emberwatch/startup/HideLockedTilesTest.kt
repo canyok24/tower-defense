@@ -72,10 +72,11 @@ class HideLockedTilesTest {
 
     @Test(timeout = 60_000) fun stage1FreshSaveInRunShowsOnlyTheStarters() {
         val v = runView()
-        assertEquals(listOf("Strike", "Strike Rate", "Strike Distance"), shownRun(v, WorkshopTab.ASSAULT))
+        assertEquals(listOf("Strike", "Strike Rate"), shownRun(v, WorkshopTab.ASSAULT))
         // Dec 26, 2026: Emberplate is an Ember unlock now, so a fresh run shows only Health and Heal on Shield.
         assertEquals(listOf("Health", "Heal"), shownRun(v, WorkshopTab.SHIELD))
-        assertEquals(listOf("Tribute"), shownRun(v, WorkshopTab.LEDGER))
+        // Lean v1.0 launch: Tribute is an Ember unlock now, so a fresh run shows no Vault upgrades.
+        assertEquals(emptyList<String>(), shownRun(v, WorkshopTab.LEDGER))
     }
 
     @Test(timeout = 60_000) fun stageMilestonesDoNotRevealOrUnlockFirestrike() {

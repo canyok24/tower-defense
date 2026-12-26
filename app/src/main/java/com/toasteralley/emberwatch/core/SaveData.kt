@@ -81,6 +81,22 @@ class SaveData {
      * the change lacks "emberplateStarterCarried" and is carried over on load: Emberplate stays open on it.
      */
     var emberplateStarterCarried: Boolean = true
+    /**
+     * Lean v1.0 launch (Dec 26, 2026): Strike Distance and Tribute stopped being starters and became Ember unlocks.
+     * New saves start true. A save written before the change lacks "leanStartersCarried" and is carried over on load:
+     * Strike Distance and Tribute stay open on it.
+     */
+    var leanStartersCarried: Boolean = true
+    /**
+     * Lean v1.0 launch (Dec 26, 2026): Ember Tokens dropped by mobs and saved (banked together with Ember). The Vault
+     * opens once at least one is saved. Additive key "emberTokens".
+     */
+    var emberTokens: Long = 0
+    /**
+     * Lean v1.0 launch (Dec 26, 2026): saves written before the Vault needed Ember Tokens keep the Vault open.
+     * New saves start false; a save lacking "vaultLegacyOpen" is carried over on load with the Vault open.
+     */
+    var vaultLegacyOpen: Boolean = false
     // ------------------------------------------------------------------ Runes (additive keys; older saves load empty)
     /** Copies drawn per Rune (rune id -> copies, 0..80). */
     val runeCopies: MutableMap<String, Int> = mutableMapOf()

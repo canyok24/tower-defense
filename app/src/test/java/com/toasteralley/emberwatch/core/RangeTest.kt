@@ -8,7 +8,7 @@ import kotlin.math.hypot
 
 class RangeTest {
     private fun engine(rangeLevel: Int = 0, worldH: Float = GameEngine.DEFAULT_WORLD_H): GameEngine {
-        val s = SaveData().apply { if (rangeLevel > 0) workshop[Upgrade.RANGE.saveKey] = rangeLevel }
+        val s = SaveData().apply { WorkshopUnlocks.unlockAll(this); if (rangeLevel > 0) workshop[Upgrade.RANGE.saveKey] = rangeLevel }
         return GameEngine(s, AncientLoadout.NONE, 1.0, seed = 9, godMode = false).also { it.worldH = worldH }
     }
 
