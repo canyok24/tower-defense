@@ -34,8 +34,8 @@ android {
         applicationId = "com.toasteralley.emberwatch"
         minSdk = 24
         targetSdk = 35
-        versionCode = 92
-        versionName = "1.3.88"
+        versionCode = 93
+        versionName = "1.3.89"
 
     }
 
