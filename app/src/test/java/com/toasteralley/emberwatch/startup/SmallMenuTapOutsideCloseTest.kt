@@ -13,7 +13,7 @@ import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.UltimateLoadout
 import com.toasteralley.emberwatch.game.GameView
-import com.toasteralley.emberwatch.ui.CrucibleBoonsUi
+import com.toasteralley.emberwatch.ui.BlessingsUi
 import com.toasteralley.emberwatch.ui.ForgeHeirloomsScreen
 import com.toasteralley.emberwatch.ui.GameActivity
 import com.toasteralley.emberwatch.ui.MainMenuActivity
@@ -93,40 +93,40 @@ class SmallMenuTapOutsideCloseTest {
         assertTrue(engine.save.runPanelCollapsed)
     }
 
-    // ------------------------------------------------------------ Crucible Boon modals
-    private fun boons(g: GameActivity): CrucibleBoonsUi {
+    // ------------------------------------------------------------ Blessing modals
+    private fun blessings(g: GameActivity): BlessingsUi {
         val root = content(g) as? ViewGroup ?: error("content")
         val frame = walk(root).filterIsInstance<FrameLayout>().first()
         val engine: GameEngine = ReflectionHelpers.getField(g, "engine")
-        return CrucibleBoonsUi.attach(g, frame, { engine }, {})
+        return BlessingsUi.attach(g, frame, { engine }, {})
     }
 
-    @Test(timeout = 60_000) fun activeBoonsPanelClosesOnBackdropTapButNotOnCardTap() {
+    @Test(timeout = 60_000) fun activeBlessingsPanelClosesOnBackdropTapButNotOnCardTap() {
         val g = Robolectric.buildActivity(GameActivity::class.java).setup().visible().get()
-        val ui = boons(g)
+        val ui = blessings(g)
         ui.openActive()
-        val modal = content(g).findViewWithTag<FrameLayout>("crucibleBoonModal")
-        assertNotNull("Active Boons modal shown", modal)
+        val modal = content(g).findViewWithTag<FrameLayout>("blessingModal")
+        assertNotNull("Active Blessings modal shown", modal)
         val card = modal.getChildAt(0)
         assertTrue("card consumes taps inside it", card.isClickable || (card as ViewGroup).getChildAt(0).let { true })
         card.performClick()
-        assertNotNull("tap inside the card keeps the modal", content(g).findViewWithTag<View>("crucibleBoonModal"))
+        assertNotNull("tap inside the card keeps the modal", content(g).findViewWithTag<View>("blessingModal"))
         modal.performClick()
-        assertEquals("backdrop tap closes the Active Boons panel", null, content(g).findViewWithTag<View>("crucibleBoonModal"))
+        assertEquals("backdrop tap closes the Active Blessings panel", null, content(g).findViewWithTag<View>("blessingModal"))
     }
 
-    @Test(timeout = 60_000) fun boonChoiceModalClosesOnBackdropTapAndChoiceStaysPending() {
+    @Test(timeout = 60_000) fun blessingChoiceModalClosesOnBackdropTapAndChoiceStaysPending() {
         val g = Robolectric.buildActivity(GameActivity::class.java).setup().visible().get()
         val engine: GameEngine = ReflectionHelpers.getField(g, "engine")
         synchronized(engine) { engine.debugJumpToWave(200) }
-        assertTrue("a choice is waiting at wave 200", synchronized(engine) { engine.boonChoiceReady })
-        val ui = boons(g)
+        assertTrue("a choice is waiting at wave 200", synchronized(engine) { engine.blessingChoiceReady })
+        val ui = blessings(g)
         ui.openChoice()
-        val modal = content(g).findViewWithTag<FrameLayout>("crucibleBoonModal")
+        val modal = content(g).findViewWithTag<FrameLayout>("blessingModal")
         assertNotNull(modal)
         modal.performClick()
-        assertEquals("backdrop tap closes the choice modal", null, content(g).findViewWithTag<View>("crucibleBoonModal"))
-        assertTrue("the choice is still pending (same as Later)", synchronized(engine) { engine.boonChoiceReady })
+        assertEquals("backdrop tap closes the choice modal", null, content(g).findViewWithTag<View>("blessingModal"))
+        assertTrue("the choice is still pending (same as Later)", synchronized(engine) { engine.blessingChoiceReady })
         assertFalse("the run resumes after the modal closes", synchronized(engine) { engine.paused })
     }
 
@@ -236,7 +236,7 @@ class SmallMenuTapOutsideCloseTest {
 
     @Test fun noBlueOrPurpleInChangedUi() {
         val hex = Regex("0x([0-9A-Fa-f]{8})\\.toInt\\(\\)|0x([0-9A-Fa-f]{6})\\b")
-        for (name in listOf("ui/CrucibleBoonsUi.kt", "ui/Ui.kt", "ui/FinishNowDialog.kt", "game/GameView.kt", "ui/ForgeHeirloomsScreen.kt", "ui/Progression.kt", "ui/SettingsPanel.kt", "ui/HubViews.kt")) {
+        for (name in listOf("ui/BlessingsUi.kt", "ui/Ui.kt", "ui/FinishNowDialog.kt", "game/GameView.kt", "ui/ForgeHeirloomsScreen.kt", "ui/Progression.kt", "ui/SettingsPanel.kt", "ui/HubViews.kt")) {
             val f = File("src/main/java/com/toasteralley/emberwatch/$name")
             for (m in hex.findAll(f.readText())) {
                 val h = m.groupValues[1].ifEmpty { m.groupValues[2] }

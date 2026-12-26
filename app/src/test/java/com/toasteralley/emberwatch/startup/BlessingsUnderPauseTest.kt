@@ -14,8 +14,8 @@ import androidx.core.view.WindowInsetsCompat
 import com.toasteralley.emberwatch.EmberwatchApp
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.SaveData
-import com.toasteralley.emberwatch.ui.ChamferedBoonDrawable
-import com.toasteralley.emberwatch.ui.CrucibleBoonsUi
+import com.toasteralley.emberwatch.ui.ChamferedBlessingDrawable
+import com.toasteralley.emberwatch.ui.BlessingsUi
 import com.toasteralley.emberwatch.ui.GameActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,11 +28,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.util.ReflectionHelpers
 
-/** Crucible Boons control sits under the in-run pause button, below the top HUD, as a cut-corner rectangle. */
+/** Blessings control sits under the in-run pause button, below the top HUD, as a cut-corner rectangle. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class BoonsUnderPauseTest {
+class BlessingsUnderPauseTest {
     @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData()) }
 
     private fun launch(): GameActivity = Robolectric.buildActivity(GameActivity::class.java).setup().visible().get()
@@ -46,33 +46,33 @@ class BoonsUnderPauseTest {
         for (density in listOf(1f, 1.5f, 2f, 2.625f, 3f, 4f)) {
             for (insetDp in listOf(0, 24, 32, 48, 59)) {
                 val inset = (insetDp * density).toInt()
-                val top = CrucibleBoonsUi.boonsTopMarginPx(inset, density)
+                val top = BlessingsUi.blessingsTopMarginPx(inset, density)
                 val hudBottom = inset + 64f * density
                 assertTrue("density $density inset $insetDp: top $top must be below HUD bottom $hudBottom", top >= hudBottom + 6f * density - 1f)
                 assertTrue("gap stays small", top <= hudBottom + 8f * density + 1f)
             }
         }
-        assertEquals((10 * 3f + 0.5f).toInt(), CrucibleBoonsUi.boonsRightMarginPx(3f))
+        assertEquals((10 * 3f + 0.5f).toInt(), BlessingsUi.blessingsRightMarginPx(3f))
     }
 
-    @Test(timeout = 60_000) fun boonsButtonIsRightAlignedBelowTheHudAndFollowsTheStatusBarInset() {
+    @Test(timeout = 60_000) fun blessingsButtonIsRightAlignedBelowTheHudAndFollowsTheStatusBarInset() {
         val g = launch()
-        val row = content(g).findViewWithTag<LinearLayout>("crucibleBoonsRow")
-        val button = content(g).findViewWithTag<TextView>("crucibleBoonsButton")
-        val ready = content(g).findViewWithTag<TextView>("crucibleBoonReady")
+        val row = content(g).findViewWithTag<LinearLayout>("blessingsRow")
+        val button = content(g).findViewWithTag<TextView>("blessingsButton")
+        val ready = content(g).findViewWithTag<TextView>("blessingReady")
         val density = g.resources.displayMetrics.density
         val lp = row.layoutParams as FrameLayout.LayoutParams
         assertEquals("right edge", Gravity.TOP or Gravity.END, lp.gravity)
-        assertEquals("aligned with the pause button right edge (10 dp)", CrucibleBoonsUi.boonsRightMarginPx(density), lp.rightMargin)
+        assertEquals("aligned with the pause button right edge (10 dp)", BlessingsUi.blessingsRightMarginPx(density), lp.rightMargin)
         assertEquals(LinearLayout.VERTICAL, row.orientation)
-        assertEquals("Boons is the top item, directly under pause", button, row.getChildAt(0))
-        assertEquals("ready indicator stacks under Boons", ready, row.getChildAt(1))
+        assertEquals("Blessings is the top item, directly under pause", button, row.getChildAt(0))
+        assertEquals("ready indicator stacks under Blessings", ready, row.getChildAt(1))
 
         for (insetDp in listOf(24, 48, 0)) {
             val inset = (insetDp * density).toInt()
             ViewCompat.dispatchApplyWindowInsets(row, insets(inset))
             val now = row.layoutParams as FrameLayout.LayoutParams
-            assertEquals("inset $insetDp dp", CrucibleBoonsUi.boonsTopMarginPx(inset, density), now.topMargin)
+            assertEquals("inset $insetDp dp", BlessingsUi.blessingsTopMarginPx(inset, density), now.topMargin)
             assertTrue("below HUD bottom", now.topMargin >= inset + 64f * density)
         }
 
@@ -93,30 +93,30 @@ class BoonsUnderPauseTest {
         }
     }
 
-    @Test(timeout = 60_000) fun boonsAndReadyUseChamferedPaletteBackgrounds() {
+    @Test(timeout = 60_000) fun blessingsAndReadyUseChamferedPaletteBackgrounds() {
         val g = launch()
-        val button = content(g).findViewWithTag<TextView>("crucibleBoonsButton")
-        val ready = content(g).findViewWithTag<TextView>("crucibleBoonReady")
-        val normal = button.background as ChamferedBoonDrawable
-        assertEquals(CrucibleBoonsUi.BLACK, normal.fill)
-        assertEquals(CrucibleBoonsUi.EMBER, normal.stroke)
-        assertEquals(CrucibleBoonsUi.CREAM, button.currentTextColor)
-        val readyBg = ready.background as ChamferedBoonDrawable
-        assertEquals(CrucibleBoonsUi.EMBER, readyBg.fill)
-        assertEquals(CrucibleBoonsUi.EMBER, readyBg.stroke)
-        assertEquals(CrucibleBoonsUi.BLACK, ready.currentTextColor)
+        val button = content(g).findViewWithTag<TextView>("blessingsButton")
+        val ready = content(g).findViewWithTag<TextView>("blessingReady")
+        val normal = button.background as ChamferedBlessingDrawable
+        assertEquals(BlessingsUi.BLACK, normal.fill)
+        assertEquals(BlessingsUi.EMBER, normal.stroke)
+        assertEquals(BlessingsUi.CREAM, button.currentTextColor)
+        val readyBg = ready.background as ChamferedBlessingDrawable
+        assertEquals(BlessingsUi.EMBER, readyBg.fill)
+        assertEquals(BlessingsUi.EMBER, readyBg.stroke)
+        assertEquals(BlessingsUi.BLACK, ready.currentTextColor)
 
-        // Ready state appears when a boon choice is waiting.
+        // Ready state appears when a blessing choice is waiting.
         val engine: GameEngine = ReflectionHelpers.getField(g, "engine")
         synchronized(engine) { engine.debugJumpToWave(200) }
-        assertTrue(synchronized(engine) { engine.boonChoiceReady })
+        assertTrue(synchronized(engine) { engine.blessingChoiceReady })
         org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS)
         assertEquals(View.VISIBLE, ready.visibility)
     }
 
     @Test fun chamferedDrawableCutsTopLeftAndBottomRightCornersOnly() {
         val w = 120; val h = 60
-        val d = ChamferedBoonDrawable(CrucibleBoonsUi.BLACK, CrucibleBoonsUi.EMBER, 3f, 18f)
+        val d = ChamferedBlessingDrawable(BlessingsUi.BLACK, BlessingsUi.EMBER, 3f, 18f)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         d.setBounds(0, 0, w, h)
         d.draw(Canvas(bmp))
@@ -125,7 +125,7 @@ class BoonsUnderPauseTest {
         assertEquals("bottom-right corner cut away", 0, a(w - 2, h - 2))
         assertTrue("top-right corner kept", a(w - 2, 1) > 200)
         assertTrue("bottom-left corner kept", a(1, h - 2) > 200)
-        assertEquals("black fill", CrucibleBoonsUi.BLACK, bmp.getPixel(w / 2, h / 2))
+        assertEquals("black fill", BlessingsUi.BLACK, bmp.getPixel(w / 2, h / 2))
         // Outline pixels are Ember Orange; nothing blue or purple anywhere.
         var ember = 0
         for (y in 0 until h) for (x in 0 until w) {
@@ -133,7 +133,7 @@ class BoonsUnderPauseTest {
             if (((c ushr 24) and 0xFF) == 0) continue
             val r = (c shr 16) and 0xFF; val gg = (c shr 8) and 0xFF; val b = c and 0xFF
             assertTrue("blue/purple pixel at $x,$y: " + Integer.toHexString(c), b <= gg && b <= r)
-            if (c == CrucibleBoonsUi.EMBER) ember++
+            if (c == BlessingsUi.EMBER) ember++
         }
         assertTrue("ember outline drawn", ember > 20)
     }

@@ -135,8 +135,8 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         autoPanel = buildAutoPanel()
         root.addView(autoPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(48) })
         setContentView(root)
-        // Crucible Boons: top-edge "Crucible Boon Ready" pill, Boons button and choice modal.
-        com.toasteralley.emberwatch.ui.CrucibleBoonsUi.attach(this, root, { engine }, { persist() })
+        // Blessings: top-edge "Blessing Ready" pill, Blessings button and choice modal.
+        com.toasteralley.emberwatch.ui.BlessingsUi.attach(this, root, { engine }, { persist() })
         edgeToEdge(statsPanel)
         StatsSession.current = engine.runStats
         if (adopt != null) { applyHandoff(adopt); BackgroundPlayService.stop(this) } else save.lifetime.markPlayed()

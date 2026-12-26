@@ -92,8 +92,8 @@ class SaveStore(context: Context) {
             put("runeTempered", JSONArray(d.runeTempered.toList()))
             put("runePresets", JSONArray(d.runePresets))
             put("runeActivePreset", d.runeActivePreset)
-            put("crucibleBans", org.json.JSONArray(d.crucibleBans))
-            put("crucibleAutoPick", d.crucibleAutoPick)
+            put("blessingBans", org.json.JSONArray(d.blessingBans))
+            put("blessingAutoPick", d.blessingAutoPick)
             put("warbandState", d.warbandState.toJson())
             put("festivalState", d.festivalState.toJson())
             put("rerollShards", d.rerollShards)
@@ -134,6 +134,7 @@ class SaveStore(context: Context) {
             j.stageMap("stageBestWave", stageBestWave); j.stageMap("stageMilestonesClaimed", stageMilestonesClaimed)
             j.intMap("workshop", workshop); j.intMap("perks", perks)
             j.intMap("research", research)
+            ResearchProject.migrateLegacyBlessingKeys(research)
             mithril = SaveMigrations.mithrilFromJson(j)
             fun strings(key: String): List<String> = j.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             uwUnlockOrder += strings("uwUnlockOrder").filter { n -> com.toasteralley.emberwatch.core.Ultimate.entries.any { it.name == n } }.distinct()
@@ -146,7 +147,7 @@ class SaveStore(context: Context) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
                     val raw = o.getString("p").let { if (it == "COIN_BONUS") "BOUNTY_BONUS" else it }
-                    val p = runCatching { ResearchProject.entries.firstOrNull { it.saveKey == raw } ?: ResearchProject.valueOf(raw) }.getOrNull()
+                    val p = runCatching { ResearchProject.fromSaveKey(raw) ?: ResearchProject.valueOf(raw) }.getOrNull()
                     if (p == null) {
                         // Keep pre-v8 GAME_SPEED_2X…15X timers for the v8 migration.
                         unknownActive += com.toasteralley.emberwatch.core.LegacyActiveResearch(raw, o.getInt("lvl"), o.getLong("start"), o.getLong("end"))
@@ -184,8 +185,8 @@ class SaveStore(context: Context) {
             j.optJSONArray("runeTempered")?.let { arr -> for (i in 0 until arr.length()) runeTempered += arr.getString(i) }
             j.optJSONArray("runePresets")?.let { arr -> for (i in 0 until arr.length()) runePresets += arr.getString(i) }
             runeActivePreset = j.optInt("runeActivePreset", 0)
-            j.optJSONArray("crucibleBans")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { crucibleBans += it } }
-            crucibleAutoPick = j.optBoolean("crucibleAutoPick", true)
+            (j.optJSONArray("blessingBans") ?: j.optJSONArray("crucibleBans"))?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { blessingBans += it } }
+            blessingAutoPick = if (j.has("blessingAutoPick")) j.optBoolean("blessingAutoPick", true) else j.optBoolean("crucibleAutoPick", true)
             warbandState = com.toasteralley.emberwatch.core.WarbandState.fromJson(j.optJSONObject("warbandState"))
             festivalState = com.toasteralley.emberwatch.core.FestivalState.fromJson(j.optJSONObject("festivalState"))
             rerollShards = j.optLong("rerollShards", 0).coerceAtLeast(0)

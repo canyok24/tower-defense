@@ -101,8 +101,8 @@ object ProgressionReset {
         save.warbandState = WarbandState()
         save.festivalState = FestivalState()
         save.rerollShards = 0
-        save.crucibleBans.clear()
-        save.crucibleAutoPick = fresh.crucibleAutoPick
+        save.blessingBans.clear()
+        save.blessingAutoPick = fresh.blessingAutoPick
         save.pausedRunSnapshot = fresh.pausedRunSnapshot
         PausedRunManager.clear(save)
     }

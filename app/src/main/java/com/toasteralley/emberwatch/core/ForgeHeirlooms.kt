@@ -10,7 +10,7 @@ package com.toasteralley.emberwatch.core
  * milestone they already cleared. Once unlocked, an heirloom is never taken away.
  *
  * Kept modular: this file owns the catalog, unlock rules, aggregation and persistence helpers; the
- * gallery lives in ui/ForgeHeirloomsScreen.kt. Other systems (Cinder Runes, Crucible Boons) can add
+ * gallery lives in ui/ForgeHeirloomsScreen.kt. Other systems (Cinder Runes, Blessings) can add
  * their own multipliers next to the [bonuses] calls in TowerStats / ResearchBay / GameEngine.
  */
 enum class HeirloomRarity(val label: String) {

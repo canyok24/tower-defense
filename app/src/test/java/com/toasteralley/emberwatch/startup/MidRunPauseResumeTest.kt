@@ -109,7 +109,7 @@ class MidRunPauseResumeTest {
     @Test(timeout = 60_000) fun resumeInSameProcessReturnsTheExactLiveRun() {
         val (_, e) = playAndPauseToHub()
         val wave = e.wave; val cash = e.cash; val hp = e.health; val timer = e.waveTimerSeconds
-        val levels = e.runLevels.toList(); val mobs = e.mobs.size; val boons = e.encodeBoons()
+        val levels = e.runLevels.toList(); val mobs = e.mobs.size; val blessings = e.encodeBlessings()
         val kills = e.runStats.kills; val dmg = e.runStats.damageDealt
         val m = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
         root(m).findViewWithTag<View>("battle").performClick()
@@ -123,7 +123,7 @@ class MidRunPauseResumeTest {
         assertSame("same live engine", e, r)
         assertEquals(wave, r.wave); assertEquals(cash, r.cash, 0.0); assertEquals(hp, r.health, 0.0)
         assertEquals(timer, r.waveTimerSeconds, 0f); assertEquals(levels, r.runLevels.toList())
-        assertEquals(mobs, r.mobs.size); assertEquals(boons, r.encodeBoons())
+        assertEquals(mobs, r.mobs.size); assertEquals(blessings, r.encodeBlessings())
         assertEquals(kills, r.runStats.kills); assertEquals(dmg, r.runStats.damageDealt, 0.0)
         assertTrue("comes back paused, pause menu shown", r.paused)
         assertEquals(View.VISIBLE, root(g2).findViewWithTag<View>("pausePanel").visibility)
@@ -159,7 +159,7 @@ class MidRunPauseResumeTest {
     @Test(timeout = 60_000) fun jsonFallbackSurvivesProcessRestartAndSaveRoundTrip() {
         val (_, e) = playAndPauseToHub()
         val wave = e.wave; val cash = e.cash; val stage = e.stage
-        val levels = e.runLevels.toList(); val boons = e.encodeBoons(); val nextBoon = e.boons.nextChoiceWave
+        val levels = e.runLevels.toList(); val blessings = e.encodeBlessings(); val nextBlessing = e.blessings.nextChoiceWave
         val hpRatio = e.health / e.maxHealth; val kills = e.runStats.kills; val timer = e.waveTimerSeconds
         // Save to SharedPreferences and reload, as a restarted process would.
         val store = SaveStore(RuntimeEnvironment.getApplication())
@@ -187,7 +187,7 @@ class MidRunPauseResumeTest {
         assertEquals(stage, r.stage); assertEquals(wave, r.wave)
         assertEquals(cash, r.cash, 1e-6)
         assertEquals(levels, r.runLevels.toList())
-        assertEquals(boons, r.encodeBoons()); assertEquals(nextBoon, r.boons.nextChoiceWave)
+        assertEquals(blessings, r.encodeBlessings()); assertEquals(nextBlessing, r.blessings.nextChoiceWave)
         assertEquals(hpRatio, r.health / r.maxHealth, 1e-6)
         assertEquals(kills, r.runStats.kills)
         assertEquals(timer, r.waveTimerSeconds, 1e-3f)
@@ -195,16 +195,16 @@ class MidRunPauseResumeTest {
         assertNull(loaded.pausedRunSnapshot)
     }
 
-    @Test(timeout = 60_000) fun activeBoonsSurviveTheJsonFallback() {
+    @Test(timeout = 60_000) fun activeBlessingsSurviveTheJsonFallback() {
         val g = Robolectric.buildActivity(GameActivity::class.java).setup().get()
         val e = engine(g)
         synchronized(e) {
-            e.debugSkipWaves(e.boons.nextChoiceWave - e.wave + 1)
-            val offer = e.boonOffer()
-            assertTrue("a boon choice is waiting", offer.isNotEmpty())
-            assertTrue(e.chooseBoon(offer.first()))
+            e.debugSkipWaves(e.blessings.nextChoiceWave - e.wave + 1)
+            val offer = e.blessingOffer()
+            assertTrue("a blessing choice is waiting", offer.isNotEmpty())
+            assertTrue(e.chooseBlessing(offer.first()))
         }
-        val picked = e.boons.activeSummary().map { it.first.name to it.second }
+        val picked = e.blessings.activeSummary().map { it.first.name to it.second }
         assertTrue(picked.isNotEmpty())
         g.onBackPressedDispatcher.onBackPressed()
         root(g).findViewWithTag<View>("pausePanel").findViewWithTag<View>("Emberwatch").performClick()
@@ -213,8 +213,8 @@ class MidRunPauseResumeTest {
             .putExtra(GameActivity.EXTRA_RESUME_PAUSED, true)).setup().get()
         val r = engine(g2)
         assertNotSame(e, r)
-        assertEquals(picked, r.boons.activeSummary().map { it.first.name to it.second })
-        assertEquals(e.boons.nextChoiceWave, r.boons.nextChoiceWave)
+        assertEquals(picked, r.blessings.activeSummary().map { it.first.name to it.second })
+        assertEquals(e.blessings.nextChoiceWave, r.blessings.nextChoiceWave)
     }
 
     @Test(timeout = 60_000) fun abandoningThePausedRunFromTheHubClearsIt() {

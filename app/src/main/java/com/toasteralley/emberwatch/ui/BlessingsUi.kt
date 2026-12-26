@@ -19,25 +19,25 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.toasteralley.emberwatch.core.BoonCategory
-import com.toasteralley.emberwatch.core.CrucibleBoon
-import com.toasteralley.emberwatch.core.CrucibleBoonResearch
-import com.toasteralley.emberwatch.core.CrucibleBoons
+import com.toasteralley.emberwatch.core.BlessingCategory
+import com.toasteralley.emberwatch.core.Blessing
+import com.toasteralley.emberwatch.core.BlessingResearch
+import com.toasteralley.emberwatch.core.Blessings
 import com.toasteralley.emberwatch.core.GameEngine
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.SaveData
 
 /**
- * In-battle Crucible Boons UI: a "Crucible Boon Ready" indicator with a compact "Boons" button, parked on the
+ * In-battle Blessings UI: a "Blessing Ready" indicator with a compact "Blessings" button, parked on the
  * right edge directly under the in-run pause (II) button and below the top HUD,
- * the boon choice modal, and the Active Boons panel (ban list and Auto-Pick toggle).
+ * the blessing choice modal, and the Active Blessings panel (ban list and Auto-Pick toggle).
  *
  * Palette: pure black #000000, Ember Orange #FF7A1A, Warm Cream #F6E7CC, Burnished Gold #E3C77A and
- * bright forged gold #F6D68A for Ultimate Boons. No blue or purple.
+ * bright forged gold #F6D68A for Ultimate Blessings. No blue or purple.
  *
- * Attach once from the run activity with [CrucibleBoonsUi.attach]; it follows engine swaps (restart, Ghost Garrison).
+ * Attach once from the run activity with [BlessingsUi.attach]; it follows engine swaps (restart, Ghost Garrison).
  */
-class CrucibleBoonsUi(
+class BlessingsUi(
     private val activity: Activity,
     private val root: FrameLayout,
     private val engineProvider: () -> GameEngine,
@@ -50,31 +50,31 @@ class CrucibleBoonsUi(
         const val GOLD = 0xFFE3C77A.toInt()
         const val FORGED_GOLD = 0xFFF6D68A.toInt()
         const val CREAM_DIM = 0xFFB9AD96.toInt()
-        const val READY_TEXT = "Crucible Boon Ready"
+        const val READY_TEXT = "Blessing Ready"
 
         /** Top HUD height in GameView (hudH = 64 dp), measured from the status bar / cutout inset. */
         const val HUD_HEIGHT_DP = 64
-        /** Gap between the HUD bottom and the Boons button. */
+        /** Gap between the HUD bottom and the Blessings button. */
         const val GAP_BELOW_HUD_DP = 7
         /** Right inset of the pause (II) button in GameView (gearBtn right = w - 10 dp). */
         const val PAUSE_RIGHT_INSET_DP = 10
         /** Diagonal corner cut, matching the cut-corner in-run tiles. */
         const val CORNER_CUT_DP = 7
 
-        /** Top margin of the Boons control: status bar / cutout inset + 64 dp HUD + 7 dp gap, so it always clears the HUD. */
-        fun boonsTopMarginPx(statusBarInsetTopPx: Int, density: Float): Int =
+        /** Top margin of the Blessings control: status bar / cutout inset + 64 dp HUD + 7 dp gap, so it always clears the HUD. */
+        fun blessingsTopMarginPx(statusBarInsetTopPx: Int, density: Float): Int =
             statusBarInsetTopPx.coerceAtLeast(0) + ((HUD_HEIGHT_DP + GAP_BELOW_HUD_DP) * density + 0.5f).toInt()
 
-        /** Right margin that lines the Boons control up with the pause button's right edge. */
-        fun boonsRightMarginPx(density: Float): Int = (PAUSE_RIGHT_INSET_DP * density + 0.5f).toInt()
+        /** Right margin that lines the Blessings control up with the pause button's right edge. */
+        fun blessingsRightMarginPx(density: Float): Int = (PAUSE_RIGHT_INSET_DP * density + 0.5f).toInt()
 
-        fun attach(activity: Activity, root: FrameLayout, engineProvider: () -> GameEngine, persist: () -> Unit): CrucibleBoonsUi =
-            CrucibleBoonsUi(activity, root, engineProvider, persist).also { it.start() }
+        fun attach(activity: Activity, root: FrameLayout, engineProvider: () -> GameEngine, persist: () -> Unit): BlessingsUi =
+            BlessingsUi(activity, root, engineProvider, persist).also { it.start() }
 
-        fun accent(c: BoonCategory): Int = when (c) {
-            BoonCategory.STANDARD -> CREAM
-            BoonCategory.TRADE_OFF -> EMBER
-            BoonCategory.ULTIMATE -> FORGED_GOLD
+        fun accent(c: BlessingCategory): Int = when (c) {
+            BlessingCategory.STANDARD -> CREAM
+            BlessingCategory.TRADE_OFF -> EMBER
+            BlessingCategory.ULTIMATE -> FORGED_GOLD
         }
     }
 
@@ -84,10 +84,10 @@ class CrucibleBoonsUi(
 
     private val pillRow = LinearLayout(activity)
     private val readyPill = TextView(activity)
-    private val boonsButton = TextView(activity)
+    private val blessingsButton = TextView(activity)
     private var modal: FrameLayout? = null
     private var modalKind: String? = null
-    private var shownOffer: List<CrucibleBoon> = emptyList()
+    private var shownOffer: List<Blessing> = emptyList()
     private var pausedByModal = false
     private var modalEngine: GameEngine? = null
 
@@ -98,10 +98,10 @@ class CrucibleBoonsUi(
     private fun start() {
         pillRow.orientation = LinearLayout.VERTICAL
         pillRow.gravity = Gravity.END
-        pillRow.tag = "crucibleBoonsRow"
-        boonsButton.apply {
-            text = "Boons"
-            tag = "crucibleBoonsButton"
+        pillRow.tag = "blessingsRow"
+        blessingsButton.apply {
+            text = "Blessings"
+            tag = "blessingsButton"
             setTextColor(CREAM)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
@@ -112,7 +112,7 @@ class CrucibleBoonsUi(
         }
         readyPill.apply {
             text = READY_TEXT
-            tag = "crucibleBoonReady"
+            tag = "blessingReady"
             setTextColor(BLACK)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
@@ -122,14 +122,14 @@ class CrucibleBoonsUi(
             visibility = View.GONE
             setOnClickListener { openChoice() }
         }
-        // Boons sits directly under the pause button; the ready indicator stacks under Boons so nothing runs off-screen.
-        pillRow.addView(boonsButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END })
+        // Blessings sits directly under the pause button; the ready indicator stacks under Blessings so nothing runs off-screen.
+        pillRow.addView(blessingsButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END })
         pillRow.addView(readyPill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.END; topMargin = dp(4)
         })
         root.addView(pillRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
-            topMargin = boonsTopMarginPx(0, density)
-            rightMargin = boonsRightMarginPx(density)
+            topMargin = blessingsTopMarginPx(0, density)
+            rightMargin = blessingsRightMarginPx(density)
         })
         // Follow the real status bar / display cutout inset, the same inset GameView uses for the HUD top.
         ViewCompat.setOnApplyWindowInsetsListener(pillRow) { _, insets ->
@@ -152,8 +152,8 @@ class CrucibleBoonsUi(
 
     private fun placeBelowHud(insetTopPx: Int) {
         val lp = pillRow.layoutParams as? FrameLayout.LayoutParams ?: return
-        val top = boonsTopMarginPx(insetTopPx, density)
-        val right = boonsRightMarginPx(density)
+        val top = blessingsTopMarginPx(insetTopPx, density)
+        val right = blessingsRightMarginPx(density)
         val gravity = Gravity.TOP or Gravity.END
         if (lp.topMargin == top && lp.rightMargin == right && lp.gravity == gravity) return
         lp.topMargin = top
@@ -164,7 +164,7 @@ class CrucibleBoonsUi(
 
     /** Crisp cut-corner rectangle: top-left and bottom-right corners cut diagonally, flat fill and flat outline. */
     private fun chamfered(fill: Int, stroke: Int) =
-        ChamferedBoonDrawable(fill, stroke, dp(1).coerceAtLeast(1).toFloat(), CORNER_CUT_DP * density)
+        ChamferedBlessingDrawable(fill, stroke, dp(1).coerceAtLeast(1).toFloat(), CORNER_CUT_DP * density)
 
     private fun pill(fill: Int, stroke: Int) = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
@@ -183,13 +183,13 @@ class CrucibleBoonsUi(
     private fun refresh() {
         val e = engineProvider()
         val over = synchronized(e) { e.gameOver }
-        val ready = synchronized(e) { !e.gameOver && e.boonChoiceReady }
+        val ready = synchronized(e) { !e.gameOver && e.blessingChoiceReady }
         readyPill.visibility = if (ready) View.VISIBLE else View.GONE
-        boonsButton.visibility = if (over) View.GONE else View.VISIBLE
+        blessingsButton.visibility = if (over) View.GONE else View.VISIBLE
         pillRow.visibility = if (over) View.GONE else View.VISIBLE
         if (modalEngine != null && modalEngine !== e) closeModal()
         if (modalKind == "choice") {
-            val offer = synchronized(e) { e.boonOffer() }
+            val offer = synchronized(e) { e.blessingOffer() }
             if (!ready) closeModal() else if (offer != shownOffer) openChoice()
         }
         if (over && modal != null) closeModal()
@@ -210,7 +210,7 @@ class CrucibleBoonsUi(
             synchronized(e) { if (!e.paused) { e.paused = true; pausedByModal = true } }
         }
         val scrim = FrameLayout(activity).apply {
-            tag = "crucibleBoonModal"
+            tag = "blessingModal"
             setBackgroundColor(0xCC000000.toInt())
             isClickable = true
             // Tap on the dimmed backdrop outside the card closes the modal (a pending choice stays pending).
@@ -257,40 +257,40 @@ class CrucibleBoonsUi(
         setOnClickListener { onClick() }
     }
 
-    /** Crucible Boon choice modal: one card per offered boon. */
+    /** Blessing choice modal: one card per offered blessing. */
     fun openChoice() {
         val e = engineProvider()
         val save = e.save
-        val offer = synchronized(e) { e.boonOffer() }
+        val offer = synchronized(e) { e.blessingOffer() }
         if (offer.isEmpty()) return
         shownOffer = offer
         val p = panel()
-        p.addView(label("CRUCIBLE BOON", 20f, EMBER, bold = true).apply { gravity = Gravity.CENTER })
-        val waiting = synchronized(e) { e.boons.pending }
-        val next = synchronized(e) { e.boons.nextChoiceWave }
+        p.addView(label("BLESSING", 20f, EMBER, bold = true).apply { gravity = Gravity.CENTER })
+        val waiting = synchronized(e) { e.blessings.pending }
+        val next = synchronized(e) { e.blessings.nextChoiceWave }
         p.addView(label(
             (if (waiting > 1) "$waiting choices waiting · " else "") + "Pick one · next choice at wave $next",
             12f, CREAM_DIM,
         ).apply { gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(8)) })
         for (b in offer) {
-            val stacks = synchronized(e) { e.boons.stacks(b) }
+            val stacks = synchronized(e) { e.blessings.stacks(b) }
             val accent = accent(b.category)
             val c = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 background = card(accent)
                 setPadding(dp(12), dp(10), dp(12), dp(10))
-                tag = "boonCard:" + b.name
+                tag = "blessingCard:" + b.name
                 isClickable = true
                 setOnClickListener {
-                    synchronized(e) { e.chooseBoon(b) }
-                    val still = synchronized(e) { e.boonChoiceReady }
+                    synchronized(e) { e.chooseBlessing(b) }
+                    val still = synchronized(e) { e.blessingChoiceReady }
                     if (still) openChoice() else closeModal()
                 }
             }
-            c.addView(label(CrucibleBoons.tag(b, stacks).uppercase(), 11f, if (b.category == BoonCategory.TRADE_OFF) GOLD else accent, bold = true))
+            c.addView(label(Blessings.tag(b, stacks).uppercase(), 11f, if (b.category == BlessingCategory.TRADE_OFF) GOLD else accent, bold = true))
             c.addView(label(b.label, 17f, accent, bold = true))
-            val desc = CrucibleBoons.describe(b, save, stacks + 1)
-            if (b.category == BoonCategory.TRADE_OFF && desc.contains("  /  ")) {
+            val desc = Blessings.describe(b, save, stacks + 1)
+            if (b.category == BlessingCategory.TRADE_OFF && desc.contains("  /  ")) {
                 val (gain, cost) = desc.split("  /  ", limit = 2)
                 c.addView(label(gain, 13f, CREAM))
                 c.addView(label(cost, 13f, EMBER, bold = true))
@@ -305,45 +305,45 @@ class CrucibleBoonsUi(
         openModal("choice", p)
     }
 
-    /** Active Boons panel: picked boons, ban list (with Ban Boons Research) and Auto-Pick toggle. */
+    /** Active Blessings panel: picked blessings, ban list (with Ban Blessings Research) and Auto-Pick toggle. */
     fun openActive() {
         val e = engineProvider()
         val save: SaveData = e.save
         val p = panel()
-        p.addView(label("ACTIVE CRUCIBLE BOONS", 18f, EMBER, bold = true).apply { gravity = Gravity.CENTER })
-        val summary = synchronized(e) { e.boons.activeSummary() }
-        val next = synchronized(e) { e.boons.nextChoiceWave }
-        val interval = synchronized(e) { e.boons.interval }
+        p.addView(label("ACTIVE BLESSINGS", 18f, EMBER, bold = true).apply { gravity = Gravity.CENTER })
+        val summary = synchronized(e) { e.blessings.activeSummary() }
+        val next = synchronized(e) { e.blessings.nextChoiceWave }
+        val interval = synchronized(e) { e.blessings.interval }
         p.addView(label("Next choice at wave $next · every $interval waves", 12f, CREAM_DIM).apply { gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(6)) })
         if (summary.isEmpty()) {
-            p.addView(label("No Crucible Boons picked yet this run.", 13f, CREAM))
+            p.addView(label("No Blessings picked yet this run.", 13f, CREAM))
         } else {
             for ((b, n) in summary) {
                 val accent = accent(b.category)
-                val line = if (b.category == BoonCategory.STANDARD) b.label + " ×" + n else b.label
+                val line = if (b.category == BlessingCategory.STANDARD) b.label + " ×" + n else b.label
                 p.addView(label(line, 14f, accent, bold = true).apply { setPadding(0, dp(4), 0, 0) })
-                p.addView(label(CrucibleBoons.describe(b, save, n), 12f, CREAM))
+                p.addView(label(Blessings.describe(b, save, n), 12f, CREAM))
             }
         }
-        if (synchronized(e) { e.boonChoiceReady }) {
+        if (synchronized(e) { e.blessingChoiceReady }) {
             p.addView(button(READY_TEXT, EMBER) { openChoice() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(10); gravity = Gravity.CENTER_HORIZONTAL
             })
         }
-        if (CrucibleBoons.autoPickUnlocked(save)) {
-            p.addView(button("Auto-Pick Boons: " + if (save.crucibleAutoPick) "ON" else "OFF", GOLD) {
-                save.crucibleAutoPick = !save.crucibleAutoPick
+        if (Blessings.autoPickUnlocked(save)) {
+            p.addView(button("Auto-Pick Blessings: " + if (save.blessingAutoPick) "ON" else "OFF", GOLD) {
+                save.blessingAutoPick = !save.blessingAutoPick
                 persist()
                 openActive()
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(12); gravity = Gravity.CENTER_HORIZONTAL
             })
         }
-        val slots = CrucibleBoons.banSlots(save)
+        val slots = Blessings.banSlots(save)
         if (slots > 0) {
-            val banned = CrucibleBoons.banned(save)
-            p.addView(label("BAN BOONS · " + banned.size + "/" + slots, 13f, GOLD, bold = true).apply { setPadding(0, dp(12), 0, dp(2)) })
-            for (b in CrucibleBoon.entries) {
+            val banned = Blessings.banned(save)
+            p.addView(label("BAN BLESSINGS · " + banned.size + "/" + slots, 13f, GOLD, bold = true).apply { setPadding(0, dp(12), 0, dp(2)) })
+            for (b in Blessing.entries) {
                 val isBanned = b in banned
                 val row = LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -353,14 +353,14 @@ class CrucibleBoonsUi(
                 row.addView(label(b.label + " · " + b.category.label, 12f, if (isBanned) CREAM_DIM else accent(b.category)),
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 row.addView(button(if (isBanned) "Unban" else "Ban", if (isBanned) CREAM else EMBER) {
-                    CrucibleBoons.setBanned(save, b, !isBanned)
+                    Blessings.setBanned(save, b, !isBanned)
                     persist()
                     openActive()
                 })
                 p.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
-        } else if (save.level(CrucibleBoonResearch.BAN) <= 0) {
-            p.addView(label("Research Ban Boons in the Research Bay to ban boons.", 11f, CREAM_DIM).apply { setPadding(0, dp(10), 0, 0) })
+        } else if (save.level(BlessingResearch.BAN) <= 0) {
+            p.addView(label("Research Ban Blessings in the Research Bay to ban blessings.", 11f, CREAM_DIM).apply { setPadding(0, dp(10), 0, 0) })
         }
         p.addView(button("Close", CREAM) { closeModal() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12); gravity = Gravity.CENTER_HORIZONTAL
@@ -370,10 +370,10 @@ class CrucibleBoonsUi(
 }
 
 /**
- * In-run Boons button background: a rectangle with the top-left and bottom-right corners cut off diagonally,
+ * In-run Blessings button background: a rectangle with the top-left and bottom-right corners cut off diagonally,
  * the same angular shape as the in-run pause button. Flat [fill] and flat [stroke], no gradient or glow.
  */
-class ChamferedBoonDrawable(
+class ChamferedBlessingDrawable(
     val fill: Int,
     val stroke: Int,
     private val strokePx: Float,

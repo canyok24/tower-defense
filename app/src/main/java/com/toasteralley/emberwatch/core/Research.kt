@@ -192,24 +192,24 @@ enum class ResearchProject(
     OD_TRIBUTE("Tribute Overdrive", "Multiplies the Tribute stat (all cash income). ×100 at level 1000.", 1000, 0),
     OD_INTEREST("Interest Overdrive", "Multiplies Interest Per Wave (the 10% interest cap still applies). ×100 at level 1000.", 1000, 0),
     /** 4 levels (L0 = x1 only): unlocks the in-run bulk-buy multipliers one tier per level. See [BellowsDraw]. */
-    /** Crucible Boons: +1 boon choice per level (2 choices by default, 4 at level 2). See [CrucibleBoons]. */
-    CRUCIBLE_BOON_CHOICES("Crucible Boon Choices",
-        "Offers one more Crucible Boon to pick from per level. Runs offer 2 choices by default, up to 4 at level 2.", 2, 100),
-    /** Crucible Boons: +1% to every Standard Boon effect per level (+25% at level 25). */
-    CRUCIBLE_STANDARD_BONUS("Standard Boon Bonus",
-        "Strengthens every Standard Boon by 1% per level (+25% at level 25).", 25, 100),
-    /** Crucible Boons: improves Trade-Off Boons, +3% to the gain and -3% off the cost per level. */
-    CRUCIBLE_TRADE_OFF_MASTERY("Trade-Off Boon Mastery",
-        "Improves every Trade-Off Boon: the gain grows 3% and the cost shrinks 3% per level.", 10, 100),
-    /** Crucible Boons: 1 level, grants one Crucible Boon choice at the start of every run. */
-    CRUCIBLE_FIRST_BOON("First Boon Choice",
-        "Grants one Crucible Boon choice at the start of every run.", 1, 100),
-    /** Crucible Boons: each level lets you ban one more boon from being offered (up to 5). */
-    CRUCIBLE_BAN_BOONS("Ban Boons",
-        "Lets you ban Crucible Boons so they are never offered. Each level adds one ban slot, up to 5.", 5, 100),
-    /** Crucible Boons: 1 level, unlocks Auto-Pick with an on/off toggle in the Active Boons panel. */
-    CRUCIBLE_AUTO_PICK("Auto-Pick Boons",
-        "Unlocks Auto-Pick: waiting Crucible Boon choices are picked for you (Ultimate Boons first, then Standard, then Trade-Off). Toggle it in the Active Boons panel.", 1, 100),
+    /** Blessings: +1 blessing choice per level (2 choices by default, 4 at level 2). See [Blessings]. */
+    BLESSING_CHOICES("Blessing Choices",
+        "Offers one more Blessing to pick from per level. Runs offer 2 choices by default, up to 4 at level 2.", 2, 100),
+    /** Blessings: +1% to every Standard Blessing effect per level (+25% at level 25). */
+    BLESSING_STANDARD_BONUS("Standard Blessing Bonus",
+        "Strengthens every Standard Blessing by 1% per level (+25% at level 25).", 25, 100),
+    /** Blessings: improves Trade-Off Blessings, +3% to the gain and -3% off the cost per level. */
+    BLESSING_TRADE_OFF_MASTERY("Trade-Off Blessing Mastery",
+        "Improves every Trade-Off Blessing: the gain grows 3% and the cost shrinks 3% per level.", 10, 100),
+    /** Blessings: 1 level, grants one Blessing choice at the start of every run. */
+    FIRST_BLESSING("First Blessing Choice",
+        "Grants one Blessing choice at the start of every run.", 1, 100),
+    /** Blessings: each level lets you ban one more blessing from being offered (up to 5). */
+    BAN_BLESSINGS("Ban Blessings",
+        "Lets you ban Blessings so they are never offered. Each level adds one ban slot, up to 5.", 5, 100),
+    /** Blessings: 1 level, unlocks Auto-Pick with an on/off toggle in the Active Blessings panel. */
+    BLESSING_AUTO_PICK("Auto-Pick Blessings",
+        "Unlocks Auto-Pick: waiting Blessing choices are picked for you (Ultimate Blessings first, then Standard, then Trade-Off). Toggle it in the Active Blessings panel.", 1, 100),
     BELLOWS_DRAW("Multi-Buy",
         "Unlock bigger buy multipliers during runs. Level 1 unlocks x10, level 2 x25, level 3 x50, level 4 x100 and Max. Runs start with x1 only.", 4, BellowsDraw.GATE_WAVE),
     EMBERFORGE_EXT("Emberforge Research",
@@ -243,6 +243,27 @@ enum class ResearchProject(
      * "ENEMY_DEGRADE_EXT" so existing saves keep their levels after the 1.3.46 identifier rename.
      */
     val saveKey: String get() = if (this == D_WAVE_EXT) "ENEMY_DEGRADE_EXT" else name
+
+    companion object {
+        /** Research Bay lines for Blessings were stored under earlier keys; map them so existing saves keep their levels. */
+        private val LEGACY_BLESSING_KEYS = mapOf(
+            "CRUCIBLE_BOON_CHOICES" to BLESSING_CHOICES,
+            "CRUCIBLE_STANDARD_BONUS" to BLESSING_STANDARD_BONUS,
+            "CRUCIBLE_TRADE_OFF_MASTERY" to BLESSING_TRADE_OFF_MASTERY,
+            "CRUCIBLE_FIRST_BOON" to FIRST_BLESSING,
+            "CRUCIBLE_BAN_BOONS" to BAN_BLESSINGS,
+            "CRUCIBLE_AUTO_PICK" to BLESSING_AUTO_PICK,
+        )
+
+        /** Resolves a stored research key, including the earlier Blessings keys, or null if unknown. */
+        fun fromSaveKey(raw: String): ResearchProject? =
+            entries.firstOrNull { it.saveKey == raw } ?: LEGACY_BLESSING_KEYS[raw]
+
+        /** Moves levels stored under the earlier Blessings keys onto the current keys. */
+        fun migrateLegacyBlessingKeys(research: MutableMap<String, Int>) {
+            for ((old, p) in LEGACY_BLESSING_KEYS) research.remove(old)?.let { research[p.saveKey] = maxOf(research[p.saveKey] ?: 0, it) }
+        }
+    }
 
     /** True for the 55 Workshop research lines. */
     val isWorkshopLine: Boolean get() = name.endsWith("_EXT")
@@ -309,12 +330,12 @@ enum class ResearchProject(
         WATCHFIRE_CONVERGENCE -> "Watchfire"
         WAVE_TEMPO -> "Tempo"
         BELLOWS_DRAW -> "Multi-Buy"
-        CRUCIBLE_BOON_CHOICES -> "Boon Choices"
-        CRUCIBLE_STANDARD_BONUS -> "Boon Bonus"
-        CRUCIBLE_TRADE_OFF_MASTERY -> "Trade-Off"
-        CRUCIBLE_FIRST_BOON -> "First Boon"
-        CRUCIBLE_BAN_BOONS -> "Ban Boons"
-        CRUCIBLE_AUTO_PICK -> "Auto-Pick"
+        BLESSING_CHOICES -> "Blessing Choices"
+        BLESSING_STANDARD_BONUS -> "Blessing Bonus"
+        BLESSING_TRADE_OFF_MASTERY -> "Trade-Off"
+        FIRST_BLESSING -> "First Blessing"
+        BAN_BLESSINGS -> "Ban Blessings"
+        BLESSING_AUTO_PICK -> "Auto-Pick"
         OD_DAMAGE -> "Strike OD"
         OD_FIRE_RATE -> "Rate OD"
         OD_RANGE -> "Strike Distance OD"
@@ -352,7 +373,7 @@ enum class ResearchProject(
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.emberCost(level)
         this == WAVE_TEMPO -> WaveTempo.emberCost(level)
         this == BELLOWS_DRAW -> BellowsDraw.emberCost(level)
-        CrucibleBoonResearch.isBoonLine(this) -> CrucibleBoonResearch.emberCost(this, level)
+        BlessingResearch.isBlessingLine(this) -> BlessingResearch.emberCost(this, level)
         isUltimateLine -> floor(ULTIMATE_LINE_BASE_EMBER * 1.6.pow(level))
         isOverdrive -> Overdrive.emberCost(level)
         isWorkshopLine -> floor(WORKSHOP_LINE_BASE_EMBER * 1e9.pow(level.coerceAtLeast(0).toDouble() / maxLevel))
@@ -377,7 +398,7 @@ enum class ResearchProject(
         this == CHRONO_LEAP || this == RIFT_ODDS -> RiftLeap.durationMs(level)
         this == WAVE_TEMPO -> WaveTempo.durationMs(level)
         this == BELLOWS_DRAW -> BellowsDraw.durationMs(level)
-        CrucibleBoonResearch.isBoonLine(this) -> CrucibleBoonResearch.durationMs(this, level)
+        BlessingResearch.isBlessingLine(this) -> BlessingResearch.durationMs(this, level)
         isUltimateLine -> (2.0 * HOUR * 1.35.pow(level)).toLong().coerceAtMost(MAX_LINE_MS)
         isOverdrive -> Overdrive.durationMs(level)
         isMeta -> (30.0 * 1.06.pow(level) * MIN).toLong().coerceAtMost(MAX_LINE_MS)

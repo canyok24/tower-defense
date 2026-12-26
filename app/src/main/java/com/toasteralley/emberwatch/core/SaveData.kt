@@ -99,8 +99,8 @@ class SaveData {
      * Cleared when the run ends normally. Null when no run is in progress.
      */
     var pendingLifetime: String? = null
-    /** Crucible Boons: banned boon names (enum names of [CrucibleBoon]). Additive key "crucibleBans". */
-    val crucibleBans: MutableList<String> = mutableListOf()
+    /** Blessings: banned blessing names (enum names of [Blessing]). Additive key "blessingBans". */
+    val blessingBans: MutableList<String> = mutableListOf()
     /**
      * Mid-run pause-to-hub: explicit JSON snapshot of the run paused with the in-run "Emberwatch" button,
      * or null when no run is paused. Additive key "pausedRunSnapshot".
@@ -114,8 +114,8 @@ class SaveData {
     val trophyCollection: TrophyCollection get() = festivalState.trophies
     /** Reroll Shards balance (Festival Shop). Additive key "rerollShards". */
     var rerollShards: Long = 0
-    /** Crucible Boons: Auto-Pick toggle (only matters once Auto-Pick Boons is researched). Additive key "crucibleAutoPick". */
-    var crucibleAutoPick: Boolean = true
+    /** Blessings: Auto-Pick toggle (only matters once Auto-Pick Blessings is researched). Additive key "blessingAutoPick". */
+    var blessingAutoPick: Boolean = true
 
     // Management override (honoured only when BuildConfig.DEBUG — see DebugGate).
     var debugGodMode: Boolean = false

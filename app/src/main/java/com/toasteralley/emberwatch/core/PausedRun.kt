@@ -20,9 +20,9 @@ class PausedRunSnapshot(
     val wallRatio: Double,
     val platingRatio: Double,
     val runLevels: List<Int>,
-    /** [CrucibleBoonRun.encode] of this run's boons (active boons, stacks, next choice wave). */
-    val boons: String,
-    val nextBoonWave: Int,
+    /** [BlessingRun.encode] of this run's blessings (active blessings, stacks, next choice wave). */
+    val blessings: String,
+    val nextBlessingWave: Int,
     val kills: Int,
     val bossKills: Int,
     val time: Float,
@@ -37,7 +37,7 @@ class PausedRunSnapshot(
         put("cash", cash.toString()); put("runEmber", runEmber.toString()); put("runGems", runGems); put("mithril", mithrilEarned)
         put("hpRatio", healthRatio.toString()); put("wallRatio", wallRatio.toString()); put("platingRatio", platingRatio.toString())
         put("runLevels", JSONArray(runLevels))
-        put("boons", boons); put("nextBoonWave", nextBoonWave)
+        put("blessings", blessings); put("nextBlessingWave", nextBlessingWave)
         put("kills", kills); put("bossKills", bossKills); put("time", time.toDouble())
         put("speedIndex", speedIndex); put("deathDefies", deathDefies)
         put("uw", JSONObject().also { o -> uwCooldowns.forEach { (k, v) -> o.put(k, v.toDouble()) } })
@@ -58,8 +58,8 @@ class PausedRunSnapshot(
                 wallRatio = if (e.stats.wallMaxHp > 0) (e.wallHp / e.stats.wallMaxHp).coerceIn(0.0, 1.0) else 0.0,
                 platingRatio = if (e.stats.defenseAbs > 0) (e.platingBudget / e.stats.defenseAbs).coerceIn(0.0, 1.0) else 1.0,
                 runLevels = e.runLevels.toList(),
-                boons = e.encodeBoons(),
-                nextBoonWave = e.boons.nextChoiceWave,
+                blessings = e.encodeBlessings(),
+                nextBlessingWave = e.blessings.nextChoiceWave,
                 kills = e.kills,
                 bossKills = e.bossKills,
                 time = e.time,
@@ -89,8 +89,8 @@ class PausedRunSnapshot(
                     wallRatio = j.optString("wallRatio", "0").toDouble(),
                     platingRatio = j.optString("platingRatio", "1").toDouble(),
                     runLevels = (0 until levels.length()).map { levels.getInt(it) },
-                    boons = j.optString("boons", ""),
-                    nextBoonWave = j.optInt("nextBoonWave", 0),
+                    blessings = j.optString("blessings", j.optString("boons", "")),
+                    nextBlessingWave = j.optInt("nextBlessingWave", j.optInt("nextBoonWave", 0)),
                     kills = j.optInt("kills", 0),
                     bossKills = j.optInt("bossKills", 0),
                     time = j.optDouble("time", 0.0).toFloat(),
@@ -175,7 +175,7 @@ class PausedRunSnapshot(
  *
  * Primary: the live [GameEngine] stays in memory, so resuming in the same process is exact.
  * Fallback: [SaveData.pausedRunSnapshot] holds an explicit [PausedRunSnapshot] JSON, so a process restart
- * still resumes at the same stage, wave, cash, HP ratio, in-run upgrades, boons and run stats.
+ * still resumes at the same stage, wave, cash, HP ratio, in-run upgrades, blessings and run stats.
  */
 object PausedRunManager {
     @Volatile private var live: GameEngine? = null
