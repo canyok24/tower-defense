@@ -19,6 +19,8 @@ import java.security.MessageDigest
  *  change the field versus 661db60); the Ricochet / Firechain targeting code is unchanged from e09b1cc. */
 /** Fingerprints re-recorded again on Dec 26, 2026 for the 26 s spawn window + 7 s breather wave timing, which changes
  *  when waves advance and spawn versus the 4 s continuous waves; the Ricochet / Firechain targeting code is unchanged. */
+/** Fingerprints re-recorded again on Dec 26, 2026 for the locked 12-mob roster, its abilities and the base Ember drop table,
+ *  which change which mobs spawn, how they move and what kills pay; the Ricochet / Firechain targeting code is unchanged. */
 class ChainTargetingParityTest {
     private fun heavySave() = SaveData().apply {
         workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000
@@ -81,17 +83,17 @@ class ChainTargetingParityTest {
     private data class Case(val uw: Boolean, val n: Int, val seed: Long, val want: List<String>)
 
     private val cases = listOf(
-        Case(false, 60, 3L, listOf("07b3dd26c7435e17", "6b2e5a80fc49dfbe", "b38902e8829a37c4", "0a327f13be437c22")),
-        Case(false, 60, 11L, listOf("40431bb7c1a4d4e7", "1cd0552a31b30e34", "709bb95d3f434dba", "fa7b42f2afb8c893")),
-        Case(false, 150, 3L, listOf("ee8a973565527d85", "84d71f858d8905cf", "077ebe6037cddbb8", "1ab921c8e0a562c9")),
-        Case(false, 150, 11L, listOf("49c005d7b5a14346", "31cb41dc8e21e565", "f90ac84c29de40aa", "0065495be6237ff9")),
-        Case(false, 300, 3L, listOf("016f810c05411883", "febe0b0c2abb5d41", "37287b17cbad50d8", "ed30229abbcec577")),
-        Case(false, 300, 11L, listOf("05340a37dca1efce", "38b263a0a917958c", "b0ffc9bb665ad381", "9d156c1cfdf46164")),
-        Case(true, 60, 3L, listOf("9007ef4a4b93917d", "90c1a40606a3e244", "41a9aa5971213e00", "e56cfb2545a3293e")),
-        Case(true, 60, 11L, listOf("0f471dd10b680fcb", "4df65bf6290babb6", "03dbd36038e46003", "5ca973281b927be1")),
-        Case(true, 150, 3L, listOf("31ca07d400bfa790", "8752bb4635c130d7", "bdafc417124ad489", "a2d3e1afbe376910")),
-        Case(true, 150, 11L, listOf("83478a84f929f940", "a47a3bb4736d7a58", "0325711b2bccb7e9", "2c43d81f105aeffe")),
-        Case(true, 300, 3L, listOf("85ad65ba0d7f58b9", "f0f22c766ebe84e5", "5a34c8f875935f5d", "d12672803b1c7cb5")),
-        Case(true, 300, 11L, listOf("49813c898d1695bf", "4efcef67776e4b42", "fd13f75222145a59", "f769e0384ae32e8c")),
+        Case(false, 60, 3L, listOf("d490379951796e56", "48ce92b59cbc7970", "753333ac9ba639af", "87db4542b2407cfa")),
+        Case(false, 60, 11L, listOf("e6b25a3f0ee8bf26", "65bb22cf0cda21b4", "bc8f27f378bfa0ba", "1a533c58250f0df4")),
+        Case(false, 150, 3L, listOf("f7629636464332d7", "45d071384cddef04", "dd6f62bd25388e92", "b631277a6c4d4f11")),
+        Case(false, 150, 11L, listOf("e6c843b247dea828", "c0511635c4f1019a", "b47e5a755065a2b9", "da2c5f1506d4a4b0")),
+        Case(false, 300, 3L, listOf("880cc578a168e3ab", "1643d862ae43073f", "029f8978c82338d5", "5d766b0ca950caea")),
+        Case(false, 300, 11L, listOf("716432d7923829d7", "40476b185f9cc48c", "72a25211ec3c93f9", "a6b74c353bf63140")),
+        Case(true, 60, 3L, listOf("93738e2b2c5b8430", "01f71e29ddb6e154", "8773755e2dae6941", "1397de488773cc96")),
+        Case(true, 60, 11L, listOf("9cbd6bb9dc23abf2", "4bfebcbd83691937", "bf13d1df3bcc81ce", "b129859aae7b6681")),
+        Case(true, 150, 3L, listOf("bc6c8af05a4db4ab", "eb7b5e4b01df31cb", "4cd8d794810d7a67", "40ac377e5d5b1a0d")),
+        Case(true, 150, 11L, listOf("fda5b22f7df9835f", "2d0a45854b0522b3", "d161deabfc5e5b97", "35497baa85d7e57e")),
+        Case(true, 300, 3L, listOf("2cf43b638414b0ba", "d7bf5ade8a2914ad", "8b2e2503abe7d5a6", "4be611c1c1311351")),
+        Case(true, 300, 11L, listOf("faea511fdc025c53", "f9b13c435500e695", "a487202f169a9e9b", "2869ad8602941ebb")),
     )
 }

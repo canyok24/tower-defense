@@ -105,21 +105,24 @@ class GlowMobRenderTest {
         assertTrue("boss line is heavier than a normal mob's", boss.count(::isCore) > normal.count(::isCore))
     }
 
-    @Test fun bossOctagonHasABlackHollowCentreAndAllFourGlowPasses() {
+    @Test fun bossDoubleOctagonHasABlackHollowCentreAndAllGlowPasses() {
         val color = MobPalette.of(MobShape.SPIRAL)
         val boss = render { r, c -> r.drawBoss(c, size / 2f, size / 2f, 90f, down) }
         val ctr = size / 2
         fun at(x: Int, y: Int) = boss[y * size + x]
-        // The very centre is pure black: no fill and no inner octagon.
+        // The very centre is pure black: no fill; the inner octagon rim (78%) is far from the centre.
         for (dy in -3..3) for (dx in -3..3) assertEquals("centre " + dx + "," + dy, Color.BLACK, at(ctr + dx, ctr + dy))
-        // Walking out from the centre along the downward axis we cross exactly one stroke: the flat bottom edge.
+        // Walking out from the centre along the downward axis we cross two strokes: the inner rim and the flat bottom edge (Boss is the double octagon).
+        // Count the white-hot centres: the neon-tube glow between the close inner rim and outer edge stays bright,
+        // so the two strokes are told apart by their near-white centres rather than by core brightness.
+        fun whiteHot(p: Int) = Color.red(p) >= 170 && Color.green(p) >= 170 && Color.blue(p) >= 170
         var runs = 0; var inRun = false
         for (y in ctr until size) {
-            val core = isCore(at(ctr, y))
+            val core = whiteHot(at(ctr, y))
             if (core && !inRun) runs++
             inRun = core
         }
-        assertEquals("one bottom edge crossed on the way out of the centre", 1, runs)
+        assertEquals("inner rim and bottom edge crossed on the way out of the centre", 2, runs)
         // Four passes: wide dim outer glow, tighter mid glow, crisp core in the crimson colour, near-white hairline.
         assertTrue("outer glow", boss.count { peak(it) in 12..80 } > 800)
         assertTrue("mid glow", boss.count { peak(it) in 81..170 } > 800)
@@ -134,7 +137,9 @@ class GlowMobRenderTest {
             val rr = kotlin.math.hypot((x - ctr).toDouble(), (y - ctr).toDouble())
             nearest = minOf(nearest, rr); farthest = maxOf(farthest, rr)
         }
-        assertTrue("convex outline, edges far from the centre (nearest " + nearest + ")", nearest > 0.82 * farthest)
+        // Double octagon: the inner rim sits at 78% of the outer, so the nearest core pixel is the inner rim (around 0.6-0.78
+        // of the farthest, allowing for stroke width), still far closer to the edge than a star's inward points.
+        assertTrue("inner rim near 78% of the outer octagon (nearest " + nearest + ")", nearest > 0.55 * farthest && nearest < 0.80 * farthest)
         // 8 corners: walking around a circle just inside the corners, brightness peaks once per corner.
         val ring = 0.985 * farthest
         val bright = DoubleArray(720) { k ->
@@ -144,7 +149,9 @@ class GlowMobRenderTest {
         }
         // 0.75 of the peak: above the ~150 plateau along each side (which flickers across a 0.6 threshold and
         // counted 16), below the bright corner peaks.
-        val thr = bright.max() * 0.75
+        // 0.80 of the peak: the thicker neon-tube core leaves a ~192 shoulder just before one corner that crossed the old
+        // 0.75 threshold and counted that corner twice; the ~174 plateau along each side stays below 0.80.
+        val thr = bright.max() * 0.80
         var corners = 0
         for (k in 0 until 720) if (bright[k] >= thr && bright[(k + 719) % 720] < thr) corners++
         assertEquals("eight corners", 8, corners)

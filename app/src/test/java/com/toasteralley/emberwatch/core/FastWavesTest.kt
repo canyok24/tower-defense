@@ -29,7 +29,8 @@ class FastWavesTest {
             val m = e.spawnMob(shape)
             var steps = 0
             // Pin the spawn wave so Momentum's speed ramp (tested in MomentumMassTest) does not change this Wave Tempo timing.
-            while (!m.engaged && steps < 60 * 120) { m.hp = 1e300; m.inheritedSpawnWave = e.wave + 1; e.step(); steps++ }
+            // Other wave spawns are cleared so a Sovereign Warlord Haste-Core field cannot speed the measured mob up.
+            while (!m.engaged && steps < 60 * 120) { m.hp = 1e300; m.inheritedSpawnWave = e.wave + 1; e.step(); e.mobs.retainAll { it === m }; steps++ }
             return steps
         }
         for (shape in listOf(MobShape.NONAGON, MobShape.ELLIPSE, MobShape.OCTAGON)) {

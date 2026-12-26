@@ -7,75 +7,81 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * Mob tiers unlock by wave (same on every stage): dangerous from wave 500, boss-level from 750, the endgame elite
- * from 900, so all 11 special mobs have appeared by wave 1,000. The Forge level no longer gates mobs.
+ * Locked 12-mob roster (Dec 26, 2026): roster tiers unlock by wave, the same on every stage.
+ * Common from wave 1, Advanced from wave 25, Elite from wave 60, Legendary from wave 100.
+ * The Boss is never in the regular pool; retired shapes and the Hollow Eye never spawn from it.
  */
 class EnemyPoolTest {
-    private val commonMid = setOf(MobTier.COMMON, MobTier.MID)
-    private val withDangerous = commonMid + MobTier.DANGEROUS
-    private val withBossLevel = withDangerous + MobTier.BOSS_LEVEL
-    private val all = MobTier.entries.toSet()
+    private val common = setOf(RosterTier.COMMON)
+    private val withAdvanced = common + RosterTier.ADVANCED
+    private val withElite = withAdvanced + RosterTier.ELITE
+    private val all = RosterTier.entries.toSet()
+    private val retired = listOf(
+        MobShape.ROUNDED_RECT, MobShape.PARALLELOGRAM, MobShape.PENTAGON, MobShape.HEXAGON, MobShape.CROSS,
+        MobShape.CLOVER, MobShape.HEART, MobShape.YIN_YANG, MobShape.HOLLOW_EYE,
+    )
 
     @Test fun poolBoundaries() {
-        assertEquals(500, EnemyPool.DANGEROUS_UNLOCK_WAVE)
-        assertEquals(750, EnemyPool.BOSS_LEVEL_UNLOCK_WAVE)
-        assertEquals(900, EnemyPool.ENDGAME_UNLOCK_WAVE)
-        assertEquals(commonMid, EnemyPool.allowedTiers(1))
-        assertEquals(commonMid, EnemyPool.allowedTiers(499))
-        assertEquals(withDangerous, EnemyPool.allowedTiers(500))
-        assertEquals(withDangerous, EnemyPool.allowedTiers(749))
-        assertEquals(withBossLevel, EnemyPool.allowedTiers(750))
-        assertEquals(withBossLevel, EnemyPool.allowedTiers(899))
-        assertEquals(all, EnemyPool.allowedTiers(900))
-        assertEquals(all, EnemyPool.allowedTiers(1_000))
-        assertEquals(all, EnemyPool.allowedTiers(100_000))
+        assertEquals(25, EnemyPool.ADVANCED_UNLOCK_WAVE)
+        assertEquals(60, EnemyPool.ELITE_UNLOCK_WAVE)
+        assertEquals(100, EnemyPool.LEGENDARY_UNLOCK_WAVE)
+        assertEquals(common, EnemyPool.allowedRosterTiers(1))
+        assertEquals(common, EnemyPool.allowedRosterTiers(24))
+        assertEquals(withAdvanced, EnemyPool.allowedRosterTiers(25))
+        assertEquals(withAdvanced, EnemyPool.allowedRosterTiers(59))
+        assertEquals(withElite, EnemyPool.allowedRosterTiers(60))
+        assertEquals(withElite, EnemyPool.allowedRosterTiers(99))
+        assertEquals(all, EnemyPool.allowedRosterTiers(100))
+        assertEquals(all, EnemyPool.allowedRosterTiers(100_000))
     }
 
-    @Test fun spiralNeverInPool() {
-        for (w in listOf(1, 499, 500, 750, 900, 1000, 100_000)) assertFalse(MobShape.SPIRAL in EnemyPool.allowedShapes(w))
-        assertTrue(MobShape.YIN_YANG in EnemyPool.allowedShapes(900))
-        assertFalse(MobShape.YIN_YANG in EnemyPool.allowedShapes(899))
-        // All 11 special shapes are allowed from wave 900 on.
-        val special = MobShape.SPAWNABLE.filter { it.tier in setOf(MobTier.DANGEROUS, MobTier.BOSS_LEVEL, MobTier.ENDGAME) }
-        assertEquals(11, special.size)
-        assertTrue(EnemyPool.allowedShapes(900).containsAll(special))
+    @Test fun onlyRosterMobsSpawnAndBossNeverInPool() {
+        for (w in listOf(1, 24, 25, 60, 100, 1000, 100_000)) {
+            val shapes = EnemyPool.allowedShapes(w)
+            assertFalse(MobShape.SPIRAL in shapes)
+            for (r in retired) assertFalse(r.label + " retired at wave " + w, r in shapes)
+            assertTrue(shapes.all { it in RosterMob.ROSTER_SHAPES })
+        }
+        assertEquals(setOf(MobShape.ELLIPSE, MobShape.HEPTAGON, MobShape.OCTAGON), EnemyPool.allowedShapes(1))
+        assertEquals(11, EnemyPool.allowedShapes(100).size)
     }
 
-    private fun spawnedTiers(wave: Int): Set<MobTier> {
+    private fun spawned(wave: Int): Set<RosterMob> {
         val rng = Random(11)
-        return (1..20000).map { WaveRules.pickShape(wave, rng).tier }.toSet()
+        return (1..20000).map { RosterMob.of(WaveRules.pickShape(wave, rng))!! }.toSet()
     }
 
-    @Test fun spawnsRespectWaveGatesAndWaveMix() {
-        assertEquals(setOf(MobTier.COMMON), spawnedTiers(1))     // wave still gates the mix
-        assertEquals(commonMid, spawnedTiers(150))
-        assertEquals(commonMid, spawnedTiers(499))
-        assertEquals(withDangerous, spawnedTiers(500))
-        assertEquals(withDangerous, spawnedTiers(749))
-        assertEquals(withBossLevel, spawnedTiers(750))
-        assertEquals(withBossLevel, spawnedTiers(899))
-        assertEquals(all, spawnedTiers(900))
-        assertEquals(all, spawnedTiers(1000))
+    @Test fun spawnsRespectWaveGates() {
+        assertEquals(RosterMob.pool(RosterTier.COMMON).toSet(), spawned(1))
+        assertEquals(RosterMob.pool(RosterTier.COMMON).toSet(), spawned(24))
+        assertEquals((RosterMob.pool(RosterTier.COMMON) + RosterMob.pool(RosterTier.ADVANCED)).toSet(), spawned(25))
+        assertEquals((RosterMob.pool(RosterTier.COMMON) + RosterMob.pool(RosterTier.ADVANCED)).toSet(), spawned(59))
+        val elite = (RosterMob.pool(RosterTier.COMMON) + RosterMob.pool(RosterTier.ADVANCED) + RosterMob.pool(RosterTier.ELITE)).toSet()
+        assertEquals(elite, spawned(60))
+        assertEquals(elite, spawned(99))
+        val every = RosterMob.entries.filter { it != RosterMob.BOSS }.toSet()
+        assertEquals(every, spawned(100))
+        assertEquals(every, spawned(1000))
     }
 
-    /** Below wave 500 the mix is exactly the old The Forge-capped mix (common + mid only). */
-    @Test fun belowWave500OnlyCommonAndMidSpawnInTheEngine() {
-        for (stage in 1..5) for (start in listOf(200, 450)) {
-            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, stage = stage, startWave = start, enhancementLevel = 0, seed = 1, godMode = true)
+    @Test fun belowWave25OnlyCommonSpawnInTheEngine() {
+        for (stage in 1..5) {
+            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, stage = stage, startWave = 10, enhancementLevel = 0, seed = 1, godMode = true)
             repeat(60 * 60) { e.step() }
-            assertTrue(e.wave < 500)
-            assertTrue(e.mobs.isNotEmpty())
-            assertTrue(e.mobs.filter { !it.isBoss }.all { it.look.shape.tier in commonMid })
+            assertTrue(e.wave < 25)
+            val regular = e.mobs.filter { !it.isBoss }
+            assertTrue(regular.isNotEmpty())
+            assertTrue(regular.all { it.roster?.rosterTier == RosterTier.COMMON })
         }
     }
 
     @Test fun engineUsesTheWavePoolWhateverTheForgeLevel() {
         for (enh in listOf(0, 1000, 6000)) {
-            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 600, enhancementLevel = enh, seed = 1, godMode = true)
-            val seen = HashSet<MobTier>()
-            repeat(60 * 60) { e.step(); e.mobs.filter { !it.isBoss }.forEach { seen += it.look.shape.tier } }
-            assertTrue("enh " + enh + " saw " + seen, MobTier.DANGEROUS in seen)
-            assertTrue("enh " + enh + " saw " + seen, seen.all { it in withDangerous })
+            val e = GameEngine(SaveData(), UltimateLoadout.NONE, 1.0, startWave = 70, enhancementLevel = enh, seed = 1, godMode = true)
+            val seen = HashSet<RosterTier>()
+            repeat(60 * 60) { e.step(); e.mobs.filter { !it.isBoss && !it.isChild }.forEach { m -> m.roster?.let { seen += it.rosterTier } } }
+            assertTrue("enh " + enh + " saw " + seen, RosterTier.ELITE in seen)
+            assertTrue("enh " + enh + " saw " + seen, RosterTier.LEGENDARY !in seen)
         }
     }
 
@@ -87,8 +93,7 @@ class EnemyPoolTest {
         assertTrue(late.regen > 0)
         assertEquals(DamageType.PIERCING, late.damageType)
         assertTrue(late.splits)
-        assertEquals(Movement.STRAIGHT, late.movement)   // no lateral weaving at any wave
-        // HP keeps scaling (w^1.6087 x 1.0015147^w) and stays finite for every stage's final milestone and beyond
+        assertEquals(Movement.STRAIGHT, late.movement)
         assertTrue(WaveRules.hpScale(1000) > WaveRules.hpScale(500) * 1.15)
         assertTrue(WaveRules.hpScale(20_000) > WaveRules.hpScale(1000) * 2.5)
         val maxWave = StageDefinitions.ALL.maxOf { it.fullRewardWave }

@@ -25,7 +25,7 @@ object MobOutlines {
 
     private fun build(s: MobShape): List<Pts> = when (s) {
         // Common: minimal faceted bars.
-        MobShape.ELLIPSE -> listOf(chamferedBar())
+        MobShape.ELLIPSE -> listOf(circle())   // Trooper: a round outline (Dec 26, 2026 roster)
         MobShape.ROUNDED_RECT -> listOf(poly(-1.0, -.5, 1.0, -.5, .56, .5, -.56, .5))
         MobShape.PARALLELOGRAM -> listOf(poly(-.55, -.55, 1.0, -.55, .55, .55, -1.0, .55))
         // Mid: regular polygons, point (or flat edge) toward the tower, plus an elongated hexagon.
@@ -48,7 +48,7 @@ object MobOutlines {
         MobShape.HEART -> nested(regular(6, 0.0), .5)
         // Elite: double-outline octagon (a second octagon rim tucked inside). Boss: a plain hollow regular octagon outline (1.3.45), nothing inside.
         MobShape.YIN_YANG -> nested(regular(8, 22.5), 0.78)
-        MobShape.SPIRAL -> listOf(regular(8, 22.5))   // 1.3.45: plain hollow regular octagon, flat edge toward the tower
+        MobShape.SPIRAL -> nested(regular(8, 22.5), 0.78)   // Boss: double octagon, inner rim at 78% (Dec 26, 2026 roster)
         // Hollow Eye: a sharp pointed lens (vesica of straight edges), point toward the tower. The slit inside is drawn
         // separately by ShapeRenderer because it opens as the eye charges.
         MobShape.HOLLOW_EYE -> listOf(poly(0.0, 1.0, .42, .55, .62, 0.0, .42, -.55, 0.0, -1.0, -.42, -.55, -.62, 0.0, -.42, .55))
@@ -66,6 +66,9 @@ object MobOutlines {
     }
 
     private fun nested(outer: Pts, k: Double): List<Pts> = listOf(outer, outer.map { it.first * k to it.second * k })
+
+    /** Trooper: a round outline sampled with 20 straight edges (reads as a circle at mob size). */
+    private fun circle(): Pts = regular(20, 90.0)
 
     private fun chamferedBar(): Pts {
         val hw = 1.0; val hh = .5; val c = .27

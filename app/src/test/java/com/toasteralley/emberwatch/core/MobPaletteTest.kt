@@ -38,11 +38,12 @@ class MobPaletteTest {
             val d = abs(hues[i] - hues[j]).let { minOf(it, 360 - it) }
             assertTrue("${MobShape.RANKED[i].label} vs ${MobShape.RANKED[j].label}: $d deg", d >= 10)
         }
-        fun tierHues(t: MobTier) = MobShape.ofTier(t).map { hue(MobPalette.of(it)) }
-        assertTrue(tierHues(MobTier.COMMON).all { it in 60.0..150.0 })        // lime to green
-        assertTrue(tierHues(MobTier.MID).all { it in 170.0..270.0 })          // cyan to indigo
-        assertTrue(tierHues(MobTier.DANGEROUS).all { it in 10.0..70.0 })      // yellow to orange
-        assertTrue(hue(MobPalette.of(MobShape.SPIRAL)) < 10 || hue(MobPalette.of(MobShape.SPIRAL)) > 350)   // boss: red
+        // Dec 26, 2026 roster colours: Trooper yellow, Cleric green, Sniper crimson, each roster mob its own hue.
+        fun hueOf(s: MobShape) = hue(MobPalette.of(s))
+        assertTrue("Trooper yellow", hueOf(MobShape.ELLIPSE) in 45.0..65.0)
+        assertTrue("Cleric green", hueOf(MobShape.ARROWHEAD) in 90.0..150.0)
+        assertTrue("Sniper crimson", hueOf(MobShape.CRESCENT) > 340 || hueOf(MobShape.CRESCENT) < 5)
+        assertTrue(hueOf(MobShape.SPIRAL) < 10 || hueOf(MobShape.SPIRAL) > 350)   // boss: red
     }
 
     @Test fun specularTintIsNearWhiteAndBrighterThanTheColour() {

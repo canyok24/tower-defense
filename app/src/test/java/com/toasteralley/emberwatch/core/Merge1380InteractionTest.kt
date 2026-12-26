@@ -17,17 +17,18 @@ class Merge1380InteractionTest {
 
     /** Independent copy of the spawn rules: expected bounty multiplier of one wave-mob spawn on wave [w]. */
     private fun expectedBountyPerSpawn(w: Int): Double {
-        val allowed = EnemyPool.allowedTiers(w)
-        val weights = WaveRules.tierWeights(w).filter { (t, v) -> v > 0 && t in allowed }
-            .ifEmpty { mapOf(MobTier.COMMON to 1.0) }
+        // Dec 26, 2026 locked roster and base Ember drop table (expected value; Trooper 1 x 20%).
+        val allowed = EnemyPool.allowedRosterTiers(w)
+        val weights = WaveRules.rosterTierWeights(w).filter { (t, v) -> v > 0 && t in allowed }
+            .ifEmpty { mapOf(RosterTier.COMMON to 1.0) }
         val total = weights.values.sum()
         var avg = 0.0
         for ((tier, weight) in weights) {
-            val pool = MobShape.ofTier(tier)
+            val pool = RosterMob.pool(tier)
             var tierAvg = 0.0
-            for (shape in pool) {
-                val prof = WaveRules.veteran(MobProfiles.of(shape), w)
-                tierAvg += prof.bounty * (if (prof.splits) 1.6 else 1.0)
+            for (mob in pool) {
+                val prof = WaveRules.veteran(MobProfiles.of(mob.shape), w)
+                tierAvg += mob.baseEmber * mob.dropChance * (if (prof.splits) 1.6 else 1.0)
             }
             avg += weight / total * tierAvg / pool.size
         }
@@ -35,16 +36,16 @@ class Merge1380InteractionTest {
     }
 
     @Test fun skippedWaveLootFollowsTheWaveBasedSpecialMobMix() {
-        // Special tiers arrive by wave: 500 dangerous, 750 boss-level, 900 Double octagon.
-        assertTrue(MobTier.DANGEROUS !in EnemyPool.allowedTiers(499))
-        assertTrue(MobTier.DANGEROUS in EnemyPool.allowedTiers(500))
-        assertTrue(MobTier.BOSS_LEVEL in EnemyPool.allowedTiers(750))
-        assertTrue(MobTier.ENDGAME in EnemyPool.allowedTiers(900))
+        // Roster tiers arrive by wave: Advanced 25, Elite 60, Legendary 100.
+        assertEquals(setOf(RosterTier.COMMON), EnemyPool.allowedRosterTiers(24))
+        assertTrue(RosterTier.ADVANCED in EnemyPool.allowedRosterTiers(25))
+        assertTrue(RosterTier.ELITE in EnemyPool.allowedRosterTiers(60))
+        assertTrue(RosterTier.LEGENDARY in EnemyPool.allowedRosterTiers(100))
         for (w in listOf(1, 100, 499, 500, 600, 749, 750, 899, 900, 1_000, 5_000, 19_999, 20_000, 20_100, 50_000)) {
             assertEquals("wave $w", WaveRules.mobCount(w) * expectedBountyPerSpawn(w), RiftLeap.ordinaryMobKillUnits(w), 1e-9)
         }
         // The mix really changes at each unlock step, so the loot follows it.
-        for (w in listOf(500, 750, 900)) {
+        for (w in listOf(25, 60, 100)) {
             assertTrue("unlock at $w changes the average", expectedBountyPerSpawn(w) != expectedBountyPerSpawn(w - 1))
         }
         // Hollow Eye is never in the normal spawn pool, so it is not part of the average.
@@ -59,7 +60,9 @@ class Merge1380InteractionTest {
             repeat(n) {
                 val shape = WaveRules.pickShape(w, rng)
                 val prof = WaveRules.veteran(MobProfiles.of(shape), w)
-                sum += prof.bounty * (if (prof.splits) 1.6 else 1.0)
+                // Dec 26, 2026 roster base Ember drop table (expected value; Trooper 1 x 20%), not the old profile bounty.
+                val mob = RosterMob.of(shape)
+                sum += (if (mob != null) mob.baseEmber * mob.dropChance else prof.bounty) * (if (prof.splits) 1.6 else 1.0)
             }
             val sampled = WaveRules.mobCount(w) * sum / n
             val units = RiftLeap.ordinaryMobKillUnits(w)

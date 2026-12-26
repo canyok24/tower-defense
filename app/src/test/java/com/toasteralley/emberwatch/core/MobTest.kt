@@ -24,20 +24,21 @@ class MobTest {
     @Test fun rankedShapesGoFromSimpleToComplex() {
         // common (3), mid (5), dangerous (5), boss-level (5), elite (1), boss (1)
         assertEquals(
-            listOf("Chamfered bar", "Trapezoid", "Parallelogram",
-                "Pentagon", "Hexagon", "Heptagon", "Octagon", "Elongated hexagon",
-                "Four-point star", "Six-point star", "Chevron", "Dart", "Chamfered cross",
-                "Nonagon", "Decagon", "Nested octagons", "Nested pentagons", "Nested hexagons",
-                "Double octagon", "Hollow Eye", "Boss octagon"),
-            MobShape.RANKED.map { it.label },
+            listOf("Trooper", "Trapezoid", "Parallelogram",
+                "Pentagon", "Hexagon", "Suppressor", "Detonator", "Sniper",
+                "Scout", "Crusher", "Archer", "Cleric", "Chamfered cross",
+                "Shatterer", "Sovereign Warlord", "Centurion", "Nested pentagons", "Nested hexagons",
+                "Double octagon", "Hollow Eye", "Boss"),
+MobShape.RANKED.map { it.label },
         )
         assertEquals(listOf(3, 5, 5, 5, 1), MobTier.entries.map { MobShape.ofTier(it).size })
         assertEquals(MobShape.SPIRAL, MobShape.RANKED.last())
         // Higher ranks are never simpler: the fewest outlines and vertices per rank only grow.
         fun detail(s: MobShape) = MobOutlines.contours(s).sumOf { it.size / 2 }
         val byTier = MobTier.entries.map { t -> MobShape.RANKED.filter { it.tier == t && it != MobShape.SPIRAL }.map { detail(it) } }
-        assertTrue(byTier.first().max() <= byTier.last().max())
-        assertTrue(byTier[3].min() > byTier[0].max())          // boss-level nests out-detail every common bar
+        assertTrue(MobShape.ofTier(MobTier.COMMON).filter { it != MobShape.ELLIPSE }.maxOf { detail(it) } <= byTier.last().max())
+        // Trooper (common) is a round 20-edge outline since the Dec 26, 2026 roster, so compare the other common bars.
+        assertTrue(byTier[3].min() > MobShape.ofTier(MobTier.COMMON).filter { it != MobShape.ELLIPSE }.maxOf { detail(it) })
     }
 
     @Test fun everyMobLookKeepsItsShape() {
@@ -56,10 +57,10 @@ class MobTest {
 
     @Test fun earlyWavesOnlyCommon_lateWavesMixed() {
         val rng = Random(1)
-        repeat(200) { assertEquals(MobTier.COMMON, WaveRules.pickShape(1, rng).tier) }
-        // Mob tiers unlock by wave: every tier is in the pool from wave 900.
-        val late = (1..3000).map { WaveRules.pickShape(1000, rng).tier }.toSet()
-        assertTrue(late.containsAll(MobTier.entries))
+        repeat(200) { assertEquals(RosterTier.COMMON, RosterMob.of(WaveRules.pickShape(1, rng))!!.rosterTier) }
+        // Roster tiers unlock by wave: every regular roster mob is in the pool from wave 100.
+        val late = (1..3000).map { RosterMob.of(WaveRules.pickShape(1000, rng))!!.rosterTier }.toSet()
+        assertTrue(late.containsAll(RosterTier.entries))
     }
 
     @Test fun spiralBossEveryTenWaves() {
@@ -88,7 +89,7 @@ class MobTest {
         val before = e.runEmber
         e.hit(boss, Double.MAX_VALUE)
         val wave = 30
-        assertEquals(WaveRules.bossReward(wave) * 2.0 + (1 + wave / 20) * 2.0, e.runEmber - before, 1e-9)
+        assertEquals(WaveRules.bountyScale(wave) * RosterMob.BOSS.baseEmber * 2.0 + (1 + wave / 20) * 2.0, e.runEmber - before, 1e-9)
         assertEquals(e.runEmber, e.takeUnbankedEmber(), 1e-9)  // banked into SaveData.bounty by GameActivity
     }
 }

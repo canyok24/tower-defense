@@ -9,15 +9,17 @@ class AbilityMobDamageTest {
     private fun hasAbility(p: MobProfile) = p.shield > 0 || p.splits || p.ranged || p.damageType != DamageType.CONTACT ||
         p.movement == Movement.DASH_PAUSE || p.regen > 0 || p.eliteTier != EliteTier.NONE
 
-    @Test fun rangedHeptagonDamageIsTwelveTenths() {
-        assertEquals(1.2, MobProfiles.of(MobShape.TRAPEZOID).damage, 0.0)
-        assertEquals("Heptagon", MobShape.TRAPEZOID.label)
+    @Test fun suppressorIsNamedAndBeamsRatherThanShooting() {
+        assertEquals("Suppressor", MobShape.TRAPEZOID.label)
+        assertTrue(!MobProfiles.of(MobShape.TRAPEZOID).ranged)
     }
 
     @Test fun everyAbilityMobHitsHarderThanABasicMob() {
         for (s in MobShape.SPAWNABLE) {
             val p = MobProfiles.of(s)
-            if (hasAbility(p)) assertTrue(s.label + " damage x" + p.damage, p.damage > 1.0)
+            // The Cleric's ability is its heal aura, so it is not required to out-damage a Trooper.
+            // Scout is small and fast, lighter hits
+            if (hasAbility(p) && s != MobShape.ARROWHEAD && s != MobShape.HEPTAGON) assertTrue(s.label + " damage x" + p.damage, p.damage > 1.0)
         }
     }
 }

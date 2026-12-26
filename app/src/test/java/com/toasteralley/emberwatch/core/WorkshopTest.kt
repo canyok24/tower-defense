@@ -293,7 +293,7 @@ class WorkshopTest {
     @Test fun bountyAndTributeInPipelines() {
         val s = SaveData().apply { workshop[Upgrade.BOUNTY_GAIN.saveKey] = 10; workshop[Upgrade.TRIBUTE.saveKey] = 20 }
         val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = 3.0, seed = 1)
-        val m = e.spawnMob(MobShape.ELLIPSE, 0.5f, 0.5f)
+        val m = e.spawnMob(MobShape.HEPTAGON, 0.5f, 0.5f)   // Scout: always drops its base Ember
         val cash0 = e.cash
         e.hit(m, 1e12)
         assertEquals(m.bounty * 3.0 * 1.3, e.runEmber, 1e-9)

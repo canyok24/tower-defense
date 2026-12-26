@@ -92,8 +92,8 @@ class MasteryTest {
         assertTrue(b.effectiveRegen() <= 0.028 * b.maxHealth + 1e-9)
         // Bounty Gain Mastery reaches the engine's Bounty pipeline
         val e = GameEngine(s, UltimateLoadout.NONE, 1.0, seed = 1)
-        val mob = e.spawnMob(MobShape.ELLIPSE, 0.5f, 0.5f)
+        val mob = e.spawnMob(MobShape.HEPTAGON, 0.5f, 0.5f)   // Scout: always drops its base Ember
         e.hit(mob, 1e300)
-        assertEquals(mob.bounty * b.emberGain, e.runEmber, mob.bounty * b.emberGain * 1e-9)
+        assertEquals(WaveRules.bountyScale(e.wave) * RosterMob.SCOUT.baseEmber * b.emberGain, e.runEmber, 1e-9)
     }
 }
