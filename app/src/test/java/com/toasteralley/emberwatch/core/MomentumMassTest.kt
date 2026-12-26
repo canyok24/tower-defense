@@ -201,7 +201,7 @@ class MomentumMassTest {
         val m = e.spawnMob(MobShape.RING, 0.5f, 0.05f)
         m.hp = 1e300; m.shield = 0.0
         var steps = 0
-        while (e.wave < 6 && steps < 5_000) { m.hp = 1e300; e.step(); steps++ }
+        while (e.wave < 6 && steps < 12_000) { m.hp = 1e300; e.step(); steps++ }   // five 33.00 s wave cycles
         assertEquals(6, e.wave)
         assertEquals(5, MomentumMass.wavesAlive(e.wave, m.momentumSpawnWave))
         assertEquals(0.96.pow(5), MomentumMass.momentumPushFactor(MomentumMass.wavesAlive(e.wave, m.momentumSpawnWave)), 1e-12)

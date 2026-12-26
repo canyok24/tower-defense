@@ -68,9 +68,9 @@ enum class ResearchProject(
     /** 1 level: every Watchfire covers the whole field. Requires wave 80 and all 4 Watchfires. */
     WATCHFIRE_CONVERGENCE("Watchfire Convergence",
         "Every Watchfire covers the entire field. Four lights at max Strike then multiply every enemy by 5 × 5 × 5 × 5 = 625.", 1, 80),
-    /** 25 levels (Core): shortens the continuous wave timer from 4.00 s at level 0 down to 2.00 s at level 25. See [WaveTempo]. */
+    /** 25 levels (Core): shortens the wave spawn window from 26.00 s at level 0 down to 13.00 s at level 25. See [WaveTempo]. */
     WAVE_TEMPO("Wave Tempo",
-        "Shortens the continuous wave timer. Waves advance every 4.00 s at level 0 with no wait between waves, down to 2.00 s at level 25 at 1x speed.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
+        "Shortens the wave spawn window. Each wave spawns its mobs over 26.00 s at level 0, down to 13.00 s at level 25 at 1x speed.", WaveTempo.MAX_LEVEL, WaveTempo.GATE_WAVE),
     // Workshop Research Bay lines (one per ASSAULT / SHIELD / LEDGER upgrade).
     DAMAGE_EXT("Strike Research",
         "Adds +0.01% Strike damage per level (+1.00% at level 100).", 100, 0),
@@ -428,7 +428,7 @@ enum class ResearchProject(
         BOSS_FREQUENCY -> BossFrequency.interval(level).toDouble()
         CHRONO_LEAP -> RiftLeap.maxWaves(level).toDouble()
         RIFT_ODDS -> RiftLeap.chance(level)
-        WAVE_TEMPO -> WaveTempo.waveSeconds(level).toDouble()    // continuous wave length in seconds at 1x
+        WAVE_TEMPO -> WaveTempo.waveSeconds(level).toDouble()    // wave spawn window in seconds at 1x
         OD_FIRE_RATE -> StrikeRate.overdrive(level)
         OD_DAMAGE, OD_RANGE, OD_HULL, OD_REPAIR, OD_BARRIER, OD_EMBER, OD_TRIBUTE, OD_INTEREST -> Overdrive.mult(level)
         EMBERFORGE_EXT -> EmberforgeLabs.effect(EmberforgeUpgrade.EMBERFORGE, level)

@@ -40,7 +40,8 @@ class HollowEyeTest {
             while (e.wave < 1000 && steps < 60 * 60 * 2000) {
                 e.step(); steps++
                 if (steps % 30 == 0) e.mobs.clear()
-                assertTrue("stage " + stage + " wave " + e.wave, eyes(e).isEmpty())
+                // The step that reaches wave 1000 may spawn the first Hollow Eye; only waves before 1000 are checked.
+                if (e.wave < 1000) assertTrue("stage " + stage + " wave " + e.wave, eyes(e).isEmpty())
             }
             assertEquals(1000, e.wave)
         }

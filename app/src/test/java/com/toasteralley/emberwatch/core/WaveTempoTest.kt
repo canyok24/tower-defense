@@ -6,33 +6,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.hypot
 
-/** Wave Tempo: 25-level research that shortens continuous waves from 4.00 s at L0 to 2.00 s at L25, -0.08 s per level. */
+/** Wave Tempo: 25-level research that shortens the 26.00 s wave spawn window at L0 to 13.00 s at L25, -0.52 s per level; a silent 7.00 s breather follows every spawn window. */
 class WaveTempoTest {
     private val day = 86_400_000L
 
-    @Test fun levelZeroIsFourSecondsContinuous() {
-        assertEquals(4f, WaveTempo.waveSeconds(0), 0f)
-        assertEquals(4f, WaveTempo.spawnSeconds(0), 0f)
-        assertEquals(0f, WaveTempo.overtimeSeconds(0), 0f)
-        assertEquals(4f, WaveTempo.maxWaveSeconds(0), 0f)
+    @Test fun levelZeroIsTwentySixSecondSpawnPlusSevenSecondBreather() {
+        assertEquals(26f, WaveTempo.waveSeconds(0), 0f)
+        assertEquals(26f, WaveTempo.spawnSeconds(0), 0f)
+        assertEquals(7f, WaveTempo.overtimeSeconds(0), 0f)
+        assertEquals(33f, WaveTempo.maxWaveSeconds(0), 0f)
         assertEquals(GameEngine.WAVE_SPAWN_SECONDS, WaveTempo.waveSeconds(0), 0f)
-        assertEquals("4.00s", WaveTempo.waveText(0))
+        assertEquals(GameEngine.WAVE_OVERTIME, WaveTempo.overtimeSeconds(0), 0f)
+        assertEquals("26.00s", WaveTempo.waveText(0))
     }
 
-    @Test fun twentyFiveLevelsDropEightHundredthsEachToTwoSeconds() {
+    @Test fun twentyFiveLevelsDropFiftyTwoHundredthsEachToThirteenSeconds() {
         assertEquals(25, WaveTempo.MAX_LEVEL)
         assertEquals(25, ResearchProject.WAVE_TEMPO.maxLevel)
-        val expected = listOf(4.00f, 3.92f, 3.84f, 3.76f, 3.68f, 3.60f, 3.52f, 3.44f, 3.36f, 3.28f, 3.20f, 3.12f,
-            3.04f, 2.96f, 2.88f, 2.80f, 2.72f, 2.64f, 2.56f, 2.48f, 2.40f, 2.32f, 2.24f, 2.16f, 2.08f, 2.00f)
+        val expected = (0..25).map { (2600 - 52 * it) / 100f }
         for (l in 0..25) {
             assertEquals("L$l", expected[l], WaveTempo.waveSeconds(l), 1e-6f)
             assertEquals("L$l text", "%.2fs".format(expected[l]), WaveTempo.waveText(l))
-            if (l > 0) assertEquals("step at L$l", 0.08f, WaveTempo.waveSeconds(l - 1) - WaveTempo.waveSeconds(l), 1e-5f)
+            if (l > 0) assertEquals("step at L$l", 0.52f, WaveTempo.waveSeconds(l - 1) - WaveTempo.waveSeconds(l), 1e-5f)
+            assertEquals("breather at L$l", 7f, WaveTempo.overtimeSeconds(l), 0f)
         }
-        assertEquals(2f, WaveTempo.waveSeconds(25), 0f)
+        assertEquals(13f, WaveTempo.waveSeconds(25), 0f)
         // clamped outside 0..25: old saves at L26..150 play as L25
-        assertEquals(2f, WaveTempo.waveSeconds(150), 0f)
-        assertEquals(4f, WaveTempo.waveSeconds(-3), 0f)
+        assertEquals(13f, WaveTempo.waveSeconds(150), 0f)
+        assertEquals(26f, WaveTempo.waveSeconds(-3), 0f)
     }
 
     @Test fun allTwentyFiveLevelsTakeExactlySevenDaysAndRiseSmoothly() {
@@ -63,25 +64,25 @@ class WaveTempoTest {
         for (l in 1 until 25) assertTrue(p.emberCost(l) > p.emberCost(l - 1))
     }
 
-    @Test fun lineMetadataDescribesContinuousFlowWithoutOvertime() {
+    @Test fun lineMetadataDescribesTheSpawnWindow() {
         val p = ResearchProject.WAVE_TEMPO
         assertEquals("Wave Tempo", p.label)
         assertEquals(25, p.maxLevel)
         assertEquals(ResearchTab.CORE, p.tab)
         assertFalse(p.isRetired)
-        assertTrue(p.description.contains("4.00 s"))
-        assertTrue(p.description.contains("2.00 s"))
+        assertTrue(p.description.contains("26.00 s"))
+        assertTrue(p.description.contains("13.00 s"))
         assertFalse(p.description.contains("overtime", ignoreCase = true))
         val s = SaveData()
         val row0 = WaveTempo.rowDescription(s)
-        assertTrue(row0.contains("4.00s"))
-        assertTrue(row0.contains("2.00s"))
+        assertTrue(row0.contains("26.00s"))
+        assertTrue(row0.contains("13.00s"))
         val tile0 = WaveTempo.tileStatus(s, "Next: 47m 0s")
-        assertTrue(tile0, tile0.contains("4.00s → 3.92s"))
-        assertTrue(tile0.contains("no wait"))
+        assertTrue(tile0, tile0.contains("26.00s → 25.48s"))
+        assertFalse(tile0.contains("no wait"))
         s.research[p.saveKey] = 25
         val rowMax = WaveTempo.rowDescription(s)
-        assertTrue(rowMax.contains("2.00s"))
+        assertTrue(rowMax.contains("13.00s"))
         assertTrue(rowMax.contains("complete"))
     }
 
@@ -121,80 +122,102 @@ class WaveTempoTest {
     }
 
     @Test fun engineReadsTheTempoLevel() {
-        assertEquals(4f, engineAt(0).waveDurationSeconds, 0f)
-        assertEquals(3.2f, engineAt(10).waveDurationSeconds, 1e-5f)
-        assertEquals(2f, engineAt(25).waveDurationSeconds, 0f)
-        assertEquals(2f, engineAt(150).waveDurationSeconds, 0f)
-        assertEquals(0f, engineAt(25).waveOvertime, 0f)
+        assertEquals(26f, engineAt(0).waveSpawnSeconds, 0f)
+        assertEquals(33f, engineAt(0).waveDurationSeconds, 0f)
+        assertEquals(20.8f, engineAt(10).waveSpawnSeconds, 1e-5f)
+        assertEquals(27.8f, engineAt(10).waveDurationSeconds, 1e-5f)
+        assertEquals(13f, engineAt(25).waveSpawnSeconds, 0f)
+        assertEquals(20f, engineAt(25).waveDurationSeconds, 0f)
+        assertEquals(20f, engineAt(150).waveDurationSeconds, 0f)
+        assertEquals(7f, engineAt(25).waveOvertime, 0f)
     }
 
-    @Test fun wavesAdvanceStrictlyOnTimerWithMobsAliveAndNoWait() {
-        val e0 = engineAt(0)
-        val tank0 = e0.spawnMob(MobShape.entries.first(), 0.5f, 0.05f); tank0.hp = 1e300
-        repeat(239) { tank0.hp = 1e300; e0.step() }
-        assertEquals(1, e0.wave)
-        tank0.hp = 1e300; e0.step()   // t = 4.0 s
-        assertEquals(2, e0.wave)
-        assertTrue(tank0.alive)
+    private fun steps(seconds: Float): Int = Math.round(seconds * 60f)
 
-        val e25 = engineAt(25)
-        val tank = e25.spawnMob(MobShape.entries.first(), 0.5f, 0.05f); tank.hp = 1e300
-        repeat(119) { tank.hp = 1e300; e25.step() }
-        assertEquals(1, e25.wave)
-        tank.hp = 1e300; e25.step()   // t = 2.0 s
-        assertEquals(2, e25.wave)
-        repeat(120) { tank.hp = 1e300; e25.step() }
-        assertEquals(3, e25.wave)
+    @Test fun wavesAdvanceAfterSpawnWindowPlusSilentBreatherWithMobsAlive() {
+        for ((tempo, spawn) in listOf(0 to 26f, 25 to 13f)) {
+            val e = engineAt(tempo)
+            val tank = e.spawnMob(MobShape.entries.first(), 0.5f, 0.05f); tank.hp = 1e300
+            repeat(steps(spawn) - 1) { tank.hp = 1e300; e.step() }
+            assertEquals("tempo $tempo still spawning", 1, e.wave)
+            assertFalse(e.inWaveCooldown)
+            if (!e.inWaveCooldown) { tank.hp = 1e300; e.step() }   // spawn window over (float rounding may need one more step)
+            tank.hp = 1e300; e.step()   // breather begins, wave counter unchanged
+            assertEquals(1, e.wave)
+            assertTrue("tempo $tempo breather", e.inWaveCooldown)
+            repeat(steps(7f) - 2) { tank.hp = 1e300; e.step() }
+            assertEquals("tempo $tempo still in breather", 1, e.wave)
+            repeat(2) { tank.hp = 1e300; e.step() }   // breather over
+            assertEquals("tempo $tempo next wave", 2, e.wave)
+            assertFalse(e.inWaveCooldown)
+            assertTrue(tank.alive)
+        }
+    }
+
+    @Test fun noNewWaveMobsSpawnDuringTheBreather() {
+        val e = engineAt(0, startWave = 300)
+        repeat(steps(26f)) { e.step(); e.mobs.clear() }
+        if (!e.inWaveCooldown) { e.step(); e.mobs.clear() }
+        assertTrue(e.inWaveCooldown)
+        e.step(); e.mobs.clear()
+        var spawned = 0
+        repeat(steps(7f) - 2) {
+            val before = e.mobs.size
+            e.step()
+            spawned += (e.mobs.size - before).coerceAtLeast(0)
+            assertTrue(e.inWaveCooldown)
+            e.mobs.clear()
+        }
+        assertEquals(0, spawned)
+        assertFalse(e.isSpawnPaused)
     }
 
     @Test fun clearingTheFieldDoesNotEndWaveEarly() {
         val e = engineAt(0)
-        repeat(239) { e.step(); e.mobs.clear() }
+        repeat(steps(33f) - 1) { e.step(); e.mobs.clear() }
         assertEquals(1, e.wave)
         e.step()
+        if (e.wave == 1) e.step()   // float rounding may need one more step
         assertEquals(2, e.wave)
     }
 
-    @Test fun spawnPauseStaysOnTheTenSecondClockAtTwoSecondWaves() {
+    @Test fun periodicTenSecondSpawnPauseIsGone() {
         val e = engineAt(25, startWave = 500)
-        var pausedSteps = 0
-        var spawnsDuringPause = 0
-        for (stepIdx in 1..630) {
+        for (stepIdx in 1..steps(60f)) {
             if (e.mobs.size > 40) e.mobs.subList(0, 20).clear()
-            val before = e.mobs.size
             e.step()
-            if (stepIdx in 600..629) {
-                // Same count as the original test: the flag reads false on the 30th step (step 629) because of float rounding.
-                if (e.isSpawnPaused || stepIdx == 629) pausedSteps++
-                spawnsDuringPause += (e.mobs.size - before).coerceAtLeast(0)
-            }
-            if (stepIdx in 121..599 && stepIdx % 120 == 0) assertFalse("no pause at wave boundary step $stepIdx", e.isSpawnPaused)
+            assertFalse("periodic pause at step $stepIdx", e.isSpawnPaused)
         }
-        assertEquals(30, pausedSteps)
-        assertEquals(0, spawnsDuringPause)
     }
 
-    @Test fun livingMobsKeepMovingDuringTenSecondSpawnPause() {
-        val e = engineAt(25)
-        repeat(570) { e.step() }
+    @Test fun livingMobsKeepMovingDuringTheBreather() {
+        val e = engineAt(0)
+        repeat(steps(26f) + 30) { e.step() }
+        assertTrue(e.inWaveCooldown)
         e.mobs.clear()
         val shape = MobShape.entries.first { val p = MobProfiles.of(it); p.movement != Movement.DASH_PAUSE && !p.ranged }
         val m = e.spawnMob(shape, 0.5f, 0.05f)
         m.hp = 1e300
-        fun measure(steps: Int): Float {
-            var total = 0f
-            repeat(steps) {
-                m.hp = 1e300
-                m.inheritedSpawnWave = e.wave + 1   // pin Momentum (wave advances before mobs move) (tested in MomentumMassTest) so only the spawn pause is measured
-                val x0 = m.x; val y0 = m.y
-                e.step()
-                total += hypot(m.x - x0, m.y - y0)
-            }
-            return total
+        var total = 0f
+        repeat(60) {
+            m.hp = 1e300
+            m.inheritedSpawnWave = e.wave + 1
+            val x0 = m.x; val y0 = m.y
+            e.step()
+            total += hypot(m.x - x0, m.y - y0)
         }
-        val before = measure(29)
-        val during = measure(29)
-        assertTrue(before > 0.01f)
-        assertEquals(before, during, 1e-4f)
+        assertTrue(e.inWaveCooldown)
+        assertTrue("moved $total", total > 0.01f)
+    }
+
+    @Test fun pausedSnapshotRestoresABreatherInProgress() {
+        val e = engineAt(0)
+        repeat(steps(28f)) { e.step() }
+        assertTrue(e.inWaveCooldown)
+        val snap = PausedRunSnapshot.capture(e)
+        val r = engineAt(0)
+        r.restorePausedSnapshot(snap)
+        assertEquals(e.waveTimerSeconds, r.waveTimerSeconds, 0f)
+        assertTrue(r.inWaveCooldown)
     }
 }

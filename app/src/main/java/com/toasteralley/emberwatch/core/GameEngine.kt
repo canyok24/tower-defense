@@ -402,22 +402,27 @@ class GameEngine(
     private var spawnTimer = 0f
     private var spawnInterval = 1f
     private var waveElapsed = 0f
-    /** Remaining game time in the 0.5 s top-edge spawn pause triggered at each 10-second run-time mark. */
+    /** Unused since the 26 s + 7 s wave timing replaced continuous waves (kept for source compatibility). */
     private var spawnPauseRemaining = 0f
-    /** Elapsed game time since the previous 10-second spawn-pause mark (stays in 0..10 s for float precision). */
+    /** Unused since the 26 s + 7 s wave timing replaced continuous waves (kept for source compatibility). */
     private var spawnPauseClock = 0f
-    /** True while top-edge mob spawning is paused during a 0.5 s 10-second-mark breather. */
+    /** Always false now: the periodic 0.5 s top-edge spawn pause of continuous-wave mode is off. */
     val isSpawnPaused: Boolean get() = spawnPauseRemaining > 1e-4f
-    /** Wait period after spawning before advancing to the next wave (0 s in continuous wave mode). */
+    /** Silent breather (wave cooldown) after the spawn window before the next wave starts: 7.00 s. Never shown in the UI. */
     private var waveOvertimeSeconds = WAVE_OVERTIME
-    /** Fixed continuous wave duration in seconds at 1x speed (Wave Tempo research; 4.00 s at L0 down to 2.00 s at L25). */
+    /** True once this wave's spawn window has ended and the silent breather is running. */
+    private var inBreather = false
+    /** Wave Tempo research level in effect. */
     val tempoLevel: Int get() = WaveTempo.level(save)
     /** Live-mob limit for the current wave length (at least 100, at most [MAX_MOBS]). */
     val liveMobCap: Int get() = WaveTempo.liveMobCapacity(waveSpawnSeconds)
     /** Walking-speed multiplier for the current wave length (see [WaveTempo.walkSpeedMultiplier]). */
     val walkSpeedMultiplier: Float get() = WaveTempo.walkSpeedMultiplier(waveSpawnSeconds)
     var waveSpawnSeconds = WAVE_SPAWN_SECONDS; private set
-    val waveDurationSeconds: Float get() = waveSpawnSeconds
+    /** Full wave cycle at 1x: the spawn window plus the silent 7.00 s breather. */
+    val waveDurationSeconds: Float get() = waveSpawnSeconds + waveOvertimeSeconds
+    /** True during the silent 7.00 s breather after this wave's spawn window (internal only, never drawn). */
+    val inWaveCooldown: Boolean get() = waveElapsed + 1e-4f >= waveSpawnSeconds
     val waveOvertime: Float get() = waveOvertimeSeconds
     private var bossPending = false
     /** True when the current wave is a boss wave that has not yet spawned. */
@@ -636,13 +641,14 @@ class GameEngine(
         wave = w
         // Rune of Swarm: more mobs per wave (mob density bonus).
         toSpawn = CinderRunes.swarmCount(WaveRules.mobCount(w), runeBonuses.swarm)
-        // Continuous wave mode: Wave Tempo research shortens the fixed wave timer from 4.00 s (L0) to 2.00 s (L25) at 1x.
+        // Wave Tempo research shortens the spawn window from 26.00 s (L0) to 13.00 s (L25) at 1x; the 7.00 s breather is fixed.
         val tempo = WaveTempo.level(save)
         // Rune of Tempo: Wave Tempo runs faster (shorter waves), never below half the researched length.
         waveSpawnSeconds = (WaveTempo.waveSeconds(tempo) / (1.0 + runeBonuses.tempo).toFloat()).coerceAtLeast(WaveTempo.waveSeconds(tempo) * 0.5f)
         waveOvertimeSeconds = WaveTempo.overtimeSeconds(tempo)
-        // Spawns are spread over the wave minus the 0.5 s spawn pause (and two steps of margin), so the whole wave
-        // still appears even when the 10-second-mark pause falls inside it.
+        // A new wave always begins in its spawn window (also after a debug jump made during a breather).
+        if (resetCadence) inBreather = false
+        // Spawns are spread over the spawn window minus a two-step margin, so the whole wave appears before the breather.
         spawnInterval = spawnWindowSeconds() / toSpawn.coerceAtLeast(1)
         spawnTimer = if (resetCadence) minOf(0.5f, spawnInterval) else spawnTimer.coerceIn(0f, spawnInterval)
         if (resetCadence) waveElapsed = 0f
@@ -651,32 +657,32 @@ class GameEngine(
 
     /** Seconds of a wave over which its mobs are spread: the wave minus the 0.5 s pause and a two-step margin. */
     private fun spawnWindowSeconds(): Float =
-        (waveSpawnSeconds - SPAWN_PAUSE_DURATION - 2f * STEP).coerceAtLeast(waveSpawnSeconds * 0.5f)
+        (waveSpawnSeconds - 2f * STEP).coerceAtLeast(waveSpawnSeconds * 0.5f)
 
     private fun updateWave(dt: Float) {
-        // Trigger a 0.5 s top-edge spawn pause at each 10-second run-time mark (10 s, 20 s, 30 s, ...).
-        // Tied strictly to the 10-second run clock, never to wave-counter increments; living mobs keep full speed.
-        spawnPauseClock += dt
-        if (spawnPauseClock + 1e-4f >= SPAWN_PAUSE_INTERVAL) {
-            spawnPauseClock = (spawnPauseClock - SPAWN_PAUSE_INTERVAL).coerceAtLeast(0f)
-            spawnPauseRemaining = SPAWN_PAUSE_DURATION
-        }
-
-        // Advance the continuous wave timer. Waves advance strictly on the timer with no wait period,
-        // even while mobs are still alive, and never end early when the field is clear.
+        // Wave cycle: spawn window (waveSpawnSeconds), then a silent 7.00 s breather (waveOvertimeSeconds) with no new
+        // wave spawns, then the next wave. Waves advance strictly on the timer, even while mobs are still alive, and
+        // never end early when the field is clear. The breather is internal only: no UI shows it.
         waveElapsed += dt
-        while (waveElapsed + 1e-4f >= waveSpawnSeconds) {
-            waveElapsed = (waveElapsed - waveSpawnSeconds).coerceAtLeast(0f)
+        val cycle = waveSpawnSeconds + waveOvertimeSeconds
+        while (waveElapsed + 1e-4f >= cycle) {
+            waveElapsed = (waveElapsed - cycle).coerceAtLeast(0f)
+            inBreather = false
             completeWave()
         }
 
-        // During the 0.5 s top-edge spawn pause, hold new mob/boss spawns while field mobs keep moving normally.
-        if (spawnPauseRemaining > 1e-4f) {
-            spawnPauseRemaining = (spawnPauseRemaining - dt).coerceAtLeast(0f)
+        if (!inBreather && waveElapsed + 1e-4f >= waveSpawnSeconds) {
+            // Spawn window over: anything still owed (held back by a full field) is dropped, as at the old wave end.
+            inBreather = true
+            toSpawn = 0
+            bossPending = false
+        }
+        if (inBreather) {
+            updateHollowEyeSpawn(dt)
             return
         }
 
-        // Spawn bosses and wave mobs continuously across the wave interval.
+        // Spawn bosses and wave mobs across the spawn window.
         if (bossPending && waveElapsed >= waveSpawnSeconds * 0.5f && mobs.size < liveMobCap) {
             spawnBoss()
             bossPending = false
@@ -686,7 +692,7 @@ class GameEngine(
             // A pending boss keeps one slot free, so live mobs never pass the live limit.
             val room = liveMobCap - (if (bossPending) 1 else 0)
             while (spawnTimer <= 0f && toSpawn > 0) {
-                // No room: keep the mob owed and try again next step (it is lost only if the wave ends first).
+                // No room: keep the mob owed and try again next step (it is lost only if the spawn window ends first).
                 if (mobs.size >= room) break
                 spawnTimer += spawnInterval
                 toSpawn--
@@ -2227,7 +2233,9 @@ class GameEngine(
         if (s.boons.isNotEmpty()) restoreBoons(s.boons)
         boonEffects = CrucibleBoons.effects(boons, save)
         refreshFromSave()
-        waveElapsed = s.waveTimer.coerceIn(0f, waveSpawnSeconds)
+        waveElapsed = s.waveTimer.coerceIn(0f, waveSpawnSeconds + waveOvertimeSeconds)
+        inBreather = waveElapsed + 1e-4f >= waveSpawnSeconds
+        if (inBreather) { toSpawn = 0; bossPending = false }
         cash = s.cash.coerceAtLeast(0.0)
         health = (maxHealth * s.healthRatio).coerceIn(maxHealth * 0.01, maxHealth)
         if (stats.wallMaxHp > 0) wallHp = (stats.wallMaxHp * s.wallRatio).coerceIn(0.0, stats.wallMaxHp)

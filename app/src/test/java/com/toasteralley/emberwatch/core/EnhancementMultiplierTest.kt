@@ -189,7 +189,7 @@ class EnhancementMultiplierTest {
         val e = GameEngine(s, UltimateLoadout.NONE, emberMultiplier = pipeline, seed = 1, startWave = 1)
         // Advance far enough that wave 1 is allowed to complete (spawn window + clear grace).
         e.debugAddCash(0.0)
-        repeat(4 * 60 + 4 * 60 + 5) { e.step() }   // two 4.00 s waves
+        repeat(33 * 60 + 33 * 60 + 5) { e.step() }   // two 33.00 s wave cycles (26 s spawn + 7 s breather)
         // Wave bounty 10, enhanced once through the pipeline (stage reward × Enhancement, not 10 × 2 × 2).
         // Kill Ember also goes through the same pipeline, so the total can exceed the wave bounty;
         // it must stay well below a second Enhancement factor on the whole payout.

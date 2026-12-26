@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.hypot
 
-/** Faster waves: walking speed 4 / waveSeconds, live-mob capacity from the crossing time, full waves at 4 s and 2 s. */
+/** Wave timing: normal walking speed at 26 s to 13 s spawn windows, live-mob capacity never below 301, full waves at Wave Tempo L0 and L25. */
 class FastWavesTest {
     private fun save(tempo: Int) = SaveData().apply { if (tempo > 0) research[ResearchProject.WAVE_TEMPO.saveKey] = tempo }
 
@@ -17,10 +17,12 @@ class FastWavesTest {
         assertEquals(4f / 3f, WaveTempo.walkSpeedMultiplier(3f), 1e-6f)
         assertEquals(2f, WaveTempo.walkSpeedMultiplier(2f), 1e-6f)
         assertEquals(1f, engine(0).walkSpeedMultiplier, 0f)
-        assertEquals(2f, engine(25).walkSpeedMultiplier, 1e-6f)
+        assertEquals(1f, engine(25).walkSpeedMultiplier, 0f)
+        assertEquals(1f, WaveTempo.walkSpeedMultiplier(26f), 0f)
+        assertEquals(1f, WaveTempo.walkSpeedMultiplier(13f), 0f)
     }
 
-    @Test fun mobsCrossTwiceAsFastAtTwoSeconds() {
+    @Test fun mobsCrossAtNormalSpeedAtEveryWaveTempoLevel() {
         fun crossing(tempo: Int, shape: MobShape): Int {
             val e = engine(tempo, wave = 500)
             e.mobs.clear()
@@ -33,7 +35,7 @@ class FastWavesTest {
         for (shape in listOf(MobShape.NONAGON, MobShape.ELLIPSE, MobShape.OCTAGON)) {
             val c4 = crossing(0, shape)
             val c2 = crossing(25, shape)
-            assertEquals(shape.name, 2.0, c4.toDouble() / c2, 0.03)
+            assertEquals(shape.name, 1.0, c4.toDouble() / c2, 0.03)
         }
         assertEquals(569.0, crossing(0, MobShape.NONAGON).toDouble(), 3.0)   // 9.48 s measured, a few steps of tolerance
     }
@@ -61,7 +63,7 @@ class FastWavesTest {
         val seen = java.util.IdentityHashMap<Mob, Boolean>()
         val perWave = HashMap<Int, Int>()
         var peak = 0
-        val steps = (waves * e.waveSpawnSeconds * 60).toInt() + 2
+        val steps = (waves * e.waveDurationSeconds * 60).toInt() + 2
         val peakBefore = HashMap<Int, Int>()
         var lastWave = e.wave
         var liveBefore = e.mobs.size
@@ -76,7 +78,7 @@ class FastWavesTest {
         return SpawnReport(perWave, peak, peakBefore, seen.size)
     }
 
-    @Test fun fullWavesSpawnAtFourAndTwoSecondsOnEveryStage() {
+    @Test fun fullWavesSpawnAtTempoZeroAndTwentyFiveOnEveryStage() {
         val report = StringBuilder()
         for (tempo in listOf(0, 25)) for (stage in 1..5) for (start in listOf(1, 100, 500, 5000)) {
             // Strong tower: everything dies at once, so nothing blocks spawning.

@@ -4,17 +4,17 @@ import kotlin.math.floor
 import kotlin.math.pow
 
 /**
- * Wave Tempo research: a 25-level Core line that shortens the continuous wave timer.
+ * Wave Tempo research: a 25-level Core line that shortens the wave spawn window.
  *
- * Waves run continuously with no wait period between waves:
- * - Level 0 (no research): each wave lasts 4.00 s at 1x game speed.
- * - Levels 1..25: exactly -0.08 s per level, down to 2.00 s per wave at level 25.
- * - Mobs walk at 4 / waveSeconds times their normal speed (1x at 4.00 s, 2x at 2.00 s); see [walkSpeedMultiplier].
- * - The screen holds more live mobs as waves get shorter; see [liveMobCapacity].
- * - Mobs spawn continuously across each wave; waves advance strictly on the timer even when mobs are alive.
- * - Every 10 seconds of run time (10 s, 20 s, 30 s, ...), top-edge mob spawning pauses for 0.5 s of game time
- *   while living mobs continue moving at full speed. That 0.5 s pause is tied to the 10-second run clock, not to
- *   wave-counter increments.
+ * Waves run as a spawn window followed by a silent inter-wave breather (the wave cooldown):
+ * - Level 0 (no research): each wave spawns its mobs over 26.00 s at 1x game speed, then a 7.00 s breather
+ *   with no new wave spawns follows before the next wave starts (33.00 s per wave cycle at 1x).
+ * - Levels 1..25: exactly -0.52 s per level off the spawn window, down to 13.00 s at level 25 (the same
+ *   halving the earlier 4.00 s -> 2.00 s line gave).
+ * - The 7.00 s breather never changes with Wave Tempo or the Rune of Tempo.
+ * - The breather is internal only: nothing on the battlefield shows a cooldown timer or bar.
+ * - Mobs walk at their normal speed for these wave lengths; see [walkSpeedMultiplier].
+ * - Waves advance strictly on the timer even when mobs are alive, and never end early when the field is clear.
  *
  * Time (before Mind of the Flame): all 25 levels together take exactly 7 days, rising geometrically.
  * Ember: strictly rising, 500,000 for level 1 up to 2,204,272 for level 25 (see [emberCost]). Saves from the earlier 150-level line keep their level, capped at 25.
@@ -23,13 +23,16 @@ object WaveTempo {
     const val MAX_LEVEL = 25
     const val GATE_WAVE = 10
 
-    const val BASE_WAVE_SECONDS = 4f
-    const val MIN_WAVE_SECONDS = 2f
+    const val BASE_WAVE_SECONDS = 26f
+    const val MIN_WAVE_SECONDS = 13f
+    /** Silent inter-wave breather after each wave's spawn window, at every Wave Tempo level. */
+    const val WAVE_COOLDOWN_SECONDS = 7f
+    /** Kept for older callers: the periodic top-edge spawn pause of the continuous-wave mode is off. */
     const val SPAWN_PAUSE_INTERVAL_SECONDS = 10f
-    const val SPAWN_PAUSE_DURATION_SECONDS = 0.5f
+    const val SPAWN_PAUSE_DURATION_SECONDS = 0f
 
     const val BASE_SPAWN = BASE_WAVE_SECONDS
-    const val BASE_OVERTIME = 0f
+    const val BASE_OVERTIME = WAVE_COOLDOWN_SECONDS
 
     /** All 25 levels together: 7 days, before Mind of the Flame. */
     const val TOTAL_SECONDS = 7 * 86_400.0
@@ -40,32 +43,33 @@ object WaveTempo {
 
     fun level(save: SaveData): Int = save.level(PROJECT).coerceIn(0, MAX_LEVEL)
 
-    /** Fixed continuous wave duration in seconds at 1x speed, at research [level] (4.00 s at L0 down to 2.00 s at L25). */
+    /** Spawn window in seconds at 1x speed, at research [level] (26.00 s at L0 down to 13.00 s at L25). */
     fun waveSeconds(level: Int): Float {
         val l = level.coerceIn(0, MAX_LEVEL)
-        return (400 - 8 * l) / 100f
+        return (2600 - 52 * l) / 100f
     }
 
     /**
-     * Walking-speed multiplier for mobs at the given wave length: 4 / waveSeconds, i.e. 1x at 4.00 s and
-     * 2x at 2.00 s, so shorter waves keep about the same crowd on screen. Walking only: it never
-     * touches attack cooldowns or Repulse push distance. Remove this (return 1) to go back to fixed walking speed.
+     * Walking-speed multiplier for mobs at the given wave length: 4 / waveSeconds below 4.00 s waves, otherwise
+     * 1x. With 26.00 s to 13.00 s spawn windows this is always 1x. Walking only: it never
+     * touches attack cooldowns or Repulse push distance.
      */
     fun walkSpeedMultiplier(waveSeconds: Float): Float =
-        if (waveSeconds < BASE_WAVE_SECONDS) BASE_WAVE_SECONDS / waveSeconds.coerceAtLeast(MIN_WAVE_SECONDS) else 1f
+        if (waveSeconds < 4f) 4f / waveSeconds.coerceAtLeast(2f) else 1f
 
     /**
      * Live-mob limit for a wave length. Sized from the measured crossing time of the slowest regular mob
-     * ([SLOWEST_CROSSING_AT_4S_SECONDS] at 4.00 s, halved at 2.00 s by the walking-speed multiplier): mobs from
+     * ([SLOWEST_CROSSING_AT_4S_SECONDS] at 4.00 s, scaled by the walking-speed multiplier): mobs from
      * floor(crossing / waveSeconds) + 1 waves can be on screen together, each wave up to 100 mobs, plus room for a
-     * boss. Never below 100 and never above [LIVE_MOB_CEILING]. At the limit, spawns that find no room wait for a
-     * free slot until their wave ends; whatever is still owed then is dropped.
+     * boss. Never below [LIVE_MOB_FLOOR] (the 301 the 4.00 s continuous waves used, so leftovers from the previous
+     * wave and its breather never cost a wave its spawns) and never above [LIVE_MOB_CEILING]. At the limit, spawns
+     * that find no room wait for a free slot until their wave ends; whatever is still owed then is dropped.
      */
     fun liveMobCapacity(waveSeconds: Float): Int {
         val crossing = SLOWEST_CROSSING_AT_4S_SECONDS / walkSpeedMultiplier(waveSeconds)
         val wavesTogether = Math.floor(crossing / waveSeconds.toDouble() + 1e-6).toInt() + 1
         val need = wavesTogether * WaveRules.MOB_COUNT_MAX + BOSS_ROOM
-        return need.coerceIn(WaveRules.MOB_COUNT_MAX, LIVE_MOB_CEILING)
+        return need.coerceIn(LIVE_MOB_FLOOR, LIVE_MOB_CEILING)
     }
 
     /**
@@ -75,19 +79,21 @@ object WaveTempo {
     const val SLOWEST_CROSSING_AT_4S_SECONDS = 9.483334
     /** One extra slot so a boss never costs a wave one of its mobs. */
     const val BOSS_ROOM = 1
+    /** Lowest live-mob limit: the 301 used by the earlier 4.00 s continuous waves. */
+    const val LIVE_MOB_FLOOR = 301
     /** Safe ceiling on live mobs, so a tower that cannot kill cannot pile mobs up forever. */
     const val LIVE_MOB_CEILING = 500
 
-    /** Seconds over which a wave spawns its mobs at 1x, equal to [waveSeconds] in continuous mode. */
+    /** Seconds over which a wave spawns its mobs at 1x. */
     fun spawnSeconds(level: Int): Float = waveSeconds(level)
 
-    /** Wait period after spawning before advancing to the next wave: always 0 s (continuous waves). */
-    fun overtimeSeconds(@Suppress("UNUSED_PARAMETER") level: Int): Float = 0f
+    /** Silent breather after the spawn window before the next wave starts: always 7.00 s. */
+    fun overtimeSeconds(@Suppress("UNUSED_PARAMETER") level: Int): Float = WAVE_COOLDOWN_SECONDS
 
-    /** Total wave length at 1x speed. */
-    fun maxWaveSeconds(level: Int): Float = waveSeconds(level)
+    /** Total wave cycle length at 1x speed: spawn window plus the 7.00 s breather. */
+    fun maxWaveSeconds(level: Int): Float = waveSeconds(level) + WAVE_COOLDOWN_SECONDS
 
-    /** Formatted continuous wave length at 1x, e.g. "4.00s" or "2.00s". */
+    /** Formatted spawn window at 1x, e.g. "26.00s" or "13.00s". */
     fun waveText(level: Int): String = "%.2fs".format(waveSeconds(level))
 
     /**
@@ -122,24 +128,24 @@ object WaveTempo {
     private fun cumulativeSeconds(levels: Int): Double = TOTAL_SECONDS * (0 until levels).sumOf { TIME_WEIGHTS[it] } / TIME_WEIGHT_SUM
 
     /**
-     * Research Bay tile text: the continuous wave length now and after the next level, then [progress]
+     * Research Bay tile text: the wave spawn window now and after the next level, then [progress]
      * (the running timer, the next level's time or "Complete").
      */
     fun tileStatus(save: SaveData, progress: String): String {
         val l = level(save)
         val timing = if (l >= MAX_LEVEL) waveText(l) + " / wave" else waveText(l) + " → " + waveText(l + 1)
-        val flow = "Continuous · no wait"
+        val flow = "Spawn window"
         return listOf(timing, flow, progress).filter { it.isNotBlank() }.joinToString("\n")
     }
 
-    /** Research Bay row text: the current continuous wave length and the target at max level. */
+    /** Research Bay row text: the current wave spawn window and the target at max level. */
     fun rowDescription(save: SaveData): String {
         val l = level(save)
         val now = waveText(l)
         return if (l >= MAX_LEVEL) {
-            "Wave Tempo — continuous waves advance every " + now + " at 1x with no wait between waves (complete)."
+            "Wave Tempo — each wave spawns its mobs over " + now + " at 1x (complete)."
         } else {
-            "Wave Tempo — continuous waves advance every " + now + " at 1x (next: " + waveText(l + 1) + "); no wait between waves, down to " + waveText(MAX_LEVEL) + " at L" + MAX_LEVEL + "."
+            "Wave Tempo — each wave spawns its mobs over " + now + " at 1x (next: " + waveText(l + 1) + "), down to " + waveText(MAX_LEVEL) + " at L" + MAX_LEVEL + "."
         }
     }
 }
