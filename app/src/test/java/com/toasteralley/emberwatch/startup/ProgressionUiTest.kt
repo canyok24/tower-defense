@@ -126,7 +126,7 @@ class ProgressionUiTest {
     }
 
     @Test(timeout = 60_000) fun enhancementsPanelShowsLevelMultiplierAndBuysWithBulkTiers() {
-        save.bestWave = 40; save.ember = 1e15
+        save.bestWave = 40; save.ember = 1e18   // covers The Forge x10 buy after the cost rebalance
         val a = menu(); val p = a.panel()
         a.v("nav:ENHANCEMENTS").performClick()
         val t = p.texts()
