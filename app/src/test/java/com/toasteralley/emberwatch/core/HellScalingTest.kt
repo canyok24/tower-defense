@@ -7,7 +7,7 @@ import kotlin.math.pow
 
 /**
  * Past wave 20,000 enemy health and damage double every 50 waves, smooth per wave, on every stage.
- * Waves 1 to 20,000 keep the old curves exactly. Nothing may become Infinity or NaN.
+ * Wave 20,000 keeps the old curve values exactly. Nothing may become Infinity or NaN.
  */
 class HellScalingTest {
     private fun oldHp(w: Int) = 6.0 * w.toDouble().pow(1.6087) * 1.0015147.pow(w - 1.0)
@@ -15,9 +15,14 @@ class HellScalingTest {
     private val waves = listOf(20_001, 20_050, 21_000, 25_000, 67_539, 100_000)
 
     @Test fun wavesUpToTwentyThousandAreUnchanged() {
+        // Dec 26, 2026: waves 1-19,999 follow The Tower x 0.99 curve (see MobDamageCurveTest); the previous curves stay as the legacy anchor.
         for (w in 1..20_000) {
-            assertEquals("hp " + w, oldHp(w), WaveRules.hpScale(w), oldHp(w) * 1e-12)
-            assertEquals("dmg " + w, oldDmg(w), WaveRules.damageScale(w), oldDmg(w) * 1e-12)
+            assertEquals("legacy hp " + w, oldHp(w), WaveRules.legacyHpScale(w), oldHp(w) * 1e-12)
+            assertEquals("legacy dmg " + w, oldDmg(w), WaveRules.legacyDamageScale(w), oldDmg(w) * 1e-12)
+        }
+        for (w in 1..1_000) {
+            assertEquals("hp " + w, 0.99 * WaveRules.towerHealth(w), WaveRules.hpScale(w), WaveRules.hpScale(w) * 1e-12)
+            assertEquals("dmg " + w, 0.99 * WaveRules.towerAttack(w), WaveRules.damageScale(w), WaveRules.damageScale(w) * 1e-12)
         }
         assertEquals(6.9682524021e20, WaveRules.hpScale(20_000), 1e11)
         assertEquals(3_859_735_036.58, WaveRules.damageScale(20_000), 0.5)
