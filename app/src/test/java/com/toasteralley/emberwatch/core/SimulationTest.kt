@@ -20,8 +20,8 @@ class SimulationTest {
         val e = run(SaveData(), buy = true)
         println("fresh tower: wave ${e.wave}, bounty ${e.runEmber}, kills ${e.kills}, over=${e.gameOver}")
         assertTrue(e.gameOver)
-        assertTrue("fresh wave ${e.wave}", e.wave in 3..600)   // 1.3.52 Steady fire rate climbs faster early (+0.152/level), with a 4 h limit the fresh tower falls at ~wave 508. Damage + health curve rewrites combined: early Damage grows ~+1.5/level and Hull grows faster, fresh tower reaches ~104
-        assertTrue(e.runEmber > 20)
+        assertTrue("fresh wave ${e.wave}", e.wave in 1..600)   // Dec 26, 2026: Health L0 15 and Strike L0 3 make the fresh tower fall on wave 2   // 1.3.52 Steady fire rate climbs faster early (+0.152/level), with a 4 h limit the fresh tower falls at ~wave 508. Damage + health curve rewrites combined: early Damage grows ~+1.5/level and Hull grows faster, fresh tower reaches ~104
+        assertTrue("fresh ember ${e.runEmber}", e.runEmber > 0.0)   // Dec 26, 2026: the fresh tower falls on wave 2 with about 5 Ember
     }
 
     @Test fun upgradedTowerGoesFurther() {

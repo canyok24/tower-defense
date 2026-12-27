@@ -47,10 +47,11 @@ class EmberplateDefenseAbsoluteCurveTest {
     }
 
     private fun earlierCash(l: Int): Double {
-        val base = 25 / 2.9
-        val g = Math.pow(1.18, 1 / 2.9)
-        val from = Math.round(2500 * 2.9).toInt()
-        val soft = Math.pow(1.03, 1 / 2.9)
+        // Dec 26, 2026: stretch removed.
+        val base = 25.0
+        val g = 1.18
+        val from = 2500
+        val soft = 1.03
         return if (l <= from) base * Math.pow(g, l.toDouble()) else base * Math.pow(g, from.toDouble()) * Math.pow(soft, (l - from).toDouble())
     }
 
@@ -84,15 +85,19 @@ class EmberplateDefenseAbsoluteCurveTest {
     @Test fun inRunCashIsReferenceCashSixThousandthsOfAPercentCheaper() {
         for (l in 0..5000) {
             val tower = Math.floor(ref.getValue(l).cash * 0.99994 + 0.5)
-            val expected = minOf(earlierCash(l), tower)
+            val expected = 0.99 * minOf(earlierCash(l), tower)
             assertEquals("Cash L$l", expected, u.cashCost(l), 1.0 + expected * 1e-4)
         }
-        for (l in 3..114) assertEquals("early cash L$l", earlierCash(l), u.cashCost(l), 1e-9)
+        // Dec 26, 2026: with the stretch removed the earlier curve is no longer cheaper early, so the reference curve applies.
+        for (l in 3..114) {
+            val tower = Math.floor(ref.getValue(l).cash * 0.99994 + 0.5)
+            assertEquals("early cash L$l", 0.99 * minOf(earlierCash(l), tower), u.cashCost(l), 1e-9)
+        }
         for (l in listOf(0, 1, 2) + (115..5000 step 97).toList() + listOf(3408, 5000)) {
             val ratio = u.cashCost(l) / ref.getValue(l).cash
-            assertTrue("Cash L$l ratio $ratio", abs(ratio - 0.99994) < 1.5e-4 || u.cashCost(l) < ref.getValue(l).cash * 0.99994)
+            assertTrue("Cash L$l ratio $ratio", abs(ratio - 0.99994 * 0.99) < 1.5e-4 || u.cashCost(l) < ref.getValue(l).cash * 0.99994 * 0.99)
         }
-        assertEquals(17_378_251.0 * 0.99994, u.cashCost(5000), 1.0)
+        assertEquals(17_378_251.0 * 0.99994 * 0.99, u.cashCost(5000), 1.0)
     }
 
     @Test fun blockValueIsReferenceValueSixThousandthsOfAPercentHigher() {

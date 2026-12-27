@@ -6,40 +6,40 @@ import org.junit.Test
 
 class WorkshopCurveTest {
 
-    /** D(L) = 10 + 1.5 (L - 1) + W ((L - 1) / 9999)^4 for L >= 1, D(0) = 8.5. */
+    /** Dec 26, 2026: D(L) = 4 + 1.0 (L - 1) + W ((L - 1) / 9999)^4 for L >= 1, D(0) = 3. */
     private fun closedDamage(l: Int): Double {
-        if (l <= 0) return 8.5
+        if (l <= 0) return 3.0
         val x = (l - 1).toDouble()
-        return 10.0 + 1.5 * x + (1e10 - 10.0 - 1.5 * 9999) * Math.pow(x / 9999.0, 4.0)
+        return 4.0 + 1.0 * x + (1e10 - 4.0 - 1.0 * 9999) * Math.pow(x / 9999.0, 4.0)
     }
 
-    private fun closedHull(l: Int) = if (l == 0) 200.0 else if (l == 10_000) 120e9 else
-        120e9 * Math.pow((1 + 0.08101150350823116 * l) / (1 + 0.08101150350823116 * 10_000), 3.017498264881374)
+    private fun closedHull(l: Int) = if (l == 0) 15.0 else if (l == 10_000) 120e9 else
+        120e9 * Math.pow((1 + 0.06985502141751143 * l) / (1 + 0.06985502141751143 * 10_000), 3.481096813670307)
 
     @Test fun damageAnchorsAreExactAtLevelOneAndTenThousand() {
-        assertEquals(10.0, Upgrade.DAMAGE.value(1), 0.0)
-        assertEquals(8.5, Upgrade.DAMAGE.value(0), 0.0)
+        assertEquals(4.0, Upgrade.DAMAGE.value(1), 0.0)
+        assertEquals(3.0, Upgrade.DAMAGE.value(0), 0.0)
         assertEquals(1e10, Upgrade.DAMAGE.value(10_000), 1e10 * 1e-12)
         assertEquals(10_000_000_000.0, Math.round(Upgrade.DAMAGE.value(10_000)).toDouble(), 0.0)
     }
 
-    @Test fun earlyDamageLevelsGainBetweenOneAndTwoPerLevel() {
+    @Test fun earlyDamageLevelsGainAboutOnePerLevel() {
         for (l in 1..20) {
             val gain = Upgrade.DAMAGE.value(l + 1) - Upgrade.DAMAGE.value(l)
-            assertTrue("L$l -> L${l + 1} gain $gain", gain >= 1.0 && gain <= 2.0)
+            assertTrue("L$l -> L${l + 1} gain $gain", gain >= 1.0 && gain <= 1.5)
         }
         // Lv 0 -> Lv 1 is the same early step.
-        assertEquals(1.5, Upgrade.DAMAGE.value(1) - Upgrade.DAMAGE.value(0), 1e-12)
+        assertEquals(1.0, Upgrade.DAMAGE.value(1) - Upgrade.DAMAGE.value(0), 1e-12)
     }
 
     @Test fun damageUsesTheLinearPlusQuarticCurveAtEveryLevel() {
         for (l in 0..10_000) assertEquals("L$l", closedDamage(l), Upgrade.DAMAGE.value(l), closedDamage(l) * 1e-12)
         assertEquals(closedDamage(100), Upgrade.DAMAGE.value(100), 1e-9)
-        assertEquals(254.6, Upgrade.DAMAGE.value(100), 0.1)
-        assertEquals(997_911.5, Upgrade.DAMAGE.value(1_000), 1.0)
-        assertEquals(624_756_583.3, Upgrade.DAMAGE.value(5_000), 1.0)
-        // Hull is untouched: still the 1.3.24 curve, 200 at L0.
-        assertEquals(200.0, Upgrade.HEALTH.value(0), 0.0)
+        assertEquals(199.1, Upgrade.DAMAGE.value(100), 0.1)
+        assertEquals(997_406.5, Upgrade.DAMAGE.value(1_000), 1.0)
+        assertEquals(624_754_390.6, Upgrade.DAMAGE.value(5_000), 1.0)
+        // Health starts at 15 at L0 (Dec 26, 2026) and still reaches 120 billion at L10,000.
+        assertEquals(15.0, Upgrade.HEALTH.value(0), 0.0)
     }
 
     @Test fun damageIsStrictlyIncreasingToTenThousandAndBeyond() {
@@ -99,10 +99,10 @@ class WorkshopCurveTest {
 
     @Test fun hullUsesThePowerCurveAtEveryLevel() {
         val u = Upgrade.HEALTH
-        assertEquals(200.0, u.value(0), 0.0)
+        assertEquals(15.0, u.value(0), 0.0)
         for (l in 0..10_000) assertEquals("L$l", closedHull(l), u.value(l), closedHull(l) * 1e-12)
-        assertEquals(1.567e5, u.value(100), 100.0)
-        assertEquals(1.1916e8, u.value(1_000), 1e5)
+        assertEquals(2.0754e4, u.value(100), 10.0)
+        assertEquals(4.1439e7, u.value(1_000), 1e4)
     }
 
     @Test fun workshopDamageIsTenBillionAndHealthIs120BillionAtTenThousand() {
