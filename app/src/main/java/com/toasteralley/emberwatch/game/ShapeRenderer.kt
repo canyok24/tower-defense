@@ -26,6 +26,7 @@ import com.toasteralley.emberwatch.core.MobShape
  * formation. A unit shape points down (+y).
  */
 class ShapeRenderer(strokePx: Float) {
+    private val baseStroke = strokePx
     private val unit: Array<Array<Path>> = Array(MobShape.entries.size) { i ->
         MobOutlines.contours(MobShape.entries[i]).map { buildPath(it) }.toTypedArray()
     }
@@ -76,7 +77,21 @@ class ShapeRenderer(strokePx: Float) {
             outerGlow.alpha = (OUTER_ALPHA + 90 * heat).toInt().coerceAtMost(255)
             midGlow.alpha = (MID_ALPHA + 80 * heat).toInt().coerceAtMost(255)
         }
+        // Thin shapes (Scout star, Archer chevron, Cleric dart) have interiors narrower than the 2.0 dp line at phone
+        // size, so their stroke is scaled down just enough to keep a clear black interior. Wider mobs stay at 2.0 dp.
+        val k = thinScale(look.shape)
+        if (k != 1f) setWidths(k, outerGlow, midGlow, core, spec, halo, tube)
         outline(c, look.shape, cx, cy, radiusPx, headingRad, outerGlow, midGlow, core, spec, skipOuter = cracked)
+        if (k != 1f) setWidths(1f, outerGlow, midGlow, core, spec, halo, tube)
+    }
+
+    private fun setWidths(k: Float, o: Paint, m: Paint, line: Paint, hair: Paint, h: Paint, t: Paint) {
+        o.strokeWidth = baseStroke * k * OUTER_WIDTH
+        m.strokeWidth = baseStroke * k * MID_WIDTH
+        line.strokeWidth = baseStroke * k * CORE_WIDTH
+        hair.strokeWidth = baseStroke * k * SPEC_WIDTH
+        h.strokeWidth = baseStroke * k * HALO_WIDTH
+        t.strokeWidth = baseStroke * k * TUBE_WIDTH
     }
 
     /** The boss: its hollow regular octagon outline (1.3.45) in its own colour, heavier, facing the tower. No fill or flash. */
@@ -118,23 +133,34 @@ class ShapeRenderer(strokePx: Float) {
     }
 
     companion object {
-        /** Core stroke is set by the caller (1.6 dp in game since 1.3.44); the boss line is this much heavier. */
-        const val BOSS_STROKE = 1.42f
-        /** Glow stroke widths as multiples of the core stroke, and their opacities (0-255): about 22% and 47%. */
-        /** Neon-tube glow (Dec 26, 2026): a wide faint halo, the wide outer glow, the mid glow, the saturated tube, the core, and a thicker white-hot centre. */
-        const val HALO_WIDTH = 7.2f
-        const val HALO_ALPHA = 34
-        const val OUTER_WIDTH = 5.4f
-        const val OUTER_ALPHA = 80
-        const val MID_WIDTH = 3.1f
-        const val MID_ALPHA = 118
-        /** Bright inner tube, slightly lighter than the core colour, a little wider than the core line, so it shows as a bright rim on both sides of the crisp core colour. */
-        const val TUBE_WIDTH = 1.45f
-        const val TUBE_ALPHA = 150
-        /** The white-hot centre is this fraction of the core line's width (was a 0.34 hairline). */
-        const val SPEC_WIDTH = 0.56f
-        /** The saturated core line is wider than the base stroke so a crisp band of the exact mob colour stays visible on both sides of the white-hot centre. */
-        const val CORE_WIDTH = 1.7f
+        /** Core stroke is set by the caller (2.0 dp in game); the boss line is this much heavier (2.5 dp, the tower ring). */
+        const val BOSS_STROKE = 1.25f
+        /**
+         * Tight neon glow (Dec 26, 2026 outline fix): the crisp core line is exactly the base stroke (2.0 dp, close to the
+         * tower's 2.5 dp ring). The glow passes are only a little wider than the core, so a thin luminous rim hugs the
+         * outline and never floods the hollow black inside, even on the small Common mobs. Widths are multiples of the
+         * base stroke; alphas are 0-255.
+         */
+        const val HALO_WIDTH = 1.22f
+        const val HALO_ALPHA = 40
+        const val OUTER_WIDTH = 1.14f
+        const val OUTER_ALPHA = 85
+        const val MID_WIDTH = 1.07f
+        const val MID_ALPHA = 140
+        /** Bright rim just outside the core colour; narrower than the core now, kept for the vivid neon edge. */
+        const val TUBE_WIDTH = 1.0f
+        const val TUBE_ALPHA = 170
+        /** Thin bright specular hairline down the middle of the crisp line, as a fraction of the base stroke. */
+        const val SPEC_WIDTH = 0.34f
+        /** The saturated crisp core line: exactly the base stroke. */
+        const val CORE_WIDTH = 1.0f
+        /** Stroke scale for shapes whose hollow interior is narrower than the standard line at phone radii. */
+        fun thinScale(shape: MobShape): Float = when (shape) {
+            MobShape.HEPTAGON -> 0.62f   // Scout
+            MobShape.CHEVRON -> 0.40f    // Archer
+            MobShape.ARROWHEAD -> 0.55f  // Cleric
+            else -> 1f
+        }
         const val MITER_LIMIT = 6f
         private const val WHITE = 0xFFFFFFFF.toInt()
 

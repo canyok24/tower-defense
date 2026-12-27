@@ -86,8 +86,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         const val COLS = 2
         /** Debug builds only: holding the in-run speed button this long unlocks all game speeds. */
         const val SPEED_HOLD_UNLOCK_MS = 3_000L
-        /** Mob outline core stroke (1.3.44: 1.6 dp, was 1.9 dp, so the smaller compact mobs keep crisp hollow outlines). */
-        const val MOB_STROKE_DP = 1.6f
+        /** Mob outline crisp core stroke (outline fix: 2.0 dp, matching the tower's crisp 2.5 dp ring; was 1.6 dp under a ~11.5 dp glow stack). */
+        const val MOB_STROKE_DP = 2.0f
         /** 1.3.55: the expanded in-run upgrade panel (ASSAULT / SHIELD / LEDGER) takes this share of the screen height. */
         const val PANEL_HEIGHT_FRACTION = 0.5f
         /**
@@ -124,6 +124,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         const val GOLD_BRIGHT = 0xFFFFD56B.toInt()
         /** Warm golden-amber of the Ember Tower battlefield wash (zero blue/purple). */
         const val EMBER_TOWER_AMBER = 0xFFFFB23A.toInt()
+        /** Soft yellowish of the wispy Ember Tower wind-stream arcs (zero blue/purple). */
+        const val EMBER_TOWER_WIND = 0xFFFFE08A.toInt()
         /** Vivid scarlet-orange for Inferno Ring shockwave (zero blue/purple). */
         const val CRIMSON_RING = 0xFFE84220.toInt()
         /** Molten red-orange base of the Magma Pool field (zero blue/purple). */
@@ -621,25 +623,10 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (e.goldenTimer > 0f) {
             val full = e.ancients.v(Ancient.EMBER_TOWER, 1).toFloat().coerceAtLeast(1f)
             val env = uwEnvelope(e.goldenTimer, full, 0.35f)
-            val pulse = 0.5f + 0.5f * sin(e.time * 4.5f)
-            // Wide soft outer molten-gold halo, pulsing, fading in and out with the effect.
-            stroke.color = Palette.GOLD; stroke.alpha = ((70 + 40 * pulse) * env).toInt(); stroke.strokeWidth = 14f * density
-            c.drawCircle(cx, cy, r * 1.34f, stroke)
-            // Brighter inner halo hugging the ring.
-            stroke.color = GOLD_BRIGHT; stroke.alpha = ((120 + 60 * pulse) * env).toInt(); stroke.strokeWidth = 7f * density
-            c.drawCircle(cx, cy, r * 1.14f, stroke)
-            // Eight longer rotating golden sunbeam rays reaching well past the tower perimeter.
-            stroke.color = GOLD_BRIGHT; stroke.alpha = ((190 + 60 * pulse) * env).toInt().coerceAtMost(255); stroke.strokeWidth = 1.8f * density
-            val baseAng = e.time * 0.45f
-            val r0 = r * 1.16f; val r1 = r * (1.62f + 0.12f * pulse)
-            for (k in 0 until 8) {
-                val a = baseAng + (Math.PI * 0.25 * k).toFloat()
-                c.drawLine(cx + cos(a) * r0, cy + sin(a) * r0, cx + cos(a) * r1, cy + sin(a) * r1, stroke)
-            }
-            // Radiant molten gold tower ring with a crisp warm specular hairline.
+            // Molten gold tower ring, same crisp 2.5 dp stroke as the idle ring, with a faint warm hairline.
             stroke.color = GOLD_BRIGHT; stroke.alpha = 255; stroke.strokeWidth = width
             c.drawCircle(cx, cy, r, stroke)
-            stroke.color = Palette.TEXT; stroke.alpha = (200 * env).toInt(); stroke.strokeWidth = 1.0f * density
+            stroke.color = Palette.TEXT; stroke.alpha = (90 * env).toInt(); stroke.strokeWidth = 0.8f * density
             c.drawCircle(cx, cy, r, stroke)
         } else {
             // Ember Orange (#FF7A1A) tower ring to match Emberwatch's orange theme.
@@ -648,6 +635,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         }
         stroke.strokeWidth = 2f * density; stroke.alpha = 255
     }
+
 
     /**
      * Boss health bar, docked in the gap between the tower ring and the top edge of the upgrade panel (expanded or
@@ -1217,19 +1205,19 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         if (env <= 0f) return
         val pulse = 0.5f + 0.5f * sin(e.time * 2.2f)
         val cx = sx(e.towerX); val cy = sy(e.towerY)
-        // 1) Whole-battlefield warm golden-amber wash, gently breathing (alpha about 22-32 of 255 at full strength).
+        // 1) Whole-battlefield warm golden-amber wash, barely visible and gently breathing (alpha about 5-7 of 255).
         fill.shader = null
-        fill.color = EMBER_TOWER_AMBER; fill.alpha = ((22 + 10 * pulse) * env).toInt()
+        fill.color = EMBER_TOWER_AMBER; fill.alpha = ((5 + 2 * pulse) * env).toInt()
         c.drawRect(0f, fieldTop, w, fieldBottom, fill)
         fill.alpha = 255
-        // 2) Soft radial golden-ember illumination emanating from the tower across the whole battlefield.
+        // 2) Very soft radial golden illumination from the tower, kept faint so mobs read effortlessly through it.
         val reach = maxOf(
             hypot(cx, cy - fieldTop), hypot(w - cx, cy - fieldTop),
             hypot(cx, fieldBottom - cy), hypot(w - cx, fieldBottom - cy),
         ).coerceAtLeast(1f)
-        val core = ((96 + 28 * pulse) * env).toInt().coerceIn(0, 255)
-        val mid = ((44 + 14 * pulse) * env).toInt().coerceIn(0, 255)
-        val rim = ((14 + 6 * pulse) * env).toInt().coerceIn(0, 255)
+        val core = ((26 + 8 * pulse) * env).toInt().coerceIn(0, 255)
+        val mid = ((11 + 4 * pulse) * env).toInt().coerceIn(0, 255)
+        val rim = ((3 + 2 * pulse) * env).toInt().coerceIn(0, 255)
         fill.shader = RadialGradient(
             cx, cy, reach,
             intArrayOf(withAlpha(GOLD_BRIGHT, core), withAlpha(EMBER_TOWER_AMBER, mid), withAlpha(Palette.EMBER, rim)),
@@ -1237,8 +1225,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         )
         c.drawRect(0f, fieldTop, w, fieldBottom, fill)
         fill.shader = null
-        // 3) Glowing golden edge shimmer along the battlefield perimeter.
-        val edge = ((46 + 18 * pulse) * env).toInt().coerceIn(0, 255)
+        // 3) Faint golden edge shimmer along the battlefield perimeter.
+        val edge = ((12 + 5 * pulse) * env).toInt().coerceIn(0, 255)
         val band = 34f * density
         val clear = GOLD_BRIGHT and 0x00FFFFFF
         val lit = withAlpha(GOLD_BRIGHT, edge)
@@ -1252,6 +1240,48 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.drawRect(w - band, fieldTop, w, fieldBottom, fill)
         fill.shader = null
         fill.alpha = 255
+        // 4) Gentle wind: subtle yellowish curved wind-stream lines swirling across the whole battlefield, slowly
+        // spinning around the tower. Barely visible, so mobs and shots stay easy to read.
+        drawEmberTowerWind(c, cx, cy, reach, e.time, env)
+    }
+
+    /**
+     * Full-screen Ember Tower wind: curved wisps spaced from just outside the tower all the way to the battlefield
+     * corners. Each wisp is a spiral arc that drifts outward as it sweeps, fading in at its tail and out at its tip.
+     * The whole pattern rotates smoothly (about one turn every 9 s), reading as a gentle golden wind over the arena.
+     */
+    private fun drawEmberTowerWind(c: Canvas, cx: Float, cy: Float, reach: Float, time: Float, env: Float) {
+        val spin = time * 40f   // degrees per second
+        val count = 14
+        val steps = 28
+        val xs = FloatArray(steps + 1); val ys = FloatArray(steps + 1)
+        stroke.style = Paint.Style.STROKE
+        stroke.strokeCap = Paint.Cap.ROUND
+        stroke.color = EMBER_TOWER_WIND
+        stroke.strokeWidth = 1.2f * density
+        val towerR = GameEngine.TOWER_RADIUS * scale
+        for (k in 0 until count) {
+            val band = (k + 0.5f) / count
+            val r0 = towerR * 1.25f + (reach * 0.92f - towerR * 1.25f) * band
+            val sweep = 95f - 40f * band
+            val startDeg = spin + k * (360f / count) * 1.618f + (k % 3) * 17f
+            for (i in 0..steps) {
+                val f = i / steps.toFloat()
+                val a = Math.toRadians((startDeg + sweep * f).toDouble())
+                val rr = r0 * (1f + 0.22f * f + 0.025f * sin(f * 6.2832f + k))
+                xs[i] = cx + cos(a).toFloat() * rr
+                ys[i] = cy + sin(a).toFloat() * rr
+            }
+            for (i in 0 until steps) {
+                val f = (i + 0.5f) / steps
+                val fade = sin(Math.PI * f).toFloat().coerceIn(0f, 1f)
+                stroke.alpha = (34f * env * fade).toInt().coerceIn(0, 255)
+                c.drawLine(xs[i], ys[i], xs[i + 1], ys[i + 1], stroke)
+            }
+        }
+        stroke.strokeCap = Paint.Cap.BUTT
+        stroke.alpha = 255
+        stroke.strokeWidth = 2f * density
     }
 
     private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
