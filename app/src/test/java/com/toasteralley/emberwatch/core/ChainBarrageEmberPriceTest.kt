@@ -101,8 +101,8 @@ class ChainBarrageEmberPriceTest {
 
     @Test fun inRunCashPriceIsUnchanged() {
         // Dec 21, 2026: Chain Barrage Cash is the soft 2.9x curve for L1-L20, then x1.75 per level from the L20 price.
-        for (l in 0..19) assertEquals("cash L$l", (70 / 2.9) * 1.24.pow(l / 2.9), cb.cashCost(l), 1e-9)
-        val l20 = (70 / 2.9) * 1.24.pow(19.0 / 2.9)
+        for (l in 0..19) assertEquals("cash L$l", 0.99 * 70 * 1.24.pow(l.toDouble()), cb.cashCost(l), 1e-9)
+        val l20 = 0.99 * 70 * 1.24.pow(19.0)
         for (l in 20..98) assertEquals("cash L$l", l20 * 1.75.pow((l - 19).toDouble()), cb.cashCost(l), l20 * 1.75.pow((l - 19).toDouble()) * 1e-12)
     }
 

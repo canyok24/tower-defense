@@ -5,16 +5,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Health curve rewrite: Health is a smooth power curve, 200 at L0, the old ~253 at L1,
+ * Health curve: Health is a smooth power curve, 15 at L0, ~19 at L1 (the old L1/L0 ratio),
  * exactly 120 billion at L10,000, and it keeps growing past L10,000 with no cap.
  */
 class HealthCurveRewriteTest {
     private val h = Upgrade.HEALTH
 
-    @Test fun levelOneKeepsTheOldHumanScaleValue() {
-        assertEquals(200.0, h.value(0), 0.0)
-        assertEquals(252.9955684258478, h.value(1), 1e-6)
-        assertTrue(h.value(1) in 10.0..1000.0)
+    @Test fun startingHealthIsFifteenAndLevelOneStaysNearNineteen() {
+        assertEquals(15.0, h.value(0), 0.0)
+        assertEquals(15.0, Upgrade.HULL_BASE, 0.0)
+        assertEquals(18.97466763193734, h.value(1), 1e-6)
+        assertTrue("L1 ~19", h.value(1) in 18.9..20.0)
+        // Same early ratio as the previous 200 -> ~253 curve.
+        assertEquals(252.9955684258478 / 200.0, h.value(1) / h.value(0), 1e-9)
     }
 
     @Test fun earlyLevelsAddSmallAmounts() {
@@ -58,7 +61,7 @@ class HealthCurveRewriteTest {
         assertEquals(before, after, before * 1e-3)
         assertTrue(h.value(11_000) < 2 * h.value(10_000))
         assertTrue(h.value(20_000) > h.value(10_000))
-        assertEquals(9.699e11, h.value(20_000), 1e9)
+        assertEquals(1.3366e12, h.value(20_000), 1e9)
     }
 
     @Test fun hullHasNoMaxLevelAndSavesKeepLevelsPastTheOldCap() {

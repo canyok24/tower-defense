@@ -143,7 +143,8 @@ class LeanLaunchLockoutsTest {
         assertTrue(LaunchConfig.vaultOpen(s, debugBypass = true))
         assertTrue(LaunchConfig.VAULT_LOCKED_TEXT.contains("Ember Tokens dropped by mobs"))
 
-        val e = GameEngine(s, com.toasteralley.emberwatch.core.AncientLoadout.NONE, 1.0, seed = 4)
+        // Dec 26, 2026: god mode keeps the fresh tower (Health L0 15, Strike L0 3) alive long enough to kill 3 mobs.
+        val e = GameEngine(s, com.toasteralley.emberwatch.core.AncientLoadout.NONE, 1.0, seed = 4, godMode = true)
         var steps = 0
         while (e.kills < 3 && !e.gameOver && steps++ < 40_000) e.advance(0.05f)
         assertTrue("mobs were killed", e.kills >= 3)

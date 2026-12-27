@@ -17,11 +17,11 @@ class InRunCashCurve29Test {
     private val capped = Upgrade.entries.filter { it !in deep && it !in special }
 
     private fun stretched(u: Upgrade, l: Int): Double {
-        val b = u.cashBase / 2.9
-        val g = u.cashGrowth.pow(1.0 / 2.9)
+        val b = 0.99 * u.cashBase
+        val g = u.cashGrowth
         if (u.cashSoftFrom == Int.MAX_VALUE) return b * g.pow(l)
-        val from = Math.round(u.cashSoftFrom * 2.9).toInt()
-        val soft = u.cashSoftGrowth.pow(1.0 / 2.9)
+        val from = u.cashSoftFrom
+        val soft = u.cashSoftGrowth
         return if (l <= from) b * g.pow(l) else b * g.pow(from) * soft.pow(l - from)
     }
 
@@ -30,12 +30,13 @@ class InRunCashCurve29Test {
 
     @Test fun deepMainStatsUseTheUniformStretchedCurve() {
         // 150th upgrade = price at runLevel 149.
-        assertEquals(6796.0, Upgrade.HEALTH.cashCost(149), 1.0)
-        assertEquals(10604.0, Upgrade.DAMAGE.cashCost(149), 1.0)
-        assertEquals(34031.0, Upgrade.ATTACK_SPEED.cashCost(149), 1.0)
-        assertEquals(34031.0, Upgrade.HEAL.cashCost(149), 1.0)
-        // Dec 22, 2026: Emberplate in-run Cash follows the reference Defense Absolute cash curve instead.
-        assertEquals(10419.0 * 0.99994, Upgrade.PLATING.cashCost(149), 1.0)
+        // Dec 26, 2026: stretch removed, plain curve x 0.99.
+        assertEquals(0.99 * 15 * 1.15.pow(149), Upgrade.HEALTH.cashCost(149), 1e3)
+        assertEquals(0.99 * 15 * 1.16.pow(149), Upgrade.DAMAGE.cashCost(149), 1e3)
+        assertEquals(0.99 * 20 * 1.18.pow(149), Upgrade.ATTACK_SPEED.cashCost(149), 1e4)
+        assertEquals(0.99 * 20 * 1.18.pow(149), Upgrade.HEAL.cashCost(149), 1e4)
+        // Dec 22, 2026: Emberplate in-run Cash follows the reference Defense Absolute cash curve instead (x0.99 from Dec 26).
+        assertEquals(10419.0 * 0.99994 * 0.99, Upgrade.PLATING.cashCost(149), 1.0)
         for (u in deep.filter { it != Upgrade.PLATING }) {
             var prev = 0.0
             for (l in 0..10_000) {
@@ -59,16 +60,16 @@ class InRunCashCurve29Test {
                 assertTrue("${u.name} L$l $c", c.isFinite() && c >= prev && c > 0); prev = c
             }
         }
-        // Strike tail is continuous at the stretched anchor L29,000.
+        // Strike tail is continuous at the anchor L10,000.
         val d = Upgrade.DAMAGE
-        assertTrue(d.cashCost(29_001) >= d.cashCost(29_000))
-        assertTrue(d.cashCost(29_001) / d.cashCost(29_000) < 1.001)
+        assertTrue(d.cashCost(10_001) >= d.cashCost(10_000))
+        assertTrue(d.cashCost(10_001) / d.cashCost(10_000) < 1.001)
     }
 
     @Test fun cappedStatsAreSoftThroughTwentyThenHitTheWall() {
         val cb = Upgrade.CHAIN_BARRAGE
-        assertEquals(99.0, cb.cashCost(19), 1.0)          // L20 price
-        assertEquals(1.93e9, cb.cashCost(49), 0.02e9)     // L50 price
+        assertEquals(0.99 * 70 * 1.24.pow(19), cb.cashCost(19), 1.0)          // L20 price
+        assertEquals(0.99 * 70 * 1.24.pow(19) * 1.75.pow(30), cb.cashCost(49), 1e6)     // L50 price
         for (u in capped) {
             for (l in 0 until 20) close(stretched(u, l), u.cashCost(l))
             val at20 = u.cashCost(19)

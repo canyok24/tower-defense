@@ -86,8 +86,12 @@ class WorkshopTest {
         assertEquals(88_994.0, Upgrade.DAMAGE.emberCost(100), 88_994.0 * 0.0002)
         assertEquals(23_611_878.0, Upgrade.DAMAGE.emberCost(1000), 23_611_878.0 * 0.0002)
         assertEquals(1_560_000_000.0, Upgrade.DAMAGE.emberCost(5000), 0.0)
-        // Dec 21, 2026: Strike's in-run Cash curve is the uniform 2.9x curve.
-        for (l in listOf(0, 100, 2500)) assertEquals((15 / 2.9) * Math.pow(1.16, l / 2.9), Upgrade.DAMAGE.cashCost(l), (15 / 2.9) * Math.pow(1.16, l / 2.9) * 1e-12)
+        // Dec 26, 2026: the 2.9x stretch is removed; Strike's in-run Cash is 15 x 1.16^L x 0.99.
+        for (l in listOf(0, 100, 2500)) {
+            val expected = 0.99 * 15 * Math.pow(1.16, l.toDouble())
+            assertEquals(expected, Upgrade.DAMAGE.cashCost(l), expected * 1e-12)
+        }
+        assertEquals(14.85, Upgrade.DAMAGE.cashCost(0), 1e-9)
         assertTrue(Upgrade.DAMAGE.emberCost(10_000).isFinite() && Upgrade.DAMAGE.cashCost(10_000).isFinite())
         assertTrue(Upgrade.DAMAGE.value(10_000).isFinite())
     }
@@ -163,9 +167,9 @@ class WorkshopTest {
 
     @Test fun hullIntegrityCurve() {
         val u = Upgrade.HEALTH
-        assertEquals(200.0, u.value(0), 0.0)
+        assertEquals(15.0, u.value(0), 0.0)
         assertEquals(Upgrade.healthCurve(100), u.value(100), 0.0)
-        assertEquals(1.567e5, u.value(100), 100.0)
+        assertEquals(2.0754e4, u.value(100), 10.0)
         assertEquals(120_000_000_000.0, u.value(10_000), 0.0)
         var prev = -1.0
         for (l in 0..20_000) { val v = u.value(l); assertTrue("L$l $v", v > prev && v.isFinite()); prev = v }
@@ -235,7 +239,7 @@ class WorkshopTest {
         assertEquals(78_597_346.0, u.emberCost(5000), 0.0)
         assertTrue(u.emberCost(4500) < u.emberCost(5000))
         // Dec 22, 2026: Emberplate in-run Cash is the reference Defense Absolute cash curve 0.006% cheaper.
-        assertEquals(4_000_515.0 * 0.99994, u.cashCost(2500), 2.0)
+        assertEquals(4_000_515.0 * 0.99994 * 0.99, u.cashCost(2500), 2.0)   // Dec 26, 2026: x0.99
     }
 
     @Test fun permanentAndRunLevelsStack() {
@@ -466,9 +470,10 @@ class WorkshopTest {
         val run = TowerStats.resolve(SaveData(), runLevels = IntArray(Upgrade.entries.size).also { it[u.ordinal] = 49 })
         assertEquals(49, run.multishotTargets)
         // Dec 21, 2026: Chain Barrage Cash is the soft 2.9x curve for L1-L20, then x1.75 per level from the L20 price.
-        val l20 = (70 / 2.9) * Math.pow(1.24, 19.0 / 2.9)
+        // Dec 26, 2026: stretch removed, prices x0.99.
+        val l20 = 0.99 * 70 * Math.pow(1.24, 19.0)
         for (l in listOf(0, 19)) {
-            assertEquals("cash L$l", (70 / 2.9) * Math.pow(1.24, l / 2.9), u.cashCost(l), 1e-9)
+            assertEquals("cash L$l", 0.99 * 70 * Math.pow(1.24, l.toDouble()), u.cashCost(l), 1e-9)
         }
         for (l in listOf(29, 30, 31, 48)) {
             assertEquals("cash L$l", l20 * Math.pow(1.75, (l - 19).toDouble()), u.cashCost(l), l20 * Math.pow(1.75, (l - 19).toDouble()) * 1e-12)

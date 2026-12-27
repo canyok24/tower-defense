@@ -199,21 +199,22 @@ enum class Upgrade(
 
     /**
      * In-run Cash price of the next in-run level ([runLevel] 0 buys L1). Dec 21, 2026 two-part curve:
-     *  - Strike, Strike Rate, Health, Heal and Emberplate: the uniform 2.9x curve (base / 2.9,
-     *    growth to the power 1 / 2.9, soft point 2.9x later), see [deepMainCashCost].
-     *  - Every other capped upgrade: the same 2.9x curve for L1-L20, then x1.75 per level from the L20 price,
+     *  - Strike, Strike Rate, Health, Heal and Emberplate: the plain curve (base x growth^level, with the
+     *    soft point), see [deepMainCashCost]. Dec 26, 2026: the Dec 21 2.9x stretch is removed.
+     *  - Every other capped upgrade: the same plain curve for L1-L20, then x1.75 per level from the L20 price,
      *    see [cappedCashCost].
+     *  - Dec 26, 2026: those prices are multiplied by [CASH_PRICE_FACTOR] (0.99).
      *  - Free Assault / Free Shield / Free Vault and Ember Gain / Tribute keep their own curves unchanged.
      * Permanent Workshop Ember prices ([emberCost]) are not affected.
      */
     fun cashCost(runLevel: Int): Double {
         // Dec 22, 2026: Emberplate follows the reference Defense Absolute cash curve 0.006% cheaper, keeping the
         // earlier price wherever that is cheaper (see EmberplateCurves).
-        if (this == PLATING) return EmberplateCurves.cashPrice(runLevel, deepMainCashCost(runLevel))
+        if (this == PLATING) return CASH_PRICE_FACTOR * EmberplateCurves.cashPrice(runLevel, deepMainCashCost(runLevel))
         if (this == BOUNTY_GAIN || this == TRIBUTE) return tieredGainCost(cashBase, runLevel)
         if (this == FREE_ASSAULT || this == FREE_SHIELD || this == FREE_LEDGER) return freeChanceCost(cashBase, cashGrowth, runLevel)
-        if (this in DEEP_MAIN_CASH_STATS) return deepMainCashCost(runLevel)
-        return cappedCashCost(runLevel)
+        if (this in DEEP_MAIN_CASH_STATS) return CASH_PRICE_FACTOR * deepMainCashCost(runLevel)
+        return CASH_PRICE_FACTOR * cappedCashCost(runLevel)
     }
 
     /** The uniform 2.9x in-run Cash curve for this upgrade at [l] (not rounded). */
@@ -230,8 +231,8 @@ enum class Upgrade(
      * Strike, Strike Rate, Health, Heal, Emberplate. Same shape as the old curve, stretched 2.9x in
      * level space, so about 2.9x as many in-run levels are affordable at any Cash total. Not rounded to whole Cash,
      * because the stretched early steps are smaller than 1 Cash and rounding would leave neighbouring levels at the
-     * same price. Strike past L29,000 (2.9 x 10,000) follows the slow power law on the stretched anchor; Strike Rate
-     * past L31,900 (2.9 x 11,000) grows by the 2.9th root of the old late growth; Emberplate uses the uncapped
+     * same price. Strike past L10,000 follows the slow power law on the stretched anchor; Strike Rate
+     * past L11,000 grows by the 2.9th root of the old late growth; Emberplate uses the uncapped
      * curve with stretched parameters, so all three stay finite and rising at every Int level.
      */
     private fun deepMainCashCost(runLevel: Int): Double {
@@ -249,6 +250,7 @@ enum class Upgrade(
         }
         return stretchedCashCurve(l)
     }
+
 
     /**
      * Every capped upgrade except the Free Upgrades and Ember Gain / Tribute. L1-L20 follow the uniform 2.9x curve.
@@ -571,13 +573,14 @@ enum class Upgrade(
         /** ln(1.012): the early per-level growth both curves start from (same feel as the 1.3.19 curve). */
         val EARLY_GROWTH = kotlin.math.ln(1.012)
         /**
-         * Health power-curve steepness (health curve rewrite): the exponent of 200 x (1 + HULL_A x L)^HULL_POWER.
-         * [HULL_A] is solved so L1 matches the previous curve's L1 (~253), and the curve is normalised so
-         * L10,000 is exactly [HULL_AT_CAP] (120 billion). The same formula continues past L10,000 forever.
+         * Health power-curve steepness (15 HP start, Dec 26, 2026): the exponent of 15 x (1 + HULL_A x L)^HULL_POWER.
+         * [HULL_A] and [HULL_POWER] are solved so L0 is [HULL_BASE] (15) and L1 keeps the previous curve's
+         * L1/L0 ratio (~1.265, so L1 ~19), and the curve is normalised so L10,000 is exactly [HULL_AT_CAP]
+         * (120 billion). The same formula continues past L10,000 forever.
          */
-        const val HULL_POWER = 3.017498264881374
-        const val HULL_A = 0.08101150350823116
-        const val HULL_BASE = 200.0
+        const val HULL_POWER = 3.481096813670307
+        const val HULL_A = 0.06985502141751143
+        const val HULL_BASE = 15.0
         /** Health at L10,000, exactly. */
         const val HULL_AT_CAP = 120_000_000_000.0
         /** Research Bay line: the full 1,000 extra levels (100 research levels) give x2 over the L10,000 value. */
@@ -592,14 +595,16 @@ enum class Upgrade(
         fun trueDamageForgeFactor(enh: Double): Double = 1.0
 
         /**
-         * Damage curve (no cap, no divisor): L1 = 10 exactly, about +1.5 per level early on,
-         * L10,000 = 10,000,000,000 exactly, and the same polynomial keeps growing past L10,000 forever
-         * (relative per-level growth keeps shrinking: ~0.04%/level at L10,000, ~0.02% at L20,000).
+         * Strike curve (no cap, no divisor). Dec 26, 2026: L0 = 3 exactly, L1 = 4 exactly, about +1 per level
+         * early on (The Tower's Tier 1 range), L10,000 = 10,000,000,000 exactly, and the same polynomial keeps
+         * growing past L10,000 forever (relative per-level growth keeps shrinking).
          *   x = L - 1
-         *   D(L) = 10 + DAMAGE_EARLY_STEP * x + DAMAGE_LATE_WEIGHT * (x / 9999)^4      (L >= 1)
-         *   D(0) = 10 - DAMAGE_EARLY_STEP = 8.5 (fresh tower, Lv 0; still above a stage 1 wave-1 mob's 6 health)
+         *   D(L) = DAMAGE_AT_LEVEL_ONE + DAMAGE_EARLY_STEP * x + DAMAGE_LATE_WEIGHT * (x / 9999)^4      (L >= 1)
+         *   D(0) = DAMAGE_AT_LEVEL_ONE - DAMAGE_EARLY_STEP = 3 (fresh tower, Lv 0)
          */
-        const val DAMAGE_EARLY_STEP = 1.5
+        const val DAMAGE_EARLY_STEP = 1.0
+        /** Strike at L1, exactly. */
+        const val DAMAGE_AT_LEVEL_ONE = 4.0
         /** Workshop Ember prices are one tenth of the original curve through this level, back on it from [EARLY_EMBER_BACK_ON_CURVE]. */
         const val EARLY_EMBER_CHEAP_UNTIL = 150
         const val EARLY_EMBER_BACK_ON_CURVE = 300
@@ -610,24 +615,25 @@ enum class Upgrade(
         const val DAMAGE_ANCHOR_LEVEL = 10_000
         const val DAMAGE_AT_ANCHOR = 1e10
         const val DAMAGE_LATE_POWER = 4.0
-        val DAMAGE_LATE_WEIGHT = DAMAGE_AT_ANCHOR - 10.0 - DAMAGE_EARLY_STEP * (DAMAGE_ANCHOR_LEVEL - 1)
+        val DAMAGE_LATE_WEIGHT = DAMAGE_AT_ANCHOR - DAMAGE_AT_LEVEL_ONE - DAMAGE_EARLY_STEP * (DAMAGE_ANCHOR_LEVEL - 1)
 
         /** x2 per [RESEARCH_DOUBLING_LEVELS] past [CURVE_CAP] (smooth, finite). */
         private fun researchDoubling(l: Int): Double = 2.0.pow((l - CURVE_CAP) / RESEARCH_DOUBLING_LEVELS)
 
         /** Workshop Damage at level [l]; see [DAMAGE_EARLY_STEP]. No upper limit on [l]. */
         fun workshopDamage(l: Int): Double {
-            if (l <= 0) return 10.0 - DAMAGE_EARLY_STEP
+            if (l <= 0) return DAMAGE_AT_LEVEL_ONE - DAMAGE_EARLY_STEP
             val x = (l - 1).toDouble()
-            return 10.0 + DAMAGE_EARLY_STEP * x + DAMAGE_LATE_WEIGHT * (x / (DAMAGE_ANCHOR_LEVEL - 1)).pow(DAMAGE_LATE_POWER)
+            return DAMAGE_AT_LEVEL_ONE + DAMAGE_EARLY_STEP * x + DAMAGE_LATE_WEIGHT * (x / (DAMAGE_ANCHOR_LEVEL - 1)).pow(DAMAGE_LATE_POWER)
         }
 
         /**
          * Health (health curve rewrite): HULL_AT_CAP x ((1 + HULL_A x L) / (1 + HULL_A x 10,000))^HULL_POWER.
          * The 1.3.24 bend (the exponent limiter that held L10,000 near 1e9) is gone.
-         * L0 200, L1 ~253 (same as before), L100 ~157K, L1000 ~119M, L5000 ~14.9B, L10,000 = 120B exactly.
+         * L0 15, L1 ~19 (same early ratio as the old 200 -> ~253 step), L10 ~95, L50 ~2.8K, L100 ~20.8K,
+         * L1000 ~41.4M, L5000 ~10.8B, L10,000 = 120B exactly.
          * No cap: the same smooth power curve continues past L10,000 with a diminishing relative rate
-         * (~HULL_POWER / L per level): L11,000 ~160B, L20,000 ~970B. Heal follows this curve.
+         * (~HULL_POWER / L per level): L11,000 ~167B, L20,000 ~1.34T. Heal follows this curve.
          */
         fun healthCurve(l: Int): Double {
             val n = l.coerceAtLeast(0).toDouble()
@@ -706,16 +712,21 @@ enum class Upgrade(
             return 10.0.pow(COST_LOG_KNEE + COST_TAIL_DECADES * (1.0 - knee / n))
         }
 
-        /** Dec 21, 2026: in-run Cash curves are stretched by this factor (base / 2.9, growth ^ (1 / 2.9)). */
-        const val CASH_CURVE_STRETCH = 2.9
+        /** Dec 21, 2026: in-run Cash curves were stretched by 2.9 (base / 2.9, growth ^ (1 / 2.9)). Dec 26, 2026: back to 1. */
+        const val CASH_CURVE_STRETCH = 1.0
+        /**
+         * Dec 26, 2026: in-run Cash prices follow the pre-stretch curve (the 2.9x stretch is removed) x this factor,
+         * about 1% easier than that curve, so early in-run upgrades stay tight and earned.
+         */
+        const val CASH_PRICE_FACTOR = 0.99
         /** Capped upgrades keep the soft 2.9x Cash curve through this in-run level. */
         const val CAPPED_CASH_SOFT_LEVELS = 20
         /** Per-level Cash growth for capped upgrades past L20. */
         const val CAPPED_CASH_WALL_GROWTH = 1.75
-        /** Strike's in-run Cash power-law tail starts here: 2.9 x [DAMAGE_COST_ANCHOR]. */
-        const val CASH_DAMAGE_ANCHOR = 29_000
-        /** Strike Rate's in-run Cash late growth starts here: 2.9 x [FIRE_RATE_LATE_COST_FROM]. */
-        const val CASH_FIRE_RATE_LATE_FROM = 31_900
+        /** Strike's in-run Cash power-law tail starts here: [DAMAGE_COST_ANCHOR] (stretch removed Dec 26, 2026). */
+        const val CASH_DAMAGE_ANCHOR = 10_000
+        /** Strike Rate's in-run Cash late growth starts here: [FIRE_RATE_LATE_COST_FROM] (stretch removed Dec 26, 2026). */
+        const val CASH_FIRE_RATE_LATE_FROM = 11_000
         val CASH_FIRE_RATE_LATE_GROWTH = FIRE_RATE_LATE_COST_GROWTH.pow(1.0 / CASH_CURVE_STRETCH)
         /** The deep main stats that use the uniform 2.9x in-run Cash curve at every level. */
         val DEEP_MAIN_CASH_STATS: Set<Upgrade> by lazy { setOf(DAMAGE, ATTACK_SPEED, HEALTH, HEAL, PLATING) }
