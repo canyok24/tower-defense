@@ -176,8 +176,9 @@ class GameEngine(
         const val MAX_STREAM_TARGETS = 64
         const val MAX_MINES = 6
         const val TOWER_RADIUS = 0.07f
-        /** World units from the bottom of the field (the upgrade bar) to the tower centre. */
-        const val TOWER_Y_OFFSET = 0.125f
+        /** World units from the bottom of the field (the upgrade bar) to the tower centre: the ring's outer edge
+         *  (TOWER_RADIUS) plus a 0.002 hairline margin, so the tower sits flush at the bottom of the playfield. */
+        const val TOWER_Y_OFFSET = 0.072f
         const val WAVE_SPAWN_SECONDS = WaveTempo.BASE_WAVE_SECONDS
         const val WAVE_OVERTIME = WaveTempo.BASE_OVERTIME
         const val SPAWN_PAUSE_INTERVAL = WaveTempo.SPAWN_PAUSE_INTERVAL_SECONDS

@@ -98,7 +98,7 @@ class InRunTowerLockTest {
         val closed = snap()
         assertEquals("laid out at full screen height", H.toFloat(), closed.vh, 0f)
         assertEquals("playfield ends at the top of the bottom strip", closed.strip.top, closed.fieldBottom, 0f)
-        // Tower sits just above the quantity strip: centre 0.125 world units (0.125 x width px) above the strip top.
+        // Tower sits just above the quantity strip: centre 0.072 world units (0.072 x width px) above the strip top.
         assertEquals(closed.strip.top - GameEngine.TOWER_Y_OFFSET * W, closed.towerPx, 0.01f)
 
         tapCollapse()   // UPGRADES
@@ -135,7 +135,7 @@ class InRunTowerLockTest {
         assertTrue("closed: strip is short", closedStrip.height() < H * 0.1f)
         assertTrue("closed: UPGRADES button inside the bottom strip", closedStrip.contains(collapse().centerX(), collapse().centerY()))
         for (b in bulk()) assertTrue("closed: bulk chip inside the bottom strip", closedStrip.contains(b.centerX(), b.centerY()))
-        assertEquals("tower centre locked at 2169 px", 2169f, closed.towerPx, 0.01f)
+        assertEquals("tower centre locked at 2226.24 px", 2226.24f, closed.towerPx, 0.01f)
 
         tapCollapse()   // UPGRADES
         val open = snap()
@@ -144,7 +144,7 @@ class InRunTowerLockTest {
         // Tower Y is completely identical open vs closed.
         assertEquals("tower screen Y unchanged by opening", closed.towerPx, open.towerPx, 0f)
         assertEquals("tower world Y unchanged by opening", closed.towerY, open.towerY, 0f)
-        assertEquals(2169f, open.towerPx, 0.01f)
+        assertEquals(2226.24f, open.towerPx, 0.01f)
         assertEquals("playfield bottom unchanged", closed.fieldBottom, open.fieldBottom, 0f)
 
         // Open: the same strip moved UP to the top of the open sheet.
