@@ -98,13 +98,9 @@ class MainMenuActivity : AppCompatActivity() {
             setOnClickListener { settingsPanel.open() }
         }
         top.addView(gear, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END))
-        // Currency readout: Ember and Diamonds as two separate pills, centred in the top row.
-        top.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; tag = "hubCurrency"
-            addView(currencyPill("hubEmber", Palette.EMBER))
-            addView(currencyPill("hubDiamonds", Palette.TEXT), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
-        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER))
-        root.addView(top)
+        // Currency readout lives under the EMBERWATCH title (see build()), not in this top row.
+        // The row stays 48 dp tall so the gear and the right-edge sidebar keep their places.
+        root.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         // The content scrolls on short phones; the bottom bar below it never does.
         homeScroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; tag = "homeScroll"; addView(content) }
@@ -245,6 +241,21 @@ class MainMenuActivity : AppCompatActivity() {
             bottomMargin = dp(14)
         })
         homeBlock.addView(title)
+        // Ember and Diamonds: one centered Burnished Gold chamfered strip directly under the EMBERWATCH title,
+        // off the top header. Tags hubCurrency / hubEmber / hubDiamonds stay so existing finders still work.
+        homeBlock.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            tag = "hubCurrency"
+            background = TileKit.menuDrawable(resources.displayMetrics.density, TileTone.TILE, cutDp = 8f, allCorners = true)
+            setPadding(dp(14), dp(6), dp(14), dp(6))
+            addView(currencyReadout("hubEmber", Palette.EMBER))
+            addView(currencyReadout("hubDiamonds", Palette.TEXT), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(16) })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(2)
+            bottomMargin = dp(8)
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
         refreshCurrency()
         addStageSelector()
         val unlocked = Stages.isUnlocked(save, save.selectedStage, app.bypassGates)
@@ -291,10 +302,8 @@ class MainMenuActivity : AppCompatActivity() {
         }
     }
 
-    private fun currencyPill(tag: String, accent: Int) = LinearLayout(this).apply {
+    private fun currencyReadout(tag: String, accent: Int) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        background = EmberPillDrawable(dp(1.25f).toFloat())
-        setPadding(dp(10), dp(4), dp(12), dp(4))
         addView(View(this@MainMenuActivity).apply {
             background = roundedBg(accent, accent, dp(5).toFloat(), 0)
         }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(6) })

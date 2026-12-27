@@ -149,6 +149,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private var w = 1f; private var h = 1f
     private var fieldTop = 0f; private var fieldBottom = 0f; private var scale = 1f
     private val hud = RectF(); private val waveLabel = RectF(); private val gearBtn = RectF(); private val speedBtn = RectF()
+    /** Centered Ember / Cash strip, off the top-left wave corner. Recomputed in [layout]. */
+    private val currencyStrip = RectF()
     /** Outlined chart icon next to pause: opens the full-screen Stats panel. */
     private val statsBtn = RectF()
     private val bar = RectF()
@@ -370,10 +372,59 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fieldTop = hud.bottom; fieldBottom = dockTop
         scale = w
         engine.worldH = (fieldBottom - fieldTop) / scale
+        layoutCurrencyStrip()
         val ow = w * 0.6f; val oh = 56 * density
         overlayBtn.set((w - ow) / 2, h * 0.58f, (w + ow) / 2, h * 0.58f + oh)
         overlayBtn2.set((w - ow) / 2, overlayBtn.bottom + 14 * density, (w + ow) / 2, overlayBtn.bottom + 14 * density + oh)
     }
+
+    /**
+     * Ember / Cash readout: a centered slim strip, never in the top-left wave corner.
+     * Collapsed: centered just above the tower ring, clear of the ring, the Ancient cooldown pips and the boss bar
+     * (those sit in the gap under the tower).
+     * Open: centered just above the expanded upgrade sheet and its cooldown pips, so the sheet never covers it.
+     */
+    private fun layoutCurrencyStrip() {
+        val stripH = 22f * density
+        val gap = 6f * density
+        val collapsed = engine.save.runPanelCollapsed
+        val bottom: Float
+        if (collapsed) {
+            val towerTop = sy(engine.towerY) - GameEngine.TOWER_RADIUS * scale
+            bottom = towerTop - gap
+        } else {
+            // Pips sit at bar.top - 14 dp with radius up to about 7 dp, plus labels. Clear them.
+            bottom = bar.top - 26f * density
+        }
+        var top = bottom - stripH
+        val minTop = hud.bottom + gap
+        if (top < minTop) top = minTop
+        val placedBottom = top + stripH
+        text.textSize = 12f * density
+        Fonts.applyRun(text, bold = true)
+        val label = currencyLabel()
+        val textW = text.measureText(label)
+        val stripW = (textW + 28f * density).coerceAtMost(w - 24f * density).coerceAtLeast(120f * density)
+        val left = (w - stripW) / 2f
+        currencyStrip.set(left, top, left + stripW, placedBottom)
+    }
+
+    private fun layoutCurrencyStripWidth() {
+        if (currencyStrip.isEmpty) return
+        text.textSize = 12f * density
+        Fonts.applyRun(text, bold = true)
+        val textW = text.measureText(currencyLabel())
+        val stripW = (textW + 28f * density).coerceAtMost(w - 24f * density).coerceAtLeast(120f * density)
+        val left = (w - stripW) / 2f
+        currencyStrip.set(left, currencyStrip.top, left + stripW, currencyStrip.bottom)
+    }
+
+    private fun currencyLabel(): String {
+        val e = engine
+        return "Ember ${NumberFormat.compact(e.runEmber)}    Cash ${NumberFormat.compact(e.cash)}"
+    }
+
+    internal fun currencyStripRect(): RectF = synchronized(engine) { RectF(currencyStrip) }
 
     private fun sx(x: Float) = x * scale
     private fun sy(y: Float) = fieldTop + y * scale
@@ -879,8 +930,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         text.color = Palette.TEXT; text.textSize = 18 * density; Fonts.applyRun(text, bold = true)
         c.drawText("WAVE ${e.wave}  S${e.stage}", waveLabel.left, hud.top + 24 * density, text)
         drawLegendaryLabel(c, e)
-        text.textSize = 12 * density; text.color = Palette.TEXT_DIM; Fonts.applyRun(text)
-        c.drawText("Ember ${NumberFormat.compact(e.runEmber)}  Cash ${NumberFormat.compact(e.cash)}", waveLabel.left, hud.top + 44 * density, text)
+        drawCurrencyStrip(c)
         // health bar
         val hbL = waveLabel.left; val hbR = speedBtn.left - 10 * density; val hbT = hud.bottom - 10 * density
         fill.color = Palette.BG; c.drawRect(hbL, hbT, hbR, hbT + 5 * density, fill)
@@ -892,6 +942,50 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         button(c, speedBtn, com.toasteralley.emberwatch.core.GameSpeeds.label(e.speed) + if (e.rapidActive) "!" else "", BtnStyle.OUTLINE)
         button(c, gearBtn, "II", BtnStyle.OUTLINE)
         drawStatsIcon(c, statsBtn)
+    }
+
+    /** Slim centered Ember Orange chamfered strip holding the in-run Ember and Cash readout. */
+    private fun drawCurrencyStrip(c: Canvas) {
+        if (currencyStrip.isEmpty) return
+        // Width follows the live Ember / Cash text; vertical placement stays where layout put it.
+        layoutCurrencyStripWidth()
+        val r = currencyStrip
+        val cut = 7f * density
+        val path = Path()
+        path.moveTo(r.left + cut, r.top)
+        path.lineTo(r.right - cut, r.top)
+        path.lineTo(r.right, r.top + cut)
+        path.lineTo(r.right, r.bottom - cut)
+        path.lineTo(r.right - cut, r.bottom)
+        path.lineTo(r.left + cut, r.bottom)
+        path.lineTo(r.left, r.bottom - cut)
+        path.lineTo(r.left, r.top + cut)
+        path.close()
+        fill.color = 0xFF000000.toInt(); fill.alpha = 230
+        c.drawPath(path, fill)
+        fill.alpha = 255
+        stroke.color = Palette.EMBER; stroke.strokeWidth = 1.5f * density
+        c.drawPath(path, stroke)
+        stroke.strokeWidth = 2f * density
+        val label = currencyLabel()
+        text.textSize = 12f * density
+        Fonts.applyRun(text, bold = true)
+        text.textAlign = Paint.Align.CENTER
+        val baseline = r.centerY() - (text.fontMetrics.ascent + text.fontMetrics.descent) / 2f
+        val ember = "Ember ${NumberFormat.compact(engine.runEmber)}"
+        val cash = "Cash ${NumberFormat.compact(engine.cash)}"
+        val gap = text.measureText("    ")
+        val emberW = text.measureText(ember)
+        val cashW = text.measureText(cash)
+        val total = emberW + gap + cashW
+        var x = r.centerX() - total / 2f
+        text.textAlign = Paint.Align.LEFT
+        text.color = Palette.EMBER
+        c.drawText(ember, x, baseline, text)
+        x += emberW + gap
+        text.color = Palette.TEXT
+        c.drawText(cash, x, baseline, text)
+        text.color = Palette.TEXT
     }
 
     /** Outline-only bar-chart glyph: baseline plus three bars of rising height (no fill, no glow). */
