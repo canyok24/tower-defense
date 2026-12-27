@@ -556,13 +556,17 @@ Where older changelog entries and sections below describe the earlier curves, ca
 
 The top pack is shown as $499.99 here and as the fallback label in the app. If you'd rather charge a flat $500, set it to **$500.00** in Play Console. The app always shows Play's localized price, so no code change is needed.
 
-Consumable Mithril packs (see [Mithril](#mithril); Play product ids stay `stones_*`):
+Consumable Mithril Crates (see [Mithril](#mithril)). Each crate grants Mithril plus bonus Diamonds:
 
-| Product id | Suggested price | Effect |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `stones_small`  | $0.99  | +50 Mithril |
-| `stones_medium` | $4.99  | +300 Mithril |
-| `stones_large`  | $19.99 | +1500 Mithril |
+| Product id | Crate | Suggested price | Effect |
+|---|---|---|---|
+| `mithril_crate_1` | Crate 1 | $9.99  | +75 Mithril + 250 bonus Diamonds |
+| `mithril_crate_2` | Crate 2 | $19.99 | +160 Mithril + 550 bonus Diamonds |
+| `mithril_crate_3` | Crate 3 | $29.99 | +250 Mithril + 850 bonus Diamonds |
+| `mithril_crate_4` | Crate 4 | $59.99 | +625 Mithril + 1,250 bonus Diamonds |
+| `mithril_crate_5` | Crate 5 | $99.99 | +1,100 Mithril + 1,750 bonus Diamonds |
+
+The retired packs `stones_small`, `stones_medium` and `stones_large` are no longer sold or shown, but an unconsumed purchase of one still grants its original Mithril and is then consumed.
 
 All packs together give 1.5 × 2 × 3 × 4 × 10 = **360x**. Prices are set in Play Console, and the app shows `ProductDetails.formattedPrice`. A Restore Purchases button is included. Entitlements are stored separately from progress and are never wiped, not even by Settings → Reset progress.
 
@@ -666,7 +670,7 @@ Outputs:
 ## Publishing on Google Play Console
 1. **Create the app:** Play Console → *Create app*. Name it "Emberwatch", choose Game, set it to free, and accept the declarations. Use Play App Signing (the default), and the keystore above becomes your *upload* key.
 2. **Upload a first build to Internal testing:** *Testing → Internal testing → Create release* → upload `app-release.aab`. In-app products can only be created after an APK/AAB that includes the Billing permission has been uploaded.
-3. **Create the in-app products:** *Monetize → Products → In-app products*. Create five **one-time** products with exactly these ids: `no_ads`, `pack_epic`, `pack_tier3`, `pack_tier4`, `pack_tier5`. Set the prices ($4.99 / $19.99 / $39.99 / $149.99 / $499.99), titles and descriptions, then **Activate** each one. The app never consumes them, so they behave as permanent unlocks. Also create the three Stone packs `stones_small`, `stones_medium`, `stones_large` ($0.99 / $4.99 / $19.99) and the five Diamond packs `gems_300`, `gems_750`, `gems_2100`, `gems_4000`, `gems_7500` ($5 / $15 / $30 / $50 / $100) as one-time products; the app **consumes** these after granting, so they can be bought again.
+3. **Create the in-app products:** *Monetize → Products → In-app products*. Create five **one-time** products with exactly these ids: `no_ads`, `pack_epic`, `pack_tier3`, `pack_tier4`, `pack_tier5`. Set the prices ($4.99 / $19.99 / $39.99 / $149.99 / $499.99), titles and descriptions, then **Activate** each one. The app never consumes them, so they behave as permanent unlocks. Also create the five Mithril Crates `mithril_crate_1`, `mithril_crate_2`, `mithril_crate_3`, `mithril_crate_4`, `mithril_crate_5` ($9.99 / $19.99 / $29.99 / $59.99 / $99.99) and the five Diamond packs `gems_300`, `gems_750`, `gems_2100`, `gems_4000`, `gems_7500` ($5 / $15 / $30 / $50 / $100) as one-time products; the app **consumes** these after granting, so they can be bought again.
 4. **Testers:** add testers to the internal track (an email list), and add the same accounts under *Settings → License testing* so they can buy with test cards without being charged. Install the app from the internal-testing opt-in link. Sideloaded builds signed with a different key can't buy.
 5. **Store listing:** use the short and full descriptions (from `public/site.json`), the 512×512 icon (`public/icons/play-store-512.png`), a 1024×500 feature graphic and portrait phone screenshots.
 6. **App content:**
@@ -960,7 +964,7 @@ A separate **Research** screen (from the pause menu), independent of the **Resea
 
 ### Mithril
 A premium currency used only for Ancients (shown in every screen header). Sources:
-- **In-app purchase** (consumable): `stones_small` 50, `stones_medium` 300, `stones_large` 1500. The Store shows Play's formatted price (`ProductDetails.oneTimePurchaseOfferDetails.formattedPrice`, fallback to the suggested price). On a PURCHASED update the Mithril is granted **first** (idempotent by purchase token, `StonePacks.grant`, the last 500 tokens are kept in the save), the save is persisted, then the purchase is consumed with `consumePurchase` (consumeAsync). Unconsumed packs found by `queryPurchasesAsync` on start/restore are finished the same way and can never grant twice. The five multiplier packs stay non-consumable and are only acknowledged.
+- **In-app purchase** (consumable Mithril Crates): `mithril_crate_1` 75 Mithril + 250 Diamonds ($9.99), `mithril_crate_2` 160 + 550 ($19.99), `mithril_crate_3` 250 + 850 ($29.99), `mithril_crate_4` 625 + 1,250 ($59.99), `mithril_crate_5` 1,100 + 1,750 ($99.99). Mithril and bonus Diamonds are granted together under the same purchase-token check. The Store shows Play's formatted price (`ProductDetails.oneTimePurchaseOfferDetails.formattedPrice`, fallback to the suggested price). On a PURCHASED update the Mithril and bonus Diamonds are granted **first** (idempotent by purchase token, `StonePacks.grantCrate`, the last 500 tokens are kept in the save), the save is persisted, then the purchase is consumed with `consumePurchase` (consumeAsync). Unconsumed packs found by `queryPurchasesAsync` on start/restore are finished the same way and can never grant twice. The five multiplier packs stay non-consumable and are only acknowledged.
 - **Game events** (`core/GameEvents.kt`, data-driven). Once-only awards are keyed and persisted in `SaveData.awardedEvents`; a toast "Mithril +N" shows when Mithril is earned.
 
 | Event | Mithril | Once? |
@@ -985,7 +989,7 @@ A premium currency used only for Ancients (shown in every screen header). Source
 | Achievements (5 + 10 + 15 + 25 + 10 + 250) | 315 |
 | **Finite play total** | **7,737** |
 | Best-wave milestones | 10 the first time best wave reaches each multiple of 100 (unbounded) |
-| IAP packs (consumable, unchanged) | 50 / 300 / 1,500 (`stones_small` / `stones_medium` / `stones_large`) |
+| IAP Mithril Crates (consumable) | 75 / 160 / 250 / 625 / 1,100 Mithril, plus 250 / 550 / 850 / 1,250 / 1,750 bonus Diamonds (`mithril_crate_1` … `mithril_crate_5`) |
 
 The only repeatable play source is the 1-per-100-waves clear award above. A Boss kill no longer grants Mithril (the First Boss achievement is still 10, once).
 

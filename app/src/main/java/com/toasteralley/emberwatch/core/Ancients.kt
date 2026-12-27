@@ -319,30 +319,62 @@ data class AncientLoadout(
     }
 }
 
-/** Consumable Mithril packs (Play Billing, consumed via consumeAsync after granting). Product ids stay stones_*. */
-data class StonePack(val id: String, val title: String, val mithril: Long, val listPrice: String)
+/** Consumable Mithril Crate (Play Billing, consumed via consumeAsync after granting). Each crate grants Mithril plus bonus Diamonds. */
+data class StonePack(val id: String, val title: String, val mithril: Long, val listPrice: String, val bonusDiamonds: Long = 0)
 
+/** Result of granting one Mithril Crate purchase token. Both are 0 when nothing was granted. */
+data class CrateGrant(val mithril: Long, val diamonds: Long) {
+    val granted: Boolean get() = mithril > 0 || diamonds > 0
+}
+
+/**
+ * The five Mithril Crates sold in the Store (locked pricing):
+ * Crate 1 $9.99 = 75 Mithril + 250 Diamonds, Crate 2 $19.99 = 160 + 550, Crate 3 $29.99 = 250 + 850,
+ * Crate 4 $59.99 = 625 + 1,250, Crate 5 $99.99 = 1,100 + 1,750.
+ */
 object StonePacks {
-    val SMALL = StonePack("stones_small", "Handful of Mithril", 50, "$0.99")
-    val MEDIUM = StonePack("stones_medium", "Pouch of Mithril", 300, "$4.99")
-    val LARGE = StonePack("stones_large", "Chest of Mithril", 1500, "$19.99")
-    val ALL = listOf(SMALL, MEDIUM, LARGE)
-    val IDS = ALL.map { it.id }
-    fun byId(id: String) = ALL.firstOrNull { it.id == id }
+    val CRATE_1 = StonePack("mithril_crate_1", "Crate 1", 75, "$9.99", 250)
+    val CRATE_2 = StonePack("mithril_crate_2", "Crate 2", 160, "$19.99", 550)
+    val CRATE_3 = StonePack("mithril_crate_3", "Crate 3", 250, "$29.99", 850)
+    val CRATE_4 = StonePack("mithril_crate_4", "Crate 4", 625, "$59.99", 1_250)
+    val CRATE_5 = StonePack("mithril_crate_5", "Crate 5", 1_100, "$99.99", 1_750)
+    /** Crates shown in the Store, in order. */
+    val ALL = listOf(CRATE_1, CRATE_2, CRATE_3, CRATE_4, CRATE_5)
 
     /**
-     * Grants the Mithril for one purchase token exactly once (idempotent: replays, restarts and the
-     * pending -> purchased transition can deliver the same token more than once). Returns Mithril granted.
+     * Retired Mithril packs (no longer sold or shown). Kept grantable so a purchase made before the crate
+     * change that was never consumed still delivers its Mithril and gets consumed instead of sticking.
      */
-    fun grant(save: SaveData, purchaseToken: String, productIds: List<String>): Long {
-        if (purchaseToken.isEmpty() || purchaseToken in save.processedStoneTokens) return 0
-        val amount = productIds.sumOf { byId(it)?.mithril ?: 0L }
-        if (amount <= 0) return 0
+    val LEGACY = listOf(
+        StonePack("stones_small", "Handful of Mithril", 50, "$0.99"),
+        StonePack("stones_medium", "Pouch of Mithril", 300, "$4.99"),
+        StonePack("stones_large", "Chest of Mithril", 1500, "$19.99"),
+    )
+    /** Every consumable Mithril product id Billing recognizes (crates + retired packs). */
+    val IDS = (ALL + LEGACY).map { it.id }
+    fun byId(id: String) = (ALL + LEGACY).firstOrNull { it.id == id }
+
+    /**
+     * Grants the Mithril and bonus Diamonds for one purchase token exactly once (idempotent: replays, restarts and the
+     * pending -> purchased transition can deliver the same token more than once). Both currencies are credited under
+     * the same token check, so neither can be granted twice or without the other. Returns Mithril granted.
+     */
+    fun grant(save: SaveData, purchaseToken: String, productIds: List<String>): Long =
+        grantCrate(save, purchaseToken, productIds).mithril
+
+    /** Same as [grant], returning both the Mithril and the bonus Diamonds granted. */
+    fun grantCrate(save: SaveData, purchaseToken: String, productIds: List<String>): CrateGrant {
+        if (purchaseToken.isEmpty() || purchaseToken in save.processedStoneTokens) return CrateGrant(0, 0)
+        val packs = productIds.mapNotNull { byId(it) }
+        val amount = packs.sumOf { it.mithril }
+        val diamonds = packs.sumOf { it.bonusDiamonds }
+        if (amount <= 0 && diamonds <= 0) return CrateGrant(0, 0)
         save.processedStoneTokens += purchaseToken
         while (save.processedStoneTokens.size > MAX_TOKENS) save.processedStoneTokens.removeAt(0)
         save.mithril += amount
-        save.lifetime.storePurchases++; save.lifetime.mithrilBought += amount
-        return amount
+        save.diamonds += diamonds
+        save.lifetime.storePurchases++; save.lifetime.mithrilBought += amount; save.lifetime.diamondsBought += diamonds
+        return CrateGrant(amount, diamonds)
     }
     const val MAX_TOKENS = 500
 }

@@ -218,11 +218,12 @@ class StoreActivity : ListScreenActivity() {
                 (if (price == null && !has) "\nUnavailable until published on Google Play" else ""),
                 if (has) "Owned" else price ?: p.listPrice, !has) { app.billing.launchPurchase(this, p.id) }
         }
-        section("STONES")
-        note("Mithril unlocks and upgrades Ancients. Consumable: buy as often as you like. You have ${save.mithril}.")
+        section("MITHRIL CRATES")
+        note("Mithril unlocks and upgrades Ancients. Every crate also includes bonus Diamonds. Consumable: buy as often as you like. You have ${"%,d".format(save.mithril)} Mithril.")
         for (p in com.toasteralley.emberwatch.core.StonePacks.ALL) {
             val price = app.billing.priceOf(p.id)
-            addRow(p.title, "${p.mithril} Mithril" + (if (price == null) "\nUnavailable until published on Google Play" else ""),
+            addRow(p.title, "${"%,d".format(p.mithril)} Mithril + ${"%,d".format(p.bonusDiamonds)} Bonus Diamonds · ${p.listPrice} crate" +
+                (if (price == null) "\nUnavailable until published on Google Play" else ""),
                 price ?: p.listPrice, true) { app.billing.launchPurchase(this, p.id) }
         }
         section("PURCHASES")

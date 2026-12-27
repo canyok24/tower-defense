@@ -52,7 +52,7 @@ import kotlin.coroutines.resume
  *
  * The five multiplier packs are one-time NON-consumables (never consumed), so they are
  * restored on reinstall / new devices. The Stone packs (core.StonePacks) are CONSUMABLES:
- * the Mithril is granted first (idempotent by purchase token, see StonePacks.grant), the
+ * the Mithril and bonus Diamonds are granted first (idempotent by purchase token, see StonePacks.grantCrate), the
  * save is persisted, and only then is the purchase consumed with consumePurchase (consumeAsync),
  * so a crash in between re-grants nothing and the next queryPurchases finishes the consume. Product ids must match Play Console exactly
  * (see core.Products). For production, verify purchase tokens server-side.
@@ -95,6 +95,12 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
      * (0 when the token was already processed). Set by the Application.
      */
     var stoneGrant: ((purchaseToken: String, productIds: List<String>) -> Long)? = null
+
+    /**
+     * Grants a Mithril Crate purchase token (Mithril + bonus Diamonds, idempotent) and persists; returns both amounts,
+     * (0, 0) when the token was already processed. Set by the Application. When null, [stoneGrant] is used instead.
+     */
+    var crateGrant: ((purchaseToken: String, productIds: List<String>) -> com.toasteralley.emberwatch.core.CrateGrant)? = null
 
     /** Credits Diamonds for a consumable Diamond pack purchase token and persists; returns Diamonds granted (0 when already processed). Set by the Application. */
     var diamondGrant: ((purchaseToken: String, productIds: List<String>) -> Long)? = null
@@ -213,8 +219,16 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
                     continue
                 }
                 if (p.products.any { it in StonePacks.IDS }) {
-                    val granted = stoneGrant?.invoke(p.purchaseToken, p.products) ?: continue   // not wired: retry later
-                    if (granted > 0) _messages.tryEmit("Mithril +$granted")
+                    val crate = crateGrant
+                    val granted: com.toasteralley.emberwatch.core.CrateGrant
+                    if (crate != null) granted = crate.invoke(p.purchaseToken, p.products)
+                    else granted = com.toasteralley.emberwatch.core.CrateGrant(stoneGrant?.invoke(p.purchaseToken, p.products) ?: continue, 0)   // not wired: retry later
+                    if (granted.granted) _messages.tryEmit(
+                        listOfNotNull(
+                            if (granted.mithril > 0) "Mithril +${granted.mithril}" else null,
+                            if (granted.diamonds > 0) "Diamonds +${granted.diamonds}" else null,
+                        ).joinToString(" · ")
+                    )
                     consume(p)
                     continue
                 }

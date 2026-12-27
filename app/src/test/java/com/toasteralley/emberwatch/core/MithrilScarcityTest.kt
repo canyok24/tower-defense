@@ -76,6 +76,6 @@ class MithrilScarcityTest {
         assertEquals(listOf(6_022L, 9_029L, 12_044L, 15_051L, 18_066L), (1..5).map { StageMithril.total(it) })
         assertEquals(60_212L, (1..5).sumOf { StageMithril.total(it) })
         assertEquals(1_500L, clears)
-        assertEquals(listOf(50L, 300L, 1_500L), StonePacks.ALL.map { it.mithril })
+        assertEquals(listOf(75L, 160L, 250L, 625L, 1_100L), StonePacks.ALL.map { it.mithril })
     }
 }

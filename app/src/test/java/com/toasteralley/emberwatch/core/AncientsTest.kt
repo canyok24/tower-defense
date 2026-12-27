@@ -250,17 +250,17 @@ class AncientsTest {
 
     // ------------------------------------------------------------ Stones: IAP + events
     @Test fun stonePackIdsAndGrantOncePerToken() {
-        assertEquals(listOf("stones_small", "stones_medium", "stones_large"), StonePacks.IDS)
-        assertEquals(listOf(50L, 300L, 1500L), StonePacks.ALL.map { it.mithril })
+        assertEquals(listOf("mithril_crate_1", "mithril_crate_2", "mithril_crate_3", "mithril_crate_4", "mithril_crate_5"), StonePacks.ALL.map { it.id })
+        assertEquals(listOf(75L, 160L, 250L, 625L, 1100L), StonePacks.ALL.map { it.mithril })
         assertTrue(StonePacks.IDS.none { it in Products.IDS })
         val s = SaveData()
-        assertEquals(300L, StonePacks.grant(s, "tok-1", listOf("stones_medium")))
-        assertEquals(0L, StonePacks.grant(s, "tok-1", listOf("stones_medium")))
-        assertEquals(300L, s.mithril)
-        assertEquals(1500L, StonePacks.grant(s, "tok-2", listOf("stones_large")))
+        assertEquals(160L, StonePacks.grant(s, "tok-1", listOf("mithril_crate_2")))
+        assertEquals(0L, StonePacks.grant(s, "tok-1", listOf("mithril_crate_2")))
+        assertEquals(160L, s.mithril)
+        assertEquals(1100L, StonePacks.grant(s, "tok-2", listOf("mithril_crate_5")))
         assertEquals(0L, StonePacks.grant(s, "tok-3", listOf("unknown_product")))
-        assertEquals(0L, StonePacks.grant(s, "", listOf("stones_small")))
-        assertEquals(1800L, s.mithril)
+        assertEquals(0L, StonePacks.grant(s, "", listOf("mithril_crate_1")))
+        assertEquals(1260L, s.mithril)
     }
 
     @Test fun eventsAwardOnce() {
