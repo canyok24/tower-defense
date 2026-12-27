@@ -97,14 +97,14 @@ object StageDefinitions {
     /** Stage HP multiplier: product of the continuity steps below [n]. */
     fun hpMultFor(n: Int): Double {
         var m = 1.0
-        for (k in 1 until n) m = WaveRules.finite(m * STAGE_CONTINUITY * WaveRules.hpScale(waveToUnlockNext(k)) / WaveRules.hpScale(1))
+        for (k in 1 until n) m = WaveRules.finite(m * STAGE_CONTINUITY * WaveRules.legacyHpScale(waveToUnlockNext(k)) / WaveRules.legacyHpScale(1))
         return WaveRules.finite(m)
     }
 
     /** Stage damage multiplier: product of the continuity steps below [n]. */
     fun damageMultFor(n: Int): Double {
         var m = 1.0
-        for (k in 1 until n) m = WaveRules.finite(m * STAGE_CONTINUITY * WaveRules.damageScale(waveToUnlockNext(k)) / WaveRules.damageScale(1))
+        for (k in 1 until n) m = WaveRules.finite(m * STAGE_CONTINUITY * WaveRules.legacyDamageScale(waveToUnlockNext(k)) / WaveRules.legacyDamageScale(1))
         return WaveRules.finite(m)
     }
 

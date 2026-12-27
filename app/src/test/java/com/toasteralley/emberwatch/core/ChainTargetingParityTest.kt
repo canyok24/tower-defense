@@ -25,6 +25,8 @@ import java.security.MessageDigest
 /** Fingerprints re-recorded again on Dec 26, 2026 for the Health L0 = 15 start, the Strike L0 = 3 curve and the
  *  in-run Cash prices with the 2.9x stretch removed (x0.99); the fingerprint hashes tower health and Cash, and the
  *  Ricochet / Firechain targeting code is unchanged. */
+/** Fingerprints re-recorded again on Dec 26, 2026 for the in-run Cash curve (The Tower base enemy cash x 1.01): the fingerprint hashes Cash,
+ *  and with the old cash curve restored the previous fingerprints reproduce exactly, so combat itself is unchanged. */
 class ChainTargetingParityTest {
     private fun heavySave() = SaveData().apply {
         workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000
@@ -99,5 +101,17 @@ class ChainTargetingParityTest {
         Case(true, 150, 11L, listOf("45585296f20ae737", "882a36a0b8a2c2b4", "13d0492fbc8060b7", "396b6f788ad42abb")),
         Case(true, 300, 3L, listOf("c4df68cec19a7402", "61e063d9a4eae50c", "362277141adb0dd6", "c5549c9052b81127")),
         Case(true, 300, 11L, listOf("0e4eac93e076016d", "22a96ce37ad77867", "252099921d82b8c5", "ec6098cf5c62ed81")),
+        Case(false, 60, 3L, listOf("f576de731deadb84", "409562235a9073e1", "47ff6ec0944ca6d1", "4503ab26f017f483")),
+        Case(false, 60, 11L, listOf("1aee73d849d02a08", "8c5dd3f90de69963", "d1c279eed366bd7a", "f4558980b1c729c4")),
+        Case(false, 150, 3L, listOf("c492ab6a088cb75b", "f5bd9cbc6e9ff772", "e54a56a1e2c31d85", "d44aba5f5eaf98fb")),
+        Case(false, 150, 11L, listOf("fb09381616d74c85", "db014b9f4e5c0659", "eb2f18d23f034432", "0e36a55b4bdc250d")),
+        Case(false, 300, 3L, listOf("56022102c2c62ab0", "73189b9d960f866d", "0273447624a33be9", "cc074ef2fb8d599b")),
+        Case(false, 300, 11L, listOf("f219afe590a16705", "47878f9f61617e9c", "2c1083da14c19100", "b4c8fe934d8e19b2")),
+        Case(true, 60, 3L, listOf("40f1a8b0702a1a0a", "d671d505212444ca", "d9019bc67bebfa67", "5d206e559caa9020")),
+        Case(true, 60, 11L, listOf("21d5da351f40d6a8", "4be0eabe90fb6739", "39e49380b177a5a8", "69e2bf0b020d0166")),
+        Case(true, 150, 3L, listOf("981af318145a5ade", "0809fe3f0604650c", "39c158d00b7cbf38", "21f77a6fbdaee6ae")),
+        Case(true, 150, 11L, listOf("20a54bf02a7f3135", "e1ebffbaf1b9eae9", "7cd0ea5e0aa40b64", "9d7215f5638a09d4")),
+        Case(true, 300, 3L, listOf("066889405a69514d", "389ffa7001ba8196", "32aef779ecdd8190", "d4fd45415f1bc015")),
+        Case(true, 300, 11L, listOf("01f97c86b2d98e25", "169a25f48172133f", "e133bef24a23a406", "3c63f7d1d1feae00")),
     )
 }

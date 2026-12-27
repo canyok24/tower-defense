@@ -196,29 +196,124 @@ object WaveRules {
     const val BOSS_HP_WAVE_DIVISOR = 100.0
 
     /**
-     * Baseline HP for an "ellipse" at [wave] (stage multipliers are applied by StageDefinitions):
-     *   6 x w^1.6087 x 1.0015147^(w-1)
-     * Wave 1 = 6 (same as before); wave 100 ~ 11,498; wave 1,000 ~ 1.82 million; wave 5,000 ~ 10.3 billion;
-     * wave 10,000 ~ 61.0 trillion; wave 20,000 ~ 697 quintillion (6.97e20)
-     * (the stage ladder multiplies on top, see StageDefinitions). There is no cap: the formula keeps
-     * going past a stage's wave-20,000 final milestone and is clamped at [Double.MAX_VALUE] (never Infinity
-     * or NaN) so endless runs stay stable.
+     * Baseline HP for a Trooper at [wave] (stage multipliers are applied by StageDefinitions).
+     * Dec 26, 2026: waves 1-[TOWER_FOLLOW_UNTIL] follow The Tower's Tier 1 enemy health curve x [TOWER_EASE]
+     * (1% easier than The Tower): wave 1 ~ 2.33, wave 100 ~ 4,321, wave 1,000 ~ 735 million.
+     * From wave [TOWER_FOLLOW_UNTIL] to wave 20,000 the previous curve's shape carries the value up to the
+     * unchanged Stage 1 Wave 20,000 anchor ~ 697 quintillion (6.97e20); see [towerEasedCurve].
+     * (the stage ladder multiplies on top, see StageDefinitions). Past wave 20,000 Hell scaling keeps
+     * climbing and is clamped at [Double.MAX_VALUE] (never Infinity or NaN) so endless runs stay stable.
      */
     fun hpScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
         if (w > HELL_START_WAVE) return hellScale(hpScale(HELL_START_WAVE), w)
-        return finite(6.0 * w.toDouble().pow(HP_WAVE_EXPONENT) * HP_GROWTH.pow(w - 1.0))
+        return finite(towerEasedCurve(w, hp = true))
     }
 
     /**
-     * Baseline contact damage for an "ellipse" at [wave]: 4 x w^0.8946 x 1.0005916^(w-1); clamped finite.
-     * Wave 1 = 4; wave 100 ~ 261; wave 1,000 ~ 3,487; wave 5,000 ~ 156.7K; wave 10,000 ~ 5.61 million;
-     * wave 20,000 ~ 3.86 billion (Boss x25 ~ 96.5 billion).
+     * Baseline contact damage for a Trooper at [wave]; clamped finite.
+     * Dec 26, 2026: waves 1-[TOWER_FOLLOW_UNTIL] follow The Tower's Tier 1 enemy attack curve x [TOWER_EASE]
+     * (1% easier than The Tower): wave 1 ~ 1.16, wave 100 ~ 399, wave 1,000 ~ 478K.
+     * From wave [TOWER_FOLLOW_UNTIL] to wave 20,000 the previous curve's shape carries the value up to the
+     * unchanged Stage 1 Wave 20,000 anchor ~ 3.86 billion (Boss x25 ~ 96.5 billion); see [towerEasedCurve].
      */
     fun damageScale(wave: Int): Double {
         val w = wave.coerceAtLeast(1)
         if (w > HELL_START_WAVE) return hellScale(damageScale(HELL_START_WAVE), w)
+        return finite(towerEasedCurve(w, hp = false))
+    }
+
+    /** Emberwatch enemy stats are The Tower's Tier 1 curve made 1% easier (Dec 26, 2026). */
+    const val TOWER_EASE = 0.99
+    /** Last wave that follows The Tower's curve exactly (x [TOWER_EASE]); after it the curve bends to the wave-20,000 anchor. */
+    const val TOWER_FOLLOW_UNTIL = 1_000
+
+    /** Previous Emberwatch HP curve (before Dec 26, 2026): 6 x w^1.6087 x 1.0015147^(w-1). Kept for the late-wave anchor and tail shape. */
+    fun legacyHpScale(wave: Int): Double {
+        val w = wave.coerceAtLeast(1)
+        return finite(6.0 * w.toDouble().pow(HP_WAVE_EXPONENT) * HP_GROWTH.pow(w - 1.0))
+    }
+
+    /** Previous Emberwatch damage curve (before Dec 26, 2026): 4 x w^0.8946 x 1.0005916^(w-1). Kept for the late-wave anchor and tail shape. */
+    fun legacyDamageScale(wave: Int): Double {
+        val w = wave.coerceAtLeast(1)
         return finite(4.0 * w.toDouble().pow(DAMAGE_WAVE_EXPONENT) * DAMAGE_GROWTH.pow(w - 1.0))
+    }
+
+    private fun fl(w: Int, d: Int): Double = (w / d).toDouble()
+
+    /** The Tower's Tier 1 per-wave enemy health multiplier (Towerstats enemy stats formula). */
+    fun towerHealthWaveMult(wave: Int): Double {
+        val w = wave.coerceAtLeast(1)
+        var n = 1 + .04 * fl(w, 5) + .05 * fl(w, 10) + .06 * fl(w, 25) + .08 * fl(w, 50) + .12 * fl(w, 100) +
+            .15 * fl(w, 200) + .35 * fl(w, 900) + .1 * fl(w, 60) + .18 * fl(w, 72) + .2 * fl(w, 83) +
+            .21 * fl(w, 94) + .1 * fl(w, 107)
+        n *= 1.035.pow(fl(w, 30))
+        n *= 1.02.pow(fl(w, 60))
+        n *= 1.025.pow(fl(w, 72))
+        n *= 1.03.pow(fl(w, 83))
+        n *= 1.03.pow(fl(w, 94))
+        n *= 1.02.pow(fl(w, 100))
+        n *= 1.02.pow(fl(w, 107))
+        n *= 1.03.pow(fl(w, 200))
+        n *= 1.06.pow(fl(w, 400))
+        n *= 1.15.pow(fl(w, 900))
+        n *= 1.15.pow(fl(w, 1024))
+        n *= 1.11.pow(fl(w, 139))
+        n *= 1.11.pow(fl(w, 182))
+        n *= 1.13.pow(fl(w, 241))
+        n *= 1.13.pow(fl(w, 332))
+        return n
+    }
+
+    /** The Tower's Tier 1 per-wave enemy attack multiplier (Towerstats enemy stats formula). */
+    fun towerAttackWaveMult(wave: Int): Double {
+        val w = wave.coerceAtLeast(1)
+        var r = 1 + .02 * fl(w, 5) + .025 * fl(w, 10) + .012 * fl(w, 25) + .017 * fl(w, 50) + .02 * fl(w, 100) +
+            .025 * fl(w, 200) + .02 * fl(w, 900)
+        r *= 1.005.pow(fl(w, 30))
+        r *= 1.01.pow(fl(w, 72))
+        r *= 1.01.pow(fl(w, 83))
+        r *= 1.01.pow(fl(w, 94))
+        r *= 1.01.pow(fl(w, 107))
+        r *= 1.02.pow(fl(w, 200))
+        r *= 1.02.pow(fl(w, 400))
+        r *= 1.035.pow(fl(w, 900))
+        r *= 1.05.pow(fl(w, 1024))
+        r *= 1.03.pow(fl(w, 241))
+        r *= 1.03.pow(fl(w, 332))
+        return r
+    }
+
+    /** The Tower Tier 1 basic enemy health at [wave]: (0.05 w^2.13 + 0.8 w + 1.5) x health wave multiplier. Wave 1 = 2.35. */
+    fun towerHealth(wave: Int): Double {
+        val w = wave.coerceAtLeast(1).toDouble()
+        return (.05 * w.pow(2.13) + .8 * w + 1.5) * towerHealthWaveMult(wave)
+    }
+
+    /** The Tower Tier 1 basic enemy attack at [wave]: (0.021 w^2.007 + 0.16 w + 1.07) x attack wave multiplier x 0.94. Wave 1 ~ 1.176. */
+    fun towerAttack(wave: Int): Double {
+        val w = wave.coerceAtLeast(1).toDouble()
+        return (.021 * w.pow(2.007) + .16 * w + 1.07) * towerAttackWaveMult(wave) * .94
+    }
+
+    /**
+     * Dec 26, 2026 wave curve (waves 1..20,000):
+     *  - waves 1..[TOWER_FOLLOW_UNTIL]: The Tower's Tier 1 value x [TOWER_EASE];
+     *  - waves [TOWER_FOLLOW_UNTIL]..20,000: join value x (legacy(w) / legacy(join)) ^ a, where a is chosen so
+     *    wave 20,000 lands exactly on the previous curve's wave-20,000 value (HP ~ 6.97e20, damage ~ 3.86e9).
+     *    The tail keeps the previous curve's shape, stays strictly increasing, and meets the anchor exactly.
+     */
+    fun towerEasedCurve(wave: Int, hp: Boolean): Double {
+        val w = wave.coerceAtLeast(1)
+        val tower: (Int) -> Double = if (hp) ::towerHealth else ::towerAttack
+        val legacy: (Int) -> Double = if (hp) ::legacyHpScale else ::legacyDamageScale
+        if (w <= TOWER_FOLLOW_UNTIL) return TOWER_EASE * tower(w)
+        val join = TOWER_EASE * tower(TOWER_FOLLOW_UNTIL)
+        val anchor = legacy(HELL_START_WAVE)
+        if (w >= HELL_START_WAVE) return anchor
+        val a = kotlin.math.ln(anchor / join) / kotlin.math.ln(legacy(HELL_START_WAVE) / legacy(TOWER_FOLLOW_UNTIL))
+        return join * (legacy(w) / legacy(TOWER_FOLLOW_UNTIL)).pow(a)
     }
 
     /** Past this wave, enemy health and damage double every [HELL_DOUBLE_EVERY_WAVES] waves (smooth per wave). */
@@ -318,8 +413,27 @@ object WaveRules {
     /** Ember value of a regular ellipse kill, before multipliers. */
     fun bountyScale(wave: Int): Double = 1.0 + wave * 0.08
 
-    /** In-run cash per ellipse kill. */
-    fun cashScale(wave: Int): Double = 2.0 + wave * 0.25
+    /** Cash adjustment so Emberwatch is not a direct copy of The Tower and lines up with the 1%-easier waves (Dec 26, 2026). */
+    const val TOWER_CASH_ADJUST = 1.01
+
+    /**
+     * The Tower's base in-run Cash value of an enemy spawned on [wave] (fandom Currency/Cash table):
+     * $1 on waves 1-9, +$1 every 10 waves up to $20 on waves 190-219, then +$1 every 20 waves
+     * (wave 300 = 25, 500 = 35, 1,000 = 60, 2,000 = 110, 5,000 = 260). Endless: keeps stepping forever.
+     */
+    fun towerCashBase(wave: Int): Double {
+        val w = wave.coerceAtLeast(1)
+        if (w < 190) return 1.0 + w / 10
+        if (w < 220) return 20.0
+        return 20.0 + (w - 220) / 20 + 1
+    }
+
+    /**
+     * In-run cash per Trooper kill: The Tower's base enemy cash value x [TOWER_CASH_ADJUST] (1% above The Tower).
+     * Wave-end cash (x3), boss cash (x25) and skipped-wave loot all read this, so they follow the same curve.
+     * Before Dec 26, 2026 this was 2.0 + wave x 0.25.
+     */
+    fun cashScale(wave: Int): Double = towerCashBase(wave) * TOWER_CASH_ADJUST
 
     /** Relative spawn weights by roster tier; the mix shifts toward harder tiers as waves climb. */
     fun rosterTierWeights(wave: Int): Map<RosterTier, Double> = mapOf(

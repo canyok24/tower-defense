@@ -28,12 +28,12 @@ class StageScalingCeilingTest {
     })
 
     @Test fun waveFormulasMatchTheSpec() {
-        assertEquals(6.0, WaveRules.hpScale(1), 1e-12)
-        assertEquals(4.0, WaveRules.damageScale(1), 1e-12)
+        assertEquals(2.35 * 0.99, WaveRules.hpScale(1), 1e-12)
+        assertEquals(WaveRules.towerAttack(1) * 0.99, WaveRules.damageScale(1), 1e-12)
         val w = 5_000
-        assertEquals(6.0 * Math.pow(w.toDouble(), 1.6087) * Math.pow(1.0015147, w - 1.0), WaveRules.hpScale(w), WaveRules.hpScale(w) * 1e-12)
+        assertEquals(6.0 * Math.pow(w.toDouble(), 1.6087) * Math.pow(1.0015147, w - 1.0), WaveRules.legacyHpScale(w), WaveRules.legacyHpScale(w) * 1e-12)
         // Steeper mob damage curve: 4 x w^0.8946 x 1.0005916^(w-1)
-        assertEquals(4.0 * Math.pow(w.toDouble(), 0.8946) * Math.pow(1.0005916, w - 1.0), WaveRules.damageScale(w), WaveRules.damageScale(w) * 1e-12)
+        assertEquals(4.0 * Math.pow(w.toDouble(), 0.8946) * Math.pow(1.0005916, w - 1.0), WaveRules.legacyDamageScale(w), WaveRules.legacyDamageScale(w) * 1e-12)
         // Boss health multiplier is 30 x (1 + w/100): about x6,000 at wave 20,000.
         assertEquals(30.0 * 201, WaveRules.bossHealth(20_000, 1.0) / WaveRules.hpScale(20_000), 1e-6)
         assertEquals(0.5, MobProfiles.of(MobShape.SPIRAL).shield, 0.0)
@@ -43,9 +43,10 @@ class StageScalingCeilingTest {
     }
 
     @Test fun stageOneWaveOneStaysPlayable() {
-        assertEquals(6.0, WaveRules.hpScale(1) * MobProfiles.of(MobShape.ELLIPSE).hp * hpMult(1), 1e-12)
+        assertEquals(2.35 * 0.99, WaveRules.hpScale(1) * MobProfiles.of(MobShape.ELLIPSE).hp * hpMult(1), 1e-12)
         // Steeper HP curve (w^1.6087 x 1.0015147): the Stage 1 wave-10 boss has ~8,152 HP (was under 1,000).
-        assertEquals(8_152.32, bossHp(1, 10), 0.5)
+        // Dec 26, 2026 Tower x 0.99 curve: Stage 1 wave-10 boss = 18.173 HP x 30 x 1.10.
+        assertEquals(599.71, bossHp(1, 10), 0.5)
     }
 
     private fun mobHp(stage: Int, wave: Int) = WaveRules.hpScale(wave) * MobProfiles.of(MobShape.ELLIPSE).hp * hpMult(stage)
@@ -59,8 +60,14 @@ class StageScalingCeilingTest {
             assertEquals(unlock, StageDefinitions.planned(n + 1).unlockWave)
             val hpRatio = mobHp(n + 1, 1) / mobHp(n, unlock)
             val dmgRatio = mobDamage(n + 1, 1) / mobDamage(n, unlock)
-            assertTrue("S$n->S${n + 1} health ratio $hpRatio", hpRatio >= 0.80 && hpRatio <= 0.90)
-            assertTrue("S$n->S${n + 1} damage ratio $dmgRatio", dmgRatio >= 0.80 && dmgRatio <= 0.90)
+            // Dec 26, 2026: the stage ladder keeps the previous curve's steps (legacyHpScale / legacyDamageScale), so every
+            // stage's Wave 20,000 keeps its old values. The ratio to the unlock wave is therefore 0.85 scaled by how the
+            // new wave curve's growth to the unlock wave compares with the previous curve's.
+            val hpWant = 0.85 * (WaveRules.legacyHpScale(unlock) / WaveRules.legacyHpScale(1)) / (WaveRules.hpScale(unlock) / WaveRules.hpScale(1))
+            val dmgWant = 0.85 * (WaveRules.legacyDamageScale(unlock) / WaveRules.legacyDamageScale(1)) / (WaveRules.damageScale(unlock) / WaveRules.damageScale(1))
+            assertEquals("S$n->S${n + 1} health ratio", hpWant, hpRatio, hpWant * 1e-9)
+            assertEquals("S$n->S${n + 1} damage ratio", dmgWant, dmgRatio, dmgWant * 1e-9)
+            assertTrue("S$n->S${n + 1} next stage starts below the unlock wave", hpRatio < 1.0 && dmgRatio < 1.0)
             // ...but every stage starts clearly harder than the one before.
             assertTrue("S${n + 1} W1 health", mobHp(n + 1, 1) >= 2.0 * mobHp(n, 1))
             assertTrue("S${n + 1} W1 damage", mobDamage(n + 1, 1) >= 2.0 * mobDamage(n, 1))
