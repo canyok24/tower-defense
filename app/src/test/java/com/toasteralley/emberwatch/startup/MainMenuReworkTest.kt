@@ -250,8 +250,8 @@ class MainMenuReworkTest {
         assertFalse("tagline removed", texts.any { it == a.getString(com.toasteralley.emberwatch.R.string.menu_subtitle) })
         assertTrue("stage best wave is 'Best wave N'\n$joined", texts.any { it.matches(Regex("Best wave \\d+")) })
         assertFalse("best wave must not show a cap\n$joined", texts.any { it.startsWith("Best wave") && it.contains("/") })
-        assertFalse("global Ember/Gems/Mithril line removed\n$joined",
-            texts.any { it.contains(" · Ember ") && it.contains(" · Gems ") && it.contains(" · Mithril ") })
+        assertFalse("global Ember/Diamonds/Mithril line removed\n$joined",
+            texts.any { it.contains(" · Ember ") && it.contains(" · Diamonds ") && it.contains(" · Mithril ") })
         assertFalse("global Ember multiplier line removed\n$joined",
             texts.any { it.contains("Ember multiplier") })
         assertNotNull(a.v("sidebar:research"))

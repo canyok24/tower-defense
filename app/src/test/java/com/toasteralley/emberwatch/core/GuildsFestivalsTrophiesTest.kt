@@ -144,7 +144,7 @@ class GuildsFestivalsTrophiesTest {
         f.medals = 500
         f.medalsEarned = 0
         assertTrue(HearthFestivals.buy(f, "fs_gems_small", season1))
-        assertEquals(25L, f.pendingRewards.gems)
+        assertEquals(25L, f.pendingRewards.diamonds)
         assertTrue(HearthFestivals.buy(f, "fs_mithril", season1))
         assertEquals(10L, f.pendingRewards.mithril)
         assertTrue(HearthFestivals.buy(f, "fs_reroll", season1))
@@ -250,7 +250,7 @@ class GuildsFestivalsTrophiesTest {
         assertFalse(Guilds.legacyStock(f, s3).any { it.id == trophy.id })
 
         assertTrue(Guilds.buy(w, f, "gs_gems", s3))
-        assertEquals(20L, w.pendingRewards.gems)
+        assertEquals(20L, w.pendingRewards.diamonds)
         assertTrue(Guilds.buy(w, f, "gs_mithril", s3))
         assertEquals(8L, w.pendingRewards.mithril)
         assertTrue(Guilds.buy(w, f, "gs_embers", s3))
@@ -351,7 +351,7 @@ class GuildsFestivalsTrophiesTest {
         assertTrue(w2.founded)
         assertEquals(w.guildCrests, w2.guildCrests)
         assertEquals(1, w2.coreLevel(WatchwardenCore.AEGIS))
-        assertEquals(20L, w2.pendingRewards.gems)
+        assertEquals(20L, w2.pendingRewards.diamonds)
 
         val f2 = FestivalState.fromJson(f.toJson().toString())
         assertEquals(f.toJson().toString(), f2.toJson().toString())

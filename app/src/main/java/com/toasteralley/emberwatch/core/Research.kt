@@ -39,8 +39,8 @@ enum class ResearchProject(
     PROJECTILE_VELOCITY("Projectile Velocity", "+12% shot speed per level (after Instant Ember: +" + StrikeRate.pctText((StrikeRate.VELOCITY_MAX - 1) / 10) + " Strike Rate per level, x" + StrikeRate.multText(StrikeRate.VELOCITY_MAX) + " at level 10)", 10, 4),
     BOUNTY_BONUS("Ember Ledger", "+4% Ember per level (multiplies all Ember income)", 30, 8),
     CORE_YIELD("Ember Siphon", "+10% Ember per level", 20, 12),
-    /** Retired in v11 (slots are bought with Gems). Kept so old saves parse; v11 turns its levels into slots. */
-    BAY_EXPANSION("Bay Expansion", "Retired: research slots are now unlocked with Gems", 2, 20),
+    /** Retired in v11 (slots are bought with Diamonds). Kept so old saves parse; v11 turns its levels into slots. */
+    BAY_EXPANSION("Bay Expansion", "Retired: research slots are now unlocked with Diamonds", 2, 20),
     /** 15 levels: L1 = 1.5x, L2 = 2x … L15 = 15x. 1x is always free (L0). Only one level runs at a time. */
     GAME_SPEED("Game Speed",
         "Each level unlocks the next game-speed button (level 1 = 1.5x, level 2 = 2x, …, level 15 = 15x). 1x is always free.", 15, 0),

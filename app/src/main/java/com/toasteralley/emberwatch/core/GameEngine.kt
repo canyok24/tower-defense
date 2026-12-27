@@ -485,7 +485,7 @@ class GameEngine(
     // results
     var runEmber = 0.0; private set
 
-    var runGems = 0L; private set
+    var runDiamonds = 0L; private set
     var kills = 0; private set
     val runStats = RunStats()
     var gameOver = false; private set
@@ -785,7 +785,7 @@ class GameEngine(
     /**
      * Ordinary (non-boss) clear rewards for wave [w]: wave Ember and cash, interest,
      * recovery, the +1 Ember every 5 waves, and the Mithril stone every 100.
-     * Boss bounty and boss gems are not granted here — they only come from a boss kill.
+     * Boss bounty and boss diamonds are not granted here — they only come from a boss kill.
      */
     private fun settleWave(w: Int) {
         earnEmber(WaveRules.bountyScale(w) * 4, EmberSource.WAVES)
@@ -1793,8 +1793,8 @@ class GameEngine(
         addFx(Fx(FxKind.POP, m.x, m.y, m.radius, 0f, 0.25f, MobPalette.of(if (m.isBoss) MobShape.SPIRAL else m.look.shape)))
         if (m.isBoss) {
             bossAlive = mobs.any { it.alive && it.isBoss }
-            runGems += 1 + wave / 50
-            runStats.gemsEarned += 1 + wave / 50
+            runDiamonds += 1 + wave / 50
+            runStats.diamondsEarned += 1 + wave / 50
             lootEmber += earnEmber((1 + wave / 20).toDouble(), EmberSource.BOSSES)
             bossKills++
             LiveProgress.bossFelled(save)
@@ -2431,7 +2431,7 @@ class GameEngine(
         runEmber = s.runEmber
         banked = s.runEmber            // already banked into the save when the run was paused
         bankedTokens = runEmberTokens  // Ember Tokens were saved together with that Ember
-        runGems = s.runGems
+        runDiamonds = s.runDiamonds
         kills = s.kills
         reportedKills = kills          // already reported when the run was paused
         bossKills = s.bossKills

@@ -84,21 +84,21 @@ class BellowsDrawTest {
         assertTrue(BellowsDraw.isUnlocked(s, BulkTier.MAX))
     }
 
-    @Test fun finishNowUsesTheSharedGemCurve() {
+    @Test fun finishNowUsesTheSharedDiamondCurve() {
         for (l in 0 until 4) {
             val hours = p.durationMs(l) / 3_600_000.0
             val want = ceil(18_000.0 * (hours / 2880.0).pow(0.83)).toLong()
             assertEquals(want, ResearchBay.rushPrice(p.durationMs(l)))
         }
         var now = 5_000_000L
-        val s = SaveData().apply { ember = 1e9; gems = 100_000; legacyUnlockedStage = 5 }
+        val s = SaveData().apply { ember = 1e9; diamonds = 100_000; legacyUnlockedStage = 5 }
         val bay = ResearchBay(s, Clock { now })
         assertEquals(ResearchBay.StartResult.Ok, bay.start(p))
         val price = bay.finishNowPrice(p)!!
         assertEquals(ResearchBay.rushPrice(30 * min), price)
-        val gems = s.gems
+        val diamonds = s.diamonds
         assertTrue(bay.finishNow(p))
-        assertEquals(gems - price, s.gems)
+        assertEquals(diamonds - price, s.diamonds)
         assertEquals(1, s.level(p))
     }
 

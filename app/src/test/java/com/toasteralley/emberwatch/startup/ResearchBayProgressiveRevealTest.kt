@@ -22,13 +22,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 import org.robolectric.util.ReflectionHelpers
 
-/** Research Bay shows every unlocked bay plus ONLY the single next locked bay; prices are Gems only. */
+/** Research Bay shows every unlocked bay plus ONLY the single next locked bay; prices are Diamonds only. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class ResearchBayProgressiveRevealTest {
     private val app get() = EmberwatchApp.instance
     private val save get() = app.save
-    @Before fun freshSave() { ReflectionHelpers.setField(app, "save", SaveData().apply { gems = 200_000; ember = 1e12; stageBestWave[1] = 100 }) }
+    @Before fun freshSave() { ReflectionHelpers.setField(app, "save", SaveData().apply { diamonds = 200_000; ember = 1e12; stageBestWave[1] = 100 }) }
 
     private fun open(): MainMenuActivity {
         val a = Robolectric.buildActivity(MainMenuActivity::class.java).setup().get()
@@ -59,23 +59,23 @@ class ResearchBayProgressiveRevealTest {
 
     @Test(timeout = 60_000) fun freshSaveShowsFourFreeBaysAndOnlyLockedBay5() {
         assertEquals(4, ResearchBay(save).slotsUnlocked)
-        checkReveal(open(), 4, "7,500 Gems")
+        checkReveal(open(), 4, "7,500 Diamonds")
     }
 
     @Test(timeout = 60_000) fun unlockingBay5RevealsLockedBay6Only() {
         val a = open()
         a.tag("bayUnlock:4")!!.performClick()
         assertEquals(5, ResearchBay(save).slotsUnlocked)
-        assertEquals(200_000L - 7_500L, save.gems)
+        assertEquals(200_000L - 7_500L, save.diamonds)
         a.window.decorView.findViewWithTag<View>("nav:RESEARCH")?.let { }
-        checkReveal(a, 5, "22,500 Gems")
+        checkReveal(a, 5, "22,500 Diamonds")
     }
 
     @Test(timeout = 60_000) fun unlockingBay6RevealsLockedBay7() {
         ResearchBay(save).apply { unlockNextSlot(); unlockNextSlot() }
         assertEquals(6, ResearchBay(save).slotsUnlocked)
         val a = open()
-        checkReveal(a, 6, "75,000 Gems")
+        checkReveal(a, 6, "75,000 Diamonds")
         a.tag("bayUnlock:6")!!.performClick()
         assertEquals(7, ResearchBay(save).slotsUnlocked)
         checkReveal(a, 7, null)

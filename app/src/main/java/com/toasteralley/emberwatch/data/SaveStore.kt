@@ -38,7 +38,7 @@ class SaveStore(context: Context) {
 
         fun toJson(d: SaveData) = JSONObject().apply {
             put("version", SaveData.CURRENT_VERSION)
-            put("ember", d.ember); put("gems", d.gems)
+            put("ember", d.ember); put("diamonds", d.diamonds)
             put("bestWave", d.bestWave); put("totalRuns", d.totalRuns)
             put("selectedStage", d.selectedStage); put("legacyUnlockedStage", d.legacyUnlockedStage)
             put("stageBestWave", JSONObject(d.stageBestWave.mapKeys { it.key.toString() } as Map<*, *>))
@@ -136,7 +136,7 @@ class SaveStore(context: Context) {
         private fun readFields(j: JSONObject, unknownActive: MutableList<com.toasteralley.emberwatch.core.LegacyActiveResearch> = mutableListOf()): SaveData = SaveData().apply {
             version = j.optInt("version", 1)
             ember = SaveMigrations.emberFromJson(j).let { if (it.isNaN()) 0.0 else it }   // pre-v10 bounty/cores and pre-v5 coins
-            gems = SaveMigrations.gemsFromJson(j)
+            diamonds = SaveMigrations.diamondsFromJson(j)
             bestWave = j.optInt("bestWave"); totalRuns = j.optInt("totalRuns")
             selectedStage = j.optInt("selectedStage", 1); legacyUnlockedStage = j.optInt("legacyUnlockedStage", 1)
             j.stageMap("stageBestWave", stageBestWave); j.stageMap("stageMilestonesClaimed", stageMilestonesClaimed)

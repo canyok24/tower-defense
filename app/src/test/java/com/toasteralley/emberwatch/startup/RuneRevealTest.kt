@@ -31,7 +31,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class RuneRevealTest {
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { gems = 10_000 }) }
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { diamonds = 10_000 }) }
 
     private fun walk(v: View, out: MutableList<View> = mutableListOf()): List<View> {
         out += v
@@ -170,9 +170,9 @@ class RuneRevealTest {
         a.findViewById<View>(android.R.id.content).findViewWithTag<View>("runeDraw10").performClick()
         val o = overlay(a)
         o.handleTap(outside = false)
-        val gemsBefore = EmberwatchApp.instance.save.gems
+        val diamondsBefore = EmberwatchApp.instance.save.diamonds
         o.findViewWithTag<View>("runeRevealDrawAgain").performClick()
-        assertEquals(gemsBefore - Runes.DRAW10_COST, EmberwatchApp.instance.save.gems)
+        assertEquals(diamondsBefore - Runes.DRAW10_COST, EmberwatchApp.instance.save.diamonds)
         assertEquals(View.VISIBLE, o.visibility)
         assertTrue(o.session.isRevealing)
     }

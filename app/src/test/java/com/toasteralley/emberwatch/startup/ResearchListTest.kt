@@ -97,7 +97,7 @@ class ResearchListTest {
             val b = btn!!.text.toString()
             val maxed = save.level(line) >= line.maxLevel
             assertTrue("$where / ${line.label}: button is Lv N / max (was '$b')", b == "MAX" || Regex("""Lv \d+ / \d+""").matches(b))
-            for (bad in listOf("+", "•", "Ember", "Need", "Gems", "Research"))
+            for (bad in listOf("+", "•", "Ember", "Need", "Diamonds", "Research"))
                 assertFalse("$where / ${line.label}: button '$b' contains '$bad'", b.contains(bad))
             assertFalse("$where / ${line.label}: no Next-cost in the row ('$text')", Regex("""Next:.*Ember""").containsMatchIn(text) || Regex("""\+\d+\s*•""").containsMatchIn(text))
             // Hidden-until-unlocked: stage-locked lines are not listed; wave-locked (stage-open) lines still show their condition.

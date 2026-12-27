@@ -23,7 +23,7 @@ import com.android.billingclient.api.UnfetchedProduct
 import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.queryPurchasesAsync
 import com.toasteralley.emberwatch.BuildConfig
-import com.toasteralley.emberwatch.core.GemPacks
+import com.toasteralley.emberwatch.core.DiamondPacks
 import com.toasteralley.emberwatch.core.Products
 import com.toasteralley.emberwatch.core.StonePacks
 import kotlinx.coroutines.CoroutineScope
@@ -47,8 +47,8 @@ import kotlin.coroutines.resume
  * - queryProductDetailsAsync returns [QueryProductDetailsResult] (fetched + unfetched)
  * - owned items restored with queryPurchasesAsync; every purchase is acknowledged
  *
- * The five Gem packs (core.GemPacks, ids gems_300 ... gems_7500) are CONSUMABLES handled exactly like the Stone packs:
- * Gems are credited first (idempotent by purchase token, see GemPacks.grant), the save is persisted, then the purchase is consumed.
+ * The five Diamond packs (core.DiamondPacks, ids gems_300 ... gems_7500) are CONSUMABLES handled exactly like the Stone packs:
+ * Diamonds are credited first (idempotent by purchase token, see DiamondPacks.grant), the save is persisted, then the purchase is consumed.
  *
  * The five multiplier packs are one-time NON-consumables (never consumed), so they are
  * restored on reinstall / new devices. The Stone packs (core.StonePacks) are CONSUMABLES:
@@ -96,8 +96,8 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
      */
     var stoneGrant: ((purchaseToken: String, productIds: List<String>) -> Long)? = null
 
-    /** Credits Gems for a consumable Gem pack purchase token and persists; returns Gems granted (0 when already processed). Set by the Application. */
-    var gemGrant: ((purchaseToken: String, productIds: List<String>) -> Long)? = null
+    /** Credits Diamonds for a consumable Diamond pack purchase token and persists; returns Diamonds granted (0 when already processed). Set by the Application. */
+    var diamondGrant: ((purchaseToken: String, productIds: List<String>) -> Long)? = null
 
     fun startConnection() {
         if (billingClient.isReady || _connection.value == ConnectionState.CONNECTING) return
@@ -133,7 +133,7 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
     suspend fun queryProductDetails() {
         if (!billingClient.isReady) return
         val params = QueryProductDetailsParams.newBuilder()
-            .setProductList((Products.IDS + StonePacks.IDS + GemPacks.IDS).map {
+            .setProductList((Products.IDS + StonePacks.IDS + DiamondPacks.IDS).map {
                 QueryProductDetailsParams.Product.newBuilder()
                     .setProductId(it).setProductType(BillingClient.ProductType.INAPP).build()
             }).build()
@@ -206,9 +206,9 @@ class BillingManager(context: Context, private val store: EntitlementStore) :
         for (p in purchases) when (p.purchaseState) {
             Purchase.PurchaseState.PURCHASED -> {
                 // TODO(production): verify p.originalJson / signature on your server.
-                if (p.products.any { it in GemPacks.IDS }) {
-                    val granted = gemGrant?.invoke(p.purchaseToken, p.products) ?: continue   // not wired: retry later
-                    if (granted > 0) _messages.tryEmit("Gems +$granted")
+                if (p.products.any { it in DiamondPacks.IDS }) {
+                    val granted = diamondGrant?.invoke(p.purchaseToken, p.products) ?: continue   // not wired: retry later
+                    if (granted > 0) _messages.tryEmit("Diamonds +$granted")
                     consume(p)
                     continue
                 }

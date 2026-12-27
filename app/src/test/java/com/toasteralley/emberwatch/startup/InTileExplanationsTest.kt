@@ -43,7 +43,7 @@ class InTileExplanationsTest {
     @Before fun fresh() {
         LaunchConfig.resetToLaunchDefaults()
         set(SaveData().apply {
-            ember = 1e15; gems = 1_000_000; mithril = 100_000; bestWave = 20_000
+            ember = 1e15; diamonds = 1_000_000; mithril = 100_000; bestWave = 20_000
             for (n in 1..5) stageBestWave[n] = 20_000
             WorkshopUnlocks.unlockAll(this)
             uwUnlockOrder += listOf(Ancient.EMBER_TOWER.name, Ancient.LIGHTHOUSE.name); uwStats["LIGHTHOUSE.2"] = 3

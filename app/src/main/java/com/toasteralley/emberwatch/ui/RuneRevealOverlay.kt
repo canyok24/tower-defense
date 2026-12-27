@@ -22,7 +22,7 @@ import android.widget.TextView
 import com.toasteralley.emberwatch.core.RuneRarity
 
 /**
- * Full-screen obsidian Rune Reveal overlay for 1x and 10x Gem draws, AFK Arena style.
+ * Full-screen obsidian Rune Reveal overlay for 1x and 10x Diamond draws, AFK Arena style.
  * 1x: one large forged card back flips and scales in at the centre with a rarity pulse glow.
  * 10x: ten forged cards in a 2-3-3-2 portrait grid flip in one after another.
  * A tap anywhere while the reveal plays snaps every card to its revealed face (never closes).

@@ -255,7 +255,7 @@ class ProgressionUiTest {
         assertEquals(View.VISIBLE, panel!!.visibility)
         assertNull("no bottom tab bar on the pause menu", panel.findViewWithTag("navBar"))
         assertNull("no Research tab on the pause menu", panel.findViewWithTag("nav:RESEARCH"))
-        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ancients", "Gem Perks", "The Forge", "Store", "Settings"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ancients", "Diamond Perks", "The Forge", "Store", "Settings"))
             assertNull("$gone removed from pause menu", panel.findViewWithTag(gone))
         val buttons = mutableListOf<android.widget.Button>()
         fun walk(v: View) {

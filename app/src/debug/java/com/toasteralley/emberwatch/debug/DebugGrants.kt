@@ -10,8 +10,8 @@ import com.toasteralley.emberwatch.core.SaveData
 object DebugGrants {
     const val STEP = 10_000L
 
-    /** "Get 10,000 Gems": +10,000 Gems. Returns the new balance. */
-    fun getGems(save: SaveData, amount: Long = STEP): Long { save.gems += amount.coerceAtLeast(0); return save.gems }
+    /** "Get 10,000 Diamonds": +10,000 Diamonds. Returns the new balance. */
+    fun getDiamonds(save: SaveData, amount: Long = STEP): Long { save.diamonds += amount.coerceAtLeast(0); return save.diamonds }
 
     /** "Get 10,000 Mithril": +10,000 Mithril. Returns the new balance. */
     fun getMithril(save: SaveData, amount: Long = STEP): Long { save.mithril += amount.coerceAtLeast(0); return save.mithril }
@@ -43,10 +43,10 @@ object DebugGrants {
         save.mithril += amount.coerceAtMost(Long.MAX_VALUE.toDouble()).toLong(); return true
     }
 
-    /** Adds a parsed [amount] of Gems (whole units). */
-    fun grantGems(save: SaveData, amount: Double?): Boolean {
+    /** Adds a parsed [amount] of Diamonds (whole units). */
+    fun grantDiamonds(save: SaveData, amount: Double?): Boolean {
         if (amount == null || !amount.isFinite() || amount < 1) return false
-        save.gems += amount.coerceAtMost(Long.MAX_VALUE.toDouble()).toLong(); return true
+        save.diamonds += amount.coerceAtMost(Long.MAX_VALUE.toDouble()).toLong(); return true
     }
 
     /** "Grant Cash": adds [amount] to the active run's Cash. False when there is no active run or the amount is invalid. */
@@ -58,10 +58,10 @@ object DebugGrants {
 
     const val MILLION = 1_000_000L
 
-    /** "+1M All": +1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Gems. Can be used any number of times. */
+    /** "+1M All": +1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Diamonds. Can be used any number of times. */
     fun grantAllMillion(save: SaveData) {
         save.ember += MILLION.toDouble()
         save.mithril += MILLION
-        save.gems += MILLION
+        save.diamonds += MILLION
     }
 }

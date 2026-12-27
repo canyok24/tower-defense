@@ -20,8 +20,8 @@ object ProgressionReset {
      *
      * In-progress research is cancelled without an Ember refund.
      *
-     * Kept: Ember, Gems, Mithril, stage unlocks and best waves, stats/history,
-     * settings such as [SaveData.bulkTiers], gem perks, Mastery, paid
+     * Kept: Ember, Diamonds, Mithril, stage unlocks and best waves, stats/history,
+     * settings such as [SaveData.bulkTiers], diamond perks, Mastery, paid
      * [SaveData.researchSlotsUnlocked] (no refund), debug flags, and IAP tokens.
      */
     fun resetPermanentProgression(save: SaveData) {
@@ -42,9 +42,9 @@ object ProgressionReset {
      * Full wipe: every field of [save] is set to the value of a brand-new [SaveData].
      * The same [SaveData] instance is kept, so every live reference (activities, a running engine) sees the wipe.
      *
-     * Cleared: currencies (Ember, Gems, Mithril), workshop, Ancients (+ Mithril event awards and processed
+     * Cleared: currencies (Ember, Diamonds, Mithril), workshop, Ancients (+ Mithril event awards and processed
      * purchase tokens), The Forge, Research Bay levels / active research / auto-research / paid slots,
-     * Mastery, Gem Perks, stages (selected, legacy unlock, best waves, claimed milestones), best wave,
+     * Mastery, Diamond Perks, stages (selected, legacy unlock, best waves, claimed milestones), best wave,
      * total runs, lifetime stats (+ pending snapshot), bulk-buy tiers, speed, sound / panel / live-stats
      * settings, toggles (defaults), interstitial counter, legacy boost expiry, and every debug flag.
      *
@@ -54,7 +54,7 @@ object ProgressionReset {
         val fresh = SaveData()
         save.version = fresh.version
         save.ember = fresh.ember
-        save.gems = fresh.gems
+        save.diamonds = fresh.diamonds
         save.mithril = fresh.mithril
         save.bestWave = fresh.bestWave
         save.totalRuns = fresh.totalRuns

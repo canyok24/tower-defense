@@ -100,22 +100,22 @@ class LiveSystemsIntegrationTest {
         val d = joined()
         d.festivalState.medals = 1000
         d.guildState.guildCrests = 1000
-        val gems = d.gems; val mithril = d.mithril; val ember = d.ember
+        val diamonds = d.diamonds; val mithril = d.mithril; val ember = d.ember
         for (id in listOf("fs_gems_small", "fs_mithril", "fs_reroll", "fs_embers")) assertTrue(id, HearthFestivals.buy(d.festivalState, id, season3))
         for (id in listOf("gs_gems", "gs_mithril", "gs_embers")) assertTrue(id, Guilds.buy(d.guildState, d.festivalState, id, season3))
         assertTrue(LiveProgress.drainRewards(d))
-        assertEquals(gems + 45, d.gems)
+        assertEquals(diamonds + 45, d.diamonds)
         assertEquals(mithril + 18, d.mithril)
         assertEquals(ember + 90_000, d.ember, 1e-6)
         assertEquals(5L, d.rerollShards)
         assertFalse("nothing left to pay twice", LiveProgress.drainRewards(d))
-        assertEquals(gems + 45, d.gems)
+        assertEquals(diamonds + 45, d.diamonds)
         assertTrue(roundTrip(d).festivalState.pendingRewards.isEmpty)
     }
 
     @Test fun purchasesAndRunEndsMoveMissionsAndContracts() {
         val d = joined()
-        d.ember = 1e9; d.gems = 1_000_000
+        d.ember = 1e9; d.diamonds = 1_000_000
         val p = d.festivalState.missionProgress
         val lines = BulkBuy.buyWorkshopGrid(Upgrade.DAMAGE, d, BulkTier.X10)
         assertTrue(lines > 0)
@@ -178,11 +178,11 @@ class LiveSystemsIntegrationTest {
         val s = a.v("festivalsScreen") as com.toasteralley.emberwatch.ui.FestivalsAndTrophiesScreen
         assertTrue(s.isOpen)
         s.selectTab(com.toasteralley.emberwatch.ui.FestivalsAndTrophiesScreen.Tab.SHOP)
-        val gems = save.gems
+        val diamonds = save.diamonds
         a.v("festivalBuy:fs_gems_small").performClick(); idle()
-        assertEquals(gems + 25, save.gems)
+        assertEquals(diamonds + 25, save.diamonds)
         assertTrue(save.festivalState.pendingRewards.isEmpty)
-        assertEquals("persisted", save.gems, SaveStore(a).load().gems)
+        assertEquals("persisted", save.diamonds, SaveStore(a).load().diamonds)
     }
 
     @Test fun fullResetClearsTheNewSystems() {

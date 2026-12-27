@@ -420,13 +420,13 @@ class RiftLeapTest {
         }
     }
 
-    @Test fun skippedBossWavePaysOrdinaryMobLootButNoBossBountyOrGems() {
+    @Test fun skippedBossWavePaysOrdinaryMobLootButNoBossBountyOrDiamonds() {
         // Clear 7, leap 5: skips 8..12 including boss wave 10, lands on 13.
         val leap = engine(unlocked = true, start = 7, forceLeap = true, forceSize = 5)
         leap.debugFinishWave()
         assertEquals(13, leap.wave)
         assertEquals(0, leap.runStats.bossesKilled)
-        assertEquals(0L, leap.runStats.gemsEarned)
+        assertEquals(0L, leap.runStats.diamondsEarned)
         val (le, _) = skippedLoot(8..12, 1.0, 1.0)
         val (we, _) = waveEnd(7..7)
         val (se, _) = waveEnd(8..12)

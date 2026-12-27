@@ -48,7 +48,7 @@ class FullDebugResetTest {
     private fun fatten(): Double {
         Products.ALL.forEach { app.billing.debugGrant(it.id, true) }
         save.apply {
-            ember = 9.9e12; gems = 4_321; mithril = 876
+            ember = 9.9e12; diamonds = 4_321; mithril = 876
             bestWave = 1_500; totalRuns = 77
             selectedStage = 5; legacyUnlockedStage = 5
             for (n in 1..5) { stageBestWave[n] = 1_000; stageMilestonesClaimed[n] = StageDefinitions.get(n).milestones.size }
@@ -108,7 +108,7 @@ class FullDebugResetTest {
 
     private fun assertFresh(s: SaveData) {
         val f = SaveData()
-        assertEquals(0.0, s.ember, 0.0); assertEquals(0L, s.gems); assertEquals(0L, s.mithril)
+        assertEquals(0.0, s.ember, 0.0); assertEquals(0L, s.diamonds); assertEquals(0L, s.mithril)
         assertEquals(0, s.bestWave); assertEquals(0, s.totalRuns)
         assertEquals(1, s.selectedStage); assertEquals(1, s.legacyUnlockedStage)
         assertTrue(s.stageBestWave.isEmpty()); assertTrue(s.stageMilestonesClaimed.isEmpty())
@@ -161,22 +161,22 @@ class FullDebugResetTest {
         val menu = launchMenu()
         rows(menu, "Reset All").single().performClick()
         clickDialog(DialogInterface.BUTTON_NEGATIVE)
-        assertEquals(4_321L, save.gems)
+        assertEquals(4_321L, save.diamonds)
         assertEquals(before, app.displayEmberMultiplier(), 1e-9)
     }
 
     @Test fun partialResetStillKeepsCurrenciesForExistingCallers() {
-        save.ember = 5.0; save.gems = 3
+        save.ember = 5.0; save.diamonds = 3
         ProgressionReset.resetPermanentProgression(save)
-        assertEquals(5.0, save.ember, 0.0); assertEquals(3L, save.gems)
+        assertEquals(5.0, save.ember, 0.0); assertEquals(3L, save.diamonds)
     }
 
     // ------------------------------------------------------------ currency grants
 
     @Test(timeout = 120_000) fun getRowsAreLabelledGetAndAddExactlyTenThousandAndPersist() {
-        save.gems = 5; save.mithril = 7; save.ember = 11.0
+        save.diamonds = 5; save.mithril = 7; save.ember = 11.0
         val menu = launchMenu()
-        for ((title, _) in listOf("Get 10,000 Gems" to 0, "Get 10,000 Mithril" to 0, "Get 10,000 Ember" to 0)) {
+        for ((title, _) in listOf("Get 10,000 Diamonds" to 0, "Get 10,000 Mithril" to 0, "Get 10,000 Ember" to 0)) {
             val rs = rows(menu, title)
             assertEquals("$title appears in the research section and in Balances", 2, rs.size)
             for (r in rs) {
@@ -184,15 +184,15 @@ class FullDebugResetTest {
                 assertFalse(texts(r).any { it.contains("not set", ignoreCase = true) })
             }
         }
-        assertTrue(rows(menu, "Grant Gems").isEmpty())
-        rows(menu, "Get 10,000 Gems").forEach { it.performClick() }
+        assertTrue(rows(menu, "Grant Diamonds").isEmpty())
+        rows(menu, "Get 10,000 Diamonds").forEach { it.performClick() }
         rows(menu, "Get 10,000 Mithril").forEach { it.performClick() }
         rows(menu, "Get 10,000 Ember").forEach { it.performClick() }
-        assertEquals(5L + 20_000, save.gems)
+        assertEquals(5L + 20_000, save.diamonds)
         assertEquals(7L + 20_000, save.mithril)
         assertEquals(11.0 + 20_000, save.ember, 0.0)
         val disk = SaveStore(ctx).load()
-        assertEquals(save.gems, disk.gems); assertEquals(save.mithril, disk.mithril); assertEquals(save.ember, disk.ember, 0.0)
+        assertEquals(save.diamonds, disk.diamonds); assertEquals(save.mithril, disk.mithril); assertEquals(save.ember, disk.ember, 0.0)
     }
 
     @Test fun grantHelpersSupportScientificNotationAndIgnoreBadInput() {
@@ -212,9 +212,9 @@ class FullDebugResetTest {
         assertFalse(DebugGrants.grantMithril(save, -3.0))
         assertEquals(10_000L, save.mithril)
 
-        assertTrue(DebugGrants.grantGems(save, 10_000.0)); assertEquals(10_000L, save.gems)
+        assertTrue(DebugGrants.grantDiamonds(save, 10_000.0)); assertEquals(10_000L, save.diamonds)
 
-        assertEquals(10_000L, DebugGrants.getGems(SaveData()))
+        assertEquals(10_000L, DebugGrants.getDiamonds(SaveData()))
         assertEquals(10_000L, DebugGrants.getMithril(SaveData()))
         assertEquals(10_000.0, DebugGrants.getEmber(SaveData()), 0.0)
     }

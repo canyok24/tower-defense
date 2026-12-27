@@ -1583,7 +1583,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         c.drawText(title, w / 2, h * 0.32f, text)
         text.color = Palette.TEXT; text.textSize = 16 * density; Fonts.applyRun(text)
         val lines = listOf("Wave ${e.wave}   Kills ${e.kills}", "Ember +${NumberFormat.compact(e.runEmber)}",
-            "Gems +${e.runGems}")
+            "Diamonds +${e.runDiamonds}")
         lines.forEachIndexed { i, s -> c.drawText(s, w / 2, h * 0.40f + i * 26 * density, text) }
         // Lean v1.0 launch: run summary shows the Ember Tokens dropped by mobs this run (Ember Orange).
         text.color = Palette.EMBER

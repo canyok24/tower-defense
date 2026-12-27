@@ -7,13 +7,13 @@ import org.json.JSONObject
  * Hearth Festivals: Emberwatch's rotating bi-weekly Festival Seasons.
  *
  * Each Festival Season lasts 14 days and cycles through Festival Seasons 1-10. During a season, players
- * complete Festival Missions (waves cleared, bosses felled, runs finished, upgrades bought, Gems spent,
+ * complete Festival Missions (waves cleared, bosses felled, runs finished, upgrades bought, Diamonds spent,
  * and more) to earn Festival Medals. The Festival Milestone Track grants the season's featured Trophies
  * automatically: 150 Medals earned grants the lower featured Trophy (Iron or Gilded) and 400 Medals the
- * higher one (Volcanic or Sovereign). The Festival Shop spends Medals on Gems, Mithril, Reroll Shards and
+ * higher one (Volcanic or Sovereign). The Festival Shop spends Medals on Diamonds, Mithril, Reroll Shards and
  * the season's other two featured Trophies.
  *
- * Medal rewards that belong to the main economy (Gems, Mithril, Reroll Shards, Embers) are accumulated in
+ * Medal rewards that belong to the main economy (Diamonds, Mithril, Reroll Shards, Embers) are accumulated in
  * [FestivalState.pendingRewards] until LiveProgress.drainRewards credits SaveData. Trophy ownership lives in
  * [FestivalState.trophies]. Modular: nothing here touches SaveData.
  */
@@ -22,7 +22,7 @@ enum class FestivalMissionKind(val label: String) {
     BOSSES_FELLED("Bosses felled"),
     RUNS_FINISHED("Runs finished"),
     UPGRADES_BOUGHT("Upgrades bought"),
-    GEMS_SPENT("Gems spent"),
+    DIAMONDS_SPENT("Diamonds spent"),
     MOBS_DEFEATED("Mobs defeated"),
     EMBERS_EARNED("Embers earned"),
     RESEARCH_COMPLETED("Research Bay levels completed"),
@@ -42,7 +42,7 @@ data class FestivalMission(
 }
 
 enum class FestivalRewardKind(val label: String) {
-    GEMS("Gems"),
+    DIAMONDS("Diamonds"),
     MITHRIL("Mithril"),
     REROLL_SHARDS("Reroll Shards"),
     EMBERS("Embers"),
@@ -51,12 +51,12 @@ enum class FestivalRewardKind(val label: String) {
 
 /** Rewards waiting to be credited to the main economy by LiveProgress.drainRewards. */
 data class FestivalRewards(
-    var gems: Long = 0,
+    var diamonds: Long = 0,
     var mithril: Long = 0,
     var rerollShards: Long = 0,
     var embers: Long = 0,
 ) {
-    val isEmpty: Boolean get() = gems == 0L && mithril == 0L && rerollShards == 0L && embers == 0L
+    val isEmpty: Boolean get() = diamonds == 0L && mithril == 0L && rerollShards == 0L && embers == 0L
 }
 
 data class FestivalShopItem(
@@ -105,7 +105,7 @@ class FestivalState {
         put("trophies", JSONArray(trophies.owned.toList()))
         put("trophySources", JSONObject().also { o -> trophies.sources.forEach { (k, v) -> o.put(k, v.name) } })
         put("pendingRewards", JSONObject().apply {
-            put("gems", pendingRewards.gems)
+            put("diamonds", pendingRewards.diamonds)
             put("mithril", pendingRewards.mithril)
             put("rerollShards", pendingRewards.rerollShards)
             put("embers", pendingRewards.embers)
@@ -132,7 +132,7 @@ class FestivalState {
                 }
             }
             o.optJSONObject("pendingRewards")?.let { r ->
-                s.pendingRewards.gems = r.optLong("gems", 0)
+                s.pendingRewards.diamonds = SaveMigrations.legacyLong(r, "diamonds", "gems", 0)
                 s.pendingRewards.mithril = r.optLong("mithril", 0)
                 s.pendingRewards.rerollShards = r.optLong("rerollShards", 0)
                 s.pendingRewards.embers = r.optLong("embers", 0)
@@ -181,8 +181,8 @@ object HearthFestivals {
         FestivalMission("fm_runs_12", "Finish 12 runs", FestivalMissionKind.RUNS_FINISHED, 12, 45),
         FestivalMission("fm_upgrades_25", "Buy 25 upgrades", FestivalMissionKind.UPGRADES_BOUGHT, 25, 20),
         FestivalMission("fm_upgrades_100", "Buy 100 upgrades", FestivalMissionKind.UPGRADES_BOUGHT, 100, 40),
-        FestivalMission("fm_gems_100", "Spend 100 Gems", FestivalMissionKind.GEMS_SPENT, 100, 30),
-        FestivalMission("fm_gems_500", "Spend 500 Gems", FestivalMissionKind.GEMS_SPENT, 500, 60),
+        FestivalMission("fm_gems_100", "Spend 100 Diamonds", FestivalMissionKind.DIAMONDS_SPENT, 100, 30),
+        FestivalMission("fm_gems_500", "Spend 500 Diamonds", FestivalMissionKind.DIAMONDS_SPENT, 500, 60),
         FestivalMission("fm_mobs_2500", "Defeat 2,500 mobs", FestivalMissionKind.MOBS_DEFEATED, 2_500, 35),
         FestivalMission("fm_research_5", "Complete 5 Research Bay levels", FestivalMissionKind.RESEARCH_COMPLETED, 5, 30),
         FestivalMission("fm_best_wave_150", "Reach Wave 150 in one run", FestivalMissionKind.BEST_WAVE, 150, 40),
@@ -287,8 +287,8 @@ object HearthFestivals {
     fun shopItems(nowMs: Long): List<FestivalShopItem> {
         val season = seasonId(nowMs)
         val base = listOf(
-            FestivalShopItem("fs_gems_small", "Pouch of Gems", 40, FestivalRewardKind.GEMS, 25, limitPerSeason = 5),
-            FestivalShopItem("fs_gems_large", "Chest of Gems", 120, FestivalRewardKind.GEMS, 90, limitPerSeason = 3),
+            FestivalShopItem("fs_gems_small", "Pouch of Diamonds", 40, FestivalRewardKind.DIAMONDS, 25, limitPerSeason = 5),
+            FestivalShopItem("fs_gems_large", "Chest of Diamonds", 120, FestivalRewardKind.DIAMONDS, 90, limitPerSeason = 3),
             FestivalShopItem("fs_mithril", "Mithril Bundle", 60, FestivalRewardKind.MITHRIL, 10, limitPerSeason = 5),
             FestivalShopItem("fs_reroll", "Reroll Shards", 50, FestivalRewardKind.REROLL_SHARDS, 5, limitPerSeason = 5),
             FestivalShopItem("fs_embers", "Ember Pack", 30, FestivalRewardKind.EMBERS, 50_000, limitPerSeason = 10),
@@ -316,7 +316,7 @@ object HearthFestivals {
         state.medals -= item.costMedals
         state.shopPurchases[item.id] = (state.shopPurchases[item.id] ?: 0) + 1
         when (item.reward) {
-            FestivalRewardKind.GEMS -> state.pendingRewards.gems += item.amount
+            FestivalRewardKind.DIAMONDS -> state.pendingRewards.diamonds += item.amount
             FestivalRewardKind.MITHRIL -> state.pendingRewards.mithril += item.amount
             FestivalRewardKind.REROLL_SHARDS -> state.pendingRewards.rerollShards += item.amount
             FestivalRewardKind.EMBERS -> state.pendingRewards.embers += item.amount

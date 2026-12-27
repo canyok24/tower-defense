@@ -12,7 +12,7 @@ class ResearchBayOverhaulTest {
     private val H = 3_600_000L
     private val DAY = 24 * H
 
-    private fun rich() = SaveData().apply { WorkshopUnlocks.unlockAll(this); ember = 1e300; gems = 1_000_000; bestWave = 100_000 }
+    private fun rich() = SaveData().apply { WorkshopUnlocks.unlockAll(this); ember = 1e300; diamonds = 1_000_000; bestWave = 100_000 }
 
     @Test fun deepLinesTotalThousandsOfLevels() {
         for (u in Upgrade.entries.filter { it in WorkshopLabs.PROJECTS }) {
@@ -61,24 +61,24 @@ class ResearchBayOverhaulTest {
         assertEquals(ResearchTab.ASSAULT, WorkshopLabs.project(Upgrade.entries.first { it.tab == WorkshopTab.ASSAULT }).tab)
     }
 
-    @Test fun slotsUnlockWithGemsInOrder() {
-        val s = SaveData().apply { gems = 2_450 }
+    @Test fun slotsUnlockWithDiamondsInOrder() {
+        val s = SaveData().apply { diamonds = 2_450 }
         val bay = ResearchBay(s, FakeClock())
         assertEquals(4, bay.slotsUnlocked)
         assertEquals(listOf(0L, 0L, 0L, 7_500L, 22_500L, 75_000L), (1..6).map { ResearchBay.SLOT_PRICES[it] })
         assertEquals(0L, ResearchBay.SLOT_PRICES[0])
-        s.gems = 105_000
+        s.diamonds = 105_000
         for (expected in listOf(7_500L, 22_500L, 75_000L)) {
             assertEquals(expected, bay.nextSlotPrice())
-            val before = s.gems
+            val before = s.diamonds
             assertTrue(bay.unlockNextSlot())
-            assertEquals(before - expected, s.gems)
+            assertEquals(before - expected, s.diamonds)
         }
         assertEquals(7, bay.slotsUnlocked)
         assertNull(bay.nextSlotPrice())
         assertFalse(bay.unlockNextSlot())
-        assertEquals(0L, s.gems)
-        val poor = ResearchBay(SaveData().apply { gems = 49 })
+        assertEquals(0L, s.diamonds)
+        val poor = ResearchBay(SaveData().apply { diamonds = 49 })
         assertFalse(poor.unlockNextSlot())
     }
 
@@ -142,23 +142,23 @@ class ResearchBayOverhaulTest {
         assertEquals(25L, ResearchBay.rushPrice(H))
         assertEquals(339L, ResearchBay.rushPrice(DAY))
         assertEquals(1_703L, ResearchBay.rushPrice(7 * DAY))
-        assertEquals(18_000L, ResearchBay.rushPrice(120 * DAY))   // GemRush: no cap, scales on past 120 days
+        assertEquals(18_000L, ResearchBay.rushPrice(120 * DAY))   // DiamondRush: no cap, scales on past 120 days
         var prev = 0L
         for (m in 1..(7 * 24 * 60) step 37) { val r = ResearchBay.rushPrice(m * 60_000L); assertTrue(r >= prev); prev = r }
 
         val clock = FakeClock()
-        val s = rich().apply { gems = 1_000 }
+        val s = rich().apply { diamonds = 1_000 }
         val bay = ResearchBay(s, clock)
         val p = WorkshopLabs.project(Upgrade.entries[0])
         bay.start(p)
         val price = bay.rushPrice(0)
         assertEquals(ResearchBay.rushPrice(bay.remainingMs(bay.inSlot(0)!!)), price)
         assertTrue(bay.rush(0))
-        assertEquals(1_000 - price, s.gems)
+        assertEquals(1_000 - price, s.diamonds)
         assertEquals(1, s.level(p))
         assertNull(bay.inSlot(0))
         assertFalse(bay.rush(0))
-        val broke = rich().apply { gems = 0 }
+        val broke = rich().apply { diamonds = 0 }
         val b2 = ResearchBay(broke, clock); b2.start(p)
         assertFalse(b2.rush(0)); assertEquals(0, broke.level(p))
     }

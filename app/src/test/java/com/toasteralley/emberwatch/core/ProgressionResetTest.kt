@@ -8,7 +8,7 @@ class ProgressionResetTest {
     @Test fun resetClearsShopResearchAndTogglesButKeepsCurrenciesStagesPerksAndMastery() {
         val s = SaveData().apply {
             ember = 12_345.0
-            gems = 77
+            diamonds = 77
             mithril = 19
             bestWave = 400
             selectedStage = 3
@@ -57,7 +57,7 @@ class ProgressionResetTest {
         assertEquals(0, s.speedIndex)
 
         assertEquals(12_345.0, s.ember, 0.0)
-        assertEquals(77L, s.gems)
+        assertEquals(77L, s.diamonds)
         assertEquals(19L, s.mithril)
         assertEquals(400, s.bestWave)
         assertEquals(3, s.selectedStage)

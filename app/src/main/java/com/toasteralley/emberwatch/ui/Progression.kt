@@ -300,7 +300,7 @@ class ProgressionPanel(
         val save = EmberwatchApp.instance.save
         balance.text = when (p) {
             BulkPanel.ANCIENTS -> "Mithril ${save.mithril}"
-            BulkPanel.RESEARCH -> "Ember ${NumberFormat.compact(save.ember)} · Gems ${save.gems}"
+            BulkPanel.RESEARCH -> "Ember ${NumberFormat.compact(save.ember)} · Diamonds ${save.diamonds}"
             BulkPanel.ENHANCEMENTS -> "Ember ${NumberFormat.compact(save.ember)} · The Forge Lv ${save.enhancement}"
             else -> "Ember ${NumberFormat.compact(save.ember)}"
         }

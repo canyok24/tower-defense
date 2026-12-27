@@ -37,7 +37,7 @@ class ExtraStats {
     val stageBossFastest = DoubleArray(Stats.STAGE_COUNT)
     var extraBosses = 0L
     var extraBossEmber = 0.0
-    var extraBossGems = 0L
+    var extraBossDiamonds = 0L
     var extraBossCash = 0.0
     // Defense
     var wallBreaks = 0L
@@ -81,9 +81,9 @@ class ExtraStats {
         stageBossKills[si]++; stageBossKillSec[si] += sec
         if (stageBossFastest[si] <= 0.0 || sec < stageBossFastest[si]) stageBossFastest[si] = sec
     }
-    fun extraLoot(ember: Double, gems: Long, cash: Double) {
+    fun extraLoot(ember: Double, diamonds: Long, cash: Double) {
         if (!Stats.enabled) return
-        if (ember.isFinite()) extraBossEmber += ember; extraBossGems += gems; if (cash.isFinite()) extraBossCash += cash
+        if (ember.isFinite()) extraBossEmber += ember; extraBossDiamonds += diamonds; if (cash.isFinite()) extraBossCash += cash
     }
 
     fun avgBossDamage(): Double = if (bossesSpawned <= 0) 0.0 else bossDamageToYou / bossesSpawned
@@ -107,7 +107,7 @@ class ExtraStats {
             val f = r.stageBossFastest[i]
             if (f > 0 && (stageBossFastest[i] <= 0 || f < stageBossFastest[i])) stageBossFastest[i] = f
         }
-        extraBosses += r.extraBosses; extraBossEmber += r.extraBossEmber; extraBossGems += r.extraBossGems; extraBossCash += r.extraBossCash
+        extraBosses += r.extraBosses; extraBossEmber += r.extraBossEmber; extraBossDiamonds += r.extraBossDiamonds; extraBossCash += r.extraBossCash
         wallBreaks += r.wallBreaks; wallRebuilds += r.wallRebuilds; wallAbsorbed = WaveRules.finiteSum(wallAbsorbed, r.wallAbsorbed)
         minesTriggered += r.minesTriggered; orbHits += r.orbHits; knockbacks += r.knockbacks
         for (i in uwActiveSec.indices) uwActiveSec[i] += r.uwActiveSec[i]
@@ -119,7 +119,7 @@ class ExtraStats {
         .pd("es", arrD(emberBySource))
         .pd("bs", bossesSpawned).pd("bd", bossDamageToYou).pd("bk", bossKillCount).pd("bt", bossKillSecTotal)
         .pd("sbk", arrL(stageBossKills)).pd("sbt", arrD(stageBossKillSec)).pd("sbf", arrD(stageBossFastest))
-        .pd("xb", extraBosses).pd("xe", extraBossEmber).pd("xg", extraBossGems).pd("xc", extraBossCash)
+        .pd("xb", extraBosses).pd("xe", extraBossEmber).pd("xg", extraBossDiamonds).pd("xc", extraBossCash)
         .pd("wb", wallBreaks).pd("wr", wallRebuilds).pd("wa", wallAbsorbed)
         .pd("mt", minesTriggered).pd("oh", orbHits).pd("kb", knockbacks)
         .pd("ua", arrD(uwActiveSec))
@@ -133,7 +133,7 @@ class ExtraStats {
         bossesSpawned = j.optLong("bs"); bossDamageToYou = fin(j.optDouble("bd", 0.0))
         bossKillCount = j.optLong("bk"); bossKillSecTotal = fin(j.optDouble("bt", 0.0))
         rl(j.optJSONArray("sbk"), stageBossKills); rd(j.optJSONArray("sbt"), stageBossKillSec); rd(j.optJSONArray("sbf"), stageBossFastest)
-        extraBosses = j.optLong("xb"); extraBossEmber = fin(j.optDouble("xe", 0.0)); extraBossGems = j.optLong("xg"); extraBossCash = fin(j.optDouble("xc", 0.0))
+        extraBosses = j.optLong("xb"); extraBossEmber = fin(j.optDouble("xe", 0.0)); extraBossDiamonds = j.optLong("xg"); extraBossCash = fin(j.optDouble("xc", 0.0))
         wallBreaks = j.optLong("wb"); wallRebuilds = j.optLong("wr"); wallAbsorbed = fin(j.optDouble("wa", 0.0))
         minesTriggered = j.optLong("mt"); orbHits = j.optLong("oh"); knockbacks = j.optLong("kb")
         rd(j.optJSONArray("ua"), uwActiveSec)

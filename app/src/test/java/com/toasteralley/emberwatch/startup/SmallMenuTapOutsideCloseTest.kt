@@ -207,7 +207,7 @@ class SmallMenuTapOutsideCloseTest {
         val g = Robolectric.buildActivity(GameActivity::class.java).setup().get()
         val d = Dialog(g).styleTileDialog()
         assertTrue("styled dialog closes on outside touch", org.robolectric.Shadows.shadowOf(d).isCancelableOnTouchOutside)
-        // Finish Now Gem-cost card: same rule, set explicitly before show().
+        // Finish Now Diamond-cost card: same rule, set explicitly before show().
         val src = File("src/main/java/com/toasteralley/emberwatch/ui/FinishNowDialog.kt").readText()
         assertTrue("Finish Now card closes on outside touch", src.contains("dlg.setCanceledOnTouchOutside(true)"))
     }

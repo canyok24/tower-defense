@@ -16,7 +16,7 @@ package com.toasteralley.emberwatch.core
  * Only the in-run (Cash) upgrade bar is gated. The out-of-run Workshop, The Forge and Ancients buy amounts are not.
  * A locked chip is drawn dimmed with a small lock glyph and ignores taps. If a tab's remembered buy amount (shared with
  * the Workshop through [SaveData.bulkTiers]) is a locked tier, the run uses x1 instead; the remembered value is not changed.
- * Finish Now with Gems works like every other line ([GemRush]).
+ * Finish Now with Diamonds works like every other line ([DiamondRush]).
  */
 object BellowsDraw {
     const val MAX_LEVEL = 4

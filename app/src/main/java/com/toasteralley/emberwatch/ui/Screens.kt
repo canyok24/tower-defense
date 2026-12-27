@@ -84,25 +84,25 @@ class AncientsActivity : WorkshopActivity() {
     override val startOnAncients = true
 }
 
-/** 3. Gem Perks. */
+/** 3. Diamond Perks. */
 class PerksActivity : ListScreenActivity() {
-    override val screenTitle = "Gem Perks"
+    override val screenTitle = "Diamond Perks"
     override fun buildRows() {
         if (!Gates.open(Gates.PERKS_WAVE, save, app.bypassGates)) { note("Locked: reach wave ${Gates.PERKS_WAVE}."); return }
-        note("Gems come from Boss kills and first-time milestones (every 10 best-wave).")
+        note("Diamonds come from Boss kills and first-time milestones (every 10 best-wave).")
         for (p in DiamondPerk.entries) {
             fun spec(): RowSpec {
                 val lvl = save.level(p); val cost = p.cost(lvl); val maxed = lvl >= p.maxLevel
-                return RowSpec("${p.label}  Lv $lvl/${p.maxLevel}", p.description, if (maxed) "MAX" else "$cost Gems", !maxed && save.gems >= cost)
+                return RowSpec("${p.label}  Lv $lvl/${p.maxLevel}", p.description, if (maxed) "MAX" else "$cost Diamonds", !maxed && save.diamonds >= cost)
             }
             fun buy() {
                 val lvl = save.level(p); val cost = p.cost(lvl)
-                if (lvl < p.maxLevel && save.gems >= cost) { save.gems -= cost; save.perks[p.name] = lvl + 1; save.lifetime.gemsSpentPerks += cost; com.toasteralley.emberwatch.core.LiveProgress.gemsSpent(save, cost.toLong()) }
+                if (lvl < p.maxLevel && save.diamonds >= cost) { save.diamonds -= cost; save.perks[p.name] = lvl + 1; save.lifetime.diamondsSpentPerks += cost; com.toasteralley.emberwatch.core.LiveProgress.diamondsSpent(save, cost.toLong()) }
             }
-            val hold = Hold("Gems", {
+            val hold = Hold("Diamonds", {
                 val lvl = save.level(p)
                 if (lvl >= p.maxLevel) com.toasteralley.emberwatch.core.HoldStep.MAXED
-                else if (save.gems < p.cost(lvl)) com.toasteralley.emberwatch.core.HoldStep.BROKE
+                else if (save.diamonds < p.cost(lvl)) com.toasteralley.emberwatch.core.HoldStep.BROKE
                 else { buy(); if (save.level(p) >= p.maxLevel) com.toasteralley.emberwatch.core.HoldStep.MAXED else com.toasteralley.emberwatch.core.HoldStep.CONTINUE }
             }, ::spec)
             val s = spec()
@@ -121,8 +121,8 @@ class EnhancementActivity : ListScreenActivity() {
 }
 
 /**
- * 5. Research Bay: 5 slots (slot 1 free, 2–5 bought with Gems), real wall-clock timers,
- * Gem rush, per-slot auto-research, and a grouped tile grid (Core / Assault / Shield / Ledger) plus search.
+ * 5. Research Bay: 5 slots (slot 1 free, 2–5 bought with Diamonds), real wall-clock timers,
+ * Diamond rush, per-slot auto-research, and a grouped tile grid (Core / Assault / Shield / Ledger) plus search.
  */
 class ResearchActivity : ListScreenActivity() {
     override val screenTitle = "Research Bay"
@@ -198,12 +198,12 @@ class StoreActivity : ListScreenActivity() {
         val owned = app.owned
         val now = System.currentTimeMillis()
         PromotionsUi.add(this, list)
-        section("GEMS")
-        note("Gems are the pay-to-win currency: spend them on Finish Now in the Research Bay to complete any running timer instantly, and on research slots and Gem Perks. Consumable: buy as often as you like. You have ${"%,d".format(save.gems)} Gems.")
-        for (p in com.toasteralley.emberwatch.core.GemPacks.ALL) {
+        section("DIAMONDS")
+        note("Diamonds are the pay-to-win currency: spend them on Finish Now in the Research Bay to complete any running timer instantly, and on research slots and Diamond Perks. Consumable: buy as often as you like. You have ${"%,d".format(save.diamonds)} Diamonds.")
+        for (p in com.toasteralley.emberwatch.core.DiamondPacks.ALL) {
             val price = app.billing.priceOf(p.id)
-            val gems = "%,d".format(p.gems)
-            addRow("${if (p.featured) "★ " else ""}$gems Gems",
+            val diamonds = "%,d".format(p.diamonds)
+            addRow("${if (p.featured) "★ " else ""}$diamonds Diamonds",
                 "${p.title} · $${p.usd} pack" + (if (p.featured) " · DEFAULT PACK" else "") +
                     (if (price == null) "\nUnavailable until published on Google Play" else ""),
                 price ?: p.listPrice, true, danger = p.featured) { app.billing.launchPurchase(this, p.id) }

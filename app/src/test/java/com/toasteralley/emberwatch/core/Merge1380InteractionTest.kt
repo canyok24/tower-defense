@@ -141,7 +141,7 @@ class Merge1380InteractionTest {
     @Test fun v14SaveWithImpactPulseRiftOddsChronoLeapAndChainBarrageKeepsEverything() {
         val base = SaveData().apply {
             ember = 98_765.0
-            gems = 321
+            diamonds = 321
             mithril = 45
             enhancement = 12
             workshop[Upgrade.IMPACT.saveKey] = 37
@@ -168,7 +168,7 @@ class Merge1380InteractionTest {
         assertEquals(15, s.version)
         // Currencies and progress
         assertEquals(98_765.0, s.ember, 0.0)
-        assertEquals(321L, s.gems)
+        assertEquals(321L, s.diamonds)
         assertEquals(45L, s.mithril)
         assertEquals(12, s.enhancement)
         assertEquals(12_345, s.stageBestWave[1])

@@ -43,7 +43,7 @@ class ResearchTest {
         // Bays 1-4 are free: fill the other two free bays, then the next line is blocked.
         val extra = ResearchProject.entries.filter { !it.isRetired && it != ResearchProject.STARTING_CASH && it != ResearchProject.LAB_DAMAGE && bay.gateOpen(it, false) && bay.check(it) == ResearchBay.StartResult.Ok }
         for (p in extra.take(2)) assertEquals(ResearchBay.StartResult.Ok, bay.start(p))
-        assertTrue(bay.check(ResearchProject.LAB_HEALTH) is ResearchBay.StartResult.Blocked) // all four free bays are busy (bays 5-7 cost Gems)
+        assertTrue(bay.check(ResearchProject.LAB_HEALTH) is ResearchBay.StartResult.Blocked) // all four free bays are busy (bays 5-7 cost Diamonds)
         bay.completeAllNow()
         assertEquals(1, s.level(ResearchProject.STARTING_CASH))
         assertTrue(s.activeResearch.isEmpty())

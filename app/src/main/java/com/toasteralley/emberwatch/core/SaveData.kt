@@ -13,8 +13,8 @@ class SaveData {
     var version: Int = CURRENT_VERSION
     /** Main stored currency (was Bounty; also absorbs pre-v10 Cores 1:1). */
     var ember: Double = 0.0
-    /** Was Diamonds. Spent on Gem Perks. */
-    var gems: Long = 0
+    /** Premium currency: Diamonds (legacy saves stored it under the "gems" key). Spent on Diamond Perks. */
+    var diamonds: Long = 0
     var bestWave: Int = 0
     var totalRuns: Int = 0
     /** Stage chosen on the main menu (1..StageDefinitions.STAGE_COUNT = 5). */
@@ -41,7 +41,7 @@ class SaveData {
     var enhancement: Int = 0
     val research: MutableMap<String, Int> = mutableMapOf()
     val activeResearch: MutableList<ActiveResearch> = mutableListOf()
-    /** Research Bay slots unlocked (1..5). Slot 1 is free; 2–5 are bought with Gems. */
+    /** Research Bay slots unlocked (1..5). Slot 1 is free; 2–5 are bought with Diamonds. */
     var researchSlotsUnlocked: Int = 4
     /** Slots (0-based) with auto-research on. */
     val researchAutoSlots: MutableSet<Int> = mutableSetOf()
@@ -154,6 +154,6 @@ class SaveData {
          * v1: 10 difficulty tiers. v2: 24 stages with per-stage best wave + milestone rewards.
          * v3: Workshop split into ASSAULT / SHIELD / LEDGER (old six stats renamed).
          */
-        const val CURRENT_VERSION = 15  // v15: Pulse split into Pulse Rate / Pulse Damage / Pulse Distance. v14:  // v14: 24-milestone stage ladder (realigns stageMilestonesClaimed, credits the new Mithril ladder). v13: speed index shifted for 1.5x (1.3.63). v12: refund Mithril spent on retired Smart Missiles / Inner Land Mines. v11: deep Research Bay lines, Gem slots (replaces Bay Expansion). v10: Bounty+Cores→Ember, Diamonds→Gems, Stones→Mithril (old JSON keys still load)
+        const val CURRENT_VERSION = 15  // v15: Pulse split into Pulse Rate / Pulse Damage / Pulse Distance. v14:  // v14: 24-milestone stage ladder (realigns stageMilestonesClaimed, credits the new Mithril ladder). v13: speed index shifted for 1.5x (1.3.63). v12: refund Mithril spent on retired Smart Missiles / Inner Land Mines. v11: deep Research Bay lines, Diamond slots (replaces Bay Expansion). v10: Bounty+Cores→Ember, premium currency stays Diamonds (legacy "gems" key still loads), Stones→Mithril (old JSON keys still load)
     }
 }

@@ -106,7 +106,7 @@ class GroupedBottomBarStoreTest {
         val texts = mutableListOf<String>()
         fun walk(v: View) { if (v is TextView) texts += v.text.toString(); if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
         walk(s.window.decorView)
-        assertTrue(texts.indexOf("PROMOTIONS") < texts.indexOf("GEMS"))
+        assertTrue(texts.indexOf("PROMOTIONS") < texts.indexOf("DIAMONDS"))
         assertTrue(texts.contains("EMBER PACKS"))
     }
 }

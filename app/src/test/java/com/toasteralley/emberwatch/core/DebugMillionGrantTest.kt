@@ -24,7 +24,7 @@ import org.robolectric.util.ReflectionHelpers
 import android.view.View
 import android.view.ViewGroup
 
-/** 1.3.72 / 1.3.73: one-time debug startup grant of +1M Ember / Mithril / Gems, and the "+1M All" Management Override button. */
+/** 1.3.72 / 1.3.73: one-time debug startup grant of +1M Ember / Mithril / Diamonds, and the "+1M All" Management Override button. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class DebugMillionGrantTest {
@@ -37,7 +37,7 @@ class DebugMillionGrantTest {
         prefs.edit().clear().commit()
     }
 
-    private fun balances(s: SaveData) = Triple(s.ember, s.mithril, s.gems)
+    private fun balances(s: SaveData) = Triple(s.ember, s.mithril, s.diamonds)
 
     @Test fun robolectricIsDetectedAsUnitTestAndAppStartupDoesNotGrant() {
         assertTrue(DebugStartupGrant.isUnitTest())
@@ -47,7 +47,7 @@ class DebugMillionGrantTest {
     }
 
     @Test fun grantAppliesOnceToAnExistingSaveAndSurvivesRelaunch() {
-        val save = SaveData().apply { ember = 250.0; mithril = 7; gems = 3 }   // an existing save from 1.3.70
+        val save = SaveData().apply { ember = 250.0; mithril = 7; diamonds = 3 }   // an existing save from 1.3.70
         assertTrue(DebugStartupGrant.applyOnce(ctx, save, { SaveStore(ctx).save(save) }, debug = true, unitTest = false))
         assertEquals(Triple(1_000_250.0, 1_000_007L, 1_000_003L), balances(save))
         assertTrue(prefs.getBoolean(DebugStartupGrant.FLAG, false))
@@ -96,7 +96,7 @@ class DebugMillionGrantTest {
         // A 1.3.73-debug install already used its grant: the 1.3.73 flag is set.
         prefs.edit().putBoolean("debug_grant_1m_currencies_v1373", true).commit()
         assertEquals("debug_grant_1m_currencies_v1374", DebugStartupGrant.FLAG)
-        val save = SaveData().apply { ember = 1_000_000.0; mithril = 1_000_000; gems = 1_000_000 }
+        val save = SaveData().apply { ember = 1_000_000.0; mithril = 1_000_000; diamonds = 1_000_000 }
         assertTrue(DebugStartupGrant.applyOnce(ctx, save, { SaveStore(ctx).save(save) }, debug = true, unitTest = false))
         assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(save))
         val loaded = SaveStore(ctx).load()
@@ -114,7 +114,7 @@ class DebugMillionGrantTest {
         // A 1.3.72-debug install already used its grant: the old flag is set.
         prefs.edit().putBoolean("debug_grant_1m_currencies_v1371", true).commit()
         assertEquals("debug_grant_1m_currencies_v1374", DebugStartupGrant.FLAG)
-        val save = SaveData().apply { ember = 1_000_000.0; mithril = 1_000_000; gems = 1_000_000 }
+        val save = SaveData().apply { ember = 1_000_000.0; mithril = 1_000_000; diamonds = 1_000_000 }
         assertTrue(DebugStartupGrant.applyOnce(ctx, save, { SaveStore(ctx).save(save) }, debug = true, unitTest = false))
         assertEquals(Triple(2_000_000.0, 2_000_000L, 2_000_000L), balances(save))
         // Later launches of 1.3.73: no second grant.

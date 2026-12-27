@@ -94,7 +94,7 @@ class DebugResetAllTest {
         }
         for (p in ResearchProject.entries) save.research[p.saveKey] = 1
         save.ember = 99_000.0
-        save.gems = 42
+        save.diamonds = 42
         save.mithril = 17
         EmberwatchApp.instance.persist()
     }
@@ -127,7 +127,7 @@ class DebugResetAllTest {
         assertEquals(0, save.speedIndex)
         // 1.3.58: debug Reset All is a full wipe, so currencies, best wave and research slots go back to fresh too.
         assertEquals(0.0, save.ember, 0.0)
-        assertEquals(0L, save.gems)
+        assertEquals(0L, save.diamonds)
         assertEquals(0L, save.mithril)
         assertEquals(0, save.bestWave)
         assertEquals(4, save.researchSlotsUnlocked)   // 1.3.67 Burnished Gold UI: fresh saves start with the 4 free Research Bays

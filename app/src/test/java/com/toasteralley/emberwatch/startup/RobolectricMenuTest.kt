@@ -109,7 +109,7 @@ class RobolectricMenuTest {
         putRaw(JSONObject().put("version", 1).put("coins", 5000.0).put("bestWave", 61).put("unlockedTier", 3).put("selectedTier", 2))
         reloadApp(); launch(MainMenuActivity::class.java)
         putRaw(JSONObject().put("version", 5).put("bounty", 10.0).put("ultimates", JSONObject().put("EMBER_NOVA", 3)))
-        assertEquals(54L, reloadApp().gems)   // level-3 Ember Nova refunds 54 Gems (former Diamonds)
+        assertEquals(54L, reloadApp().diamonds)   // level-3 Ember Nova refunds 54 Diamonds
         launch(MainMenuActivity::class.java)
         ctx.getSharedPreferences("emberwatch_save", Context.MODE_PRIVATE).edit().putString("save", "{ this is not json").commit()
         val s = reloadApp(); assertEquals(0, s.speedIndex)
@@ -140,7 +140,7 @@ class RobolectricMenuTest {
 
         val buttons = walk(panel).filterIsInstance<Button>().map { it.text.toString() }
         assertEquals(buttons.toString(), listOf("Resume", "Emberwatch", "Abandon Run"), buttons)
-        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ancients", "Gem Perks", "The Forge", "Store", "Settings"))
+        for (gone in listOf("Stats", "Workshop", "Research Bay", "Research", "Ancients", "Diamond Perks", "The Forge", "Store", "Settings"))
             assertEquals("$gone must not be on the pause menu", null, panel.findViewWithTag<View>(gone))
         assertEquals("no bottom progression tab bar on the pause menu", null, panel.findViewWithTag<View>("nav:RESEARCH"))
 

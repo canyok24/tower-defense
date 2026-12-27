@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Exhaustive leveling audit across every active Workshop upgrade, Research Bay line, Overdrive,
- * Mastery, Gem Perk, The Forge level, and Ancient track.
+ * Mastery, Diamond Perk, The Forge level, and Ancient track.
  */
 class FullLevelingAuditTest {
 

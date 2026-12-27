@@ -127,7 +127,7 @@ class HubRedesignTest {
 
     @Test fun bonusPanelShowsTheRealTotalAndEverySource() {
         save.selectedStage = 2
-        save.ember = 12_500.0; save.gems = 77
+        save.ember = 12_500.0; save.diamonds = 77
         val a = menu()
         val src = HubBonusBreakdown.sources(save, EmberwatchApp.instance.owned)
         assertEquals(HubBonusBreakdown.format(HubBonusBreakdown.total(src)), (a.v("hubBonusTotal") as TextView).text.toString())
@@ -136,7 +136,7 @@ class HubRedesignTest {
             assertNotNull(a.v("bonusKey:" + s.key))
         }
         assertEquals("Ember 12.5K", (a.v("hubEmber") as TextView).text.toString())
-        assertEquals("Gems 77", (a.v("hubGems") as TextView).text.toString())
+        assertEquals("Diamonds 77", (a.v("hubDiamonds") as TextView).text.toString())
         // bonus readout is above the title, not under the stage card
         val b = IntArray(2); val t = IntArray(2)
         a.v("hubBonus").getLocationOnScreen(b); a.v("title").getLocationOnScreen(t)

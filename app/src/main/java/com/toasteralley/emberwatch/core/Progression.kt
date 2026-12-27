@@ -75,7 +75,7 @@ object Enhancement {
     fun cumulativeCost(level: Int): Double = (0 until level.coerceAtLeast(0)).sumOf { cost(it) }
 }
 
-// =====================================================================  Gem perks
+// =====================================================================  Diamond perks
 enum class DiamondPerk(val label: String, val description: String, val maxLevel: Int) {
     MULT_DAMAGE("Strike Multiplier", "x1.08 Strike damage per level (compounding)", 60),
     MULT_HEALTH("Health Multiplier", "x1.08 health (max health) per level (compounding)", 60),
@@ -85,13 +85,13 @@ enum class DiamondPerk(val label: String, val description: String, val maxLevel:
     ADV_CRIT_FACTOR("Advanced Crit Factor", "x1.026 crit factor per level (compounding)", 40),
     SUPER_CRITS("Super Crits", "Crit-on-crit: +1% chance & +0.035 super factor per level", 50);
 
-    /** Gems to buy level [level] + 1. */
+    /** Diamonds to buy level [level] + 1. */
     fun cost(level: Int): Long = (5 + 3 * level + 0.15 * level * level).toLong()
 }
 
 // =====================================================================  Ancients
 /* Ancients moved to core/Ancients.kt (Mithril). The four Diamond Ancients were removed in 1.3.0;
- * SaveMigrations v6 refunds the Gems (formerly Diamonds) spent on them. */
+ * SaveMigrations v6 refunds the Diamonds spent on them. */
 
 // =====================================================================  Gates
 object Gates {

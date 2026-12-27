@@ -33,7 +33,7 @@ import kotlin.random.Random
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = EmberwatchApp::class)
 class RuneUnlockLadderTest {
-    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { gems = 10_000 }) }
+    @Before fun freshSave() { ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData().apply { diamonds = 10_000 }) }
 
     private fun reachStage(save: SaveData, stage: Int) { for (n in 1 until stage) save.stageBestWave[n] = 1_000 }
 
@@ -96,7 +96,7 @@ class RuneUnlockLadderTest {
 
     // ------------------------------------------------------------ draws
     @Test fun stageOneDrawsOnlyYieldStageOneRunes() {
-        val save = SaveData().apply { gems = 1_000_000 }
+        val save = SaveData().apply { diamonds = 1_000_000 }
         val stageOne = Rune.entries.filter { it.unlockStage == 1 }.toSet()
         val rng = Random(11)
         val seen = HashSet<Rune>()
@@ -132,18 +132,18 @@ class RuneUnlockLadderTest {
     }
 
     @Test fun maxedUnlockedRunesReportTheNextUnlockStage() {
-        val save = SaveData().apply { gems = 1_000 }
+        val save = SaveData().apply { diamonds = 1_000 }
         for (r in Rune.entries.filter { it.unlockStage == 1 }) save.runeCopies[r.id] = 80
         assertTrue(Runes.drawPool(save).isEmpty())
         val blocked = Runes.draw(save, 1) as Runes.DrawResult.Blocked
         assertEquals("All unlocked runes are maxed — reach Stage 2 to unlock more", blocked.reason)
-        assertEquals(1_000, save.gems)
+        assertEquals(1_000, save.diamonds)
         val blocked10 = Runes.draw(save, 10) as Runes.DrawResult.Blocked
         assertEquals(blocked.reason, blocked10.reason)
         reachStage(save, 2)
         assertTrue(Runes.draw(save, 1) is Runes.DrawResult.Ok)
         // Everything maxed at Stage 10: the old message.
-        val all = SaveData().apply { gems = 1_000; reachStage(this, 10) }
+        val all = SaveData().apply { diamonds = 1_000; reachStage(this, 10) }
         for (r in Rune.entries) all.runeCopies[r.id] = 80
         assertEquals("Every Rune is maxed", (Runes.draw(all, 1) as Runes.DrawResult.Blocked).reason)
     }

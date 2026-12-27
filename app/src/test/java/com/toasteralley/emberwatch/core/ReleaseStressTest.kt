@@ -130,7 +130,7 @@ class ReleaseStressTest {
     // ------------------------------------------------------------------ Every system unlocked
 
     private fun fullSave(rng: Random, now: Long): SaveData = SaveData().apply {
-        ember = 1e40; gems = 10_000_000; mithril = 1_000_000; bestWave = 20_000; emberTokens = 1_000_000
+        ember = 1e40; diamonds = 10_000_000; mithril = 1_000_000; bestWave = 20_000; emberTokens = 1_000_000
         for (n in 1..5) stageBestWave[n] = 20_000
         WorkshopUnlocks.unlockAll(this)
         val depth = rng.nextDouble()

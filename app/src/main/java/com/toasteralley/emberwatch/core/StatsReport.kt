@@ -56,11 +56,11 @@ object StatsReport {
     // ------------------------------------------------------------------ core five
     fun coreRun(r: RunStats) = listOf(
         StatRow("Damage", n(r.damageDealt)), StatRow("Kills", n(r.kills)), StatRow("Ember", n(r.emberEarned)),
-        StatRow("Gems", n(r.gemsEarned)), StatRow("Mithril", n(r.mithrilEarned)),
+        StatRow("Diamonds", n(r.diamondsEarned)), StatRow("Mithril", n(r.mithrilEarned)),
     )
     fun coreLifetime(l: LifetimeStats) = listOf(
         StatRow("Damage", n(l.damageDealt)), StatRow("Kills", n(l.kills)), StatRow("Ember", n(l.emberEarned)),
-        StatRow("Gems", n(l.gemsEarned)), StatRow("Mithril", n(l.mithrilEarned)),
+        StatRow("Diamonds", n(l.diamondsEarned)), StatRow("Mithril", n(l.mithrilEarned)),
     )
 
     // ------------------------------------------------------------------ This Run
@@ -137,7 +137,7 @@ object StatsReport {
                 add("Ember earned", n(r.emberEarned))
                 add("Ember per hour (active)", n(r.emberPerHour()))
                 add("Ember per wave", n(r.emberPerWave()))
-                add("Gems earned / per wave", "${n(r.gemsEarned)} / ${"%.2f".format(r.gemsPerWave())}")
+                add("Diamonds earned / per wave", "${n(r.diamondsEarned)} / ${"%.2f".format(r.diamondsPerWave())}")
                 add("Mithril earned / per wave", "${n(r.mithrilEarned)} / ${"%.3f".format(r.mithrilPerWave())}")
                 add("Cash earned", n(r.cashEarned))
                 add("Cash spent", n(r.cashSpent))
@@ -273,14 +273,14 @@ object StatsReport {
             sec(ECONOMY) {
                 add("Ember earned", n(l.emberEarned))
                 add("Ember per hour (active)", n(l.emberPerHour()))
-                add("Gems earned", n(l.gemsEarned))
+                add("Diamonds earned", n(l.diamondsEarned))
                 add("Mithril earned", n(l.mithrilEarned))
                 add("  of which stage milestones", n(l.stageMithrilEarned))
                 add("Cash earned / spent", "${n(l.cashEarned)} / ${n(l.cashSpent)}")
                 add("Interest earned", n(l.interestEarned))
                 add("Free upgrades", n(l.freeUpgrades))
                 for (k in EmberSpend.entries) add("  Ember spent: ${k.label}", n(l.emberSpent[k.ordinal]))
-                add("Gems spent: rush / slots / perks", "${n(l.gemsSpentRush)} / ${n(l.gemsSpentSlots)} / ${n(l.gemsSpentPerks)}")
+                add("Diamonds spent: rush / slots / perks", "${n(l.diamondsSpentRush)} / ${n(l.diamondsSpentSlots)} / ${n(l.diamondsSpentPerks)}")
                 add("Mithril spent on Ancients", n(l.mithrilSpentAncients))
                 add("Research levels completed", n(l.researchLevels))
                 add("Research time completed", dur(l.researchTimeMs))
@@ -319,7 +319,7 @@ object StatsReport {
             sec(STAGES) {
                 for ((i, b) in l.stages.withIndex()) {
                     if (b.runs == 0L && b.bestWave == 0) continue
-                    add("Stage ${i + 1}", "${n(b.runs)} runs · best ${b.bestWave} · ${n(b.kills)} kills · ${n(b.ember)} Ember · ${n(b.gems)} Gems · ${n(b.mithril)} Mithril")
+                    add("Stage ${i + 1}", "${n(b.runs)} runs · best ${b.bestWave} · ${n(b.kills)} kills · ${n(b.ember)} Ember · ${n(b.diamonds)} Diamonds · ${n(b.mithril)} Mithril")
                 }
                 if (rows.isEmpty()) add("No stage runs yet", "—")
                 if (ctx.milestones.isNotEmpty()) add("Milestones claimed per stage", ctx.milestones.joinToString(" · ") { "$it/${StageDefinitions.MILESTONES_PER_STAGE}" })
@@ -348,7 +348,7 @@ object StatsReport {
             sec(STORE) {
                 add("Store purchases (Mithril packs)", n(l.storePurchases))
                 add("Mithril bought", n(l.mithrilBought))
-                add("Gems bought", n(l.gemsBought))
+                add("Diamonds bought", n(l.diamondsBought))
                 add("Ember packs owned", "${ctx.ownedPacks} (x${"%.1f".format(ctx.packMultiplier)})")
                 add("Ancients unlocked / Plus", "${ctx.uwUnlocked} / ${ctx.uwPlus}")
                 add("Unlocks / stat upgrades / Plus bought", "${n(l.uwUnlocks)} / ${n(l.uwStatUpgrades)} / ${n(l.uwPlusBought)}")
@@ -374,7 +374,7 @@ object StatsReport {
         sec("Run") {
             add("Date", r.date); add("Stage", "${r.stage}"); add("Waves cleared", "${r.waves}")
             add("Damage", n(r.damage)); add("Kills", n(r.kills)); add("Ember", n(r.ember))
-            add("Gems", n(r.gems)); add("Mithril", n(r.mithril)); add("Damage taken", n(r.taken))
+            add("Diamonds", n(r.diamonds)); add("Mithril", n(r.mithril)); add("Damage taken", n(r.taken))
             add("Real time", dur(r.realMs)); add("Game time", gsec(r.gameSec)); add("Main speed", "${r.speed}x")
             add("Ended", if (r.died) "destroyed" else "quit")
         },

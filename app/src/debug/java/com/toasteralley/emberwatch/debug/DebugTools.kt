@@ -16,7 +16,7 @@ import com.toasteralley.emberwatch.BuildConfig
 object DebugTools {
     val AVAILABLE: Boolean get() = BuildConfig.DEBUG
 
-    /** One-time +1M Ember / Mithril / Gems startup grant (see DebugStartupGrant). */
+    /** One-time +1M Ember / Mithril / Diamonds startup grant (see DebugStartupGrant). */
     fun applyStartupGrant(context: android.content.Context, save: com.toasteralley.emberwatch.core.SaveData, persist: () -> Unit) {
         DebugStartupGrant.applyOnce(context, save, persist)
     }

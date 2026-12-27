@@ -5,13 +5,13 @@ package com.toasteralley.emberwatch.core
  * *cleared* wave reaches the listed wave. These replace the old flat
  * [GameEvents.STAGE_MILESTONE_STONES_PER_STAGE] × stage award.
  *
- * The 24 waves are the same as the Gem/Ember milestones ([StageDefinitions.MILESTONE_WAVES]):
+ * The 24 waves are the same as the Diamond/Ember milestones ([StageDefinitions.MILESTONE_WAVES]):
  * 20 front-loaded waves from 10 to 10,000, then 12,500 / 15,000 / 17,500 / 20,000.
  * Stage 1: no Mithril before wave 50; wave 50 = 50, wave 100 = 150 (cumulative 200), wave 75 = 0 so the
  * wave-100 cumulative stays exactly 200. Cumulative reaches exactly 500 at wave 500 (Ancient #1)
  * and exactly 1,500 at wave 10,000 (Ancient #2: 500 + 1,000). After that:
  * 12,500 = x2 of wave 10,000, 15,000 = x2 of 12,500, 17,500 = x2 of 15,000, 20,000 = x3 of 17,500.
- * Other stages scale by (1 + 0.5 × (stage − 1)), the same ratio as the Gem/Ember rewards, for all
+ * Other stages scale by (1 + 0.5 × (stage − 1)), the same ratio as the Diamond/Ember rewards, for all
  * 25 planned stages.
  *
  * Keys: `mithril:stage:S:wW`. Settlement on load grants (new-table amount already

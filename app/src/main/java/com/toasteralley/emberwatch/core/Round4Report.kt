@@ -43,7 +43,7 @@ object Round4Report {
         g.add("Boss damage to you (total / avg per boss)", "${n(x.bossDamageToYou)} / ${n(x.avgBossDamage())}")
         g.add("Boss kill time (avg)", secs(x.avgBossKillSec()))
         g.add("Extra bosses (Boss Frequency)", n(x.extraBosses))
-        g.add("Extra boss loot", "${n(x.extraBossEmber)} Ember · ${n(x.extraBossGems)} Gems · ${n(x.extraBossCash)} Cash")
+        g.add("Extra boss loot", "${n(x.extraBossEmber)} Ember · ${n(x.extraBossDiamonds)} Diamonds · ${n(x.extraBossCash)} Cash")
     }
 
     private fun defense(g: G, x: ExtraStats) {
@@ -107,7 +107,7 @@ object Round4Report {
         val st = G().apply {
             group(ANCIENTS); uptime(this, x, l.gameSec)
             val days = l.rushTimeSavedMs / 86_400_000.0
-            add("Gems spent per day saved by rushing", if (days > 0) "${n(l.gemsSpentRush / days)} (${n(l.gemsSpentRush)} Gems / ${"%.2f".format(days)} days)" else "—")
+            add("Diamonds spent per day saved by rushing", if (days > 0) "${n(l.diamondsSpentRush / days)} (${n(l.diamondsSpentRush)} Diamonds / ${"%.2f".format(days)} days)" else "—")
         }
         val hb = G().apply {
             group(SESSIONS)

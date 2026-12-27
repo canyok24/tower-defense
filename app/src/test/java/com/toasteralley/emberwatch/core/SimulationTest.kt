@@ -33,7 +33,7 @@ class SimulationTest {
             research[ResearchProject.LIGHT_SPEED_SHOTS.saveKey] = 1
         }
         val e = run(s, buy = true)
-        println("upgraded tower: wave ${e.wave} vs fresh $fresh, bounty ${e.runEmber}, diamonds ${e.runGems}")
+        println("upgraded tower: wave ${e.wave} vs fresh $fresh, bounty ${e.runEmber}, diamonds ${e.runDiamonds}")
         assertTrue(e.wave > fresh)
     }
 
@@ -41,7 +41,7 @@ class SimulationTest {
         val s = SaveData().apply { Upgrade.entries.forEach { workshop[it.saveKey] = minOf(200, it.maxLevel) } }
         val e = GameEngine(s, AncientLoadout.all(level = 30, plus = true), 1.0, startWave = 990, seed = 2, godMode = true)
         repeat(60 * 600) { e.step() }
-        println("god mode from 990: wave ${e.wave}, mobs ${e.mobs.size}, diamonds ${e.runGems}")
+        println("god mode from 990: wave ${e.wave}, mobs ${e.mobs.size}, diamonds ${e.runDiamonds}")
         assertTrue(e.wave > 990)
         assertTrue(!e.gameOver)
         assertTrue(e.mobs.size <= GameEngine.MAX_MOBS)

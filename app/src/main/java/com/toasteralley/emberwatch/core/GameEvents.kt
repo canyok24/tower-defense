@@ -42,7 +42,7 @@ object GameEvents {
      */
     const val FARM_WAVE_STEP = 100
     const val FARM_MITHRIL = 1L
-    /** Retired: old flat Mithril per Gem/Ember milestone (5 × stage). Kept so settlement can subtract what was already paid. */
+    /** Retired: old flat Mithril per Diamond/Ember milestone (5 × stage). Kept so settlement can subtract what was already paid. */
     const val STAGE_MILESTONE_STONES_PER_STAGE = 5L
     /** Stage clear (all milestones): 100 x stage, once per stage. */
     const val STAGE_CLEAR_STONES_PER_STAGE = 100L

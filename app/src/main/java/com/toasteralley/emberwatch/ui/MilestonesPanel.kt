@@ -87,13 +87,13 @@ class MilestonesPanel(private val activity: MainMenuActivity, private val onClos
             setPadding(0, 0, 0, activity.dp(12))
         })
 
-        list.addView(section("Ember, Gems & bonus"))
+        list.addView(section("Ember, Diamonds & bonus"))
         val claimedIdx = Stages.claimed(save, stage)
         def.milestones.forEachIndexed { i, m ->
             val reached = best >= m.wave
             val claimed = i < claimedIdx
             val bonus = if (m.reward.bountyBonus > 0) " · +${"%.0f".format(m.reward.bountyBonus * 100)}% Ember" else ""
-            val reward = "${m.reward.diamonds} Gems · ${m.reward.ember} Ember$bonus"
+            val reward = "${m.reward.diamonds} Diamonds · ${m.reward.ember} Ember$bonus"
             val claimable = reached && !claimed
             list.addView(entryCard(
                 title = "Wave ${m.wave}",

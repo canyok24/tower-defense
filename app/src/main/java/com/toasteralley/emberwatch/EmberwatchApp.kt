@@ -23,7 +23,7 @@ class EmberwatchApp : Application() {
         instance = this
         saveStore = SaveStore(this)
         save = saveStore.load()                       // never throws: a bad save falls back to defaults (see SaveStore.load)
-        // Debug builds only: one-time +1M Ember / Mithril / Gems on the first launch of this build (no-op in release and unit tests).
+        // Debug builds only: one-time +1M Ember / Mithril / Diamonds on the first launch of this build (no-op in release and unit tests).
         com.toasteralley.emberwatch.debug.DebugTools.applyStartupGrant(this, save) { persist() }
         // A run whose process died while backgrounded left a lifetime snapshot; adopt it once.
         if (com.toasteralley.emberwatch.core.StatsRecovery.recover(save)) saveStore.save(save)
@@ -43,7 +43,7 @@ class EmberwatchApp : Application() {
         })
         billing = BillingManager(this, EntitlementStore(this))
         billing.stoneGrant = { token, ids -> com.toasteralley.emberwatch.core.StonePacks.grant(save, token, ids).also { if (it > 0) persist() } }
-        billing.gemGrant = { token, ids -> com.toasteralley.emberwatch.core.GemPacks.grant(save, token, ids).also { if (it > 0) persist() } }
+        billing.diamondGrant = { token, ids -> com.toasteralley.emberwatch.core.DiamondPacks.grant(save, token, ids).also { if (it > 0) persist() } }
         // Billing is optional: a failure here must never stop the game from starting.
         try { billing.startConnection() } catch (t: Throwable) { android.util.Log.w("EmberwatchApp", "billing start failed", t) }
     }

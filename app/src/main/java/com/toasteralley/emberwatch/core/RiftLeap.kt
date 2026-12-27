@@ -27,7 +27,7 @@ import kotlin.random.Random
  *
  * Destination is min(completed + 1 + k, stage fullRewardWave). Boss waves
  * in the jumped range are skipped: no boss is spawned or killed, and no boss
- * bounty / boss gems are paid for them. Those waves still grant ordinary
+ * bounty / boss diamonds are paid for them. Those waves still grant ordinary
  * (non-boss) wave Ember, cash, interest, recovery, the +1 Ember every 5
  * waves, the Mithril stone on every 100th wave, and the ordinary non-boss
  * mob-kill Ember and Cash of the mobs that wave would have spawned ([ordinaryMobKillUnits]). If the landing wave

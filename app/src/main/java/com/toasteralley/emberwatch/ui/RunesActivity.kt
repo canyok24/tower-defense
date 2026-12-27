@@ -21,9 +21,9 @@ import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.RuneRarity
 
 /**
- * Runes loadout screen (hub): Gem draws, the 32-rune collection, loadout slots, presets and Rune Proficiency.
+ * Runes loadout screen (hub): Diamond draws, the 32-rune collection, loadout slots, presets and Rune Proficiency.
  * Tapping or long-pressing a rune shows its compact one-line effect for its current rank.
- * Runes are forged cards (rarity border, banner, sigil, rank stars, copy bar); Gem draws open the full-screen Rune Reveal.
+ * Runes are forged cards (rarity border, banner, sigil, rank stars, copy bar); Diamond draws open the full-screen Rune Reveal.
  * Palette: pure black backdrop, Burnished Gold rims and labels (hub), Ember Orange rank pips, Warm Cream text.
  */
 class RunesActivity : AppCompatActivity() {
@@ -95,13 +95,13 @@ class RunesActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL; letterSpacing = 0.08f
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
-        content.addView(label("Gems " + "%,d".format(save.gems), 13f, gold()).apply { setPadding(0, dp(6), 0, 0); tag = "runesGems" })
+        content.addView(label("Diamonds " + "%,d".format(save.diamonds), 13f, gold()).apply { setPadding(0, dp(6), 0, 0); tag = "runesDiamonds" })
 
         // Draws
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(button("Draw · " + Runes.DRAW_COST + " Gems", "runeDraw1", save.gems >= Runes.DRAW_COST) { draw(1) }, rowLp())
-            addView(button("Draw ×10 · " + Runes.DRAW10_COST + " Gems", "runeDraw10", save.gems >= Runes.DRAW10_COST) { draw(10) }, rowLp())
+            addView(button("Draw · " + Runes.DRAW_COST + " Diamonds", "runeDraw1", save.diamonds >= Runes.DRAW_COST) { draw(1) }, rowLp())
+            addView(button("Draw ×10 · " + Runes.DRAW10_COST + " Diamonds", "runeDraw10", save.diamonds >= Runes.DRAW10_COST) { draw(10) }, rowLp())
         })
 
         // Loadout
@@ -116,7 +116,7 @@ class RunesActivity : AppCompatActivity() {
         content.addView(slotGrid)
         if (slots < Runes.MAX_SLOTS) {
             val cost = Runes.slotCost(slots)
-            content.addView(button("Unlock slot " + (slots + 1) + " · " + cost + " Gems", "runeBuySlot", save.gems >= cost) { Runes.buySlot(save) },
+            content.addView(button("Unlock slot " + (slots + 1) + " · " + cost + " Diamonds", "runeBuySlot", save.diamonds >= cost) { Runes.buySlot(save) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         }
 
@@ -161,10 +161,10 @@ class RunesActivity : AppCompatActivity() {
                 val proficient = Runes.isProficient(save, sel)
                 val proficiencyText = when {
                     proficient -> "Proficient"
-                    maxed -> "Rune Proficiency · " + Runes.PROFICIENCY_COST + " Gems"
+                    maxed -> "Rune Proficiency · " + Runes.PROFICIENCY_COST + " Diamonds"
                     else -> "Rune Proficiency at Rank 7"
                 }
-                addView(button(proficiencyText, "runeProficiency", Runes.canGainProficiency(save, sel) && save.gems >= Runes.PROFICIENCY_COST) {
+                addView(button(proficiencyText, "runeProficiency", Runes.canGainProficiency(save, sel) && save.diamonds >= Runes.PROFICIENCY_COST) {
                     Runes.gainProficiency(save, sel)
                 }, rowLp(1.6f))
             })

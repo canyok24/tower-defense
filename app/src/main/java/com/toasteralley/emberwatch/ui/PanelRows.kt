@@ -37,8 +37,8 @@ import com.toasteralley.emberwatch.core.WorkshopTab
 
 private fun c(v: Double) = NumberFormat.compact(v)
 
-/** Gem amounts: 1,234 with separators up to 999,999, compact beyond that. */
-internal fun gemsText(g: Long): String = if (g < 1_000_000) "%,d".format(g) else NumberFormat.compact(g.toDouble())
+/** Diamond amounts: 1,234 with separators up to 999,999, compact beyond that. */
+internal fun diamondsText(g: Long): String = if (g < 1_000_000) "%,d".format(g) else NumberFormat.compact(g.toDouble())
 
 /** Where progression rows are written: a full-screen list, or a pop-up panel. The host persists and rebuilds after [row] clicks. */
 interface RowSink {
@@ -295,7 +295,7 @@ object ResearchRows {
             addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(4) })
             if (finish != null) {
                 // "Finish Now" lives INSIDE the tile while this line is researching: a clean single-line button, always tappable
-                // (it opens the pop-up that shows the Gem cost; nothing is spent by the tap itself).
+                // (it opens the pop-up that shows the Diamond cost; nothing is spent by the tap itself).
                 val fb = ctx.emberButton("Finish Now", true) { finish.onClick(); afterBuy() }.apply {
                     tag = "finishNow"; contentDescription = "Finish Now ${p.label}"
                     textSize = 11f; maxLines = 1; gravity = Gravity.CENTER
@@ -515,7 +515,7 @@ object ResearchRows {
         if (nav == null && bay.slotsUnlocked < ResearchBay.MAX_SLOTS) {
             val price = bay.nextSlotPrice() ?: 0
             out.section("MORE BAYS")
-            out.row("Bay ${bay.slotsUnlocked + 1} (locked)", "Unlock once with Gems", "${"%,d".format(price)} Gems", save.gems >= price) { bay.unlockNextSlot() }
+            out.row("Bay ${bay.slotsUnlocked + 1} (locked)", "Unlock once with Diamonds", "${"%,d".format(price)} Diamonds", save.diamonds >= price) { bay.unlockNextSlot() }
         }
     }
 
@@ -567,16 +567,16 @@ object ResearchRows {
             card.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(ctx.label("Bay ${i + 1} (locked)", 16f, Palette.TEXT_DIM, bold = true))
-                addView(ctx.label("Unlock once with Gems", 12f, Palette.TEXT_DIM))
+                addView(ctx.label("Unlock once with Diamonds", 12f, Palette.TEXT_DIM))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            card.addView(ctx.label("${"%,d".format(price)} Gems", 13f, Palette.TEXT, bold = true).apply {
+            card.addView(ctx.label("${"%,d".format(price)} Diamonds", 13f, Palette.TEXT, bold = true).apply {
                 tag = "bayUnlock:$i"; gravity = Gravity.CENTER
                 background = roundedBg(Palette.LIT_FILL, Palette.EMBER, ctx.dp(8).toFloat(), ctx.dp(1))
                 setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(12), ctx.dp(8))
-                alpha = if (save.gems >= price) 1f else 0.6f
+                alpha = if (save.diamonds >= price) 1f else 0.6f
                 isClickable = true
                 setOnClickListener {
-                    if (!bay.unlockNextSlot()) android.widget.Toast.makeText(ctx, "Not enough Gems", android.widget.Toast.LENGTH_SHORT).show()
+                    if (!bay.unlockNextSlot()) android.widget.Toast.makeText(ctx, "Not enough Diamonds", android.widget.Toast.LENGTH_SHORT).show()
                     afterBuy()
                 }
             })

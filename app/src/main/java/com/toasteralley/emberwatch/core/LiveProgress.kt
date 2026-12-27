@@ -48,8 +48,8 @@ object LiveProgress {
         HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.UPGRADES_BOUGHT, levels.toLong(), nowMs)
     }
 
-    fun gemsSpent(save: SaveData, gems: Long, nowMs: Long = now()) {
-        HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.GEMS_SPENT, gems, nowMs)
+    fun diamondsSpent(save: SaveData, diamonds: Long, nowMs: Long = now()) {
+        HearthFestivals.recordProgress(save.festivalState, FestivalMissionKind.DIAMONDS_SPENT, diamonds, nowMs)
     }
 
     fun researchCompleted(save: SaveData, levels: Int, nowMs: Long = now()) {
@@ -61,12 +61,12 @@ object LiveProgress {
         val f = save.festivalState.pendingRewards
         val g = save.guildState.pendingRewards
         if (f.isEmpty && g.isEmpty) return false
-        save.gems += f.gems + g.gems
+        save.diamonds += f.diamonds + g.diamonds
         save.mithril += f.mithril + g.mithril
         save.ember += (f.embers + g.embers).toDouble()
         save.rerollShards += f.rerollShards
-        f.gems = 0; f.mithril = 0; f.rerollShards = 0; f.embers = 0
-        g.gems = 0; g.mithril = 0; g.embers = 0
+        f.diamonds = 0; f.mithril = 0; f.rerollShards = 0; f.embers = 0
+        g.diamonds = 0; g.mithril = 0; g.embers = 0
         return true
     }
 }

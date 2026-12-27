@@ -5,7 +5,7 @@ import com.toasteralley.emberwatch.BuildConfig
 import com.toasteralley.emberwatch.core.SaveData
 
 /**
- * DEBUG SOURCE SET ONLY - one-time startup grant of +1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Gems.
+ * DEBUG SOURCE SET ONLY - one-time startup grant of +1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Diamonds.
  *
  * 1.3.73: the flag key moved from debug_grant_1m_currencies_v1371 to debug_grant_1m_currencies_v1373, so a save that
  * already received the 1.3.72 grant gets +1M of each currency once more on the first launch of 1.3.73.

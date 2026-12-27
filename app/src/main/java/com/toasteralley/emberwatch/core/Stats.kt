@@ -249,7 +249,7 @@ class RunRecord {
     var waves: Int = 0
     var kills: Long = 0
     var ember: Double = 0.0
-    var gems: Long = 0
+    var diamonds: Long = 0
     var mithril: Long = 0
     var damage: Double = 0.0
     var taken: Double = 0.0
@@ -260,14 +260,14 @@ class RunRecord {
     val series = WaveSeries()
     fun toJson() = JSONObject()
         .pd("date", date).pd("stage", stage).pd("waves", waves).pd("kills", kills)
-        .pd("ember", ember).pd("gems", gems).pd("mithril", mithril)
+        .pd("ember", ember).pd("diamonds", diamonds).pd("mithril", mithril)
         .pd("damage", damage).pd("taken", taken).pd("realMs", realMs).pd("gameSec", gameSec)
         .pd("died", died).pd("speed", speed).pd("series", series.toJson())
     companion object {
         fun fromJson(j: JSONObject) = RunRecord().also {
             it.date = j.optString("date"); it.stage = j.optInt("stage", 1)
             it.waves = j.optInt("waves"); it.kills = j.optLong("kills")
-            it.ember = j.optDouble("ember", 0.0); it.gems = j.optLong("gems"); it.mithril = j.optLong("mithril")
+            it.ember = j.optDouble("ember", 0.0); it.diamonds = SaveMigrations.legacyLong(j, "diamonds", "gems"); it.mithril = j.optLong("mithril")
             it.damage = j.optDouble("damage", 0.0); it.taken = j.optDouble("taken", 0.0)
             it.realMs = j.optLong("realMs"); it.gameSec = j.optDouble("gameSec", 0.0)
             it.died = j.optBoolean("died", true); it.speed = j.optInt("speed", 1)
@@ -297,7 +297,7 @@ class RunStats {
     var damageDealt: Double = 0.0
     var kills: Long = 0
     var emberEarned: Double = 0.0
-    var gemsEarned: Long = 0
+    var diamondsEarned: Long = 0
     var mithrilEarned: Long = 0
     // Combat
     val damageByKind = DoubleArray(DamageKind.entries.size)
@@ -387,7 +387,7 @@ class RunStats {
     fun hitRate(): Double = if (shotsAttempted <= 0) 0.0 else shotsHit.toDouble() / shotsAttempted
     fun healRatio(): Double = if (damageTaken <= 0) if (healed > 0) Double.POSITIVE_INFINITY else 0.0 else healed / damageTaken
     fun emberPerWave(): Double = if (wavesCleared <= 0) emberEarned else emberEarned / wavesCleared
-    fun gemsPerWave(): Double = if (wavesCleared <= 0) gemsEarned.toDouble() else gemsEarned.toDouble() / wavesCleared
+    fun diamondsPerWave(): Double = if (wavesCleared <= 0) diamondsEarned.toDouble() else diamondsEarned.toDouble() / wavesCleared
     fun mithrilPerWave(): Double = if (wavesCleared <= 0) mithrilEarned.toDouble() else mithrilEarned.toDouble() / wavesCleared
     fun avgKillsPerWave(): Double = if (wavesCleared <= 0) kills.toDouble() else kills.toDouble() / wavesCleared
     fun mostBoughtUpgrade(): Upgrade? {
@@ -450,7 +450,7 @@ class RunStats {
 
     fun toRecord(): RunRecord = RunRecord().also {
         it.date = Stats.today(); it.stage = stage; it.waves = wavesCleared; it.kills = kills
-        it.ember = emberEarned; it.gems = gemsEarned; it.mithril = mithrilEarned
+        it.ember = emberEarned; it.diamonds = diamondsEarned; it.mithril = mithrilEarned
         it.damage = damageDealt; it.taken = damageTaken
         it.realMs = realMs; it.gameSec = gameSec; it.died = died
         it.speed = timeAtSpeedMs.withIndex().maxByOrNull { e -> e.value }?.index?.plus(1) ?: 1
@@ -462,15 +462,15 @@ class StageBucket {
     var runs: Long = 0
     var kills: Long = 0
     var ember: Double = 0.0
-    var gems: Long = 0
+    var diamonds: Long = 0
     var mithril: Long = 0
     var bestWave: Int = 0
-    fun toJson() = JSONObject().pd("r", runs).pd("k", kills).pd("e", ember).pd("g", gems).pd("m", mithril).pd("b", bestWave)
+    fun toJson() = JSONObject().pd("r", runs).pd("k", kills).pd("e", ember).pd("g", diamonds).pd("m", mithril).pd("b", bestWave)
     companion object {
         fun fromJson(j: JSONObject?) = StageBucket().also {
             if (j == null) return@also
             it.runs = j.optLong("r"); it.kills = j.optLong("k"); it.ember = j.optDouble("e", 0.0)
-            it.gems = j.optLong("g"); it.mithril = j.optLong("m"); it.bestWave = j.optInt("b")
+            it.diamonds = j.optLong("g"); it.mithril = j.optLong("m"); it.bestWave = j.optInt("b")
         }
     }
 }
@@ -480,7 +480,7 @@ class LifetimeStats {
     var damageDealt: Double = 0.0
     var kills: Long = 0
     var emberEarned: Double = 0.0
-    var gemsEarned: Long = 0
+    var diamondsEarned: Long = 0
     var mithrilEarned: Long = 0
     val damageByKind = DoubleArray(DamageKind.entries.size)
     var critDamage: Double = 0.0
@@ -555,8 +555,8 @@ class LifetimeStats {
     val highestWaveAtSpeed = IntArray(Stats.SPEED_COUNT)
     val emberSpent = DoubleArray(EmberSpend.entries.size)
     val emberSpentByUpgrade = DoubleArray(Upgrade.entries.size)
-    var gemsSpentRush: Long = 0
-    var gemsSpentSlots: Long = 0
+    var diamondsSpentRush: Long = 0
+    var diamondsSpentSlots: Long = 0
     var mithrilSpentAncients: Long = 0
     var researchLevels: Long = 0
     var researchTimeMs: Long = 0
@@ -578,8 +578,8 @@ class LifetimeStats {
     // Store & Ancients
     var storePurchases: Long = 0
     var mithrilBought: Long = 0
-    var gemsBought: Long = 0
-    var gemsSpentPerks: Long = 0
+    var diamondsBought: Long = 0
+    var diamondsSpentPerks: Long = 0
     var enhancementLevelsBought: Long = 0
     var uwUnlocks: Long = 0
     var uwStatUpgrades: Long = 0
@@ -654,7 +654,7 @@ class LifetimeStats {
         runsPlayed++
         if (died) deaths++ else quits++
         damageDealt = WaveRules.finiteSum(damageDealt, run.damageDealt); kills += run.kills
-        emberEarned += run.emberEarned; gemsEarned += run.gemsEarned; mithrilEarned += run.mithrilEarned
+        emberEarned += run.emberEarned; diamondsEarned += run.diamondsEarned; mithrilEarned += run.mithrilEarned
         for (i in damageByKind.indices) damageByKind[i] = WaveRules.finiteSum(damageByKind[i], run.damageByKind[i])
         critDamage = WaveRules.finiteSum(critDamage, run.critDamage); superCritDamage = WaveRules.finiteSum(superCritDamage, run.superCritDamage)
         trueDamage = WaveRules.finiteSum(trueDamage, run.trueDamage); overkill = WaveRules.finiteSum(overkill, run.overkill)
@@ -705,7 +705,7 @@ class LifetimeStats {
         if (run.wavesCleared > highestWaveAtSpeed[sp]) highestWaveAtSpeed[sp] = run.wavesCleared
         val si = (run.stage - 1).coerceIn(0, stages.lastIndex)
         stages[si].runs++; stages[si].kills += run.kills
-        stages[si].ember += run.emberEarned; stages[si].gems += run.gemsEarned; stages[si].mithril += run.mithrilEarned
+        stages[si].ember += run.emberEarned; stages[si].diamonds += run.diamondsEarned; stages[si].mithril += run.mithrilEarned
         if (run.wavesCleared > stages[si].bestWave) stages[si].bestWave = run.wavesCleared
         if (run.wavesCleared > 0) {
             val pb = PersonalBest(Stats.today(), run.stage, run.wavesCleared)
@@ -735,7 +735,7 @@ class LifetimeStats {
         fun arrL(a: LongArray) = JSONArray().also { x -> a.forEach { x.put(it) } }
         fun arrI(a: IntArray) = JSONArray().also { x -> a.forEach { x.put(it) } }
         pd("damageDealt", damageDealt); pd("kills", kills)
-        pd("emberEarned", emberEarned); pd("gemsEarned", gemsEarned); pd("mithrilEarned", mithrilEarned)
+        pd("emberEarned", emberEarned); pd("diamondsEarned", diamondsEarned); pd("mithrilEarned", mithrilEarned)
         pd("damageByKind", arrD(damageByKind))
         pd("critDamage", critDamage); pd("superCritDamage", superCritDamage)
         pd("trueDamage", trueDamage); pd("overkill", overkill); pd("highestHit", highestHit)
@@ -769,7 +769,7 @@ class LifetimeStats {
         pd("mostKillsOneWave", mostKillsOneWave); pd("highestDamageOneWave", highestDamageOneWave)
         pd("highestWaveAtSpeed", arrI(highestWaveAtSpeed))
         pd("r4", r4.toJson()); pd("emberSpent", arrD(emberSpent)); pd("emberSpentByUpgrade", arrD(emberSpentByUpgrade))
-        pd("gemsSpentRush", gemsSpentRush); pd("gemsSpentSlots", gemsSpentSlots)
+        pd("diamondsSpentRush", diamondsSpentRush); pd("diamondsSpentSlots", diamondsSpentSlots)
         pd("researchLevels", researchLevels); pd("researchTimeMs", researchTimeMs)
         pd("rushTimeSavedMs", rushTimeSavedMs); pd("autoQueued", autoQueued); pd("masteryLevels", masteryLevels)
         pd("workshopLevelsBought", arrL(workshopLevelsBought))
@@ -779,7 +779,7 @@ class LifetimeStats {
         pd("personalBests", JSONArray().also { a -> personalBests.forEach { a.put(it.toJson()) } })
         pd("uwLevelHistory", JSONArray().also { a -> uwLevelHistory.forEach { a.put(it.toJson()) } })
         pd("lastPlayed", lastPlayed); pd("daysPlayed", daysPlayed); pd("streak", streak); pd("bestStreak", bestStreak)
-        pd("storePurchases", storePurchases); pd("mithrilBought", mithrilBought); pd("gemsBought", gemsBought); pd("gemsSpentPerks", gemsSpentPerks)
+        pd("storePurchases", storePurchases); pd("mithrilBought", mithrilBought); pd("diamondsBought", diamondsBought); pd("diamondsSpentPerks", diamondsSpentPerks)
         pd("enhancementLevelsBought", enhancementLevelsBought); pd("uwUnlocks", uwUnlocks); pd("uwStatUpgrades", uwStatUpgrades)
         pd("uwPlusBought", uwPlusBought); pd("stageMithrilEarned", stageMithrilEarned); pd("statsSince", statsSince)
     }
@@ -801,7 +801,7 @@ class LifetimeStats {
                 for (i in 0 until minOf(a.length(), into.size)) into[i] = a.optInt(i)
             }
             s.damageDealt = j.optDouble("damageDealt", 0.0); s.kills = j.optLong("kills")
-            s.emberEarned = j.optDouble("emberEarned", 0.0); s.gemsEarned = j.optLong("gemsEarned"); s.mithrilEarned = j.optLong("mithrilEarned")
+            s.emberEarned = j.optDouble("emberEarned", 0.0); s.diamondsEarned = SaveMigrations.legacyLong(j, "diamondsEarned", "gemsEarned"); s.mithrilEarned = j.optLong("mithrilEarned")
             dArr("damageByKind", s.damageByKind)
             s.critDamage = j.optDouble("critDamage", 0.0); s.superCritDamage = j.optDouble("superCritDamage", 0.0)
             s.trueDamage = j.optDouble("trueDamage", 0.0); s.overkill = j.optDouble("overkill", 0.0); s.highestHit = j.optDouble("highestHit", 0.0)
@@ -837,7 +837,7 @@ class LifetimeStats {
             s.mostKillsOneWave = j.optLong("mostKillsOneWave"); s.highestDamageOneWave = j.optDouble("highestDamageOneWave", 0.0)
             iArr("highestWaveAtSpeed", s.highestWaveAtSpeed)
             s.r4.read(j.optJSONObject("r4")); dArr("emberSpent", s.emberSpent); dArr("emberSpentByUpgrade", s.emberSpentByUpgrade)
-            s.gemsSpentRush = j.optLong("gemsSpentRush"); s.gemsSpentSlots = j.optLong("gemsSpentSlots")
+            s.diamondsSpentRush = SaveMigrations.legacyLong(j, "diamondsSpentRush", "gemsSpentRush"); s.diamondsSpentSlots = SaveMigrations.legacyLong(j, "diamondsSpentSlots", "gemsSpentSlots")
             s.researchLevels = j.optLong("researchLevels"); s.researchTimeMs = j.optLong("researchTimeMs")
             s.rushTimeSavedMs = j.optLong("rushTimeSavedMs"); s.autoQueued = j.optLong("autoQueued"); s.masteryLevels = j.optLong("masteryLevels")
             lArr("workshopLevelsBought", s.workshopLevelsBought)
@@ -847,7 +847,7 @@ class LifetimeStats {
             j.optJSONArray("personalBests")?.let { a -> for (i in 0 until minOf(a.length(), Stats.PB_CAP)) a.optJSONObject(i)?.let { s.personalBests += PersonalBest.fromJson(it) } }
             j.optJSONArray("uwLevelHistory")?.let { a -> for (i in 0 until minOf(a.length(), Stats.UW_HISTORY_CAP)) a.optJSONObject(i)?.let { s.uwLevelHistory += UwLevelEvent.fromJson(it) } }
             s.lastPlayed = j.optString("lastPlayed"); s.daysPlayed = j.optInt("daysPlayed"); s.streak = j.optInt("streak"); s.bestStreak = j.optInt("bestStreak")
-            s.storePurchases = j.optLong("storePurchases"); s.mithrilBought = j.optLong("mithrilBought"); s.gemsBought = j.optLong("gemsBought"); s.gemsSpentPerks = j.optLong("gemsSpentPerks")
+            s.storePurchases = j.optLong("storePurchases"); s.mithrilBought = j.optLong("mithrilBought"); s.diamondsBought = SaveMigrations.legacyLong(j, "diamondsBought", "gemsBought"); s.diamondsSpentPerks = SaveMigrations.legacyLong(j, "diamondsSpentPerks", "gemsSpentPerks")
             s.enhancementLevelsBought = j.optLong("enhancementLevelsBought"); s.uwUnlocks = j.optLong("uwUnlocks"); s.uwStatUpgrades = j.optLong("uwStatUpgrades")
             s.uwPlusBought = j.optLong("uwPlusBought"); s.stageMithrilEarned = j.optLong("stageMithrilEarned"); s.statsSince = j.optString("statsSince")
             return s

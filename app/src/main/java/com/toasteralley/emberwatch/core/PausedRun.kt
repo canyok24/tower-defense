@@ -14,7 +14,7 @@ class PausedRunSnapshot(
     val waveTimer: Float,
     val cash: Double,
     val runEmber: Double,
-    val runGems: Long,
+    val runDiamonds: Long,
     val mithrilEarned: Long,
     val healthRatio: Double,
     val wallRatio: Double,
@@ -34,7 +34,7 @@ class PausedRunSnapshot(
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
         put("stage", stage); put("wave", wave); put("waveTimer", waveTimer.toDouble())
-        put("cash", cash.toString()); put("runEmber", runEmber.toString()); put("runGems", runGems); put("mithril", mithrilEarned)
+        put("cash", cash.toString()); put("runEmber", runEmber.toString()); put("runDiamonds", runDiamonds); put("mithril", mithrilEarned)
         put("hpRatio", healthRatio.toString()); put("wallRatio", wallRatio.toString()); put("platingRatio", platingRatio.toString())
         put("runLevels", JSONArray(runLevels))
         put("blessings", blessings); put("nextBlessingWave", nextBlessingWave)
@@ -52,7 +52,7 @@ class PausedRunSnapshot(
                 waveTimer = e.waveTimerSeconds,
                 cash = e.cash,
                 runEmber = e.runEmber,
-                runGems = e.runGems,
+                runDiamonds = e.runDiamonds,
                 mithrilEarned = e.runStats.mithrilEarned,
                 healthRatio = if (e.maxHealth > 0) (e.health / e.maxHealth).coerceIn(0.0, 1.0) else 1.0,
                 wallRatio = if (e.stats.wallMaxHp > 0) (e.wallHp / e.stats.wallMaxHp).coerceIn(0.0, 1.0) else 0.0,
@@ -83,7 +83,7 @@ class PausedRunSnapshot(
                     waveTimer = j.optDouble("waveTimer", 0.0).toFloat(),
                     cash = j.optString("cash", "0").toDouble(),
                     runEmber = j.optString("runEmber", "0").toDouble(),
-                    runGems = j.optLong("runGems", 0),
+                    runDiamonds = SaveMigrations.legacyLong(j, "runDiamonds", "runGems", 0),
                     mithrilEarned = j.optLong("mithril", 0),
                     healthRatio = j.optString("hpRatio", "1").toDouble(),
                     wallRatio = j.optString("wallRatio", "0").toDouble(),
@@ -108,7 +108,7 @@ class PausedRunSnapshot(
         private fun statsJson(r: RunStats): JSONObject = JSONObject().apply {
             put("startMs", r.startMs); put("stage", r.stage); put("startWave", r.startWave)
             put("damageDealt", dbl(r.damageDealt)); put("kills", r.kills); put("emberEarned", dbl(r.emberEarned))
-            put("gemsEarned", r.gemsEarned); put("mithrilEarned", r.mithrilEarned)
+            put("diamondsEarned", r.diamondsEarned); put("mithrilEarned", r.mithrilEarned)
             put("damageByKind", JSONArray(r.damageByKind.map { dbl(it) }))
             put("critDamage", dbl(r.critDamage)); put("superCritDamage", dbl(r.superCritDamage)); put("trueDamage", dbl(r.trueDamage))
             put("overkill", dbl(r.overkill)); put("highestHit", dbl(r.highestHit))
@@ -143,7 +143,7 @@ class PausedRunSnapshot(
             fun d(k: String, def: Double) = unDbl(j.optString(k, ""), def)
             r.startMs = j.optLong("startMs", r.startMs); r.stage = j.optInt("stage", r.stage); r.startWave = j.optInt("startWave", r.startWave)
             r.damageDealt = d("damageDealt", r.damageDealt); r.kills = j.optLong("kills", r.kills); r.emberEarned = d("emberEarned", r.emberEarned)
-            r.gemsEarned = j.optLong("gemsEarned", r.gemsEarned); r.mithrilEarned = j.optLong("mithrilEarned", r.mithrilEarned)
+            r.diamondsEarned = SaveMigrations.legacyLong(j, "diamondsEarned", "gemsEarned", r.diamondsEarned); r.mithrilEarned = j.optLong("mithrilEarned", r.mithrilEarned)
             arrD(j, "damageByKind", r.damageByKind)
             r.critDamage = d("critDamage", r.critDamage); r.superCritDamage = d("superCritDamage", r.superCritDamage); r.trueDamage = d("trueDamage", r.trueDamage)
             r.overkill = d("overkill", r.overkill); r.highestHit = d("highestHit", r.highestHit)

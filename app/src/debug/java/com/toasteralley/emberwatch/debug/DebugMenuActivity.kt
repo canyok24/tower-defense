@@ -63,7 +63,7 @@ class DebugMenuActivity : ListScreenActivity() {
         addRow("Open Research Bay", "Timed research projects", "Open") { startActivity(Intent(this, ResearchActivity::class.java)) }
         addRow("Open Research", "Mastery tab (endgame)", "Open") { startActivity(Intent(this, MasteryActivity::class.java)) }
         addRow("Open Ancients", "Ancients and Mithril", "Open") { startActivity(Intent(this, AncientsActivity::class.java)) }
-        addRow("Open Gem Perks", "Gem purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
+        addRow("Open Diamond Perks", "Diamond purchases", "Open") { startActivity(Intent(this, PerksActivity::class.java)) }
         addRow("Open The Forge", "Global multiplier", "Open") { startActivity(Intent(this, EnhancementActivity::class.java)) }
         addRow("Open Store", "Ember packs and Mithril", "Open") { startActivity(Intent(this, StoreActivity::class.java)) }
         addRow("Open Stats", "Full-screen stats: lifetime and history", "Open") { startActivity(Intent(this, com.toasteralley.emberwatch.ui.StatsActivity::class.java)) }
@@ -185,13 +185,13 @@ class DebugMenuActivity : ListScreenActivity() {
         }
         addRow("Max all workshop tabs", "Every upgrade in all three tabs, including Research Bay levels", "Max") { Upgrade.entries.forEach { save.workshop[it.saveKey] = com.toasteralley.emberwatch.core.WorkshopLabs.effectiveMax(it, save) } }
         addRow("Reset workshop", "All permanent workshop levels to 0", "Reset") { save.workshop.clear() }
-        addRow("Max all gem perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
+        addRow("Max all diamond perks", "", "Max") { DiamondPerk.entries.forEach { save.perks[it.name] = it.maxLevel } }
         addRow("Finish all research slots", "${save.activeResearch.size} running", "Finish") { ResearchBay(save).completeAllNow() }
         unlockRow("Unlock all research slots", "${ResearchBay(save).slotsUnlocked}/5 unlocked. Lock returns to the free first slot and cancels research in the paid slots.",
             "all research slots", unlocked = ResearchBay(save).slotsUnlocked >= ResearchBay.MAX_SLOTS,
             unlock = { ResearchBay(save).unlockAllSlots() },
             lock = { ResearchBay(save).lockExtraSlots() })
-        addRow("Get 10,000 Gems", "+10,000 Gems (rush / slots testing). Balance: ${"%,d".format(save.gems)}", "Get") { DebugGrants.getGems(save); toast("Gems +10,000") }
+        addRow("Get 10,000 Diamonds", "+10,000 Diamonds (rush / slots testing). Balance: ${"%,d".format(save.diamonds)}", "Get") { DebugGrants.getDiamonds(save); toast("Diamonds +10,000") }
         addRow("Get 10,000 Mithril", "+10,000 Mithril (Ancients testing). Balance: ${"%,d".format(save.mithril)}", "Get") { DebugGrants.getMithril(save); toast("Mithril +10,000") }
         addRow("Get 10,000 Ember", "+10,000 Ember (Workshop testing). Balance: ${NumberFormat.compact(save.ember)}", "Get") { DebugGrants.getEmber(save); toast("Ember +10,000") }
         addRow("Grant Ember", "Add a typed amount of Ember (supports 1e15). Balance: ${NumberFormat.compact(save.ember)}", "Add") {
@@ -203,13 +203,13 @@ class DebugMenuActivity : ListScreenActivity() {
             else askAmount("Grant Cash") { amt -> if (DebugGrants.grantCash(engine, amt)) toast("Cash +${NumberFormat.compact(amt!!)}") else toast("Enter a positive amount") }
         }
         // Offline test purchase flow: same idempotent credit path as a real Play purchase (unique token per tap).
-        for (p in com.toasteralley.emberwatch.core.GemPacks.ALL)
-            addRow("Test purchase: ${p.title}", "Simulates the $${p.usd} pack: +${"%,d".format(p.gems)} Gems (no Play needed)", "$${p.usd}") {
-                com.toasteralley.emberwatch.core.GemPacks.grant(save, "debug-" + java.util.UUID.randomUUID(), listOf(p.id))
+        for (p in com.toasteralley.emberwatch.core.DiamondPacks.ALL)
+            addRow("Test purchase: ${p.title}", "Simulates the $${p.usd} pack: +${"%,d".format(p.diamonds)} Diamonds (no Play needed)", "$${p.usd}") {
+                com.toasteralley.emberwatch.core.DiamondPacks.grant(save, "debug-" + java.util.UUID.randomUUID(), listOf(p.id))
             }
 
         section("BALANCES")
-        addRow("+1M All", "+1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Gems. Ember: ${NumberFormat.compact(save.ember)}, Mithril: ${"%,d".format(save.mithril)}, Gems: ${"%,d".format(save.gems)}", "+1M") { DebugGrants.grantAllMillion(save); toast("+1M Ember, Mithril and Gems") }
+        addRow("+1M All", "+1,000,000 Ember, +1,000,000 Mithril and +1,000,000 Diamonds. Ember: ${NumberFormat.compact(save.ember)}, Mithril: ${"%,d".format(save.mithril)}, Diamonds: ${"%,d".format(save.diamonds)}", "+1M") { DebugGrants.grantAllMillion(save); toast("+1M Ember, Mithril and Diamonds") }
         addRow("Get 10,000 Ember", "Balance: ${NumberFormat.compact(save.ember)}", "Get") { DebugGrants.getEmber(save); toast("Ember +10,000") }
         addRow("Ember", "%.0f".format(save.ember), "Set") {
             DebugTools.askNumber(this, "Ember") {
@@ -217,11 +217,11 @@ class DebugMenuActivity : ListScreenActivity() {
                 toast("Ember set to ${"%.0f".format(save.ember)}")
             }
         }
-        addRow("Get 10,000 Gems", "Balance: ${"%,d".format(save.gems)}", "Get") { DebugGrants.getGems(save); toast("Gems +10,000") }
-        addRow("Gems", "${save.gems}", "Set") {
-            DebugTools.askNumber(this, "Gems") {
-                save.gems = it.toLong().coerceAtLeast(0)
-                toast("Gems set to ${save.gems}")
+        addRow("Get 10,000 Diamonds", "Balance: ${"%,d".format(save.diamonds)}", "Get") { DebugGrants.getDiamonds(save); toast("Diamonds +10,000") }
+        addRow("Diamonds", "${save.diamonds}", "Set") {
+            DebugTools.askNumber(this, "Diamonds") {
+                save.diamonds = it.toLong().coerceAtLeast(0)
+                toast("Diamonds set to ${save.diamonds}")
             }
         }
         addRow("Get 10,000 Mithril", "Balance: ${"%,d".format(save.mithril)}", "Get") { DebugGrants.getMithril(save); toast("Mithril +10,000") }
@@ -265,7 +265,7 @@ class DebugMenuActivity : ListScreenActivity() {
     private fun showResetAllDialog() {
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Reset everything?")
-            .setMessage("This wipes everything back to a brand-new account: Ember, Gems, Mithril, every workshop row, Ancients, The Forge, Research Bay and Mastery, research slots, Gem Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
+            .setMessage("This wipes everything back to a brand-new account: Ember, Diamonds, Mithril, every workshop row, Ancients, The Forge, Research Bay and Mastery, research slots, Diamond Perks, stages, milestones, best waves, stats history, settings and debug flags, and stored pack entitlements (a Google Play restore can bring back packs actually bought). Any run playing in the background is stopped.")
             .setPositiveButton("Reset All") { _, _ -> confirmResetAll() }
             .setNegativeButton("Cancel", null)
             .show().styleTileDialog()

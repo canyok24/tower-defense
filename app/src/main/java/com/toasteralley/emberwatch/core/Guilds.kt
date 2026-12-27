@@ -11,7 +11,7 @@ import org.json.JSONObject
  * mates whose weekly contribution counts toward the Weekly Guild Chests, so solo players earn the full
  * Guild rewards right away. Chests award Guild Crests and Watchwarden Bits.
  *
- * The Guild Shop spends Guild Crests on Gems, Mithril, Ember Packs, Watchwarden Bits and returning legacy
+ * The Guild Shop spends Guild Crests on Diamonds, Mithril, Ember Packs, Watchwarden Bits and returning legacy
  * Festival Trophies, so older event Trophies stay collectible.
  *
  * The Watchwarden is the Guild companion with four Cores (Ember, Assault, Aegis, Bounty) upgraded with
@@ -76,7 +76,7 @@ data class GuildChest(
 )
 
 enum class GuildShopReward(val label: String) {
-    GEMS("Gems"),
+    DIAMONDS("Diamonds"),
     MITHRIL("Mithril"),
     EMBERS("Embers"),
     WATCHWARDEN_BITS("Watchwarden Bits"),
@@ -96,11 +96,11 @@ data class GuildShopItem(
 
 /** Rewards bought in the Guild Shop that belong to the main economy, waiting for LiveProgress.drainRewards. */
 data class GuildShopRewards(
-    var gems: Long = 0,
+    var diamonds: Long = 0,
     var mithril: Long = 0,
     var embers: Long = 0,
 ) {
-    val isEmpty: Boolean get() = gems == 0L && mithril == 0L && embers == 0L
+    val isEmpty: Boolean get() = diamonds == 0L && mithril == 0L && embers == 0L
 }
 
 /** Persisted Guild progress. */
@@ -143,7 +143,7 @@ class GuildState {
         put("coreLevels", JSONObject().also { o -> coreLevels.forEach { (k, v) -> o.put(k.name, v) } })
         put("shopPurchases", JSONObject().also { o -> shopPurchases.forEach { (k, v) -> o.put(k, v) } })
         put("pendingRewards", JSONObject().apply {
-            put("gems", pendingRewards.gems)
+            put("diamonds", pendingRewards.diamonds)
             put("mithril", pendingRewards.mithril)
             put("embers", pendingRewards.embers)
         })
@@ -177,7 +177,7 @@ class GuildState {
             }
             o.optJSONObject("shopPurchases")?.let { p -> p.keys().forEach { k -> s.shopPurchases[k] = p.optInt(k, 0) } }
             o.optJSONObject("pendingRewards")?.let { r ->
-                s.pendingRewards.gems = r.optLong("gems", 0)
+                s.pendingRewards.diamonds = SaveMigrations.legacyLong(r, "diamonds", "gems", 0)
                 s.pendingRewards.mithril = r.optLong("mithril", 0)
                 s.pendingRewards.embers = r.optLong("embers", 0)
             }
@@ -414,7 +414,7 @@ object Guilds {
     // ---------------------------------------------------------------- Guild Shop
 
     val GUILD_SHOP_BASE: List<GuildShopItem> = listOf(
-        GuildShopItem("gs_gems", "Pouch of Gems", 60, GuildShopReward.GEMS, 20, limitPerWeek = 5),
+        GuildShopItem("gs_gems", "Pouch of Diamonds", 60, GuildShopReward.DIAMONDS, 20, limitPerWeek = 5),
         GuildShopItem("gs_mithril", "Mithril Bundle", 90, GuildShopReward.MITHRIL, 8, limitPerWeek = 5),
         GuildShopItem("gs_embers", "Ember Pack", 40, GuildShopReward.EMBERS, 40_000, limitPerWeek = 10),
         GuildShopItem("gs_bits", "Watchwarden Bits", 50, GuildShopReward.WATCHWARDEN_BITS, 15, limitPerWeek = 5),
@@ -458,7 +458,7 @@ object Guilds {
         state.guildCrests -= item.costCrests
         state.shopPurchases[item.id] = (state.shopPurchases[item.id] ?: 0) + 1
         when (item.reward) {
-            GuildShopReward.GEMS -> state.pendingRewards.gems += item.amount
+            GuildShopReward.DIAMONDS -> state.pendingRewards.diamonds += item.amount
             GuildShopReward.MITHRIL -> state.pendingRewards.mithril += item.amount
             GuildShopReward.EMBERS -> state.pendingRewards.embers += item.amount
             GuildShopReward.WATCHWARDEN_BITS -> state.watchwardenBits += item.amount.toInt()

@@ -68,7 +68,7 @@ class Round4StatsTest {
         val x = e.runStats.r4
         assertTrue("wave-5/15 bosses are extra: ${x.extraBosses}", x.extraBosses >= 1)
         assertTrue(x.bossesSpawned > x.extraBosses)
-        if (x.bosses.any { it.extra && it.killSec >= 0 }) assertTrue(x.extraBossEmber > 0 && x.extraBossGems > 0)
+        if (x.bosses.any { it.extra && it.killSec >= 0 }) assertTrue(x.extraBossEmber > 0 && x.extraBossDiamonds > 0)
     }
 
     @Test fun bossCountersAndStageKillTimes() {
@@ -80,7 +80,7 @@ class Round4StatsTest {
         assertEquals(20.0, x.avgBossDamage(), 1e-9)
         assertEquals(8.0, x.avgBossKillSec(), 1e-9)
         assertEquals(4.0, x.stageBossFastest[1], 1e-9); assertEquals(2L, x.stageBossKills[1])
-        assertEquals(1L, x.extraBosses); assertEquals(2L, x.extraBossGems)
+        assertEquals(1L, x.extraBosses); assertEquals(2L, x.extraBossDiamonds)
         repeat(100) { x.bossSpawned(BossRecord(it, 1, false, 0f)) }
         assertEquals(ExtraStats.BOSS_LIST_CAP, x.bosses.size)
         assertEquals(102L, x.bossesSpawned)
@@ -164,7 +164,7 @@ class Round4StatsTest {
         for (label in listOf("Damage per Cash spent", "Shots per kill", "Interest hit its cap", "From kills", "From wave rewards", "From bosses",
             "From milestones", "From stage clears", "Bosses spawned", "Extra bosses (Boss Frequency)", "Extra boss loot",
             "Wall breaks / rebuilds", "Damage the wall absorbed", "Mines triggered", "Orb hits", "Knockbacks",
-            "Gems spent per day saved by rushing", "Session count", "Longest session",
+            "Diamonds spent per day saved by rushing", "Session count", "Longest session",
             "Waves cleared in background (Live stats)", "Ember earned in background (Live stats)"))
             assertTrue("missing $label", label in rows)
     }

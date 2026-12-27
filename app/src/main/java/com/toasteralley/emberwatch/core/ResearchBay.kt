@@ -5,12 +5,12 @@ import kotlin.math.floor
 /**
  * Research Bay logic over a [SaveData]. Pure Kotlin; persistence is the caller's job.
  *
- * - 5 slots. Slot 1 is free; slots 2–5 are bought once with Gems ([SLOT_PRICES]).
+ * - 5 slots. Slot 1 is free; slots 2–5 are bought once with Diamonds ([SLOT_PRICES]).
  * - One project per slot, and one level of a line at a time.
  * - Timers are wall-clock timestamps, so they keep running while the app is closed.
  *   A clock moved backwards never makes a timer longer than its own duration, and
  *   additions saturate instead of overflowing.
- * - Finish Now (Gem rush) completes a running timer's entire remaining time for Gems ([rushPrice] / [GemRush]).
+ * - Finish Now (Diamond rush) completes a running timer's entire remaining time for Diamonds ([rushPrice] / [DiamondRush]).
  * - Auto-research: when a slot's level finishes, the next level of the same line is
  *   queued in that slot if it is affordable (also chains through offline time).
  * - Meta labs: Mind of the Flame shortens new timers, Research Discount cuts Ember costs.
@@ -21,14 +21,14 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
         const val MAX_SLOTS = 7
         /** Bays 1-4 are free on every save. */
         const val FREE_SLOTS = 4
-        /** Gems to unlock slot index i (0-based). Slot 1 is free. */
-        /** Gems to unlock bay index i (0-based). Bays 1-4 are free; Bay 5 = 7,500, Bay 6 = 22,500, Bay 7 = 75,000 Gems. */
+        /** Diamonds to unlock slot index i (0-based). Slot 1 is free. */
+        /** Diamonds to unlock bay index i (0-based). Bays 1-4 are free; Bay 5 = 7,500, Bay 6 = 22,500, Bay 7 = 75,000 Diamonds. */
         val SLOT_PRICES = longArrayOf(0, 0, 0, 0, 7_500, 22_500, 75_000)
         /** Safety bound on auto-research chaining in one tick. */
         const val MAX_CHAIN = 10_000
 
-        /** Gems to Finish Now [remainingMs]: ceil(10 × hours^0.83), at least 1; 0 if nothing is left (see [GemRush]). */
-        fun rushPrice(remainingMs: Long): Long = GemRush.cost(remainingMs)
+        /** Diamonds to Finish Now [remainingMs]: ceil(10 × hours^0.83), at least 1; 0 if nothing is left (see [DiamondRush]). */
+        fun rushPrice(remainingMs: Long): Long = DiamondRush.cost(remainingMs)
 
         fun speedMultiplier(save: SaveData) =
             ResearchProject.RESEARCH_SPEED.effect(save.level(ResearchProject.RESEARCH_SPEED)) *
@@ -48,10 +48,10 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
 
     fun unlockNextSlot(): Boolean {
         val price = nextSlotPrice() ?: return false
-        if (save.gems < price) return false
-        save.gems -= price
-        LiveProgress.gemsSpent(save, price)
-        save.lifetime.gemsSpentSlots += price
+        if (save.diamonds < price) return false
+        save.diamonds -= price
+        LiveProgress.diamondsSpent(save, price)
+        save.lifetime.diamondsSpentSlots += price
         save.researchSlotsUnlocked = slotsUnlocked + 1
         return true
     }
@@ -220,14 +220,14 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
 
     fun rushPrice(slot: Int): Long = inSlot(slot)?.let { rushPrice(remainingMs(it)) } ?: 0
 
-    /** Pays Gems for the slot's entire remaining time and finishes it now. */
+    /** Pays Diamonds for the slot's entire remaining time and finishes it now. */
     fun rush(slot: Int): Boolean {
         val a = inSlot(slot) ?: return false
         val price = rushPrice(remainingMs(a))
-        if (save.gems < price) return false
-        save.gems -= price
-        LiveProgress.gemsSpent(save, price)
-        save.lifetime.gemsSpentRush += price
+        if (save.diamonds < price) return false
+        save.diamonds -= price
+        LiveProgress.diamondsSpent(save, price)
+        save.lifetime.diamondsSpentRush += price
         save.lifetime.rushTimeSavedMs += remainingMs(a)
         val now = clock.now()
         finish(a)
@@ -238,10 +238,10 @@ class ResearchBay(private val save: SaveData, private val clock: Clock = SystemC
     /** Slot holding [p]'s running timer, or null. */
     fun slotOf(p: ResearchProject): Int? = save.activeResearch.firstOrNull { it.project == p }?.slot
 
-    /** Gems to Finish Now [p]'s running timer; null when it is not running. */
+    /** Diamonds to Finish Now [p]'s running timer; null when it is not running. */
     fun finishNowPrice(p: ResearchProject): Long? = slotOf(p)?.let { rushPrice(it) }
 
-    /** Finish Now on a research line's tile: pays the Gems, completes the running timer (level +1 per batched level) and frees the slot. */
+    /** Finish Now on a research line's tile: pays the Diamonds, completes the running timer (level +1 per batched level) and frees the slot. */
     fun finishNow(p: ResearchProject): Boolean = slotOf(p)?.let { rush(it) } ?: false
 
     fun isAuto(slot: Int) = slot in save.researchAutoSlots

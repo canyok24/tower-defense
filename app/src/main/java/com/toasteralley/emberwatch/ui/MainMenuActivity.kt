@@ -98,11 +98,11 @@ class MainMenuActivity : AppCompatActivity() {
             setOnClickListener { settingsPanel.open() }
         }
         top.addView(gear, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END))
-        // Currency readout: Ember and Gems as two separate pills, centred in the top row.
+        // Currency readout: Ember and Diamonds as two separate pills, centred in the top row.
         top.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; tag = "hubCurrency"
             addView(currencyPill("hubEmber", Palette.EMBER))
-            addView(currencyPill("hubGems", Palette.TEXT), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+            addView(currencyPill("hubDiamonds", Palette.TEXT), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER))
         root.addView(top)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
@@ -304,7 +304,7 @@ class MainMenuActivity : AppCompatActivity() {
     private fun refreshCurrency() {
         val root = findViewById<View>(android.R.id.content) ?: return
         (root.findViewWithTag<TextView>("hubEmber"))?.text = "Ember " + NumberFormat.compact(save.ember)
-        (root.findViewWithTag<TextView>("hubGems"))?.text = "Gems " + (if (save.gems < 100_000) save.gems.toString() else NumberFormat.compact(save.gems.toDouble()))
+        (root.findViewWithTag<TextView>("hubDiamonds"))?.text = "Diamonds " + (if (save.diamonds < 100_000) save.diamonds.toString() else NumberFormat.compact(save.diamonds.toDouble()))
     }
 
     /** While a run is paused with the in-run "Emberwatch" button, Battle reads "RESUME RUN" + "Stage X · Wave Y". */

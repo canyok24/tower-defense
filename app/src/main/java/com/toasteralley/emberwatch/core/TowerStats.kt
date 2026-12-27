@@ -11,8 +11,8 @@ data class TowerStats(
     val fireRate: Double,         // shots/s
     val critChance: Double,       // may exceed 1 (guaranteed crit)
     val critFactor: Double,
-    val superCritChance: Double,  // Gem Perk and Workshop combined: 1-(1-a)(1-b)
-    val superCritFactor: Double,  // Gem Perk factor x Workshop factor
+    val superCritChance: Double,  // Diamond Perk and Workshop combined: 1-(1-a)(1-b)
+    val superCritFactor: Double,  // Diamond Perk factor x Workshop factor
     val projectileSpeed: Double,  // playfield heights per second
     val lightSpeed: Boolean,
     val startingCash: Double,
@@ -180,7 +180,7 @@ data class TowerStats(
             val wsl = lv(Upgrade.SUPER_CRIT)
             val wsSuperChance = chance(WorkshopLabs.researchValue(Upgrade.SUPER_CRIT, wsl), EnhancementCaps.SUPER_CRIT_CHANCE)
             // 1.3.63: Flashpoint carries its own super-crit chance (+0.25%/level) so it works on a fresh save
-            // without the Super Crits Gem Perk or retired Super Crit levels.
+            // without the Super Crits Diamond Perk or retired Super Crit levels.
             val flashChance = Upgrade.flashpointChance(lv(Upgrade.CRIT_SURGE))
             val legacySurge = if (wsl > 0) WorkshopLabs.researchSecondary(Upgrade.SUPER_CRIT, wsl) else 1.0
             val critSurge = WorkshopLabs.researchValue(Upgrade.CRIT_SURGE, lv(Upgrade.CRIT_SURGE))

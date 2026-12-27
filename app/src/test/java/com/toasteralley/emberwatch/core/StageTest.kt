@@ -71,7 +71,7 @@ class StageTest {
         assertTrue(Stages.isComplete(s, 1))
         val all = StageDefinitions.get(1).milestones
         assertEquals(all.sumOf { it.reward.diamonds }, r1.diamonds + r2.diamonds)
-        assertEquals(all.sumOf { it.reward.diamonds }, s.gems)
+        assertEquals(all.sumOf { it.reward.diamonds }, s.diamonds)
         assertEquals(all.sumOf { it.reward.ember }.toDouble(), s.ember, 0.0)
         // replaying pays nothing
         assertEquals(0L, Stages.recordWave(s, 1, 20_000).diamonds)

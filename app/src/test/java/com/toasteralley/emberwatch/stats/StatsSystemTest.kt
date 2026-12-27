@@ -32,7 +32,7 @@ class StatsSystemTest {
         this.stage = stage
         repeat(kills) { recordHit(dmg / kills, 0.0, DamageKind.TOWER, 0, 0.0, 1f); this.kills++ ; noteKillStreakOnKill() }
         repeat(waves) { closeWave(100.0, it.toFloat(), it * 1000L) }
-        emberEarned = 50.0; gemsEarned = 3; mithrilEarned = 1
+        emberEarned = 50.0; diamondsEarned = 3; mithrilEarned = 1
     }
 
     // ---- counters ----
@@ -86,7 +86,7 @@ class StatsSystemTest {
         repeat(15) { l.record(runWith(100.0, 10, 3).also { it.finalize(it.startMs + 1000, 10f, 0.0, 4, true) }, died = it % 2 == 0) }
         assertEquals(15L, l.runsPlayed); assertEquals(8L, l.deaths); assertEquals(7L, l.quits)
         assertEquals(1500.0, l.damageDealt, 1e-6); assertEquals(150L, l.kills)
-        assertEquals(750.0, l.emberEarned, 1e-6); assertEquals(45L, l.gemsEarned); assertEquals(15L, l.mithrilEarned)
+        assertEquals(750.0, l.emberEarned, 1e-6); assertEquals(45L, l.diamondsEarned); assertEquals(15L, l.mithrilEarned)
         assertEquals(Stats.HISTORY_CAP, l.history.size)
         assertEquals(10L, l.bestKillStreak)
     }
@@ -96,7 +96,7 @@ class StatsSystemTest {
         l.record(runWith(123.0, 4, 2), died = true)
         l.spendEmber(EmberSpend.WORKSHOP, 77.0, Upgrade.entries.first())
         l.spendMithril(Ancient.entries.first(), 5)
-        l.storePurchases = 2; l.mithrilBought = 40; l.gemsSpentPerks = 9; l.enhancementLevelsBought = 3
+        l.storePurchases = 2; l.mithrilBought = 40; l.diamondsSpentPerks = 9; l.enhancementLevelsBought = 3
         val back = LifetimeStats.fromJson(JSONObject(l.toJson().toString()))
         assertEquals(l.toJson().toString(), back.toJson().toString())
         assertEquals(123.0, back.damageDealt, 1e-9)

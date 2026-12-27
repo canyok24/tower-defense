@@ -55,15 +55,15 @@ class RunesTest {
         assertEquals(7, Runes.rankForCopies(500))
     }
 
-    @Test fun gemDrawWeightsAndCosts() {
-        val save = SaveData().apply { gems = 1000 }
+    @Test fun diamondDrawWeightsAndCosts() {
+        val save = SaveData().apply { diamonds = 1000 }
         val rng = Random(7)
         val ok = Runes.draw(save, 1, rng) as Runes.DrawResult.Ok
         assertEquals(1, ok.drawn.size)
-        assertEquals(1000 - Runes.DRAW_COST, save.gems)
+        assertEquals(1000 - Runes.DRAW_COST, save.diamonds)
         val ok10 = Runes.draw(save, 10, rng) as Runes.DrawResult.Ok
         assertEquals(10, ok10.drawn.size)
-        assertEquals(1000 - Runes.DRAW_COST - Runes.DRAW10_COST, save.gems)
+        assertEquals(1000 - Runes.DRAW_COST - Runes.DRAW10_COST, save.diamonds)
         assertEquals(11, save.runeCopies.values.sum())
         // Rarity weighting: Common most frequent, Epic least, over many rolls.
         val counts = HashMap<RuneRarity, Int>()
@@ -75,14 +75,14 @@ class RunesTest {
         assertTrue(counts[RuneRarity.RARE]!! > counts[RuneRarity.EPIC]!!)
         assertEquals(0.68, counts[RuneRarity.COMMON]!! / 20000.0, 0.03)
         assertEquals(100, RuneRarity.entries.sumOf { it.weight })
-        // Not enough Gems: blocked, nothing spent.
-        val poor = SaveData().apply { gems = 5 }
+        // Not enough Diamonds: blocked, nothing spent.
+        val poor = SaveData().apply { diamonds = 5 }
         assertTrue(Runes.draw(poor, 1, rng) is Runes.DrawResult.Blocked)
-        assertEquals(5, poor.gems)
+        assertEquals(5, poor.diamonds)
     }
 
     @Test fun maxedRunesLeaveTheDrawPool() {
-        val save = SaveData().apply { gems = 100000 }
+        val save = SaveData().apply { diamonds = 100000 }
         reachStage(save, 10)
         for (r in Rune.entries) if (r != Rune.WARD) save.runeCopies[r.id] = 80
         assertEquals(listOf(Rune.WARD), Runes.drawPool(save))
@@ -90,11 +90,11 @@ class RunesTest {
         repeat(80) { Runes.draw(save, 1, rng) }
         assertEquals(80, Runes.copies(save, Rune.WARD))
         assertTrue(Runes.drawPool(save).isEmpty())
-        val before = save.gems
+        val before = save.diamonds
         assertTrue(Runes.draw(save, 1, rng) is Runes.DrawResult.Blocked)
-        assertEquals(before, save.gems)
+        assertEquals(before, save.diamonds)
         // A 10x draw that crosses the last copies never pushes past 80.
-        val s2 = SaveData().apply { gems = 1000 }
+        val s2 = SaveData().apply { diamonds = 1000 }
         reachStage(s2, 10)
         for (r in Rune.entries) s2.runeCopies[r.id] = 80
         s2.runeCopies[Rune.MIGHT.id] = 75
@@ -104,7 +104,7 @@ class RunesTest {
     }
 
     @Test fun slotLimitsEquipAndPresets() {
-        val save = SaveData().apply { gems = 100000 }
+        val save = SaveData().apply { diamonds = 100000 }
         assertEquals(4, Runes.slotsUnlocked(save))
         val runes = Rune.entries.take(6)
         runes.forEach { save.runeCopies[it.id] = 1 }
@@ -146,7 +146,7 @@ class RunesTest {
     }
 
     @Test fun runeProficiency() {
-        val save = SaveData().apply { gems = 1000 }
+        val save = SaveData().apply { diamonds = 1000 }
         equip(save, Rune.MIGHT, 79)
         assertFalse(Runes.canGainProficiency(save, Rune.MIGHT))
         assertFalse(Runes.gainProficiency(save, Rune.MIGHT))
@@ -154,14 +154,14 @@ class RunesTest {
         assertTrue(Runes.canGainProficiency(save, Rune.MIGHT))
         val base = Runes.bonuses(save).strike
         assertTrue(Runes.gainProficiency(save, Rune.MIGHT))
-        assertEquals(1000 - Runes.PROFICIENCY_COST, save.gems)
+        assertEquals(1000 - Runes.PROFICIENCY_COST, save.diamonds)
         assertTrue(Runes.isProficient(save, Rune.MIGHT))
         assertEquals(1.0 + (base - 1.0) * 1.25, Runes.bonuses(save).strike, 1e-9)
         assertFalse(Runes.gainProficiency(save, Rune.MIGHT))
     }
 
     @Test fun saveRoundTripAndOldSaves() {
-        val save = SaveData().apply { gems = 500 }
+        val save = SaveData().apply { diamonds = 500 }
         equip(save, Rune.IRON, 12)
         equip(save, Rune.PHOENIX, 80, proficient = true)
         save.runeCopies[Rune.MIRE.id] = 3

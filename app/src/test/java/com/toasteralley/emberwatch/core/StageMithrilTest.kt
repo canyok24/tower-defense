@@ -36,15 +36,15 @@ class StageMithrilTest {
         val later = RunRewards.applyRunEnd(s, 51, 1)    // cleared 50: waves 35 (0) + 50 (50)
         assertEquals(50L, later.stones)
         assertEquals(50L, s.mithril)
-        // Gem/Ember milestones are paid at waves 10, 20, 35, 50.
+        // Diamond/Ember milestones are paid at waves 10, 20, 35, 50.
         assertEquals(4, Stages.claimed(s, 1))
-        assertEquals(50L + 100L + 125L + 150L, s.gems)
+        assertEquals(50L + 100L + 125L + 150L, s.diamonds)
     }
 
-    @Test fun gemsAndEmberMilestones() {
+    @Test fun diamondsAndEmberMilestones() {
         val s = SaveData()
         Stages.recordWave(s, 1, 20)
-        assertEquals(50L + 100L, s.gems)   // waves 10 and 20
+        assertEquals(50L + 100L, s.diamonds)   // waves 10 and 20
         assertEquals(20_000L + 40_000L, s.ember.toLong())
         assertEquals(0L, s.mithril)   // recordWave itself does not pay Mithril
     }

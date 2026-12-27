@@ -76,7 +76,7 @@ object SettingsRows {
 
     fun resetProgress(save: SaveData) {
         val fresh = SaveData()
-        save.ember = fresh.ember; save.gems = 0; save.bestWave = 0; save.totalRuns = 0
+        save.ember = fresh.ember; save.diamonds = 0; save.bestWave = 0; save.totalRuns = 0
         save.selectedStage = 1; save.legacyUnlockedStage = 1
         save.stageBestWave.clear(); save.stageMilestonesClaimed.clear()
         save.workshop.clear(); save.workshopEmberUnlocks.clear(); save.perks.clear(); save.research.clear()

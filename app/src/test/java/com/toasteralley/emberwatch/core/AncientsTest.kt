@@ -293,13 +293,13 @@ class AncientsTest {
         assertEquals(0L, SaveMigrations.oldUwDiamondsSpent(0))
         assertEquals(20L, SaveMigrations.oldUwDiamondsSpent(1))
         assertEquals(54L, SaveMigrations.oldUwDiamondsSpent(3))          // 20 + 14 + 20
-        val s = SaveData().apply { version = 5; gems = 7 }
+        val s = SaveData().apply { version = 5; diamonds = 7 }
         val m = SaveMigrations.migrate(s, 5, LegacyFields(oldAncients = mapOf("EMBER_NOVA" to 3, "CHAIN_ARC" to 1, "GRAVITY_WELL" to 0, "SOMETHING_ELSE" to 9)))
-        assertEquals(7L + 54 + 20, m.gems)
+        assertEquals(7L + 54 + 20, m.diamonds)
         assertEquals(SaveData.CURRENT_VERSION, m.version)
         // a v6 save is not refunded again
         val again = SaveMigrations.migrate(m, SaveData.CURRENT_VERSION, LegacyFields(oldAncients = mapOf("EMBER_NOVA" to 3)))
-        assertEquals(81L, again.gems)
+        assertEquals(81L, again.diamonds)
     }
 
     @Test fun migrationRefundsMithrilForRetiredAncientsIdempotently() {

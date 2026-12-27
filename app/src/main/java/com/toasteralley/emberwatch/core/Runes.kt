@@ -66,7 +66,7 @@ enum class Rune(
 }
 
 /**
- * Runes: Gem draws, copies and ranks, loadout slots, presets and Rune Proficiency.
+ * Runes: Diamond draws, copies and ranks, loadout slots, presets and Rune Proficiency.
  * All state lives on [SaveData] (additive keys, so older saves load with no runes).
  */
 object Runes {
@@ -85,7 +85,7 @@ object Runes {
     /** Rune Proficiency raises a maxed rune's bonus by this share. */
     const val PROFICIENCY_BONUS = 0.25
 
-    /** Gem price of unlocking the slot after [unlocked] slots are open. */
+    /** Diamond price of unlocking the slot after [unlocked] slots are open. */
     fun slotCost(unlocked: Int): Long = 40L + 20L * (unlocked - START_SLOTS).coerceAtLeast(0)
 
     fun rankForCopies(copies: Int): Int {
@@ -282,13 +282,13 @@ object Runes {
         data class Blocked(val reason: String) : DrawResult
     }
 
-    /** Draws [count] runes for [cost] Gems. Fails without spending when Gems are short or every unlocked rune is maxed. */
+    /** Draws [count] runes for [cost] Diamonds. Fails without spending when Diamonds are short or every unlocked rune is maxed. */
     fun draw(save: SaveData, count: Int, rng: Random = Random.Default): DrawResult {
         val cost = if (count >= 10) DRAW10_COST else DRAW_COST * count
         drawBlockedReason(save)?.let { return DrawResult.Blocked(it) }
-        if (save.gems < cost) return DrawResult.Blocked("Need $cost Gems")
-        save.gems -= cost
-        LiveProgress.gemsSpent(save, cost.toLong())
+        if (save.diamonds < cost) return DrawResult.Blocked("Need $cost Diamonds")
+        save.diamonds -= cost
+        LiveProgress.diamondsSpent(save, cost.toLong())
         val drawn = ArrayList<Rune>()
         repeat(count) {
             val r = rollOne(save, rng) ?: return@repeat
@@ -303,9 +303,9 @@ object Runes {
         val open = slotsUnlocked(save)
         if (open >= MAX_SLOTS) return false
         val cost = slotCost(open)
-        if (save.gems < cost) return false
-        save.gems -= cost
-        LiveProgress.gemsSpent(save, cost.toLong())
+        if (save.diamonds < cost) return false
+        save.diamonds -= cost
+        LiveProgress.diamondsSpent(save, cost.toLong())
         save.runeSlotsUnlocked = open + 1
         return true
     }
@@ -386,9 +386,9 @@ object Runes {
     fun canGainProficiency(save: SaveData, r: Rune) = isMaxed(save, r) && r.id !in save.runeProficient
 
     fun gainProficiency(save: SaveData, r: Rune): Boolean {
-        if (!canGainProficiency(save, r) || save.gems < PROFICIENCY_COST) return false
-        save.gems -= PROFICIENCY_COST
-        LiveProgress.gemsSpent(save, PROFICIENCY_COST.toLong())
+        if (!canGainProficiency(save, r) || save.diamonds < PROFICIENCY_COST) return false
+        save.diamonds -= PROFICIENCY_COST
+        LiveProgress.diamondsSpent(save, PROFICIENCY_COST.toLong())
         save.runeProficient.add(r.id)
         return true
     }

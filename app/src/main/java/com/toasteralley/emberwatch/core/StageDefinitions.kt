@@ -42,13 +42,13 @@ data class StageDef(
  *  speedMult(n)      = 1 + 0.03 x (n-1)                      (stage 5: x1.12)
  *  bountyMult(n)       = REWARD_MULTIPLIER[n-1]                 (1.6, 2.9, 4.1, 5.8, 7.9)
  *
- * Milestones: 24 per stage, the same waves for Gems/Ember/bonus and for the Mithril table (StageMithril).
+ * Milestones: 24 per stage, the same waves for Diamonds/Ember/bonus and for the Mithril table (StageMithril).
  *  20 front-loaded milestones, waves 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1,000, 1,500, 2,000,
  *  3,000, 4,000, 5,000, 6,500, 8,000 and 10,000, then every 2,500 waves: 12,500, 15,000, 17,500 and 20,000.
- *  After wave 10,000, Ember and Mithril escalate x2, x2, x2, x3 of wave 10,000; Stage 1 Gems go
+ *  After wave 10,000, Ember and Mithril escalate x2, x2, x2, x3 of wave 10,000; Stage 1 Diamonds go
  *  4,000 -> 6,000 -> 8,000 -> 10,000 -> 20,000. The last one completes the stage's rewards.
  *  Every Workshop unlock gate wave (20 ... 20,000) is one of these 24 waves.
- *  Stage 1 Gems: 50 at wave 10, 250 at wave 100, 4,000 at wave 10,000, 20,000 at wave 20,000.
+ *  Stage 1 Diamonds: 50 at wave 10, 250 at wave 100, 4,000 at wave 10,000, 20,000 at wave 20,000.
  *  Stage 1 Ember anchors: wave 10 = 20,000, wave 20 = 40,000, wave 50 = 100,000, wave 100 = 250,000.
  *  Ember follows 2,000 x wave up to wave 50 and 100,000 x (wave / 50)^1.3219 after it
  *  (Stage 1 wave 10,000 = 110,102,000 Ember), then the post-10,000 escalation.
@@ -125,7 +125,7 @@ object StageDefinitions {
         12_500, 15_000, 17_500, 20_000,
     )
     const val MILESTONES_PER_STAGE = 24
-    /** Stage 1 Gems, verbatim: 50 at wave 10 up to 4,000 at wave 10,000, then 6,000 / 8,000 / 10,000 / 20,000. */
+    /** Stage 1 Diamonds, verbatim: 50 at wave 10 up to 4,000 at wave 10,000, then 6,000 / 8,000 / 10,000 / 20,000. */
     private val BASE_DIAMONDS = longArrayOf(
         50, 100, 125, 150, 200, 250, 325, 400, 500, 600, 800, 1_000, 1_250, 1_500, 1_800, 2_150, 2_500, 3_000, 3_500, 4_000,
         6_000, 8_000, 10_000, 20_000,
@@ -219,7 +219,7 @@ object Stages {
             idx++
         }
         save.stageMilestonesClaimed[n] = idx
-        save.gems += d; save.ember += c
+        save.diamonds += d; save.ember += c
         return StageReward(d, c, bonus - 1)
     }
 }

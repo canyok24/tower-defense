@@ -90,7 +90,7 @@ object SaveMigrations {
      *  - Each 10-level Workshop Research Bay line becomes a deep line; the old level maps to the smallest
      *    deep level with at least the same extra Workshop levels ([WorkshopLabs.migrateLegacyLevel]).
      *  - A running Research Bay timer keeps its times; its target maps the same way.
-     *  - Old slots (2 base + Bay Expansion levels) become unlocked Gem slots, so nobody loses a slot.
+     *  - Old slots (2 base + Bay Expansion levels) become unlocked Diamond slots, so nobody loses a slot.
      *  - A running Bay Expansion timer is refunded (Ember) and dropped.
      *  - Running timers are assigned slots 0, 1, … in order.
      *  - Game Speed keeps its level, timer and per-level times.
@@ -269,8 +269,8 @@ object SaveMigrations {
 
     /**
      * v10 currencies. Ember is the former Bounty pool plus any former Cores (1:1).
-     * Gems are the former Diamonds; Mithril is the former Stones.
-     * Old JSON keys still load: bounty, cores, ember (brief Cores-only rename), diamonds, stones.
+     * Diamonds kept their name (they were briefly called Gems in later builds); Mithril is the former Stones.
+     * Old JSON keys still load: bounty, cores, ember (brief Cores-only rename), diamonds, gems (legacy Diamond key), stones.
      */
     fun emberFromJson(j: org.json.JSONObject): Double {
         val bounty = if (j.has("bounty")) j.optDouble("bounty") else 0.0
@@ -282,13 +282,21 @@ object SaveMigrations {
             else -> cores
         }
     }
-    fun gemsFromJson(j: org.json.JSONObject): Long =
-        if (j.has("gems")) j.optLong("gems") else j.optLong("diamonds")
+    /**
+     * Premium currency balance. New saves write "diamonds"; saves written while the currency was
+     * called Gems stored it under the legacy "gems" key, which still loads (same value, no loss).
+     */
+    fun diamondsFromJson(j: org.json.JSONObject): Long =
+        if (j.has("diamonds")) j.optLong("diamonds") else j.optLong("gems")
+
+    /** Reads [key], falling back to the legacy Gem-era key [legacyKey] in older saves. */
+    fun legacyLong(j: org.json.JSONObject, key: String, legacyKey: String, default: Long = 0L): Long =
+        if (j.has(key)) j.optLong(key, default) else j.optLong(legacyKey, default)
     fun mithrilFromJson(j: org.json.JSONObject): Long =
         if (j.has("mithril")) j.optLong("mithril") else j.optLong("stones")
 
     /**
-     * v13 -> v14 Gem/Ember/bonus milestones. `stageMilestonesClaimed[s]` counted milestones on the old
+     * v13 -> v14 Diamond/Ember/bonus milestones. `stageMilestonesClaimed[s]` counted milestones on the old
      * 11-wave ladder (20 … 20,000). The new index is the number of new milestones up to the last old
      * milestone that was paid, so already-paid rewards are never paid twice and the permanent Ember
      * bonus (same waves and values as before) is unchanged. Old milestones that were reached but not
@@ -303,15 +311,15 @@ object SaveMigrations {
             val lastPaidWave = legacy[old - 1]
             val paidOldWaves = legacy.take(old).toSet()
             val ms = StageDefinitions.planned(stage).milestones
-            var gems = 0L
+            var diamonds = 0L
             var ember = 0L
             var idx = 0
             while (idx < ms.size && ms[idx].wave <= lastPaidWave) {
                 val m = ms[idx]
-                if (m.wave !in paidOldWaves) { gems += m.reward.diamonds; ember += m.reward.ember }
+                if (m.wave !in paidOldWaves) { diamonds += m.reward.diamonds; ember += m.reward.ember }
                 idx++
             }
-            save.gems += gems
+            save.diamonds += diamonds
             save.ember += ember
             save.stageMilestonesClaimed[stage] = idx
         }
@@ -357,7 +365,7 @@ object SaveMigrations {
         if (v < 6) {
             // v5 -> v6: the four Diamond Ancients are removed (replaced by the nine Stone Ancients).
             // Refund every Diamond spent on them.
-            save.gems += legacy.oldAncients.filterKeys { it in OLD_DIAMOND_UWS }.values.sumOf { oldUwDiamondsSpent(it) }
+            save.diamonds += legacy.oldAncients.filterKeys { it in OLD_DIAMOND_UWS }.values.sumOf { oldUwDiamondsSpent(it) }
             v = 6
         }
         if (v < 7) {
@@ -386,7 +394,7 @@ object SaveMigrations {
             v = 9
         }
         if (v < 10) {
-            // v9 -> v10: Bounty and Cores merge 1:1 into Ember; Diamonds become Gems; Stones become Mithril.
+            // v9 -> v10: Bounty and Cores merge 1:1 into Ember; the premium currency stays Diamonds (stored as "diamonds"; the later legacy "gems" key still loads); Stones become Mithril.
             // SaveStore.fromJson already folds old JSON keys (bounty, cores, diamonds, stones) into the new fields.
             v = 10
         }
@@ -406,7 +414,7 @@ object SaveMigrations {
             v = 13
         }
         if (v < 14) {
-            // v13 -> v14: 11 Gem/Ember milestones and 12 Mithril milestones per stage became one 24-milestone
+            // v13 -> v14: 11 Diamond/Ember milestones and 12 Mithril milestones per stage became one 24-milestone
             // ladder. Realign claimed indices and credit milestone rewards already reached but never paid.
             // (v1 saves have no stage milestone indices; the v1 step above pays them on the current ladder.)
             if (fromVersion >= 2) migrateMilestoneLadderV14(save)

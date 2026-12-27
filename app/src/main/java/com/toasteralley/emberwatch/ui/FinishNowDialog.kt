@@ -10,7 +10,7 @@ import android.view.ViewGroup
 import android.view.Window
 import android.widget.LinearLayout
 import com.toasteralley.emberwatch.EmberwatchApp
-import com.toasteralley.emberwatch.core.GemRush
+import com.toasteralley.emberwatch.core.DiamondRush
 import com.toasteralley.emberwatch.core.NumberFormat
 import com.toasteralley.emberwatch.core.Palette
 import com.toasteralley.emberwatch.core.ResearchBay
@@ -18,18 +18,18 @@ import com.toasteralley.emberwatch.core.ResearchProject
 
 /**
  * The "Finish Now" pop-up: tapping Finish Now on a researching tile (or its slot row) never spends anything by itself.
- * It opens this dark ember-brown card showing the research line and level step, the time left, the Gem cost, the
- * player's Gem balance and, when short, how many more Gems are needed. With enough Gems the buttons are Finish Now
- * (pay, complete, save) and Cancel; otherwise Get Gems (opens the Store, which lists the Gem packs first) and Cancel.
+ * It opens this dark ember-brown card showing the research line and level step, the time left, the Diamond cost, the
+ * player's Diamond balance and, when short, how many more Diamonds are needed. With enough Diamonds the buttons are Finish Now
+ * (pay, complete, save) and Cancel; otherwise Get Diamonds (opens the Store, which lists the Diamond packs first) and Cancel.
  *
  * Tags: dialog card "finishNowDialog"; texts "finishNowTitle", "finishNowLine", "finishNowTime", "finishNowCost",
- * "finishNowBalance", "finishNowNeed" (only when short); buttons "finishNowConfirm" or "finishNowGetGems", and "finishNowCancel".
+ * "finishNowBalance", "finishNowNeed" (only when short); buttons "finishNowConfirm" or "finishNowGetDiamonds", and "finishNowCancel".
  */
 object FinishNowDialog {
     /** Plain text of the facts the card shows (also used by tests). */
-    data class Facts(val title: String, val transition: String, val remainingMs: Long, val cost: Long, val gems: Long) {
-        val enough get() = gems >= cost
-        val missing get() = (cost - gems).coerceAtLeast(0)
+    data class Facts(val title: String, val transition: String, val remainingMs: Long, val cost: Long, val diamonds: Long) {
+        val enough get() = diamonds >= cost
+        val missing get() = (cost - diamonds).coerceAtLeast(0)
     }
 
     /** Current facts for [p]'s running timer, or null when it is not researching. */
@@ -40,12 +40,12 @@ object FinishNowDialog {
         val from = save.level(p); val to = a.targetLevel
         val step = "L$from → L$to" + if (to - from > 1) " (${to - from} levels queued)" else ""
         val left = bay.remainingMs(a)
-        return Facts(p.label, "${p.label} · $step", left, GemRush.cost(left), save.gems)
+        return Facts(p.label, "${p.label} · $step", left, DiamondRush.cost(left), save.diamonds)
     }
 
-    fun gems(n: Long): String = gemsText(n)
+    fun diamonds(n: Long): String = diamondsText(n)
 
-    /** Shows the card; [onChange] runs after Gems were spent (to rebuild the list behind it). */
+    /** Shows the card; [onChange] runs after Diamonds were spent (to rebuild the list behind it). */
     fun show(ctx: Context, p: ResearchProject, onChange: () -> Unit = {}): Dialog? {
         val f = facts(p) ?: return null
         val dlg = Dialog(ctx)
@@ -62,9 +62,9 @@ object FinishNowDialog {
             addView(line("Finish Now", 22f, Palette.EMBER, "finishNowTitle", bold = true, top = 0))
             addView(line(f.transition, 15f, Palette.TEXT, "finishNowLine", bold = true, top = 10))
             addView(line("Time remaining: ${NumberFormat.duration(f.remainingMs)}", 14f, Palette.TEXT_SOFT, "finishNowTime"))
-            addView(line("Cost: ${gems(f.cost)} Gems", 24f, Palette.EMBER, "finishNowCost", bold = true, top = 14))
-            addView(line("Your Gems: ${gems(f.gems)}", 15f, Palette.TEXT, "finishNowBalance", top = 8))
-            if (!f.enough) addView(line("Need ${gems(f.missing)} more Gems", 15f, Palette.LAVA, "finishNowNeed", bold = true, top = 8))
+            addView(line("Cost: ${diamonds(f.cost)} Diamonds", 24f, Palette.EMBER, "finishNowCost", bold = true, top = 14))
+            addView(line("Your Diamonds: ${diamonds(f.diamonds)}", 15f, Palette.TEXT, "finishNowBalance", top = 8))
+            if (!f.enough) addView(line("Need ${diamonds(f.missing)} more Diamonds", 15f, Palette.LAVA, "finishNowNeed", bold = true, top = 8))
             val buttons = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, ctx.dp(18), 0, 0) }
             val cancel = ctx.emberButton("Cancel", enabled = true, dim = true) { dlg.dismiss() }.apply { tag = "finishNowCancel" }
             val main = if (f.enough) ctx.emberButton("Finish Now") {
@@ -73,13 +73,13 @@ object FinishNowDialog {
                 // The price only falls as time passes, so the charge is never more than the cost shown.
                 if (bay.finishNow(p)) { EmberwatchApp.instance.persist(); onChange() }
             }.apply { tag = "finishNowConfirm" }
-            else ctx.emberButton("Get Gems", danger = true) {
+            else ctx.emberButton("Get Diamonds", danger = true) {
                 dlg.dismiss()
                 EmberwatchApp.instance.persist()
                 val i = Intent(ctx, StoreActivity::class.java)
                 if (ctx !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 ctx.startActivity(i)
-            }.apply { tag = "finishNowGetGems" }
+            }.apply { tag = "finishNowGetDiamonds" }
             val lp = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ctx.dp(4); marginEnd = ctx.dp(4) } }
             buttons.addView(cancel, lp()); buttons.addView(main, lp())
             addView(buttons)

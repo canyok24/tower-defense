@@ -30,7 +30,7 @@ class ImpactRemovedTest {
         val base = SaveData().apply {
             version = SaveData.CURRENT_VERSION
             ember = 12_345.0
-            gems = 77
+            diamonds = 77
             workshop[Upgrade.REPULSE.saveKey] = 33
             workshop[Upgrade.DAMAGE.saveKey] = 120
             workshop[Upgrade.IMPACT.saveKey] = 45
@@ -46,7 +46,7 @@ class ImpactRemovedTest {
         j.put("activeResearch", active)
         val s = SaveStore.fromJson(j)
         assertEquals(12_345.0, s.ember, 0.0)
-        assertEquals(77L, s.gems)
+        assertEquals(77L, s.diamonds)
         assertEquals(33, s.level(Upgrade.REPULSE))
         assertEquals(120, s.level(Upgrade.DAMAGE))
         assertEquals(4_321, s.stageBestWave[1])

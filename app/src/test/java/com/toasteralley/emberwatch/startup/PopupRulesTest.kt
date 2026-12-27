@@ -39,7 +39,7 @@ import org.robolectric.shadows.ShadowDialog
 import org.robolectric.util.ReflectionHelpers
 
 /**
- * 1.3.63: the only pop-ups left for spending are the Gem ones: Finish Now with Gems in the Research Bay (Gem-cost card).
+ * 1.3.63: the only pop-ups left for spending are the Diamond ones: Finish Now with Diamonds in the Research Bay (Diamond-cost card).
  * Every Assault / Shield / Vault upgrade (Workshop and in-run) applies on tap with no pop-up, and starting a
  * Research Bay research applies on tap with no Okay confirm pop-up.
  */
@@ -48,7 +48,7 @@ import org.robolectric.util.ReflectionHelpers
 class PopupRulesTest {
     private val app get() = EmberwatchApp.instance
     private val save get() = app.save
-    @Before fun fresh() { ReflectionHelpers.setField(app, "save", SaveData().apply { ember = 1e15; gems = 1_000_000; mithril = 100_000; bestWave = 5000; stageBestWave[1] = 5000 /* opens the Research Bay (Stage 1 Wave 40) */; WorkshopUnlocks.unlockAll(this) }) }
+    @Before fun fresh() { ReflectionHelpers.setField(app, "save", SaveData().apply { ember = 1e15; diamonds = 1_000_000; mithril = 100_000; bestWave = 5000; stageBestWave[1] = 5000 /* opens the Research Bay (Stage 1 Wave 40) */; WorkshopUnlocks.unlockAll(this) }) }
 
     private fun View.all(): List<View> { val o = mutableListOf<View>(); fun w(v: View) { o += v; if (v is ViewGroup) for (i in 0 until v.childCount) w(v.getChildAt(i)) }; w(this); return o }
     private fun android.app.Activity.v(tag: String): View = window.decorView.all().first { it.tag == tag }
@@ -188,53 +188,53 @@ class PopupRulesTest {
         assertEquals(2, save.activeResearch.single().targetLevel)
     }
 
-    @Test fun finishNowStillShowsTheGemCostPopup() {
+    @Test fun finishNowStillShowsTheDiamondCostPopup() {
         val p = ResearchProject.LAB_DAMAGE
         val now = System.currentTimeMillis()
         save.activeResearch += ActiveResearch(p, 1, now, now + 3_600_000L, 0)
         val a = menu(); a.v("nav:RESEARCH").performClick(); idle(); if (a.has("bay:0")) { a.v("bay:0").performClick(); idle() }
-        val gems = save.gems
+        val diamonds = save.diamonds
         researchTile(a, p).all().first { it.tag == "finishNow" }.performClick(); idle()
         val card = latestDialogCard("finishNowDialog")
-        assertNotNull("Finish Now Gem-cost pop-up", card)
-        assertTrue((card!!.all().first { it.tag == "finishNowCost" } as android.widget.TextView).text.contains("Gems"))
-        assertEquals("nothing spent by opening the pop-up", gems, save.gems)
+        assertNotNull("Finish Now Diamond-cost pop-up", card)
+        assertTrue((card!!.all().first { it.tag == "finishNowCost" } as android.widget.TextView).text.contains("Diamonds"))
+        assertEquals("nothing spent by opening the pop-up", diamonds, save.diamonds)
         assertEquals(1, save.activeResearch.size)
-        // Confirming pays the Gems and completes the research.
+        // Confirming pays the Diamonds and completes the research.
         card.all().first { it.tag == "finishNowConfirm" }.performClick(); idle()
-        assertTrue("Gems spent on confirm", save.gems < gems)
+        assertTrue("Diamonds spent on confirm", save.diamonds < diamonds)
         assertTrue(save.activeResearch.none { it.project == p })
     }
 
-    @Test fun finishNowFromTheResearchScreenStillShowsTheGemCostPopup() {
+    @Test fun finishNowFromTheResearchScreenStillShowsTheDiamondCostPopup() {
         val p = ResearchProject.LAB_DAMAGE
         val now = System.currentTimeMillis()
         save.activeResearch += ActiveResearch(p, 1, now, now + 3_600_000L, 0)
         val a = Robolectric.buildActivity(ResearchActivity::class.java).setup().get(); if (a.has("bay:0")) { a.v("bay:0").performClick(); idle() }
         researchTile(a, p).all().first { it.tag == "finishNow" }.performClick(); idle()
-        assertNotNull("Finish Now Gem-cost pop-up", latestDialogCard("finishNowDialog"))
+        assertNotNull("Finish Now Diamond-cost pop-up", latestDialogCard("finishNowDialog"))
     }
 
     /**
-     * Gem purchases (Gem Perks, Research Bay slot unlocks) have never had a confirmation pop-up in Emberwatch: they buy
-     * on tap. 1.3.63 leaves that behaviour as it is (no new pop-up is added) and checks a Gem purchase spends Gems.
+     * Diamond purchases (Diamond Perks, Research Bay slot unlocks) have never had a confirmation pop-up in Emberwatch: they buy
+     * on tap. 1.3.63 leaves that behaviour as it is (no new pop-up is added) and checks a Diamond purchase spends Diamonds.
      */
-    @Test fun gemPurchasesKeepTheirExistingOnTapBehaviour() {
+    @Test fun diamondPurchasesKeepTheirExistingOnTapBehaviour() {
         val a = Robolectric.buildActivity(PerksActivity::class.java).setup().get()
         val perk = DiamondPerk.entries.first()
-        val gems = save.gems
+        val diamonds = save.diamonds
         val row = a.window.decorView.all().firstOrNull { v -> v.isClickable && v.all().any { it is android.widget.TextView && it.text.startsWith(perk.label) } }
-        assertNotNull("gem perk row", row)
+        assertNotNull("diamond perk row", row)
         row!!.performClick(); idle()
-        assertTrue("Gem Perk bought on tap", save.gems < gems)
+        assertTrue("Diamond Perk bought on tap", save.diamonds < diamonds)
         assertEquals(1, save.level(perk))
         assertNull(latestDialogCard("researchStartDialog"))
 
         val bay = ResearchBay(save)
-        val before = save.gems
+        val before = save.diamonds
         val slots = bay.slotsUnlocked
         assertTrue(bay.unlockNextSlot())
         assertEquals(slots + 1, bay.slotsUnlocked)
-        assertTrue(save.gems < before)
+        assertTrue(save.diamonds < before)
     }
 }

@@ -39,14 +39,14 @@ object RunSettlement {
         var reward: StageReward? = null
         synchronized(engine) {
             save.ember += engine.takeUnbankedEmber()
-            save.gems += engine.runGems
+            save.diamonds += engine.runDiamonds
             val wasCleared = Stages.isComplete(save, engine.stage)
             reward = RunRewards.applyRunEnd(save, engine.wave, engine.stage)
             val newlyCleared = !wasCleared && Stages.isComplete(save, engine.stage)
             val finalEmber = StageDefinitions.get(engine.stage).milestones.lastOrNull()?.reward?.ember ?: 0L
             val r = engine.runStats
             reward?.let { rw ->
-                r.gemsEarned += rw.diamonds
+                r.diamondsEarned += rw.diamonds
                 val (ms, clear) = EmberSplit.of(rw.ember, newlyCleared, finalEmber)
                 r.addRunEndEmber(ms, clear); r.mithrilEarned += rw.stones.toLong()
             }
