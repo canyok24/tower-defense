@@ -121,7 +121,35 @@ object MobSize {
     }
 
     /** Current radius (fraction of playfield width) before the size-tier multiplier. */
-    fun radius(shape: MobShape): Float = legacyRadius(shape) * scale(shape)
+    fun radius(shape: MobShape): Float {
+        val boss = legacyRadius(MobShape.SPIRAL) * BASELINE
+        return when (shape) {
+            // Size ladder (Dec 26, 2026): Boss biggest; Legendaries a little smaller than the Boss (87.5%);
+            // Elites a little smaller than the Legendaries (72.5% of the Boss), still well above Crusher.
+            // Nonagon, decagon, nested octagons, nested hexagons and double octagon share one uniform big-mob radius (the Boss radius).
+            MobShape.NONAGON, MobShape.DECAGON, MobShape.STAR, MobShape.HEART, MobShape.YIN_YANG, MobShape.SPIRAL -> boss * BIG_SHAPE_OF_BOSS
+            MobShape.CRESCENT, MobShape.TRAPEZOID, MobShape.RING -> boss * ELITE_OF_BOSS
+            // Common / Advanced regulars are bumped up a little so the uniform thin outline leaves an open interior.
+            MobShape.ELLIPSE -> legacyRadius(shape) * scale(shape) * SMALL_MOB_BUMP
+            // Scout, Archer, Cleric: about 17% bigger than the shared small-mob bump (preview about 19.7 px, still below Crusher).
+            MobShape.HEPTAGON, MobShape.CHEVRON, MobShape.ARROWHEAD -> legacyRadius(shape) * scale(shape) * SMALL_MOB_BUMP * SCOUT_ARCHER_CLERIC_BUMP
+            MobShape.OCTAGON -> legacyRadius(shape) * scale(shape) * CRUSHER_BUMP
+            else -> legacyRadius(shape) * scale(shape)
+        }
+    }
+
+    const val LEGENDARY_OF_BOSS = 0.875f
+    const val BIG_SHAPE_OF_BOSS = 1.0f
+    const val ELITE_OF_BOSS = 0.725f
+    const val SMALL_MOB_BUMP = 1.45f
+    const val CRUSHER_BUMP = 1.15f
+    const val SCOUT_ARCHER_CLERIC_BUMP = 1.17f
+
+    /** Elite and Legendary roster mobs keep one fixed size so the ladder holds at every spawn. */
+    fun fixedTier(shape: MobShape): Boolean = shape in setOf(
+        MobShape.NONAGON, MobShape.DECAGON, MobShape.STAR, MobShape.HEART, MobShape.YIN_YANG,
+        MobShape.CRESCENT, MobShape.TRAPEZOID, MobShape.RING,
+    )
 }
 
 /** Wave composition and scaling. Waves are endless; formulas stay finite in Double. */

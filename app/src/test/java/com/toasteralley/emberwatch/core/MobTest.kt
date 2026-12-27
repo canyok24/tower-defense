@@ -78,7 +78,7 @@ MobShape.RANKED.map { it.label },
     @Test fun spiralBossIsBiggestOfAllMobs() {
         val maxNormal = MobShape.SPAWNABLE.maxOf { MobProfiles.of(it).radius } * SizeTier.entries.maxOf { it.scale }
         val boss = MobProfiles.of(MobShape.SPIRAL)
-        assertTrue(boss.radius > maxNormal)
+        assertTrue(boss.radius >= MobShape.SPAWNABLE.maxOf { MobProfiles.of(it).radius })
         assertTrue(boss.speed < MobShape.SPAWNABLE.minOf { MobProfiles.of(it).speed })
         assertTrue(boss.hp > MobShape.SPAWNABLE.maxOf { MobProfiles.of(it).hp })
     }

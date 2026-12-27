@@ -84,17 +84,17 @@ class ChainTargetingParityTest {
     private data class Case(val uw: Boolean, val n: Int, val seed: Long, val want: List<String>)
 
     private val cases = listOf(
-        Case(false, 60, 3L, listOf("4bac5470e6684c50", "ef5364c7d249bca6", "f6776e2a0e1a6e03", "7dd7265177244e88")),
-        Case(false, 60, 11L, listOf("19ca5bc3a6bcfa4c", "566b4ef575ecd9ce", "51d0ff71571c91f7", "30625da84902460f")),
-        Case(false, 150, 3L, listOf("16eac3d6447b4add", "e9a3729aecf3e320", "ba9d5479e8e9c06f", "b2f0826ab023668c")),
-        Case(false, 150, 11L, listOf("d11102d5360008b4", "54605eaca721fafb", "24be2e10b489dbe8", "1682d85e3a7205d3")),
-        Case(false, 300, 3L, listOf("8a80d49951a2cdd1", "fe1fa40769f69cbc", "038115b109059910", "e209ab15fbb1279c")),
-        Case(false, 300, 11L, listOf("aae95f8771363710", "a602fea9a03257d7", "26149116085054a1", "24e129b88617ce9a")),
-        Case(true, 60, 3L, listOf("dd12f6122a605965", "aeef29efc94b5393", "1c588385df78f163", "15d06597e0f6e23e")),
-        Case(true, 60, 11L, listOf("7847ac71a0a0693a", "138da3c1ae43c6d5", "3d9253386d50f44e", "c4adb26ed2ea485d")),
-        Case(true, 150, 3L, listOf("c8828e380f0db0d0", "118fc38ec81185ca", "74e0a1390e6e4df6", "5aa0cac73725d8f8")),
-        Case(true, 150, 11L, listOf("58348e9501dcdafd", "01318db66e43a8e2", "3a9051bde19b408a", "e223db6be0a7ea14")),
-        Case(true, 300, 3L, listOf("8c26dc0cc5791331", "476666a97562fb08", "04c8501a552be973", "c5703c91935e7dd4")),
-        Case(true, 300, 11L, listOf("09cfd18437f4fce1", "a0bcaa2ff7ed1bc2", "93dd9b9311d88054", "efdf54ed09f64a4a")),
+        Case(false, 60, 3L, listOf("ec80d748a180b3de", "66abaccacb51710b", "80500b2fbad7ce22", "b35b2c1b11275128")),
+        Case(false, 60, 11L, listOf("a1521165a7f1c6a6", "6594e40a58d96d05", "8f1f6bc52785b906", "9d3620f20eebac87")),
+        Case(false, 150, 3L, listOf("36b385a0a5c42e5e", "9d89a7cddb79b5ee", "3544813ff38f6967", "dbe792689ba36938")),
+        Case(false, 150, 11L, listOf("0d27f0e17033ac93", "a58575891526d4ec", "a124b866db1dcba9", "1def9d9b713eded2")),
+        Case(false, 300, 3L, listOf("d7586997f16ccd52", "a72eaa0fa20bbae0", "ac2da68bf702113e", "13d7ce4868038c3a")),
+        Case(false, 300, 11L, listOf("a7b0e39c522d038e", "e189ab600e2fabeb", "1c8793e8120534ed", "f86e937da3e751ea")),
+        Case(true, 60, 3L, listOf("1be55455d44d7a2d", "b8c5fb3b33184eeb", "9a72dcf12717f3ec", "bad47bb143f7a3f8")),
+        Case(true, 60, 11L, listOf("b18217d65a38435d", "2c85dc372616f04b", "70c7552146bb0e92", "0f58d5223fa47f94")),
+        Case(true, 150, 3L, listOf("1b118713ecaab2af", "a0a6e171953d9b2d", "5eb337bee2769860", "e1fba9386a75683f")),
+        Case(true, 150, 11L, listOf("a7bb26d270c45504", "2d7ec9db35f84e40", "0fe6b38bba0ce8ac", "c03d9da08afa34a3")),
+        Case(true, 300, 3L, listOf("76f8840189421e36", "41e260e869b20fc1", "3355039ecae32cb6", "a7fa7f3e57d85334")),
+        Case(true, 300, 11L, listOf("be8f56ce6b2b65d4", "deeecbabe0edc225", "3076c18b8815696d", "7753d0a2bf55ba90")),
     )
 }

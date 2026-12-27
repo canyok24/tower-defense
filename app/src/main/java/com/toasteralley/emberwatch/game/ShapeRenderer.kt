@@ -124,43 +124,42 @@ class ShapeRenderer(strokePx: Float) {
         tubeP.color = MobPalette.mix(line.color, WHITE, 0.35f)
         tubeP.alpha = TUBE_ALPHA
         val from = if (skipOuter && dst.size > 1) 1 else 0
-        for (i in from until dst.size) c.drawPath(dst[i], haloP)
-        for (i in from until dst.size) c.drawPath(dst[i], outer)
-        for (i in from until dst.size) c.drawPath(dst[i], mid)
-        for (i in from until dst.size) c.drawPath(dst[i], tubeP)
+        // Glow strokes first, then the thin crisp lines on top. Nothing is filled: the inside stays transparent.
+        for (i in from until dst.size) {
+            c.drawPath(dst[i], haloP)
+            c.drawPath(dst[i], outer)
+            c.drawPath(dst[i], mid)
+            c.drawPath(dst[i], tubeP)
+        }
         for (i in from until dst.size) c.drawPath(dst[i], line)
         for (i in from until dst.size) c.drawPath(dst[i], hair)
     }
 
     companion object {
         /** Core stroke is set by the caller (2.0 dp in game); the boss line is this much heavier (2.5 dp, the tower ring). */
-        const val BOSS_STROKE = 1.25f
+        const val BOSS_STROKE = 0.50f   // Boss double octagon: about 1.3 dp crisp line (was 2.5 dp), so both rings stay thin and the gap between them stays black
         /**
          * Tight neon glow (Dec 26, 2026 outline fix): the crisp core line is exactly the base stroke (2.0 dp, close to the
          * tower's 2.5 dp ring). The glow passes are only a little wider than the core, so a thin luminous rim hugs the
          * outline and never floods the hollow black inside, even on the small Common mobs. Widths are multiples of the
          * base stroke; alphas are 0-255.
          */
-        const val HALO_WIDTH = 1.22f
+        const val HALO_WIDTH = 1.9f
         const val HALO_ALPHA = 40
-        const val OUTER_WIDTH = 1.14f
+        const val OUTER_WIDTH = 1.55f
         const val OUTER_ALPHA = 85
-        const val MID_WIDTH = 1.07f
+        const val MID_WIDTH = 1.25f
         const val MID_ALPHA = 140
         /** Bright rim just outside the core colour; narrower than the core now, kept for the vivid neon edge. */
         const val TUBE_WIDTH = 1.0f
         const val TUBE_ALPHA = 170
         /** Thin bright specular hairline down the middle of the crisp line, as a fraction of the base stroke. */
-        const val SPEC_WIDTH = 0.34f
+        const val SPEC_WIDTH = 0.36f   // about 0.36 dp after the uniform 0.5 scale, so the bright hairline still shows on the 1.0 dp line
         /** The saturated crisp core line: exactly the base stroke. */
         const val CORE_WIDTH = 1.0f
         /** Stroke scale for shapes whose hollow interior is narrower than the standard line at phone radii. */
-        fun thinScale(shape: MobShape): Float = when (shape) {
-            MobShape.HEPTAGON -> 0.62f   // Scout
-            MobShape.CHEVRON -> 0.40f    // Archer
-            MobShape.ARROWHEAD -> 0.55f  // Cleric
-            else -> 1f
-        }
+        /** Uniform: every mob uses the same crisp line, about 1.0 dp (half the 2.0 dp base), like the chamfered bar on the 21-enemy sheet. */
+        fun thinScale(shape: MobShape): Float = 0.5f
         const val MITER_LIMIT = 6f
         private const val WHITE = 0xFFFFFFFF.toInt()
 

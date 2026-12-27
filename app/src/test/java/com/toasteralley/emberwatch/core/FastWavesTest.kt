@@ -38,7 +38,7 @@ class FastWavesTest {
             val c2 = crossing(25, shape)
             assertEquals(shape.name, 1.0, c4.toDouble() / c2, 0.03)
         }
-        assertEquals(569.0, crossing(0, MobShape.NONAGON).toDouble(), 3.0)   // 9.48 s measured, a few steps of tolerance
+        assertEquals(565.0, crossing(0, MobShape.NONAGON).toDouble(), 3.0)   // bigger Legendary radius reaches the tower a few steps sooner   // 9.48 s measured, a few steps of tolerance
     }
 
     @Test fun capacityFollowsTheMeasuredCrossingTime() {

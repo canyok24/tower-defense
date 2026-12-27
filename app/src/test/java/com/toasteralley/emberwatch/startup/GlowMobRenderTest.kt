@@ -104,7 +104,7 @@ class GlowMobRenderTest {
         val normal = render { r, c -> r.draw(c, MobLook(MobShape.SPIRAL), size / 2f, size / 2f, 90f, down, false) }
         val boss = render { r, c -> r.drawBoss(c, size / 2f, size / 2f, 90f, down) }
         assertGlowingOutline("boss", MobPalette.of(MobShape.SPIRAL), boss)
-        assertTrue("boss line is heavier than a normal mob's", boss.count(::isCore) > normal.count(::isCore))
+        assertTrue("boss line matches the uniform thin mob line", boss.count(::isCore) in (normal.count(::isCore) * 8 / 10)..(normal.count(::isCore) * 12 / 10))
     }
 
     @Test fun bossDoubleOctagonHasABlackHollowCentreAndAllGlowPasses() {
@@ -117,7 +117,8 @@ class GlowMobRenderTest {
         // Walking out from the centre along the downward axis we cross two strokes: the inner rim and the flat bottom edge (Boss is the double octagon).
         // Count the white-hot centres: the neon-tube glow between the close inner rim and outer edge stays bright,
         // so the two strokes are told apart by their near-white centres rather than by core brightness.
-        fun whiteHot(p: Int) = Color.red(p) >= 170 && Color.green(p) >= 170 && Color.blue(p) >= 170
+        // The thin 1.0 dp line keeps a pink-white hairline (green/blue about 170), so a stroke is a bright red-dominant core pixel.
+        fun whiteHot(p: Int) = Color.red(p) >= 200 && Color.green(p) >= 90
         var runs = 0; var inRun = false
         for (y in ctr until size) {
             val core = whiteHot(at(ctr, y))

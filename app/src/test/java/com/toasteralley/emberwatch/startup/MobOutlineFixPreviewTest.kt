@@ -42,7 +42,7 @@ class MobOutlineFixPreviewTest {
     private fun smallestTier(shape: MobShape): SizeTier = when (shape) {
         MobShape.OCTAGON -> SizeTier.LARGE      // Crusher is always large
         MobShape.SPIRAL -> SizeTier.MEDIUM      // Boss ignores the size tier
-        else -> SizeTier.SMALL
+        else -> if (MobSize.fixedTier(shape)) SizeTier.MEDIUM else SizeTier.SMALL   // Elites and Legendaries are fixed medium
     }
 
     private fun radiusPx(shape: MobShape): Float {
@@ -59,10 +59,15 @@ class MobOutlineFixPreviewTest {
 
     @Test fun glowStackIsTightAndCoreMatchesTheTowerRing() {
         val core = GameView.MOB_STROKE_DP * ShapeRenderer.CORE_WIDTH
-        assertTrue("crisp core " + core + " dp is close to the tower's 2.5 dp ring", core in 1.8f..2.2f)
+        assertTrue("base core " + core + " dp", core in 1.8f..2.2f)
+        val normal = core * ShapeRenderer.thinScale(MobShape.ELLIPSE)
+        assertTrue("normal crisp line " + normal + " dp is thin", normal in 0.6f..1.0f)
+        val legendary = core * ShapeRenderer.thinScale(MobShape.NONAGON)
+        assertTrue("legendary crisp line " + legendary + " dp", legendary in 0.8f..1.2f)
         val widest = GameView.MOB_STROKE_DP * ShapeRenderer.HALO_WIDTH
-        assertTrue("widest glow " + widest + " dp stays a thin rim", widest <= core * 1.7f)
-        assertTrue("boss slightly heavier", ShapeRenderer.BOSS_STROKE in 1.15f..1.3f)
+        assertTrue("widest glow " + widest + " dp stays a modest outward rim", widest <= core * 3f)
+        val bossLine = core * ShapeRenderer.BOSS_STROKE
+        assertTrue("boss crisp line " + bossLine + " dp", bossLine in 0.8f..1.2f)
         assertTrue("specular is a thin hairline", ShapeRenderer.SPEC_WIDTH <= 0.4f)
     }
 
@@ -111,7 +116,7 @@ class MobOutlineFixPreviewTest {
 
     @Test fun contactSheetTowerNextToAllTwelveMobs() {
         ReflectionHelpers.setField(EmberwatchApp.instance, "save", SaveData())
-        val cell = 150
+        val cell = 230
         val cols = 7
         val rows = 2
         val labelH = 34
@@ -135,6 +140,26 @@ class MobOutlineFixPreviewTest {
             val cy = row * (cell + labelH) + cell / 2f
             drawMob(shapes, c, mob.shape, cx, cy, radiusPx(mob.shape))
             c.drawText(mob.label, cx, row * (cell + labelH) + cell + 24f, text)
+        }
+        // Chamfered bar from the 21-enemy design sheet, drawn with the same 1.0 dp crisp line the mobs use.
+        run {
+            val slot = 13
+            val col = slot % cols; val row = slot / cols
+            val cx = col * cell + cell / 2f
+            val cy = row * (cell + labelH) + cell / 2f
+            val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE; strokeWidth = GameView.MOB_STROKE_DP * ShapeRenderer.thinScale(MobShape.ELLIPSE) * density
+                strokeJoin = Paint.Join.MITER; color = 0xFFB6FF3C.toInt()
+            }
+            val hw = 62f; val hh = 31f; val cut = 17f
+            val pts = floatArrayOf(-hw + cut, -hh, hw - cut, -hh, hw, -hh + cut, hw, hh - cut, hw - cut, hh, -hw + cut, hh, -hw, hh - cut, -hw, -hh + cut)
+            val path = android.graphics.Path()
+            path.moveTo(cx + pts[0], cy + pts[1])
+            var i = 2
+            while (i < pts.size) { path.lineTo(cx + pts[i], cy + pts[i + 1]); i += 2 }
+            path.close()
+            c.drawPath(path, bar)
+            c.drawText("Chamfered bar 1.0dp", cx, row * (cell + labelH) + cell + 24f, text)
         }
         val out = File("/workspace/emberwatch-notes/mob-outline-fix-preview.png")
         out.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }

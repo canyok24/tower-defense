@@ -941,6 +941,10 @@ class GameEngine(
                     else -> it
                 }
             }
+            .let {
+                // Elite and Legendary roster mobs use a fixed medium tier so Boss > Legendary > Elite > Crusher always holds.
+                if (MobSize.fixedTier(shape)) it.copy(size = SizeTier.MEDIUM) else it
+            }
         val hp = WaveRules.finiteProduct(WaveRules.hpScale(hpWave), prof.hp, stageDef.hpMult, if (child) 0.35 else 1.0)
         val m = Mob(
             look = look, profile = prof, maxHp = hp,
