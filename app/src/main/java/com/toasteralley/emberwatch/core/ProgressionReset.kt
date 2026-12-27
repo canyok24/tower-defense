@@ -81,7 +81,9 @@ object ProgressionReset {
         save.soundOn = fresh.soundOn
         save.speedIndex = fresh.speedIndex
         save.runPanelCollapsed = fresh.runPanelCollapsed
-        save.lifetime = LifetimeStats().also { it.markPlayed() }
+        // Start Date is when the player first started the game; a wipe keeps it.
+        val started = save.lifetime.gameStartedAtMs
+        save.lifetime = LifetimeStats().also { it.markPlayed(); if (started > 0L) it.gameStartedAtMs = started }
         save.autoRestart = fresh.autoRestart
         save.backgroundPlay = fresh.backgroundPlay
         save.bulkTiers.clear()

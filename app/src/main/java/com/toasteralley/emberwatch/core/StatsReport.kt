@@ -49,6 +49,9 @@ object StatsReport {
     fun dur(ms: Long) = if (ms <= 0) "—" else NumberFormat.duration(ms)
     fun gsec(s: Double) = if (!s.isFinite() || s <= 0) "—" else if (s < 60) "%.1fs".format(s) else NumberFormat.duration((s * 1000).toLong())
     fun shapeName(s: MobShape) = s.label
+    /** Start Date in local time, e.g. "3:42 PM, December 27, 2026"; "—" when not stamped. */
+    fun startDate(ms: Long): String =
+        if (ms <= 0L) "—" else java.text.SimpleDateFormat("h:mm a, MMMM d, yyyy", java.util.Locale.US).format(java.util.Date(ms))
     private fun share(part: Double, total: Double) = if (total <= 0) "" else " (${pct(part / total)})"
     private class B { val rows = ArrayList<StatRow>(); fun add(l: String, v: String) { rows += StatRow(l, v) }; fun group(title: String) { rows += StatRow(title, "", header = true) } }
     private fun sec(title: String, f: B.() -> Unit) = StatSection(title, B().apply(f).rows)
@@ -337,6 +340,7 @@ object StatsReport {
                 for (i in l.timeAtSpeedMs.indices) if (l.timeAtSpeedMs[i] > 0) add("  Time at ${i + 1}x", dur(l.timeAtSpeedMs[i]))
                 add("Last played", l.lastPlayed.ifEmpty { "—" })
                 add("Stats since", l.statsSince.ifEmpty { "—" })
+                add("Start Date", startDate(l.gameStartedAtMs))
             },
             sec(CODEX) {
                 for (s in MobShape.entries) {

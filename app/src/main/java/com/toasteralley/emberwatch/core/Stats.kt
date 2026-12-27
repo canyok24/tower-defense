@@ -586,6 +586,18 @@ class LifetimeStats {
     var uwPlusBought: Long = 0
     var stageMithrilEarned: Long = 0
     var statsSince: String = ""
+    /**
+     * Wall-clock ms when this player first started the game (shown as "Start Date" on the Lifetime tab).
+     * 0 = not stamped yet. Stamped once by [ensureGameStarted]; never overwritten afterwards.
+     */
+    var gameStartedAtMs: Long = 0L
+
+    /** Stamps [gameStartedAtMs] only when it is unset (<= 0). Returns true if it stamped now. */
+    fun ensureGameStarted(nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (gameStartedAtMs > 0L) return false
+        gameStartedAtMs = if (nowMs > 0L) nowMs else 1L
+        return true
+    }
 
     val healed get() = healRegen + healDrain + healParcels
     fun avgDps(): Double = if (gameSec <= 0) 0.0 else damageDealt / gameSec
@@ -782,6 +794,7 @@ class LifetimeStats {
         pd("storePurchases", storePurchases); pd("mithrilBought", mithrilBought); pd("diamondsBought", diamondsBought); pd("diamondsSpentPerks", diamondsSpentPerks)
         pd("enhancementLevelsBought", enhancementLevelsBought); pd("uwUnlocks", uwUnlocks); pd("uwStatUpgrades", uwStatUpgrades)
         pd("uwPlusBought", uwPlusBought); pd("stageMithrilEarned", stageMithrilEarned); pd("statsSince", statsSince)
+        pd("gameStartedAtMs", gameStartedAtMs)
     }
 
     companion object {
@@ -850,6 +863,7 @@ class LifetimeStats {
             s.storePurchases = j.optLong("storePurchases"); s.mithrilBought = j.optLong("mithrilBought"); s.diamondsBought = SaveMigrations.legacyLong(j, "diamondsBought", "gemsBought"); s.diamondsSpentPerks = SaveMigrations.legacyLong(j, "diamondsSpentPerks", "gemsSpentPerks")
             s.enhancementLevelsBought = j.optLong("enhancementLevelsBought"); s.uwUnlocks = j.optLong("uwUnlocks"); s.uwStatUpgrades = j.optLong("uwStatUpgrades")
             s.uwPlusBought = j.optLong("uwPlusBought"); s.stageMithrilEarned = j.optLong("stageMithrilEarned"); s.statsSince = j.optString("statsSince")
+            s.gameStartedAtMs = j.optLong("gameStartedAtMs", 0L).coerceAtLeast(0L)
             return s
         }
     }

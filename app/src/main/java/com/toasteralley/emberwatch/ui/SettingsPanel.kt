@@ -66,7 +66,9 @@ object SettingsRows {
             AlertDialog.Builder(a).setTitle("Reset statistics?")
                 .setMessage("Lifetime totals, records, run history and the Enemy Codex are cleared.")
                 .setPositiveButton("Reset") { _, _ ->
-                    save.lifetime = LifetimeStats(); save.pendingLifetime = null
+                    // Start Date stays: it records when the player first started the game.
+                    val started = save.lifetime.gameStartedAtMs
+                    save.lifetime = LifetimeStats().also { if (started > 0L) it.gameStartedAtMs = started }; save.pendingLifetime = null
                     save.lifetime.markPlayed(); app.persist(); s.rebuild()
                 }
                 .setNegativeButton("Cancel", null).show().styleTileDialog()

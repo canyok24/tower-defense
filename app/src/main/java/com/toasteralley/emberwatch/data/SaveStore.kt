@@ -23,15 +23,21 @@ class SaveStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("emberwatch_save", Context.MODE_PRIVATE)
 
     fun load(): SaveData {
-        val raw = prefs.getString(KEY, null) ?: return SaveData()
-        return try { fromJson(JSONObject(raw)) } catch (e: Throwable) {   // Throwable: even an Error must not brick startup
+        val raw = prefs.getString(KEY, null)
+        val d = if (raw == null) SaveData() else try { fromJson(JSONObject(raw)) } catch (e: Throwable) {   // Throwable: even an Error must not brick startup
             Log.e("SaveStore", "Corrupt save, keeping backup and starting fresh", e)
             prefs.edit().putString("$KEY.corrupt", raw).apply()
             SaveData()
         }
+        // Start Date: stamp once for a brand-new save, or for an older save that has none yet, and persist it now.
+        if (d.lifetime.ensureGameStarted()) save(d)
+        return d
     }
 
-    fun save(d: SaveData) { prefs.edit().putString(KEY, toJson(d).toString()).apply() }
+    fun save(d: SaveData) {
+        d.lifetime.ensureGameStarted()
+        prefs.edit().putString(KEY, toJson(d).toString()).apply()
+    }
 
     companion object {
         private const val KEY = "save"

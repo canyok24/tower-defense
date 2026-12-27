@@ -106,7 +106,14 @@ object StatsRecovery {
     fun recover(save: SaveData): Boolean {
         val raw = save.pendingLifetime ?: return false
         save.pendingLifetime = null
-        return runCatching { save.lifetime = LifetimeStats.fromJson(org.json.JSONObject(raw)); true }.getOrDefault(false)
+        val started = save.lifetime.gameStartedAtMs
+        return runCatching {
+            val adopted = LifetimeStats.fromJson(org.json.JSONObject(raw))
+            // A snapshot written before Start Date existed must not erase the stamped start.
+            if (adopted.gameStartedAtMs <= 0L && started > 0L) adopted.gameStartedAtMs = started
+            save.lifetime = adopted
+            true
+        }.getOrDefault(false)
     }
 
     /** Normal run end: fold the run in and drop the snapshot. */
