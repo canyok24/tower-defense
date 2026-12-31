@@ -55,33 +55,4 @@ class HubModelTest {
         assertFalse(HubTierNav.canGoPrevious(1)); assertTrue(HubTierNav.canGoNext(1))
         assertTrue(HubTierNav.canGoPrevious(5)); assertFalse(HubTierNav.canGoNext(5))
     }
-
-    @Test fun bonusSegmentsAreTheRealSourcesAndMultiplyToTheDisplayedTotal() {
-        val s = SaveData()
-        s.selectedStage = 3
-        val owned = setOf("no_ads")
-        val src = HubBonusBreakdown.sources(s, owned)
-        assertEquals(listOf("gain", "packs", "ledger", "siphon", "forge", "stage", "milestones"), src.map { it.key })
-        assertEquals(1.5, src.first { it.key == "packs" }.factor, 1e-9)
-        assertEquals(StageDefinitions.get(3).bountyMult, src.first { it.key == "stage" }.factor, 1e-9)
-        val expected = EmberMultipliers.total(s, owned, 0L) * TowerStats.resolve(s).emberGain
-        assertEquals(expected, HubBonusBreakdown.total(src), 1e-9)
-    }
-
-    @Test fun freshSaveTotalIsTheStageOneReward() {
-        val s = SaveData()
-        val src = HubBonusBreakdown.sources(s, emptySet())
-        assertEquals(StageDefinitions.get(1).bountyMult * TowerStats.resolve(s).emberGain, HubBonusBreakdown.total(src), 1e-9)
-    }
-
-    @Test fun sharesSumToOneAndFavourBiggerFactors() {
-        val even = HubBonusBreakdown.shares(listOf(BonusSource("a", "A", 1.0), BonusSource("b", "B", 1.0)))
-        assertEquals(0.5, even[0], 1e-9)
-        val src = listOf(BonusSource("a", "A", 4.0), BonusSource("b", "B", 2.0), BonusSource("c", "C", 1.0))
-        val sh = HubBonusBreakdown.shares(src)
-        assertEquals(1.0, sh.sum(), 1e-9)
-        assertEquals(2.0, sh[0] / sh[1], 1e-9)   // ln 4 = 2 ln 2
-        assertEquals(0.0, sh[2], 1e-9)
-        assertTrue(HubBonusBreakdown.shares(emptyList()).isEmpty())
-    }
 }

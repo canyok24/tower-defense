@@ -5,7 +5,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import com.toasteralley.emberwatch.EmberwatchApp
-import com.toasteralley.emberwatch.core.HubBonusBreakdown
 import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.ui.HubSidebar
 import com.toasteralley.emberwatch.ui.MainMenuActivity
@@ -125,22 +124,38 @@ class HubRedesignTest {
         assertEquals(View.GONE, a.v("hubNoticePanel").visibility)
     }
 
-    @Test fun bonusPanelShowsTheRealTotalAndEverySource() {
+    @Test fun hubStartsWithTitleAndShowsNoBonusCard() {
         save.selectedStage = 2
         save.ember = 12_500.0; save.diamonds = 77
         val a = menu()
-        val src = HubBonusBreakdown.sources(save, EmberwatchApp.instance.owned)
-        assertEquals(HubBonusBreakdown.format(HubBonusBreakdown.total(src)), (a.v("hubBonusTotal") as TextView).text.toString())
-        for (s in src) {
-            assertEquals(HubBonusBreakdown.format(s.factor), (a.v("bonusSeg:" + s.key) as TextView).text.toString())
-            assertNotNull(a.v("bonusKey:" + s.key))
-        }
+        idle()
         assertEquals("Ember 12.5K", (a.v("hubEmber") as TextView).text.toString())
         assertEquals("Diamonds 77", (a.v("hubDiamonds") as TextView).text.toString())
-        // bonus readout is above the title, not under the stage card
-        val b = IntArray(2); val t = IntArray(2)
-        a.v("hubBonus").getLocationOnScreen(b); a.v("title").getLocationOnScreen(t)
-        assertTrue("bonus " + b[1] + " h" + a.v("hubBonus").height + " title " + t[1] + " decor " + a.window.decorView.height, b[1] + a.v("hubBonus").height <= t[1] + 1)
+        assertBonusRemoved(a)
+        val home = a.v("homeBlock") as android.view.ViewGroup
+        assertEquals("title is the first hub item", "title", home.getChildAt(0).tag)
+        assertTrue(screenTop(a.v("title")) >= screenTop(a.v("gear")) + a.v("gear").height)
+        val scroll = a.v("homeScroll")
+        val spacer = a.v("homeSpacer")
+        val slack = (scroll.height - home.height).coerceAtLeast(0)
+        val expected = ((slack * 0.42f).toInt() - (16 * a.resources.displayMetrics.density).toInt()).coerceAtLeast(0)
+        assertEquals("remaining hub content is lifted", expected, spacer.height)
+        assertTrue(screenTop(a.v("title")) < screenTop(a.v("stageCard")))
+        assertTrue(screenTop(a.v("stageCard")) < screenTop(a.v("battle")))
+    }
+
+    private fun assertBonusRemoved(a: MainMenuActivity) {
+        fun walk(v: View) {
+            val tag = v.tag as? String ?: ""
+            assertFalse("removed bonus view: " + tag, tag.startsWith("hubBonus") || tag.startsWith("bonusSeg:") || tag.startsWith("bonusKey:"))
+            if (v is TextView) {
+                val text = v.text.toString()
+                assertFalse("removed bonus label: " + text, text.equals("EMBER BONUS", ignoreCase = true) ||
+                    text == "all sources multiplied")
+            }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(a.window.decorView)
     }
 
     @Test fun tierSelectorStepsThroughStagesAndShowsEachBestWave() {
@@ -153,8 +168,8 @@ class HubRedesignTest {
         assertEquals("STAGE 2", (a.v("stageLabel") as TextView).text.toString())
         assertEquals("Best wave 17", (a.v("stageInfo") as TextView).text.toString())
         assertTrue(a.v("stageDown").isEnabled)
-        // bonus panel follows the selected stage
-        assertEquals(HubBonusBreakdown.format(com.toasteralley.emberwatch.core.StageDefinitions.get(2).bountyMult), (a.v("bonusSeg:stage") as TextView).text.toString())
+        // Changing stages must not bring the removed card back.
+        assertBonusRemoved(a)
         a.v("stageDown").performClick(); idle()
         assertEquals(1, save.selectedStage)
         assertEquals("Best wave 120", (a.v("stageInfo") as TextView).text.toString())
@@ -226,7 +241,7 @@ class HubRedesignTest {
         assertEquals(View.INVISIBLE, panel.visibility)
     }
 
-    @Test fun menuButtonSitsLevelWithTheEmberBonusCardAndTheCompactTilesStackSnuglyBelowIt() {
+    @Test fun menuButtonSitsBelowTheTopRowAndTheCompactTilesStackSnuglyBelowIt() {
         val a = menu()
         val sb = a.sidebar()
         sb.open(animated = false)
@@ -234,14 +249,12 @@ class HubRedesignTest {
         val d = a.resources.displayMetrics.density
         fun rect(v: View) = android.graphics.Rect().also { r -> val l = IntArray(2); v.getLocationOnScreen(l); r.set(l[0], l[1], l[0] + v.width, l[1] + v.height) }
         val tab = a.v("hubSidebarTab")
-        val bonus = rect(a.v("hubBonus"))
+        val stage = rect(a.v("stageCard"))
         val gear = rect(a.v("gear"))
         val t = rect(tab)
-        // Same level as the EMBER BONUS card: the button's top edge meets the card's top edge.
-        assertTrue("button top " + t.top + " level with EMBER BONUS top " + bonus.top, kotlin.math.abs(t.top - bonus.top) <= 1)
-        assertTrue("button stays inside the EMBER BONUS card's vertical span", t.bottom <= bonus.bottom)
-        assertTrue("button clears the top gear button", t.top >= gear.bottom + (8 * d).toInt() - 1)
-        assertTrue("button never overlaps the EMBER BONUS card", t.left > bonus.right)
+        // Anchored to the fixed top row, independently of hub content and scrolling.
+        assertEquals("button sits 32 dp below the gear row", gear.bottom + (32 * d).toInt(), t.top)
+        assertTrue("button never overlaps the stage card horizontally", t.left > stage.right)
         // Compact button: about 25% smaller than the 48 dp stage selector arrows, and twice as wide as the old 18 dp strip.
         val arrow = a.v("stageUp")
         assertEquals("stage arrow is 48 dp", (48 * d).toInt(), arrow.height)
@@ -260,7 +273,7 @@ class HubRedesignTest {
         for ((i, r) in tiles.withIndex()) {
             assertTrue("tile " + i + " flush right", r.right >= screenW - 1)
             assertTrue("tile " + i + " is shorter, ~44-46 dp (" + r.height() + "px)", r.height() <= (47 * d).toInt())
-            for (h in listOf("hubBonus", "title", "stageCard", "battle")) {
+            for (h in listOf("title", "stageCard", "battle")) {
                 val hr = rect(a.v(h))
                 val sep = r.left >= hr.right || r.top >= hr.bottom || r.bottom <= hr.top
                 if (h != "title") assertTrue("tile " + i + " does not overlap " + h, sep)

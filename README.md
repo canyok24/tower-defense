@@ -37,6 +37,7 @@ Package: `com.toasteralley.emberwatch` · minSdk 24 · target/compile SDK 35 · 
 
 **1.3.68** (versionCode 72)
 
+- **Hub Ember Bonus card removed.** The main menu no longer shows the Ember Bonus card, ring gauge, total or source list. The title, stage selector and Battle button move up, and the right-edge Menu button sits below the settings row. Ember multiplier gameplay is unchanged.
 - **Six finished feature streams merged:** Burnished Gold bottom bar, centred hub and compact right-edge sidebar level with EMBER BONUS; Assault rename to Strike Rate / Strike Distance; Workshop Strike Distance cap L200 (25% of the way to the top at L0, 100% at L200); in-run tower lock (the upgrade panel overlays the battlefield, slightly transparent, and the tower stays put); the Ember Tower Ancient (first stat **Ember Multiplier**); **Requisition** and **Hive** Ancients (nine playable).
 - **Magma Pool reworked** into a lava amplification zone: tower hits on enemies in the lava deal × Damage (30 levels, x9.70 at L0 → x780 at L22 → x8,364.77 at L30), new 4th stat **Ember Multiplier** (x1.0 → x4.0), +25% Tribute while active, lava blanket covering 35% → 85% of the field, **Magma Pool Cooldown Research** (15 levels, -2 s each) for a 10 s max cooldown, and Magma Pool+ gives +50% burn damage from tower hits instead of a slow.
 - **Ashfall reworked** into a top-down ash-wind band with a new 4th stat **Coverage** (20% → 60%) and **Ashfall Coverage Research** (10 levels, +2.5% each) for up to 85% of the field.

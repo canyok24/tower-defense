@@ -1,7 +1,5 @@
 package com.toasteralley.emberwatch.core
 
-import kotlin.math.ln
-import kotlin.math.max
 
 // =====================================================================  Hub sidebar
 /**
@@ -80,46 +78,4 @@ object HubTierNav {
     fun previous(current: Int, count: Int = StageDefinitions.STAGE_COUNT) = (current - 1).coerceAtLeast(1)
     fun canGoNext(current: Int, count: Int = StageDefinitions.STAGE_COUNT) = current < count
     fun canGoPrevious(current: Int) = current > 1
-}
-
-// =====================================================================  Hub Ember bonus breakdown
-/** One real source of the permanent Ember income multiplier. [factor] multiplies; sources combine as a product. */
-data class BonusSource(val key: String, val label: String, val factor: Double)
-
-/**
- * Breaks the total Ember bonus shown on the hub into the game's real sources. The product of all
- * [sources] equals the menu's display Ember multiplier: Ember Gain x packs x Ember Ledger x Ember Siphon
- * x The Forge x selected-stage reward x claimed stage milestones.
- */
-object HubBonusBreakdown {
-    fun sources(save: SaveData, owned: Set<String>): List<BonusSource> = listOf(
-        BonusSource("gain", "Ember Gain", TowerStats.resolve(save).emberGain),
-        BonusSource("packs", "Packs", EmberMultipliers.packs(owned)),
-        BonusSource("ledger", "Ember Ledger", ResearchProject.BOUNTY_BONUS.effect(save.level(ResearchProject.BOUNTY_BONUS))),
-        BonusSource("siphon", "Ember Siphon", ResearchProject.CORE_YIELD.effect(save.level(ResearchProject.CORE_YIELD))),
-        BonusSource("forge", "The Forge", Enhancement.multiplier(save)),
-        BonusSource("stage", "Stage " + save.selectedStage.coerceIn(1, StageDefinitions.STAGE_COUNT), StageDefinitions.get(save.selectedStage).bountyMult),
-        BonusSource("milestones", "Milestones", Stages.bountyBonus(save)),
-    )
-
-    fun total(sources: List<BonusSource>): Double = sources.fold(1.0) { acc, s -> acc * s.factor }
-
-    /**
-     * Share of the segmented bar for each source, summing to 1. Uses ln(factor) so a x4 source takes twice
-     * the room of a x2 source on the multiplicative scale. Sources at x1 take no room; if every source is
-     * x1 (or below) all segments are equal.
-     */
-    fun shares(sources: List<BonusSource>): List<Double> {
-        if (sources.isEmpty()) return emptyList()
-        val w = sources.map { max(0.0, ln(max(it.factor, 1e-12))) }
-        val sum = w.sum()
-        return if (sum <= 1e-12) List(sources.size) { 1.0 / sources.size } else w.map { it / sum }
-    }
-
-    fun format(v: Double): String = when {
-        v >= 1000 -> NumberFormat.compact(v)
-        v >= 100 -> "×%.0f".format(java.util.Locale.US, v)
-        v >= 10 -> "×%.1f".format(java.util.Locale.US, v)
-        else -> "×%.2f".format(java.util.Locale.US, v)
-    }
 }

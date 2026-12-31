@@ -55,16 +55,14 @@ class CurrencyHudRelocateTest {
         val title = a.v("title")
         val gear = a.v("gear")
         val arrows = a.v("stageArrows")
-        val bonus = a.v("hubBonus")
         val c = loc(currency)
         val t = loc(title)
         val g = loc(gear)
         val ar = loc(arrows)
-        val b = loc(bonus)
 
         assertTrue("currency is below the title", c[1] >= t[1] + title.height - 1)
         assertTrue("currency is above the stage arrows", c[1] + currency.height <= ar[1] + 1)
-        assertTrue("currency is below the bonus panel", c[1] >= b[1] + bonus.height - 1)
+        assertEquals(null, a.window.decorView.findViewWithTag<View>("hubBonus"))
         assertTrue("currency left the top header", c[1] >= g[1] + gear.height - 1)
 
         val screenW = a.window.decorView.width

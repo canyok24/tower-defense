@@ -66,7 +66,6 @@ class MainMenuActivity : AppCompatActivity() {
     private var edgeInsets = androidx.core.graphics.Insets.NONE
     private lateinit var sidebar: HubSidebar
     private lateinit var noticePanel: HubNoticePanel
-    private lateinit var bonusPanel: HubBonusPanel
     internal val sidebarForPreview get() = sidebar
     internal val saveForUi get() = save
     internal fun persistUi() { app.persist() }
@@ -234,12 +233,6 @@ class MainMenuActivity : AppCompatActivity() {
                 if (DebugGate.canOpen(BuildConfig.DEBUG && DebugTools.AVAILABLE, gesture.onTitleTap())) DebugTools.openMenu(this@MainMenuActivity)
             }
         }
-        // Ember bonus readout sits above the title, away from the tier (stage) card below it.
-        bonusPanel = HubBonusPanel(this)
-        bonusPanel.bind(com.toasteralley.emberwatch.core.HubBonusBreakdown.sources(save, app.owned))
-        homeBlock.addView(bonusPanel, LinearLayout.LayoutParams(homeContentWidth(dp(HUB_COLUMN_DP)), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            bottomMargin = dp(14)
-        })
         homeBlock.addView(title)
         // Ember and Diamonds: one centered Burnished Gold chamfered strip directly under the EMBERWATCH title,
         // off the top header. Tags hubCurrency / hubEmber / hubDiamonds stay so existing finders still work.
@@ -294,8 +287,9 @@ class MainMenuActivity : AppCompatActivity() {
         val spacer = content.findViewWithTag<View>("homeSpacer") ?: return
         if (homeScroll.height <= 0 || !::homeBlock.isInitialized) { homeScroll.post { layoutHomeBlock() }; return }
         val slack = (homeScroll.height - homeBlock.height).coerceAtLeast(0)
-        // 0.42 of leftover above the block puts it a little above true centre.
-        val spacerH = (slack * 0.42f).toInt()
+        // 0.42 of leftover above the block puts it a little above true centre;
+        // lift the remaining stack another 16 dp into the space left by the removed card.
+        val spacerH = ((slack * 0.42f).toInt() - dp(16)).coerceAtLeast(0)
         if (spacer.layoutParams.height != spacerH) {
             spacer.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, spacerH)
             spacer.requestLayout()
@@ -508,7 +502,6 @@ class MainMenuActivity : AppCompatActivity() {
 
     /** Keep the steppers and Battle button in sync without rebuilding the whole home stack. */
     private fun refreshHomeChrome() {
-        if (::bonusPanel.isInitialized) bonusPanel.bind(com.toasteralley.emberwatch.core.HubBonusBreakdown.sources(save, app.owned))
         val s = save.selectedStage
         val count = StageDefinitions.STAGE_COUNT
         fun arm(tag: String, enabled: Boolean) {
@@ -623,7 +616,7 @@ class MainMenuActivity : AppCompatActivity() {
 
     companion object {
         const val STAGE_SLIDE_MS = 250L
-        /** Permanently centred hub column (Ember Bonus, Battle): symmetric side gutters leave room for the right-edge pop-out tiles. */
+        /** Permanently centred hub column (Battle): symmetric side gutters leave room for the right-edge pop-out tiles. */
         const val HUB_COLUMN_DP = 244
         /** EMBERWATCH title size that fits inside the centred hub column. */
         const val HUB_TITLE_SP = 30f

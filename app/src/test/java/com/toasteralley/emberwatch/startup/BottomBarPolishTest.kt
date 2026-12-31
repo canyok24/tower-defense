@@ -111,7 +111,7 @@ class BottomBarPolishTest {
 
     @Test fun homeScreenStaysStationaryWhenTheSlideOutMenuOpens() {
         val a = menu()
-        val tags = listOf("homeBlock", "hubBonus", "title", "stageArrows", "stageCard", "battle")
+        val tags = listOf("homeBlock", "title", "stageArrows", "stageCard", "battle")
         fun snapshot() = tags.map { t -> val v = a.v(t); listOf(rect(v).left, rect(v).top, v.width, v.height, v.scaleX, v.scaleY, v.translationX, (v as? TextView)?.textScaleX ?: 1f) }
         val before = snapshot()
         val sb = a.v("hubSidebar") as HubSidebar
@@ -156,7 +156,7 @@ class BottomBarPolishTest {
         for ((i, t) in tiles.withIndex()) assertTrue("tile " + i + " hugs the right wall", t.right >= screenW - 1)
         assertTrue("first tile sits below the arrow tab", tiles[0].top >= tab.bottom)
         val tilesLeft = tiles.minOf { it.left }
-        for (tag in listOf("hubBonus", "stageCard", "battle")) {
+        for (tag in listOf("stageCard", "battle")) {
             assertTrue(tag + " right " + rect(a.v(tag)).right + " clears tiles left " + tilesLeft, rect(a.v(tag)).right < tilesLeft)
         }
         // EMBERWATCH: drawn glyph bounds, since the title view spans the full width.
@@ -177,17 +177,7 @@ class BottomBarPolishTest {
             val textW = tv.paint.measureText(tv.text.toString())
             assertTrue(k + " label fits inside its tile with padding", textW <= tv.width - tv.paddingLeft - tv.paddingRight + 1f)
         }
-        // Ember Bonus source names are shown whole.
-        val names = mutableListOf<TextView>()
-        fun walk(v: View) { if (v is TextView) names += v; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
-        walk(a.v("hubBonusKey"))
-        val shown = names.map { it.text.toString() }
-        for (n in listOf("Ember Gain", "Packs", "Ember Ledger", "Ember Siphon", "The Forge", "Milestones")) assertTrue("bonus lists " + n, shown.contains(n))
-        for (tv in names.filter { it.tag == null && it.text.isNotEmpty() && !it.text.toString().startsWith("x") }) {
-            val lay = tv.layout ?: continue
-            assertEquals("bonus label '" + tv.text + "' not ellipsized", 0, lay.getEllipsisCount(0))
-            assertTrue("bonus label '" + tv.text + "' fits", tv.paint.measureText(tv.text.toString()) <= tv.width + 1f)
-        }
+        assertEquals(null, a.window.decorView.findViewWithTag<View>("hubBonus"))
         assertTrue("density", d > 0f)
     }
 }

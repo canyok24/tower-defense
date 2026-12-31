@@ -18,21 +18,12 @@ import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.TextView
-import com.toasteralley.emberwatch.core.BonusSource
-import com.toasteralley.emberwatch.core.HubBonusBreakdown
 import com.toasteralley.emberwatch.core.HubSidebarState
 import com.toasteralley.emberwatch.core.Palette
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
-
-/** Ember-shaded segment colours for the bonus bar, all warm (no purple / blue). */
-private val SEGMENT_COLORS = intArrayOf(
-    0xFFFF7A1A.toInt(), 0xFFF6E7CC.toInt(), 0xFFC9540C.toInt(), 0xFFD8A55E.toInt(),
-    0xFFFFA552.toInt(), 0xFF8E4A1C.toInt(), 0xFFB9A98A.toInt(),
-)
 
 // =====================================================================  Sidebar glyphs
 enum class HubGlyph { GEAR, TROPHY, MAIL, PALETTE, MENU, GUILD, STORE, FLASK }
@@ -266,33 +257,21 @@ class HubSidebar(
     }
 
     private var topInset = 0
-    /** Top of the arrow tab measured from the top of this overlay; -1 until the EMBER BONUS card has been laid out. */
+    /** Top of the arrow tab measured from the top of this overlay; -1 until the currency / gear row has been laid out. */
     private var alignedTop = -1
 
     /** The pop-out tiles sit directly underneath the right-edge arrow tab. */
     private fun panelTop() = topOffset() + tabHeight + activity.dp(PANEL_BELOW_TAB_DP)
-    /** Level with the top edge of the EMBER BONUS card; before that card is laid out, just below the currency / gear row. */
+    /** Just below the currency / gear row. */
     private fun topOffset() = if (alignedTop >= 0) alignedTop else topInset + activity.dp(TOP_GAP_DP)
 
-    /**
-     * Put the arrow tab on the same level as the EMBER BONUS card: the tab's top edge meets the card's top edge.
-     * The position is taken from the card's laid-out place plus any scroll, so scrolling never moves the tab.
-     */
-    private fun alignTabToBonus() {
-        val bonus = activity.window?.decorView?.findViewWithTag<View>("hubBonus") ?: return
-        if (bonus.height <= 0 || !bonus.isAttachedToWindow || !isAttachedToWindow) return
-        val b = IntArray(2); val s = IntArray(2)
-        bonus.getLocationOnScreen(b); getLocationOnScreen(s)
-        var scrolled = 0
-        var p = bonus.parent
-        while (p is View) { scrolled += (p as View).scrollY; p = (p as View).parent }
-        val gear = activity.window?.decorView?.findViewWithTag<View>("gear")
-        var minTop = topInset
-        if (gear != null && gear.height > 0) {
-            val g = IntArray(2); gear.getLocationOnScreen(g)
-            minTop = maxOf(minTop, g[1] - s[1] + gear.height + activity.dp(8))
-        }
-        val target = maxOf(b[1] - s[1] + scrolled, minTop)
+    /** Anchor the arrow tab below the top currency / gear row. Scrolling the hub never moves the tab. */
+    private fun alignTabToTopRow() {
+        val gear = activity.window?.decorView?.findViewWithTag<View>("gear") ?: return
+        if (gear.height <= 0 || !gear.isAttachedToWindow || !isAttachedToWindow) return
+        val g = IntArray(2); val s = IntArray(2)
+        gear.getLocationOnScreen(g); getLocationOnScreen(s)
+        val target = maxOf(topInset, g[1] - s[1] + gear.height + activity.dp(32))
         if (target == alignedTop) return
         alignedTop = target
         (panel.layoutParams as LayoutParams).topMargin = panelTop()
@@ -300,12 +279,12 @@ class HubSidebar(
         panel.requestLayout(); tab.requestLayout()
     }
 
-    private val alignListener = android.view.ViewTreeObserver.OnGlobalLayoutListener { alignTabToBonus() }
+    private val alignListener = android.view.ViewTreeObserver.OnGlobalLayoutListener { alignTabToTopRow() }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         viewTreeObserver.addOnGlobalLayoutListener(alignListener)
-        post { alignTabToBonus() }
+        post { alignTabToTopRow() }
     }
 
     override fun onDetachedFromWindow() {
@@ -528,97 +507,6 @@ class HubSidebar(
         const val TAB_W_DP = 36
         const val TAB_H_DP = 36
         const val TOP_GAP_DP = 150
-    }
-}
-
-// =====================================================================  Bonus readout
-/**
- * Hub Ember bonus readout: the total on the left of a ring gauge whose arc is split into one segment per real
- * bonus source (sized by ln of its factor), with a compact two-column key of colour chips underneath.
- * Not a stacked list. Tags: "hubBonus", "hubBonusTotal", "bonusSeg:<key>", "bonusKey:<key>".
- */
-@SuppressLint("ViewConstructor")
-class HubBonusPanel(private val activity: Activity) : LinearLayout(activity) {
-    private var sources: List<BonusSource> = emptyList()
-    private val total = activity.label("", 22f, Palette.EMBER, bold = true).apply { tag = "hubBonusTotal"; gravity = Gravity.CENTER }
-    private val ring = Ring(activity)
-    private val key = LinearLayout(activity).apply { orientation = VERTICAL; tag = "hubBonusKey" }
-
-    init {
-        orientation = VERTICAL; tag = "hubBonus"
-        background = TileKit.menuDrawable(activity.resources.displayMetrics.density, TileTone.TILE, cutDp = 12f)
-        setPadding(activity.dp(9), activity.dp(8), activity.dp(9), activity.dp(10))
-        val top = LinearLayout(activity).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(LinearLayout(activity).apply {
-            orientation = VERTICAL
-            addView(activity.label("EMBER BONUS", 11f, Palette.TEXT_DIM, bold = true).apply { letterSpacing = 0.22f })
-            addView(total)
-            addView(activity.label("all sources multiplied", 10f, Palette.TEXT_DIM))
-        }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        top.addView(ring, LayoutParams(activity.dp(64), activity.dp(64)))
-        addView(top, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        addView(key, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(6) })
-    }
-
-    fun bind(list: List<BonusSource>) {
-        sources = list
-        total.text = HubBonusBreakdown.format(HubBonusBreakdown.total(list))
-        ring.invalidate()
-        key.removeAllViews()
-        list.chunked(2).forEach { pair ->
-            val row = LinearLayout(activity).apply { orientation = HORIZONTAL }
-            pair.forEach { s ->
-                val idx = list.indexOf(s)
-                row.addView(LinearLayout(activity).apply {
-                    orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    tag = "bonusKey:" + s.key
-                    addView(View(activity).apply { background = roundedBg(SEGMENT_COLORS[idx % SEGMENT_COLORS.size], 0, activity.dp(2).toFloat(), 0) },
-                        LayoutParams(activity.dp(9), activity.dp(9)).apply { rightMargin = activity.dp(4) })
-                    addView(activity.label(s.label, 11f, Palette.TEXT_SOFT).apply {
-                        maxLines = 1
-                        // Narrow centred hub column: shrink the source name to fit instead of clipping it.
-                        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 7, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                    },
-                        LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    addView(activity.label(HubBonusBreakdown.format(s.factor), 11f, if (s.factor > 1.0001) Palette.TEXT else Palette.TEXT_DIM, bold = true).apply {
-                        tag = "bonusSeg:" + s.key
-                    })
-                }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = activity.dp(6) })
-            }
-            if (pair.size == 1) row.addView(View(activity), LayoutParams(0, 1, 1f))
-            key.addView(row, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = activity.dp(2) })
-        }
-    }
-
-    private inner class Ring(context: Context) : View(context) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT }
-        private val rect = RectF()
-        override fun onDraw(c: Canvas) {
-            val sw = activity.dp(7).toFloat()
-            val pad = sw / 2 + activity.dp(2)
-            rect.set(pad, pad, width - pad, height - pad)
-            p.strokeWidth = sw; p.color = 0xFF2A221B.toInt()
-            c.drawArc(rect, 0f, 360f, false, p)
-            if (sources.isEmpty()) return
-            val shares = HubBonusBreakdown.shares(sources)
-            val gap = if (shares.count { it > 0 } > 1) 3f else 0f
-            var start = -90f
-            shares.forEachIndexed { i, sh ->
-                val sweep = (sh * 360.0).toFloat()
-                if (sweep > 0.01f) {
-                    p.color = SEGMENT_COLORS[i % SEGMENT_COLORS.size]
-                    c.drawArc(rect, start + gap / 2, (sweep - gap).coerceAtLeast(0.6f), false, p)
-                }
-                start += sweep
-            }
-            // inner tick marks, like a gauge
-            p.strokeWidth = activity.dp(1).toFloat(); p.color = Palette.LINE_SOFT
-            val cx = width / 2f; val cy = height / 2f; val r1 = rect.width() / 2 - sw * 0.9f; val r2 = r1 - activity.dp(3)
-            for (k in 0 until 12) {
-                val a = Math.toRadians(k * 30.0)
-                c.drawLine(cx + cos(a).toFloat() * r1, cy + sin(a).toFloat() * r1, cx + cos(a).toFloat() * r2, cy + sin(a).toFloat() * r2, p)
-            }
-        }
     }
 }
 
