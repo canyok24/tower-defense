@@ -90,22 +90,15 @@ class CurrencyHudRelocateTest {
 
     private fun assertStripPlacement(v: GameView, collapsed: Boolean) {
         val strip = v.currencyStripRect()
-        val panel = v.panelRect()
+        val ped = v.pedestalRect()
         assertFalse("currency strip is laid out", strip.isEmpty)
-        val density = W / 360f
-        val hudBottom = 64f * density
-        assertTrue("currency is below the top HUD, top=${strip.top}", strip.top >= hudBottom - 1f)
-        assertTrue("currency is not in the top-left corner", strip.left > W * 0.18f)
-        val center = (strip.left + strip.right) / 2f
-        assertTrue("currency is horizontally centered, center=$center", kotlin.math.abs(center - W / 2f) <= 2f)
-        assertTrue("currency stays above the upgrade panel, bottom=${strip.bottom} panel=${panel.top}", strip.bottom <= panel.top + 1f)
-        if (collapsed) {
-            val towerTop = v.towerScreenY() - GameEngine.TOWER_RADIUS * W
-            assertTrue("collapsed currency sits above the tower ring, bottom=${strip.bottom} towerTop=$towerTop", strip.bottom <= towerTop + 1f)
-        } else {
+        assertTrue("currency is in the Tower Pedestal Bar, well below the top-left corner", strip.top > H * 0.4f)
+        assertTrue("currency sits inside the pedestal vertically", strip.top >= ped.top && strip.bottom <= ped.bottom)
+        assertTrue("currency sits in the left half of the pedestal, clear of WAVE on the right", strip.right <= W / 2f)
+        if (!collapsed) {
             val overlay = v.overlayRect()
             assertFalse(overlay.isEmpty)
-            assertTrue("open currency stays above the expanded sheet", strip.bottom <= overlay.top + 1f)
+            assertTrue("open pedestal currency is inside the expanded drawer", strip.top >= overlay.top)
         }
     }
 

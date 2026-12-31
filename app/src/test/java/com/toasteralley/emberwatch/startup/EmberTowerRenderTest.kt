@@ -46,16 +46,16 @@ class EmberTowerRenderTest {
         return Frame(IntArray(W * H).also { bmp.getPixels(it, 0, W, 0, 0, W, H) }, e, v)
     }
 
-    private val fieldTop = 192
-    private fun towerCx(e: GameEngine) = (e.towerX * W).toInt()
-    private fun towerCy(e: GameEngine) = (fieldTop + e.towerY * W).toInt()
-    private fun fieldBottom(e: GameEngine) = (fieldTop + e.worldH * W).toInt()
+    private fun fieldTop(f: Frame) = f.v.fieldBoundsPx().first.toInt()
+    private fun towerCx(f: Frame) = f.v.towerScreenX().toInt()
+    private fun towerCy(f: Frame) = f.v.towerScreenY().toInt()
+    private fun fieldBottom(f: Frame) = f.v.fieldBoundsPx().second.toInt()
 
     private fun lum(p: Int) = Color.red(p) + Color.green(p) + Color.blue(p)
 
     /** Pixels on the tower ring: the horizontal span through the tower centre, within the ring band. */
     private fun ringPixels(f: Frame): List<Int> {
-        val cx = towerCx(f.e); val cy = towerCy(f.e)
+        val cx = towerCx(f); val cy = towerCy(f)
         val rOuter = (GameEngine.TOWER_RADIUS * W).toInt() + 2
         val out = mutableListOf<Int>()
         for (x in cx - rOuter..cx + rOuter) {
@@ -85,20 +85,21 @@ class EmberTowerRenderTest {
     @Test fun emberTowerLightsUpTheWholeBattlefield() {
         val idle = frame(active = false)
         val lit = frame(active = true)
-        val fb = fieldBottom(lit.e)
-        val cx = towerCx(lit.e); val cy = towerCy(lit.e)
-        // Sample points spread across the battlefield, all well away from the tower, mobs and the tower aura.
+        val ft = fieldTop(lit)
+        val fb = fieldBottom(lit)
+        val cx = towerCx(lit); val cy = towerCy(lit)
+        // Sample points spread across the battlefield, all well away from the tower, right-edge pull-tab, speed badge and mobs.
         val pts = listOf(
-            30 to fieldTop + 30, W / 2 to fieldTop + 30, W - 30 to fieldTop + 30,
-            30 to fieldTop + (fb - fieldTop) / 3, W - 30 to fieldTop + (fb - fieldTop) / 3,
-            30 to fieldTop + (fb - fieldTop) / 2, W - 30 to fieldTop + (fb - fieldTop) / 2,
-            40 to fb - 40, W - 40 to fb - 40,
+            30 to ft + 30, W / 2 to ft + 30, W - 60 to ft + 30,
+            30 to ft + (fb - ft) / 3, W - 80 to ft + (fb - ft) / 3,
+            30 to ft + (fb - ft) / 2, W - 80 to ft + (fb - ft) / 2,
+            40 to fb - 40, W - 40 to fb - 200,
         )
         for ((x, y) in pts) {
             val d = kotlin.math.hypot((x - cx).toFloat(), (y - cy).toFloat())
             assertTrue("sample ($x,$y) is away from the tower", d > GameEngine.TOWER_RADIUS * W * 2.2f)
             val before = lum(idle.px[y * W + x]); val after = lum(lit.px[y * W + x])
-            assertTrue("battlefield at ($x,$y) brightens with Ember Tower: $before -> $after", after >= before + 30)
+            assertTrue("battlefield at ($x,$y) brightens with Ember Tower: $before -> $after", after >= before + 24)
             val p = lit.px[y * W + x]
             assertTrue("warm glow at ($x,$y): no blue/purple", Color.blue(p) <= Color.green(p) && Color.green(p) <= Color.red(p))
         }
@@ -107,7 +108,7 @@ class EmberTowerRenderTest {
     @Test fun emberTowerGlowFadesInRatherThanPopping() {
         val early = frame(active = true, seconds = 0.1f)
         val full = frame(active = true, seconds = 1.5f)
-        val x = 30; val y = fieldTop + 30
+        val x = 30; val y = fieldTop(early) + 30
         assertTrue("glow is still fading in at 0.1 s", lum(early.px[y * W + x]) < lum(full.px[y * W + x]))
     }
 

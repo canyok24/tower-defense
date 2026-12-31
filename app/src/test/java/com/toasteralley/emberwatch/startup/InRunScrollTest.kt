@@ -148,18 +148,19 @@ class InRunScrollTest {
         assertTrue("found a row cut off by the window bottom", idx >= 0)
         r = view.visibleCellRect(idx)
         val before = Upgrade.entries.sumOf { engine.runLevel(it) }
-        // tap the part of the cut-off cell that is below the window
-        tap(r.centerX(), (view.gridViewRect().bottom + r.bottom) / 2f)
+        // tap the part of the cut-off cell that is below the window (avoiding bottom tab bar)
+        val belowY = (view.gridViewRect().bottom + 2f).coerceAtMost(r.bottom - 1f)
+        tap(r.centerX(), belowY)
         assertEquals(before, Upgrade.entries.sumOf { engine.runLevel(it) })
     }
 
     @Test fun switchingTabsResetsScrollToTop() {
-        selectTab(WorkshopTab.SHIELD)   // 1.3.55: Assault fits the half-height panel; Shield overflows
+        selectTab(WorkshopTab.SHIELD)   // Shield overflows 4x3 grid
         dragUp()
         assertTrue(view.scrollOffsetPx() > 0f)
+        selectTab(WorkshopTab.LEDGER); assertEquals(0f, view.scrollOffsetPx(), 0f)
         selectTab(WorkshopTab.SHIELD); assertEquals(0f, view.scrollOffsetPx(), 0f)
         dragUp(); assertTrue(view.scrollOffsetPx() > 0f)
-        selectTab(WorkshopTab.LEDGER); assertEquals(0f, view.scrollOffsetPx(), 0f)
         selectTab(WorkshopTab.ASSAULT); assertEquals(0f, view.scrollOffsetPx(), 0f)
     }
 

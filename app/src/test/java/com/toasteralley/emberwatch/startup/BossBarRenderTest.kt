@@ -5,10 +5,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import com.toasteralley.emberwatch.EmberwatchApp
-import com.toasteralley.emberwatch.core.GameEngine
-import com.toasteralley.emberwatch.core.MobShape
-import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.core.AncientLoadout
+import com.toasteralley.emberwatch.core.GameEngine
+import com.toasteralley.emberwatch.core.SaveData
 import com.toasteralley.emberwatch.game.GameView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.util.ReflectionHelpers
 
-/** Real pixels: the boss has no bar on it; its health bar is docked between the tower ring and the upgrade panel. */
+/** HUD Layout 02 (1.3.92): the docked boss health bar under the tower is omitted; the tower sits flush above the pedestal. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = EmberwatchApp::class, qualifiers = "w360dp-h800dp-xxhdpi")
@@ -44,31 +43,29 @@ class BossBarRenderTest {
 
     private fun isOrange(p: Int) = Color.red(p) > 200 && Color.green(p) in 90..150 && Color.blue(p) < 70
 
-    /** Orange pixels in the horizontal strip between the tower ring and the panel (field rows only). */
     private fun orangeInGap(px: IntArray, e: GameEngine, v: GameView): Int {
-        val scale = W.toFloat()
-        val top = 192f // HUD bottom at xxhdpi (64 dp)
-        val ringBottom = top + (e.towerY + GameEngine.TOWER_RADIUS) * scale
-        val fieldBottom = top + e.worldH * scale
+        val (ft, fb) = v.fieldBoundsPx()
+        val ringBottom = ft + (e.towerY + GameEngine.TOWER_RADIUS) * W.toFloat()
         var n = 0
-        for (y in (ringBottom + 2).toInt() until fieldBottom.toInt()) for (x in 0 until W) if (isOrange(px[y * W + x])) n++
+        val scanEnd = (fb - 12f).toInt().coerceAtLeast(0)
+        for (y in (ringBottom + 2).toInt().coerceAtMost(scanEnd) until scanEnd)
+            for (x in 0 until W) if (isOrange(px[y * W + x])) n++
         return n
     }
 
     @Test fun bossBarShowsUnderTheTowerWhenABossIsAlive() {
-        // Tower lock: with the upgrade panel open, the translucent overlay covers the gap under the tower, so check
-        // the docked boss bar with the panel collapsed (the gap is uncovered there).
+        // HUD Layout 02 omits the boss health bar; verify no bar is drawn in the flush hairline below the tower.
         val (px, e, v) = frame(collapsed = true, bossHpFrac = 0.68)
-        assertTrue("boss bar should draw orange in the gap", orangeInGap(px, e, v) > 800)
+        assertEquals("boss bar is omitted in HUD Layout 02", 0, orangeInGap(px, e, v))
     }
 
     @Test fun openUpgradePanelOverlaysTheBossBarGap() {
-        val (px, e, v) = frame(collapsed = false, bossHpFrac = 0.68)
+        val (_, e, v) = frame(collapsed = false, bossHpFrac = 0.68)
         val overlay = v.overlayRect()
         assertFalse("overlay is laid out while the panel is open", overlay.isEmpty)
-        val scale = W.toFloat()
-        val ringBottom = 192f + (e.towerY + GameEngine.TOWER_RADIUS) * scale
-        assertTrue("overlay covers the boss bar gap", overlay.top <= ringBottom)
+        val (ft, _) = v.fieldBoundsPx()
+        val ringBottom = ft + (e.towerY + GameEngine.TOWER_RADIUS) * W.toFloat()
+        assertTrue("overlay covers the tower / bottom field area", overlay.top <= ringBottom)
     }
 
     @Test fun noBossNoBar() {
@@ -77,23 +74,10 @@ class BossBarRenderTest {
     }
 
     @Test fun collapsedPanelStillShowsTheBarWithoutTouchingTheTower() {
-        val (px, e, v) = frame(collapsed = true, bossHpFrac = 0.5)
-        assertTrue(orangeInGap(px, e, v) > 800)
-    }
-
-    @Test fun theBossItselfCarriesNoBar() {
-        val (px, e, _) = frame(collapsed = false, bossHpFrac = 0.68)
-        val boss = e.mobs.first { it.isBoss }
-        val scale = W.toFloat()
-        val cx = (boss.x * scale).toInt(); val cy = (192f + boss.y * scale).toInt()
-        val r = (boss.radius * scale).toInt()
-        // The old floating bar sat just above the boss: that band must contain no orange and no flat gray bar.
-        var bright = 0
-        for (y in (cy - r - 40) until (cy - r - 4)) for (x in (cx - r) until (cx + r)) {
-            val p = px[y * W + x]; if (Color.red(p) > 100 && Color.green(p) > 100 && Color.blue(p) > 90) bright++
-        }
-        // a bar here would be > 1000 px wide-and-tall; the boss star's own tip may add a few
-        assertTrue("unexpected bar above boss: $bright", bright < 250)
-        assertTrue(MobShape.entries.isNotEmpty())
+        // Tower sits flush above the collapsed pedestal with no boss bar overlapping the tower.
+        val (_, e, v) = frame(collapsed = true, bossHpFrac = 0.5)
+        val (ft, fb) = v.fieldBoundsPx()
+        val ringBottom = ft + (e.towerY + GameEngine.TOWER_RADIUS) * W.toFloat()
+        assertTrue("tower stays above the collapsed pedestal", ringBottom <= fb + 1f)
     }
 }

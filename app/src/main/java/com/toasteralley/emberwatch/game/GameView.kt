@@ -68,6 +68,8 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         fun onQuit()
         /** The run was paused or resumed (gear / back). The host shows the Android pause menu. */
         fun onPausedChanged(paused: Boolean)
+        /** Player tapped Emberwatch in the right-edge Ember Glass Dock. */
+        fun onPauseToHub() {}
         /** Called when the hidden management-override gesture completes in game. */
         fun onDebugGesture()
         fun debugAvailable(): Boolean
@@ -165,9 +167,18 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private val overlay = RectF()
     private val collapseBtn = RectF()
     private val bulkBtns = Array(BulkTier.entries.size) { RectF() }
-    // in-run upgrade panel: 3 tabs + a vertically scrollable 3-column grid (collapsible; state on the save)
-    private val tabBtns = WorkshopTab.entries.map { RectF() }
+    // HUD Layout 02: 4 permanent bottom tabs (ASSAULT / SHIELD / VAULT / ANCIENTS) + 4-column translucent slide-up grid
+    private val tabBtns = List(4) { RectF() }
     private var tab = WorkshopTab.ASSAULT
+    private var ancientsTabOpen = false
+    internal var dockOpen = false
+    private val pedestal = RectF()
+    private val healthRail = RectF()
+    private val dockRect = RectF()
+    private val dockToggleBtn = RectF()
+    private val dockResumeBtn = RectF()
+    private val dockHubBtn = RectF()
+    private val dockEndBtn = RectF()
     /**
      * Hidden-until-unlocked: the in-run grid shows only upgrades the run can buy (stage-locked and wave-locked cells
      * are left out, not drawn dimmed). Read live from the engine's save, so a newly opened upgrade appears at once.
@@ -188,22 +199,24 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     /** The gesture started while the list was still flinging: that touch only stops the list. */
     private var stoppedFling = false
     private var downInGrid = false
-    private fun rowCount() = (tabUpgrades().size + cols - 1) / cols
+    private var gridMarginX = 0f
+    private fun activeGridCount() = if (ancientsTabOpen) Ancient.active.size else tabUpgrades().size
+    private fun rowCount() = (activeGridCount() + cols - 1) / cols
     /** Top inset of the first row inside [gridView] (keeps its border stroke off the clip edge). */
     private var gridInset = 0f
     private fun contentHeight() = gridInset + (rowCount() * cellH + (rowCount() - 1).coerceAtLeast(0) * cellGap) + gridInset
     private fun maxScroll() = (contentHeight() - gridView.height()).coerceAtLeast(0f)
     private fun clampScroll() { scrollY = scrollY.coerceIn(0f, maxScroll()) }
     private fun resetScroll() { scroller.forceFinished(true); scrollY = 0f; dragging = false }
-    /** Screen rect of upgrade cell [i] of the current tab at the current scroll offset (may lie outside [gridView]). */
+    /** Screen rect of cell [i] of the current tab at the current scroll offset (may lie outside [gridView]). */
     private fun cellRect(i: Int, out: RectF): RectF {
         val col = i % cols; val row = i / cols
-        val x = cellGap + col * (cellW + cellGap); val y = gridView.top + gridInset + row * (cellH + cellGap) - scrollY
+        val x = gridMarginX + col * (cellW + cellGap); val y = gridView.top + gridInset + row * (cellH + cellGap) - scrollY
         out.set(x, y, x + cellW, y + cellH); return out
     }
     /** Index of the upgrade cell under (x, y), or -1; taps outside the visible window never hit a cell. */
     private fun cellAt(x: Float, y: Float): Int {
-        if (gridView.width() <= 0f || !gridView.contains(x, y)) return -1
+        if (ancientsTabOpen || gridView.width() <= 0f || !gridView.contains(x, y)) return -1
         val r = RectF()
         for (i in tabUpgrades().indices) if (cellRect(i, r).contains(x, y)) return i
         return -1
@@ -227,6 +240,22 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     internal fun towerScreenY(): Float = synchronized(engine) { sy(engine.towerY) }
     internal fun towerScreenX(): Float = synchronized(engine) { sx(engine.towerX) }
     internal fun currentTab() = tab
+    internal fun isAncientsTabOpen() = ancientsTabOpen
+    internal fun isDockOpen() = dockOpen
+    internal fun pedestalRect(): RectF = RectF(pedestal)
+    internal fun healthRailRect(): RectF = RectF(healthRail)
+    internal fun rightDockRect(): RectF = RectF(dockRect)
+    internal fun rightDockToggleRect(): RectF = RectF(dockToggleBtn)
+    internal fun setTabForCapture(t: WorkshopTab?, collapsed: Boolean, ancients: Boolean = false, dock: Boolean = false) {
+        synchronized(engine) {
+            engine.save.runPanelCollapsed = collapsed
+            if (t != null) tab = t
+            ancientsTabOpen = ancients
+            dockOpen = dock
+            resetScroll()
+            if (w > 0f && h > 0f) layout(w.toInt(), h.toInt())
+        }
+    }
     private val overlayBtn = RectF(); private val overlayBtn2 = RectF()
 
     private val density = resources.displayMetrics.density
@@ -312,78 +341,118 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     private fun layout(width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
         w = width.toFloat(); h = height.toFloat()
-        val hudH = 64f * density
-        hud.set(0f, insetTop.toFloat(), w, insetTop + hudH)
-        val bh = hudH * 0.62f; val by = hud.top + (hudH - bh) / 2
-        gearBtn.set(w - bh - 10 * density, by, w - 10 * density, by + bh)
-        statsBtn.set(gearBtn.left - bh - 8 * density, by, gearBtn.left - 8 * density, by + bh)
-        speedBtn.set(statsBtn.left - bh * 1.4f - 8 * density, by, statsBtn.left - 8 * density, by + bh)
-        waveLabel.set(10 * density, hud.top, w * 0.42f, hud.bottom)
-        val pad = PANEL_PAD_DP * density
-        val tabH = TAB_H_DP * density; val cellH0 = CELL_H_DP * density
-        val toggleH = TOGGLE_H_DP * density
-        val collapsed = engine.save.runPanelCollapsed
-        // Tower lock: the playfield always ends at [dockTop], the top of the collapsed bulk / UPGRADES strip, in every
-        // panel state, so opening, switching tabs in, or closing the upgrade panel never moves the battlefield, worldH
-        // or the tower.
-        val stripH = pad + toggleH + pad
+        val s = w / 1080f
+        // HUD Layout 02: no top HUD bar; battlefield reaches top inset cleanly.
+        hud.set(0f, insetTop.toFloat(), w, insetTop.toFloat())
         val sheetBottom = h - insetBottom.toFloat()
-        dockTop = sheetBottom - stripH
-        // 1.3.55: expanded, the whole panel is half the screen height; the grid window takes whatever is left below the
-        // control strip and the tabs, so more rows show and the rest scrolls. Never shorter than one full row.
-        val chrome = stripH + pad + tabH + pad + pad
-        val gridH = (h * PANEL_HEIGHT_FRACTION - chrome).coerceAtLeast(cellH0 + 2 * CELL_GAP_DP * density)
-        val belowStripH = chrome - stripH + gridH
-        if (collapsed) {
-            // Collapsed: only the control strip (x1 ... Max + UPGRADES) sits at the bottom of the screen.
-            strip.set(0f, dockTop, w, sheetBottom)
-            overlay.set(0f, 0f, 0f, 0f)
-            bar.set(strip)
-        } else {
-            // Open: the whole menu moves up together as one bottom-anchored sheet. The control strip (x1 ... Max + HIDE)
-            // is the top row of the sheet, with the tabs and the upgrade list below it, all floating over the tower.
-            val sheetTop = dockTop - belowStripH
-            strip.set(0f, sheetTop, w, sheetTop + stripH)
-            overlay.set(0f, sheetTop, w, sheetBottom)
-            bar.set(overlay)
-        }
-        val collapseW = 72f * density
-        collapseBtn.set(w - pad - collapseW, strip.top + pad, w - pad, strip.top + pad + toggleH)
-        val gap = 3f * density
-        val avail = (collapseBtn.left - pad - pad).coerceAtLeast(0f)
-        val bw = if (BulkTier.entries.isEmpty()) 0f else (avail - gap * (BulkTier.entries.size - 1)) / BulkTier.entries.size
-        bulkBtns.forEachIndexed { i, r ->
-            val x = pad + i * (bw + gap)
-            r.set(x, strip.top + pad, x + bw, strip.top + pad + toggleH)
-        }
-        val tabsW = w - pad * 2
-        val tw = (tabsW - pad * (tabBtns.size - 1)) / tabBtns.size
-        val tabsTop = strip.bottom + pad
+        val collapsed = engine.save.runPanelCollapsed
+
+        // 4 permanent riveted bottom tabs (ASSAULT / SHIELD / VAULT / ANCIENTS) — never covered by combat UI.
+        val tabBot = sheetBottom - 36f * s
+        val tabTop = tabBot - 88f * s
+        val tabGap = 14f * s
+        val tabW = (w - 40f * s - 3f * tabGap) / 4f
         tabBtns.forEachIndexed { i, r ->
-            val x = pad + i * (tw + pad)
-            if (collapsed) r.set(0f, 0f, 0f, 0f) else r.set(x, tabsTop, x + tw, tabsTop + tabH)
+            val x = 20f * s + i * (tabW + tabGap)
+            r.set(x, tabTop, x + tabW, tabBot)
         }
-        val gridTop = tabsTop + tabH + pad
-        cols = com.toasteralley.emberwatch.ui.WorkshopGridColumns.columnsFor(w / density)
-        cellW = (w - pad * (cols + 1)) / cols; cellH = cellH0; cellGap = CELL_GAP_DP * density
-        gridInset = cellGap
-        if (collapsed) { gridView.set(0f, 0f, 0f, 0f); resetScroll() } else gridView.set(0f, gridTop, w, gridTop + gridH)
-        clampScroll()
+
+        // Collapsed pedestal & health rail heights determine [dockTop] (tower lock: battlefield bottom never moves).
+        val collapsedHealthBot = tabTop - 14f * s
+        val collapsedHealthTop = collapsedHealthBot - 100f * s
+        val collapsedPedBot = collapsedHealthTop - 12f * s
+        val collapsedPedTop = collapsedPedBot - 168f * s
+        dockTop = collapsedPedTop
+
+        // 4-across card grid geometry
+        cols = 4
+        gridMarginX = 20f * s
+        cellGap = 14f * s
+        cellW = (w - 40f * s - 3f * cellGap) / 4f
+        cellH = 214f * s
+        gridInset = 2f * s
+
+        if (collapsed) {
+            pedestal.set(0f, collapsedPedTop, w, collapsedPedBot)
+            healthRail.set(20f * s, collapsedHealthTop, w - 20f * s, collapsedHealthBot)
+            strip.set(healthRail)
+            overlay.set(0f, 0f, 0f, 0f)
+            bar.set(0f, collapsedPedTop, w, sheetBottom)
+            gridView.set(0f, 0f, 0f, 0f)
+            resetScroll()
+        } else {
+            val cardBot = tabTop - 14f * s
+            val maxGridH = (cardBot - (insetTop + 120f * s + 168f * s + 12f * s + 100f * s + 14f * s)).coerceAtLeast(cellH)
+            val gridH = (3f * cellH + 2f * cellGap).coerceAtMost(maxGridH)
+            val cardTop = cardBot - gridH
+            val healthBot = cardTop - 14f * s
+            val healthTop = healthBot - 100f * s
+            val pedBot = healthTop - 12f * s
+            val pedTop = pedBot - 168f * s
+            pedestal.set(0f, pedTop, w, pedBot)
+            healthRail.set(20f * s, healthTop, w - 20f * s, healthBot)
+            strip.set(healthRail)
+            overlay.set(0f, pedTop - 10f * s, w, tabTop - 6f * s)
+            bar.set(0f, pedTop - 10f * s, w, sheetBottom)
+            gridView.set(0f, cardTop, w, cardBot)
+            clampScroll()
+        }
+
+        // Centered drawer handle pill at top of pedestal (toggles collapsed/expanded)
+        collapseBtn.set(w / 2f - 70f * s, pedestal.top - 22f * s, w / 2f + 70f * s, pedestal.top + 22f * s)
+
+        // Bulk-buy multiplier chips inside right side of Health Rail (all 6 BulkTier entries fit cleanly)
+        val mx1 = healthRail.right - 22f * s
+        val mg = 5f * s
+        val mw = 63f * s
+        val chipsLeft = mx1 - BulkTier.entries.size * (mw + mg)
+        bulkBtns.forEachIndexed { i, r ->
+            val x = chipsLeft + i * (mw + mg) + mg
+            r.set(x, healthRail.top + 18f * s, x + mw, healthRail.bottom - 18f * s)
+        }
+
+        // Pedestal sub-regions (currency readout on left, wave & stats on right)
+        currencyStrip.set(24f * s, pedestal.top + 26f * s, w / 2f - 20f * s, pedestal.bottom - 14f * s)
+        waveLabel.set(w / 2f + 20f * s, pedestal.top + 26f * s, w - 24f * s, pedestal.top + 72f * s)
+        statsBtn.set(w / 2f + 20f * s, pedestal.top + 72f * s, w - 24f * s, pedestal.bottom - 14f * s)
+
+        // Speed badge in bottom-right of battlefield just above pedestal
+        val sbW = 190f * s
+        val sbH = 104f * s
+        val sbX = w - sbW - 120f * s
+        val sbY = (pedestal.top - sbH - 36f * s).coerceAtLeast(insetTop + 12f * s)
+        speedBtn.set(sbX, sbY, sbX + sbW, sbY + sbH)
+
+        // Slim tall right-edge Ember Glass Dock (5% higher, clear of expanded drawer)
+        val dw = 164f * s
+        val ph = 116f * s
+        val dh = 18f * s + 3f * ph + 2f * 18f * s + 18f * s
+        val dcy = (if (collapsed) 0.35f else 0.28f) * h
+        val dy = (dcy - dh / 2f).coerceAtLeast(insetTop + 12f * s)
+        val dx = w - dw
+        dockRect.set(dx, dy, w, dy + dh)
+        val hy = dy + dh / 2f
+        if (dockOpen) {
+            dockToggleBtn.set(dx - 44f * s, hy - 68f * s, dx, hy + 68f * s)
+        } else {
+            dockToggleBtn.set(w - 52f * s, hy - 74f * s, w, hy + 74f * s)
+        }
+        val px0 = dx + 14f * s
+        val pw = dw - 28f * s
+        dockResumeBtn.set(px0, dy + 18f * s, px0 + pw, dy + 18f * s + ph)
+        dockHubBtn.set(px0, dy + 18f * s + (ph + 18f * s), px0 + pw, dy + 18f * s + (ph + 18f * s) + ph)
+        dockEndBtn.set(px0, dy + 18f * s + 2f * (ph + 18f * s), px0 + pw, dy + 18f * s + 2f * (ph + 18f * s) + ph)
+        gearBtn.set(dockToggleBtn)
+
+        // Tower lock: playfield always spans top inset to [dockTop].
         fieldTop = hud.bottom; fieldBottom = dockTop
         scale = w
         engine.worldH = (fieldBottom - fieldTop) / scale
-        layoutCurrencyStrip()
         val ow = w * 0.6f; val oh = 56 * density
         overlayBtn.set((w - ow) / 2, h * 0.58f, (w + ow) / 2, h * 0.58f + oh)
         overlayBtn2.set((w - ow) / 2, overlayBtn.bottom + 14 * density, (w + ow) / 2, overlayBtn.bottom + 14 * density + oh)
     }
 
-    /**
-     * Ember / Cash readout: a centered slim strip, never in the top-left wave corner.
-     * Collapsed: centered just above the tower ring, clear of the ring, the Ancient cooldown pips and the boss bar
-     * (those sit in the gap under the tower).
-     * Open: centered just above the expanded upgrade sheet and its cooldown pips, so the sheet never covers it.
-     */
     private fun layoutCurrencyStrip() {
         val stripH = 22f * density
         val gap = 6f * density
@@ -517,7 +586,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         drawTower(c)
         drawInstantEmberShots(c)
         drawStream(c)
-        drawBossBar(c)
+        // Boss health bar omitted in HUD Layout 02.
         if (e.requisitionTimer > 0f) {
             // Requisition: sleek 4-segment rotating Burnished Gold collector ring tightly outside the Ember Tower ring.
             val full = e.longHaulDuration(Ancient.REQUISITION).coerceAtLeast(1f)
@@ -708,7 +777,7 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
         var x0 = margin
         // The cooldown pips sit at the left of the same strip; start the bar to their right.
         val pips = Ancient.active.count { e.has(it) }
-        if (pips > 0) x0 = margin + pipStep(pips) * pips + 4f * density
+        if (pips > 0) x0 = margin
         val x1 = w - margin
         val cy = top + bh / 2f
         text.textSize = bh * 0.72f; Fonts.applyRun(text, bold = true); text.textAlign = Paint.Align.LEFT
@@ -924,189 +993,74 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
     }
 
     private fun drawHud(c: Canvas) {
-        val e = engine
-        fill.color = HubTileStyle.BG; fill.alpha = 255
-        c.drawRect(0f, 0f, w, hud.bottom, fill)
-        text.color = Palette.TEXT; text.textSize = 18 * density; Fonts.applyRun(text, bold = true)
-        c.drawText("WAVE ${e.wave}  S${e.stage}", waveLabel.left, hud.top + 24 * density, text)
-        drawLegendaryLabel(c, e)
-        drawCurrencyStrip(c)
-        // health bar
-        val hbL = waveLabel.left; val hbR = speedBtn.left - 10 * density; val hbT = hud.bottom - 10 * density
-        fill.color = Palette.BG; c.drawRect(hbL, hbT, hbR, hbT + 5 * density, fill)
-        fill.color = if (e.godMode) Palette.LINE else Palette.EMBER
-        c.drawRect(hbL, hbT, hbL + (hbR - hbL) * (e.health / e.maxHealth).toFloat().coerceIn(0f, 1f), hbT + 5 * density, fill)
-        text.color = Palette.TEXT; text.textAlign = Paint.Align.RIGHT
-        c.drawText("${NumberFormat.compact(max(0.0, e.health))} / ${NumberFormat.compact(e.maxHealth)}", hbR, hbT - 4 * density, text)
-        text.textAlign = Paint.Align.LEFT
-        button(c, speedBtn, com.toasteralley.emberwatch.core.GameSpeeds.label(e.speed) + if (e.rapidActive) "!" else "", BtnStyle.OUTLINE)
-        button(c, gearBtn, "II", BtnStyle.OUTLINE)
-        drawStatsIcon(c, statsBtn)
-    }
-
-    /** Slim centered Ember Orange chamfered strip holding the in-run Ember and Cash readout. */
-    private fun drawCurrencyStrip(c: Canvas) {
-        if (currencyStrip.isEmpty) return
-        // Width follows the live Ember / Cash text; vertical placement stays where layout put it.
-        layoutCurrencyStripWidth()
-        val r = currencyStrip
-        val cut = 7f * density
-        val path = Path()
-        path.moveTo(r.left + cut, r.top)
-        path.lineTo(r.right - cut, r.top)
-        path.lineTo(r.right, r.top + cut)
-        path.lineTo(r.right, r.bottom - cut)
-        path.lineTo(r.right - cut, r.bottom)
-        path.lineTo(r.left + cut, r.bottom)
-        path.lineTo(r.left, r.bottom - cut)
-        path.lineTo(r.left, r.top + cut)
-        path.close()
-        fill.color = 0xFF000000.toInt(); fill.alpha = 230
-        c.drawPath(path, fill)
-        fill.alpha = 255
-        stroke.color = Palette.EMBER; stroke.strokeWidth = 1.5f * density
-        c.drawPath(path, stroke)
-        stroke.strokeWidth = 2f * density
-        val label = currencyLabel()
-        text.textSize = 12f * density
-        Fonts.applyRun(text, bold = true)
-        text.textAlign = Paint.Align.CENTER
-        val baseline = r.centerY() - (text.fontMetrics.ascent + text.fontMetrics.descent) / 2f
-        val ember = "Ember ${NumberFormat.compact(engine.runEmber)}"
-        val cash = "Cash ${NumberFormat.compact(engine.cash)}"
-        val gap = text.measureText("    ")
-        val emberW = text.measureText(ember)
-        val cashW = text.measureText(cash)
-        val total = emberW + gap + cashW
-        var x = r.centerX() - total / 2f
-        text.textAlign = Paint.Align.LEFT
-        text.color = Palette.EMBER
-        c.drawText(ember, x, baseline, text)
-        x += emberW + gap
-        text.color = Palette.TEXT
-        c.drawText(cash, x, baseline, text)
-        text.color = Palette.TEXT
-    }
-
-    /** Outline-only bar-chart glyph: baseline plus three bars of rising height (no fill, no glow). */
-    private fun drawStatsIcon(c: Canvas, r: RectF) {
-        button(c, r, "", BtnStyle.OUTLINE)
-        val pad = r.width() * 0.26f
-        val left = r.left + pad; val right = r.right - pad; val bottom = r.bottom - pad; val top = r.top + pad
-        val bw = (right - left) / 5f
-        val old = stroke.strokeWidth
-        stroke.strokeWidth = 1.6f * density; stroke.color = Palette.TEXT
-        c.drawLine(left - bw * 0.3f, bottom, right + bw * 0.3f, bottom, stroke)
-        val heights = floatArrayOf(0.45f, 0.75f, 1f)
-        for (i in 0 until 3) {
-            val x0 = left + bw * (i * 2); val x1 = x0 + bw
-            tmp.set(x0, bottom - (bottom - top) * heights[i], x1, bottom)
-            c.drawRect(tmp, stroke)
-        }
-        stroke.strokeWidth = old
+        val s = w / 1080f
+        HudLayout02.drawSpeedBadge(c, speedBtn, engine, fill, stroke, text, s)
+        HudLayout02.drawRightDock(
+            c, w, dockOpen, dockRect, dockToggleBtn,
+            dockResumeBtn, dockHubBtn, dockEndBtn,
+            fill, stroke, text, s
+        )
     }
 
     private fun drawBar(c: Canvas) {
         val e = engine
+        val s = w / 1080f
         val collapsed = e.save.runPanelCollapsed
-        if (!collapsed) {
-            // Tower lock: slightly transparent backdrop so the battlefield and the tower show through at their fixed spot.
-            fill.color = 0x00000000; fill.alpha = PANEL_BACKDROP_ALPHA
-            // The sheet runs to the bottom edge so the area under the navigation inset is covered as before.
-            c.drawRect(overlay.left, overlay.top, overlay.right, h, fill)
-            fill.alpha = 255
+        val expanded = !collapsed
+        val tabTop = if (tabBtns.isNotEmpty()) tabBtns[0].top else h
+
+        if (expanded) {
+            // Frosted obsidian translucent drawer backdrop over the battlefield
+            fill.color = HudLayout02.withAlpha(HudLayout02.BACK_RGB, HudLayout02.BACK_A)
+            c.drawRect(0f, pedestal.top - 10f * s, w, tabTop - 6f * s, fill)
         }
-        // The quantity / UPGRADES strip stays opaque: bottom of the screen when collapsed, top row of the sheet when open.
-        fill.color = HubTileStyle.BG; fill.alpha = 255
-        if (collapsed) c.drawRect(0f, strip.top, w, h, fill) else c.drawRect(strip, fill)
-        // 1.3.50: in-run buy amounts above x1 are unlocked by Bellows Draw research; locked chips are dimmed with a lock glyph.
-        val panel = RunShop.panelOf(tab)
-        val selected = BellowsDraw.runTier(e.save, panel)
-        BulkTier.entries.forEachIndexed { i, tier ->
-            chip(c, bulkBtns[i], tier.label, tier == selected, locked = !BellowsDraw.isUnlocked(e.save, tier))
+
+        // Tower Pedestal Bar (CASH / EMBER / DIAMONDS | WAVE / MOB ATK / MOB HP)
+        HudLayout02.drawPedestal(c, pedestal, w, e, expanded, fill, stroke, text, s)
+
+        // Console background below pedestal down to tabs
+        fill.color = if (expanded) HudLayout02.withAlpha(HudLayout02.CONSOLE_BG, HudLayout02.CONSOLE_A) else HudLayout02.CONSOLE_BG
+        c.drawRect(0f, pedestal.bottom, w, tabTop - 6f * s, fill)
+
+        // Placement 13 Health & Buy Multiplier Rail
+        HudLayout02.drawHealthRail(c, healthRail, bulkBtns, e, RunShop.panelOf(tab), expanded, fill, stroke, text, s)
+
+        // 4-across translucent card grid (Assault / Shield / Vault / Ancients)
+        if (expanded && gridView.height() > 0f) {
+            drawUpgradeList(c)
         }
-        button(c, collapseBtn, if (collapsed) "UPGRADES" else "HIDE", BtnStyle.LIT)
-        if (!collapsed) {
-        tabBtns.forEachIndexed { i, r -> button(c, r, WorkshopTab.entries[i].label, if (WorkshopTab.entries[i] == tab) BtnStyle.ACTIVE else BtnStyle.LIT, PANEL_CARD_ALPHA) }
-        drawUpgradeList(c)
-        } // end if (!collapsed)
-        // ancient cooldown pips just above the bar (cooldown-based Ancients; Watchfire / Firechain are always on)
-        var x = 8 * density
-        val cy = bar.top - 14 * density
-        val pipCount = Ancient.active.count { e.has(it) }
-        val step = pipStep(pipCount)
-        val k = (step / (46f * density)).coerceAtMost(1f)
-        for (uw in Ancient.active) {
-            if (!e.has(uw)) continue
-            val full = e.cooldownOf(uw)
-            val cd = if (full == null || full <= 0f) 0f else ((e.uwCooldown[uw] ?: 0f).coerceAtLeast(0f) / full).coerceIn(0f, 1f)
-            val pr = 7 * density * k
-            stroke.color = Palette.LINE_SOFT; c.drawCircle(x + pr, cy, pr, stroke)
-            val activeNow = (uw == Ancient.REQUISITION && e.requisitionTimer > 0f) || (uw == Ancient.HIVE && e.hiveTimer > 0f)
-            fill.color = if (uw == Ancient.EMBER_TOWER || uw == Ancient.REQUISITION) Palette.GOLD else Palette.EMBER
-            fill.alpha = if (cd <= 0f || activeNow) 255 else 90
-            tmp.set(x, cy - pr, x + 2 * pr, cy + pr)
-            c.drawArc(tmp, -90f, 360f * (1 - cd), true, fill); fill.alpha = 255
-            if (activeNow) {   // uptime left: warm cream ring while Requisition / Hive is active
-                stroke.color = Palette.TEXT; stroke.strokeWidth = 2f * density
-                c.drawCircle(x + pr, cy, pr + 1.5f * density, stroke)
-                stroke.strokeWidth = 2f * density
-            }
-            text.textSize = 9 * density * max(k, 0.8f); text.color = if (activeNow) Palette.GOLD else Palette.TEXT_DIM; Fonts.applyRun(text)
-            c.drawText(uwShort(uw), x + 2 * pr + 2 * density, cy + 3 * density, text)
-            x += step
-        }
+
+        // 4 permanent riveted bottom tabs (ASSAULT / SHIELD / VAULT / ANCIENTS)
+        HudLayout02.drawBottomTabs(c, tabBtns, collapsed, tab, ancientsTabOpen, w, h, fill, stroke, text, s)
+        fill.alpha = 255
+        stroke.alpha = 255
     }
 
-    /** The scrollable upgrade grid: clipped to [gridView], plus a slim scrollbar on the right edge when it overflows. */
     private fun drawUpgradeList(c: Canvas) {
-        val e = engine
-        if (!scroller.isFinished && scroller.computeScrollOffset()) { scrollY = scroller.currY.toFloat(); clampScroll() }
-        val ups = tabUpgrades()
-        c.save(); c.clipRect(gridView)
-        val r = RectF()
-        for (i in ups.indices) {
-            cellRect(i, r)
-            if (r.bottom < gridView.top || r.top > gridView.bottom) continue
-            val u = ups[i]
-            val cell = RunShop.cell(e, u)
-            // Unaffordable-but-open cells are faded, not disabled; locked and maxed ones are drawn inert.
-            // lit = affordable: translucent ember fill, crisp ember border, cream text. Dark = cannot afford / locked / maxed.
-            val lit = cell.tappable && !cell.dim
-            button(c, r, "", if (lit) BtnStyle.LIT else BtnStyle.DARK, PANEL_CARD_ALPHA)
-            val fade = 255
-            text.textAlign = Paint.Align.CENTER; text.color = if (lit) Palette.TEXT else Palette.DARK_TEXT; text.alpha = fade; text.textSize = 11.5f * density; Fonts.applyRun(text, bold = true)
-            c.drawText(cell.title, r.centerX(), r.top + r.height() * 0.32f, text)
-            text.color = if (lit) Palette.TEXT_SOFT else Palette.DARK_TEXT; text.alpha = fade; text.textSize = 10.5f * density; Fonts.applyRun(text)
-            c.drawText(cell.value, r.centerX(), r.top + r.height() * 0.58f, text)
-            text.color = if (lit) Palette.TEXT else Palette.DARK_TEXT; text.alpha = fade
-            c.drawText(cell.button, r.centerX(), r.top + r.height() * 0.86f, text)
-            text.alpha = 255
-            text.textAlign = Paint.Align.LEFT
+        if (scroller.computeScrollOffset()) {
+            scrollY = scroller.currY.toFloat()
+            clampScroll()
         }
-        val max = maxScroll()
-        if (max > 0f) {
-            val trackH = gridView.height()
-            val thumbH = (trackH * trackH / (trackH + max)).coerceAtLeast(24 * density)
-            val top = gridView.top + (trackH - thumbH) * (scrollY / max)
-            val bw = SCROLLBAR_DP * density
-            val active = dragging || !scroller.isFinished
-            fill.color = Palette.LINE; fill.alpha = if (active) 230 else 120
-            tmp.set(w - bw - 1.5f * density, top, w - 1.5f * density, top + thumbH)
-            c.drawRoundRect(tmp, bw / 2, bw / 2, fill); fill.alpha = 255
+        val s = w / 1080f
+        c.save()
+        c.clipRect(gridView)
+        val r = RectF()
+        if (ancientsTabOpen) {
+            val list = Ancient.active
+            for (i in list.indices) {
+                cellRect(i, r)
+                if (r.bottom < gridView.top || r.top > gridView.bottom) continue
+                HudLayout02.drawAncientCard(c, r, engine, list[i], fill, stroke, text, s)
+            }
+        } else {
+            val list = tabUpgrades()
+            for (i in list.indices) {
+                cellRect(i, r)
+                if (r.bottom < gridView.top || r.top > gridView.bottom) continue
+                HudLayout02.drawUpgradeCard(c, r, engine, list[i], fill, stroke, text, s)
+            }
         }
         c.restore()
-    }
-
-    /** Horizontal pitch of the Ancient cooldown pips: 46 dp, squeezed so up to nine pips fit the screen width. */
-    private fun pipStep(pips: Int): Float =
-        if (pips <= 0) 46f * density else minOf(46f * density, (w - 16f * density) / pips)
-
-    private fun uwShort(u: Ancient) = when (u) {
-        Ancient.EMBER_TOWER -> "Tower"; Ancient.EMBER_VORTEX -> "Vortex"; Ancient.INFERNO_RING -> "Ring"
-        Ancient.LIGHTHOUSE -> "Watch"; Ancient.ASHFALL -> "Ash"; Ancient.FIRECHAIN -> "Fchain"
-        Ancient.SMART_MISSILES -> "Seek"; Ancient.INNER_LAND_MINES -> "Traps"; Ancient.MAGMA_POOL -> "Pool"
-        Ancient.REQUISITION -> "Req"; Ancient.HIVE -> "Hive"
     }
 
     /** Smooth 0..1 fade-in/fade-out envelope for timed ancient effects. */
@@ -1828,37 +1782,100 @@ class GameView(context: Context, val engine: GameEngine) : SurfaceView(context),
 
     private fun tap(x: Float, y: Float, heldMs: Long) {
         val e = engine
-        if (e.gameOver) { if (overlayBtn.contains(x, y)) post { listener?.onReturnToMenu() }; return }
-        if (e.paused) return   // pause UI is the Android panel on GameActivity
-        // Tap outside the open in-run Workshop sheet (the battle arena above it) closes the sheet.
+        if (e.gameOver) {
+            if (overlayBtn.contains(x, y)) post { listener?.onReturnToMenu() }
+            return
+        }
+        // Right-edge Ember Glass Dock pull-tab & pills work even while paused via the dock.
+        if (dockToggleBtn.contains(x, y)) {
+            if (heldMs >= SecretGesture.LONG_PRESS_MS && listener?.debugAvailable() == true) {
+                gesture.onSettingsHeld(heldMs)
+            } else {
+                dockOpen = !dockOpen
+                e.paused = dockOpen
+                layout(w.toInt(), h.toInt())
+                invalidate()
+            }
+            return
+        }
+        if (dockOpen) {
+            when {
+                dockResumeBtn.contains(x, y) -> {
+                    dockOpen = false
+                    e.paused = false
+                    layout(w.toInt(), h.toInt())
+                    invalidate()
+                    return
+                }
+                dockHubBtn.contains(x, y) -> {
+                    dockOpen = false
+                    post { listener?.onPauseToHub() }
+                    return
+                }
+                dockEndBtn.contains(x, y) -> {
+                    dockOpen = false
+                    post { listener?.onQuit() }
+                    return
+                }
+                dockRect.contains(x, y) -> return
+            }
+        }
+        if (e.paused) return
+
+        // 4 permanent bottom tabs: ASSAULT / SHIELD / VAULT / ANCIENTS
+        tabBtns.forEachIndexed { i, r ->
+            if (r.contains(x, y)) {
+                val collapsed = e.save.runPanelCollapsed
+                if (i == 3) {
+                    if (!collapsed && ancientsTabOpen) {
+                        e.save.runPanelCollapsed = true
+                    } else {
+                        ancientsTabOpen = true
+                        e.save.runPanelCollapsed = false
+                        resetScroll()
+                    }
+                } else {
+                    val chosen = WorkshopTab.entries[i]
+                    if (!collapsed && !ancientsTabOpen && tab == chosen) {
+                        e.save.runPanelCollapsed = true
+                    } else {
+                        tab = chosen
+                        ancientsTabOpen = false
+                        e.save.runPanelCollapsed = false
+                        resetScroll()
+                    }
+                }
+                layout(w.toInt(), h.toInt())
+                invalidate()
+                return
+            }
+        }
+
+        // Tap outside the expanded translucent drawer on the battlefield closes the drawer.
         if (!e.save.runPanelCollapsed && overlay.height() > 0f && y < overlay.top &&
-            !gearBtn.contains(x, y) && !statsBtn.contains(x, y) && !speedBtn.contains(x, y) && !waveLabel.contains(x, y)) {
+            !dockToggleBtn.contains(x, y) && !speedBtn.contains(x, y) && !collapseBtn.contains(x, y)) {
             e.save.runPanelCollapsed = true
             layout(w.toInt(), h.toInt())
             invalidate()
             return
         }
+
         when {
-            bulkBtns.any { it.contains(x, y) && it.width() > 0f } -> {
-                val i = bulkBtns.indexOfFirst { it.contains(x, y) && it.width() > 0f }
-                if (i >= 0) BellowsDraw.selectRunTier(e.save, RunShop.panelOf(tab), BulkTier.entries[i])   // locked tiers: tap does nothing
-            }
             collapseBtn.contains(x, y) -> {
                 e.save.runPanelCollapsed = !e.save.runPanelCollapsed
-                layout(width, height)
+                layout(w.toInt(), h.toInt())
+                invalidate()
             }
-            gearBtn.contains(x, y) -> {
-                // Long-press (>= 2 s) arms the management-override gesture (debug builds only).
-                if (heldMs >= SecretGesture.LONG_PRESS_MS && listener?.debugAvailable() == true) gesture.onSettingsHeld(heldMs)
-                else { e.paused = true; post { listener?.onPausedChanged(true) } }
+            bulkBtns.any { it.contains(x, y) && it.width() > 0f } -> {
+                val i = bulkBtns.indexOfFirst { it.contains(x, y) && it.width() > 0f }
+                if (i >= 0) BellowsDraw.selectRunTier(e.save, RunShop.panelOf(tab), BulkTier.entries[i])
             }
-            statsBtn.contains(x, y) -> post { listener?.onStatsRequested() }
             speedBtn.contains(x, y) -> e.cycleSpeed()
             waveLabel.contains(x, y) -> if (listener?.debugAvailable() == true && gesture.onTitleTap()) {
                 e.paused = true; post { listener?.onDebugGesture() }
             }
+            statsBtn.contains(x, y) -> post { listener?.onStatsRequested() }
             else -> {
-                tabBtns.forEachIndexed { i, r -> if (r.contains(x, y)) { tab = WorkshopTab.entries[i]; resetScroll() } }
                 val i = cellAt(x, y)
                 if (i >= 0) tabUpgrades().getOrNull(i)?.let { u ->
                     RunShop.buy(e, u, BellowsDraw.runTier(e.save, RunShop.panelOf(u.tab)))

@@ -30,6 +30,7 @@ import java.security.MessageDigest
 /** Fingerprints re-recorded again on Dec 26, 2026 for the combined release: uniform 1.0 dp hollow mob outlines with the new size ladder,
  *  Health L0 = 15, Strike L0 = 3, in-run Cash prices x0.99, wave HP/damage on The Tower curve x0.99 and kill Cash on The Tower base x1.01;
  *  the Ricochet / Firechain targeting code is unchanged. */
+/** Fingerprints re-recorded on Dec 31, 2026 for TOWER_Y_OFFSET = 0.072f (tower flush to floor); Ricochet / Firechain targeting code is unchanged. */
 class ChainTargetingParityTest {
     private fun heavySave() = SaveData().apply {
         workshop[Upgrade.ATTACK_SPEED.saveKey] = 1000
@@ -92,17 +93,17 @@ class ChainTargetingParityTest {
     private data class Case(val uw: Boolean, val n: Int, val seed: Long, val want: List<String>)
 
     private val cases = listOf(
-        Case(false, 60, 3L, listOf("3d2d81e954025fd6", "88362c80ee8561d6", "927f28dcc943a443", "d82300325a6e5e43")),
-        Case(false, 60, 11L, listOf("ec7f230fb1a8981e", "25daf2bd03621b6f", "c2b907f14e224ceb", "4655f8d959e3fa83")),
-        Case(false, 150, 3L, listOf("c2e6662bc68c9402", "9bade05bacc2990b", "384cea6428b78aa1", "a8a98378223f1614")),
-        Case(false, 150, 11L, listOf("526161687a4c54c6", "f256a8c245c3a8a7", "95c5465f1863ce69", "83b8da76af4d04c6")),
-        Case(false, 300, 3L, listOf("bf79deecfc194c64", "6bc65d0bf31071f6", "f75767179ec11526", "495ede41e7d10d13")),
-        Case(false, 300, 11L, listOf("b6852770b8856961", "98fc14dc550f431a", "e07b73156b3fa379", "f3782a8a3b524d98")),
-        Case(true, 60, 3L, listOf("70ae6b95d35fdeae", "b4e3ff9e7cbe85aa", "14422df539ed0923", "475eb6263fbc7c7c")),
-        Case(true, 60, 11L, listOf("cd0178e18b167447", "216276207f682665", "6d6ad3e027a37089", "97e4535ebcad51ba")),
-        Case(true, 150, 3L, listOf("7f275d7f1c6f6475", "88aa649045302a0d", "b761e54857d7440c", "15c812bc86c64e01")),
-        Case(true, 150, 11L, listOf("c2f4d1fc7f990377", "791fea860c60f2f8", "70b8b1beb27fb5b1", "8652dddce365da16")),
-        Case(true, 300, 3L, listOf("1ec3d8320a77f554", "68147e8bb017d9d5", "4b449c48f9e1d2c8", "b00f7627fcca2e6f")),
-        Case(true, 300, 11L, listOf("8ebf70fa8c941b57", "18b6261f0fce59e5", "b023b9ec3fa5bf39", "f8f96343070c3d1e")),
+        Case(false, 60, 3L, listOf("01e5703f741b3ef3", "b16a5ffeda759962", "8e68c2b8e17ff7a2", "a7894359fc79edd1")),
+        Case(false, 60, 11L, listOf("fe0c0cba14710c04", "9fc6bdeff6b4210e", "81e51842698efc1b", "4faa3725555e2f28")),
+        Case(false, 150, 3L, listOf("250e1af93e1c5076", "bdabfa20d04cfccc", "6e6757ffa1674d8d", "f5aea734ef2e18b0")),
+        Case(false, 150, 11L, listOf("ee5d033b27fdba3c", "0430b2f1d61835ea", "484a90972345aad1", "d0132b46111254dc")),
+        Case(false, 300, 3L, listOf("33673b19ed137cdd", "883033f84ff1d914", "9d960228aebe70d0", "7021d1d22d47ce0d")),
+        Case(false, 300, 11L, listOf("8ef2709a76f31ce3", "885afea0a576bbb1", "5dc758e61245ed1a", "5c39807d621e0719")),
+        Case(true, 60, 3L, listOf("b7848b1251733c91", "a6313bb3d86374e7", "ebe3939789db113a", "5e11cf43df26495c")),
+        Case(true, 60, 11L, listOf("167bad1822588830", "dc65327ae7beb528", "2e0093cc7f69bf17", "04d4d5996761d52b")),
+        Case(true, 150, 3L, listOf("eb2bf291a50a3cad", "90de56a41465b622", "193057b163e8587c", "846c85b3a4c1d5b3")),
+        Case(true, 150, 11L, listOf("9e773f1e77b9f89e", "8894c16d7186c6a1", "cd34aa5bc079a7e4", "136c0b201996f0ed")),
+        Case(true, 300, 3L, listOf("e80c03bf94334361", "046fdec97b67b4ae", "8b8ddd785249ebe3", "a73d92d05dbb681f")),
+        Case(true, 300, 11L, listOf("1100e40cb4aa9024", "18b9e0cc3a7b6020", "0ac8fa463f2c4cf5", "a8670640e1b63a80")),
     )
 }

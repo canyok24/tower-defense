@@ -197,6 +197,7 @@ class GameActivity : AppCompatActivity(), GameView.Listener, StatsPanelView.Host
         pausePanel.visibility = if (show) android.view.View.VISIBLE else android.view.View.GONE
     }
     override fun onPausedChanged(paused: Boolean) { syncPausePanel() }
+    override fun onPauseToHub() { pauseToHub() }
 
     override fun onResume() {
         super.onResume(); view.resume(); handler.postDelayed(banker, 5000)
