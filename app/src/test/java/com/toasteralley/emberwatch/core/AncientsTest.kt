@@ -86,7 +86,7 @@ class AncientsTest {
         check(Ancient.INFERNO_RING, 0, 3.0, 12_000.0)
         check(Ancient.FIRECHAIN, 0, 4.0, 6_000.0)
         check(Ancient.MAGMA_POOL, 0, 9.70, 8_364.77)
-        check(Ancient.LIGHTHOUSE, 0, 1.5, 5.0)
+        check(Ancient.LIGHTHOUSE, 0, 1.5, 3.0)
         check(Ancient.LIGHTHOUSE, 1, 30.0, 120.0)
         check(Ancient.LIGHTHOUSE, 2, 1.0, 4.0)
         for (u in Ancient.active) for (i in 0 until 3) {
@@ -167,42 +167,54 @@ class AncientsTest {
         return AncientLoadout(setOf(Ancient.LIGHTHOUSE), values, plusSet)
     }
 
+    @Test fun watchfireMaxLevelCurveAndBlessingStacking() {
+        val st = Ancient.LIGHTHOUSE.stat(0)
+        assertEquals(30, st.maxLevel)
+        assertEquals(1.5, st.value(0), 1e-12)
+        assertEquals(1.5 * kotlin.math.sqrt(2.0), st.value(15), 1e-12)
+        assertEquals(3.0, st.value(30), 1e-12)
+        for (n in 1..4) {
+            assertEquals(Math.pow(3.0, n.toDouble()), Ancients.watchfireMultiplier(st.value(30), n), 1e-9)
+            assertEquals(Math.pow(3.75, n.toDouble()), Ancients.watchfireMultiplier(st.value(30) * 1.25, n), 1e-9)
+        }
+    }
+
     @Test fun engineWatchfireInAndOutOfCone() {
         // One 30° cone pointing up at t=0. A mob straight above is lit; one well off to the side is not.
-        val (e, lit) = engineWithMob(watchfireLoadout(5.0, 30.0, 1.0))
+        val (e, lit) = engineWithMob(watchfireLoadout(Ancient.LIGHTHOUSE.stat(0).value(30), 30.0, 1.0))
         assertEquals(1, e.watchfireLights)
         assertEquals(30.0, e.watchfireAngleDeg, 1e-9)
-        assertEquals(5.0, e.watchfireMult, 0.0)
+        assertEquals(3.0, e.watchfireMult, 0.0)
         assertEquals(1, e.conesCovering(lit))
-        assertEquals(5.0, e.watchfireMultiplierOn(lit), 0.0)
+        assertEquals(3.0, e.watchfireMultiplierOn(lit), 0.0)
         val dark = e.spawnMob(com.toasteralley.emberwatch.core.MobShape.ELLIPSE, e.towerX + 0.7f, e.towerY)
         dark.hp = 1e300
         assertEquals(0, e.conesCovering(dark))
         assertEquals(1.0, e.watchfireMultiplierOn(dark), 0.0)
-        // Direct hit: lit target takes ×5, dark target takes ×1 (Ashfall+ is off).
+        // Direct hit: lit target takes ×3, dark target takes ×1 (Ashfall+ is off).
         val litHp = lit.hp
         e.hit(lit, 100.0, com.toasteralley.emberwatch.core.HitSource.TOWER, com.toasteralley.emberwatch.core.DamageKind.TOWER)
-        assertEquals(litHp - 500.0, lit.hp, 1e-6)
+        assertEquals(litHp - 300.0, lit.hp, 1e-6)
         val darkHp = dark.hp
         e.hit(dark, 100.0, com.toasteralley.emberwatch.core.HitSource.TOWER, com.toasteralley.emberwatch.core.DamageKind.TOWER)
         assertEquals(darkHp - 100.0, dark.hp, 1e-6)
     }
 
-    @Test fun fourLightsWithConvergenceAre625EverywhereAtMax() {
+    @Test fun fourLightsWithConvergenceAre81EverywhereAtMax() {
         val save = SaveData().apply { research[ResearchProject.WATCHFIRE_CONVERGENCE.saveKey] = 1 }
-        val (e, m) = engineWithMob(watchfireLoadout(5.0, 120.0, 4.0), save)
+        val (e, m) = engineWithMob(watchfireLoadout(Ancient.LIGHTHOUSE.stat(0).value(30), 120.0, 4.0), save)
         assertEquals(4, e.watchfireLights)
         assertTrue(e.watchfireConverged)
         assertEquals(360.0, e.watchfireAngleDeg, 1e-9)
         assertEquals(4, e.conesCovering(m))
-        assertEquals(625.0, e.watchfireMultiplierOn(m), 0.0)
+        assertEquals(81.0, e.watchfireMultiplierOn(m), 0.0)
         val side = e.spawnMob(com.toasteralley.emberwatch.core.MobShape.ELLIPSE, e.towerX + 0.7f, e.towerY)
         side.hp = 1e300
         assertEquals(4, e.conesCovering(side))
-        assertEquals(625.0, e.watchfireMultiplierOn(side), 0.0)
+        assertEquals(81.0, e.watchfireMultiplierOn(side), 0.0)
         val hp = m.hp
         e.hit(m, 2.0, com.toasteralley.emberwatch.core.HitSource.OTHER, com.toasteralley.emberwatch.core.DamageKind.MAGMA_POOL)
-        assertEquals(hp - 1250.0, m.hp, 1e-6) // all sources, including other Ancients
+        assertEquals(hp - 162.0, m.hp, 1e-6) // all sources, including other Ancients
     }
 
     @Test fun watchfirePlusWidensTheCone() {

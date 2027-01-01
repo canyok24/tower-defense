@@ -77,7 +77,7 @@ enum class Ancient(val label: String, val description: String, val stats: List<U
             UwStat("Cooldown", 18, 300.0, 120.0, unit = "s", costBase = 12.0, costGrowth = 1.22)),
         "Inferno Ring+", "Stored damage per kill x3"),
     LIGHTHOUSE(AncientNames.LIGHTHOUSE, "Always on. A warm light from the tower slowly sweeps a cone across the field, and enemies in the light take multiplied damage from every source.\nOverlaps: cones multiply each other, so two lights on one mob apply twice. The bonus covers tower shots, Burn, Satellites, Charges and all damaging Ancients.\nReaches: Watchfire Convergence in the Research Bay makes all four lights cover the whole field. The Watchfire Blessing adds multiplier and cone width, and faster kills bring in Ember and Tribute sooner.",
-        listOf(UwStat("Damage", 30, 1.5, 5.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.17),
+        listOf(UwStat("Damage", 30, 1.5, 3.0, geometric = true, unit = "x", costBase = 10.0, costGrowth = 1.17),
             UwStat("Angle", 33, 30.0, 120.0, unit = "deg", costBase = 8.0, costGrowth = 1.16),
             UwStat("Lights", 3, 1.0, 4.0, costBase = 100.0, costGrowth = 2.5)),
         "${AncientNames.LIGHTHOUSE}+", "Each light's cone is 30° wider"),
